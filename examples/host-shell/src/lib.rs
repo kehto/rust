@@ -35,7 +35,8 @@ pub fn run(args: impl Iterator<Item = String>) -> Result<(), Error> {
     };
     let mut desk = Desk::new(MANIFEST, APPLET)?;
     let server = Server::http((Ipv4Addr::LOCALHOST, port))?;
-    let access = Access::new(server.server_addr().to_string())?;
+    let address = server.server_addr().to_ip().expect("TCP listener");
+    let access = Access::new(address)?;
     println!("{}", access.url());
     for mut request in server.incoming_requests() {
         let response = access.route(&mut desk, &mut request);
