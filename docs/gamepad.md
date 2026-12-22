@@ -17,6 +17,8 @@ slot because the protocol gives the napplet no device handle.
 The host owns the event loop. Keep the refresh handle when you move the service
 into the runtime. In this example the platform supplies `read`, and the window
 manager updates `Focus` on activation, visibility and focus changes.
+`GamepadServiceOptions` treats the host as inactive until you supply
+`is_host_active`.
 
 ```rust
 use kehto_runtime::Runtime;
@@ -71,7 +73,8 @@ Return `Err(GamepadUnavailableReason::Blocked)` for a platform denial or
    lets the reader recover after an unavailable state stopped polling.
 3. Drain `runtime.drain_deliveries()` after refreshing. Forward each delivery
    through the [bound transport](./how-tos/webviews.md) for its original
-   session. Handle the first snapshot returned by subscription dispatch too.
+   session. Handle the initial snapshot returned by subscription dispatch too.
+   If input changes twice before you drain, the latest snapshot wins.
 
 Unsubscribe, session retirement, revocation and service removal stop delivery.
 The service processes up to 32 subscription requests per window per second.
@@ -94,7 +97,7 @@ Never accept a window ID from the napplet as evidence of focus.
 The prelude keeps `navigator.getGamepads` untouched. It exposes
 `window.napplet.gamepad` when the domain is present. The optional native API
 replacement in [NAP-GAMEPAD](https://github.com/napplet/naps/blob/0b28f77e3dfa0f07dd7c0f9d61a7090ee99f3a5e/naps/NAP-GAMEPAD.md)
-would extend injection beyond the [NIP-5D namespace](https://github.com/nostr-protocol/nips/pull/2303).
+would extend injection beyond the [NIP-5D namespace](https://github.com/dskvr/nips/blob/c56ab13d448b9995db58885813e9901569a96218/5D.md).
 Kehto leaves that proposal open. The [revision table](./reference/protocols.md)
 records the drafts used by this port.
 
