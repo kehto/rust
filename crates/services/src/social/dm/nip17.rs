@@ -223,10 +223,12 @@ impl DmAdapter for Nip17DmAdapter {
         {
             return Err("forbidden");
         }
-        let mut participants = IndexSet::new();
-        participants.insert(self.inbox.owner.clone());
-        participants.extend(request.recipients.iter().cloned());
-        let keys = participants.into_iter().collect::<Vec<_>>();
+        // Kehto deduplicates recipients before calling wrapManyEvents, which
+        // prepends a sender archive even for a note addressed to oneself.
+        let recipients: IndexSet<_> = request.recipients.iter().cloned().collect();
+        let keys: Vec<_> = std::iter::once(self.inbox.owner.clone())
+            .chain(recipients)
+            .collect();
         let timestamp = Timestamp::now();
         let wraps = keys
             .iter()

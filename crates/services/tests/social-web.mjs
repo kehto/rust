@@ -115,7 +115,12 @@ async function nip17Exchange() {
   const page = await receiver.messages({conversationId: sent.message.conversationId});
   const [delivery] = await capture(createDmService({adapter: receiver}), [['dm.subscribe', {}, 's']]);
   strictEqual(delivery.replies.length, 2);
-  return {status, conversations, page, delivery};
+  const self = {recipients: [bob, bob], content: 'self', clientMessageId: 'm2'};
+  const archive = await receiver.send(self);
+  const owners = wraps.slice(2).map(event => event.tags.find(tag => tag[0] === 'p')[1]);
+  return {status, conversations, page, delivery, self: {
+    request: self, owners, conversationId: archive.message.conversationId,
+  }};
 }
 
 async function messaging(adapter, content) {

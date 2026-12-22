@@ -218,6 +218,25 @@ fn live_nip17_has_encrypted_sender_copy_and_cancellable_receivers() {
 }
 
 #[test]
+fn self_addressed_notes_keep_the_archive_and_deliver_one_live_rumor() {
+    let capture = web()["self"].take();
+    let request = serde_json::from_value(capture["request"].clone()).unwrap();
+    let pool = Arc::new(Pool::default());
+    let mut bob = adapter(2, &pool);
+    let (tx, rx) = mpsc::channel();
+    bob.subscribe(&Default::default(), Arc::new(move |m| tx.send(m).unwrap()))
+        .unwrap();
+    let sent = bob.send(&request).unwrap();
+    assert_eq!(sent.message.conversation_id, capture["conversationId"]);
+    let events = pool.events.lock().unwrap();
+    let owners: Vec<_> = events.iter().map(|e| &e.tags[0][1]).collect();
+    assert_eq!(json!(owners), capture["owners"]);
+    assert_ne!(events[0].id, events[1].id);
+    assert_eq!(rx.try_recv().unwrap().content, sent.message.content);
+    assert!(rx.try_recv().is_err());
+}
+
+#[test]
 fn invalid_cancelled_unavailable_and_refused_sends_never_publish() {
     let pool = Arc::new(Pool::default());
     let mut alice = adapter(1, &pool);
