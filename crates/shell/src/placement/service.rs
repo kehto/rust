@@ -9,8 +9,8 @@ use super::{
     resolve_runtime_worker_policy,
 };
 use kehto_runtime::{
-    DeliveryWaker, MessageCapabilities, RelayOperationPlan, RelayPlanPoller, ServiceDescriptor,
-    ServiceHandler, ServiceRuntimeContext,
+    ApprovalSignal, DeliveryWaker, MessageCapabilities, RelayOperationPlan, RelayPlanPoller,
+    ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -137,9 +137,17 @@ impl Service {
             Request::Denied(reason) => self
                 .handler
                 .on_permission_denied(&window, &message, &reason, &mut send),
-            Request::Execute(plan) => self
-                .handler
-                .execute_relay_operation(&window, &message, &plan, &mut send),
+            Request::Execute(plan, signal) => self.handler.execute_relay_operation(
+                &window,
+                &message,
+                &plan,
+                &signal,
+                &mut |reply| {
+                    if !signal.aborted() {
+                        send(reply);
+                    }
+                },
+            ),
         }
         self.output.notify();
     }
@@ -160,7 +168,7 @@ impl Service {
 enum Request {
     Message,
     Denied(String),
-    Execute(RelayOperationPlan),
+    Execute(RelayOperationPlan, ApprovalSignal),
 }
 
 #[derive(Clone)]
@@ -329,7 +337,11 @@ impl ForwardedService {
         request: Request,
         send: &mut dyn FnMut(Value),
     ) {
-        let execute = matches!(request, Request::Execute(_));
+        let execute = match &request {
+            Request::Execute(_, signal) if signal.aborted() => return,
+            Request::Execute(_, signal) => Some(signal),
+            _ => None,
+        };
         if !self.is_available() {
             if !self.warned {
                 self.warned = true;
@@ -337,7 +349,9 @@ impl ForwardedService {
                     "[{SERVICE_WORKER_FAILED_WARNING_ID}] Restart the failed service before sending more requests. Warned once per service."
                 );
             }
-            if execute && let Some(reply) = relay_execution_failure(message, UNAVAILABLE) {
+            if execute.is_some()
+                && let Some(reply) = relay_execution_failure(message, UNAVAILABLE)
+            {
                 send(reply);
             }
             return;
@@ -485,13 +499,20 @@ impl ServiceHandler for ForwardedService {
         window_id: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
-        self.forward(window_id, message, Request::Execute(plan.clone()), send);
+        self.forward(
+            window_id,
+            message,
+            Request::Execute(plan.clone(), signal.clone()),
+            send,
+        );
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
         self.worker.monitor.rearm();
+        self.routes.prune_cancelled();
         if !self.is_available() {
             self.fail();
             self.routes.fail(send);

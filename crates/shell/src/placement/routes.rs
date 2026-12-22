@@ -1,7 +1,7 @@
 //! Reply routes owned exclusively by the runtime side of the service link.
 
 use super::{SERVICE_ROUTES_EVICTED_WARNING_ID, relay_execution_failure};
-use kehto_runtime::{ServiceEndpoint, ServiceRuntimeContext};
+use kehto_runtime::{ApprovalSignal, ServiceEndpoint, ServiceRuntimeContext};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
@@ -75,15 +75,18 @@ impl Origin {
 struct Execution {
     sequence: u64,
     operation: Operation,
+    signal: ApprovalSignal,
     recipient: Option<Origin>,
     failure: Value,
 }
 
 impl Execution {
     fn allowed(&self, window: &str) -> bool {
-        self.recipient
-            .as_ref()
-            .is_none_or(|origin| origin.allows(window, &self.operation))
+        !self.signal.aborted()
+            && self
+                .recipient
+                .as_ref()
+                .is_none_or(|origin| origin.allows(window, &self.operation))
     }
 }
 
@@ -144,13 +147,13 @@ impl Routes {
         window: &str,
         message: &Value,
         recipient: Option<Origin>,
-        execute: bool,
+        execute: Option<&ApprovalSignal>,
         limit: usize,
     ) -> Option<Ticket> {
         self.sequence += 1;
         let sequence = self.sequence;
         let closing = message["type"] == "relay.close";
-        if execute {
+        if let Some(signal) = execute {
             // An uncorrelated execution could leave a subscription or network
             // operation running without a route for cancellation or failure.
             let operation = Operation::request(message)?;
@@ -159,6 +162,7 @@ impl Routes {
             let route = Arc::new(Execution {
                 sequence,
                 operation,
+                signal: signal.clone(),
                 recipient,
                 failure,
             });
@@ -285,6 +289,10 @@ impl Routes {
         self.executions.retain(|(owner, operation), _| {
             owner != window || capability.is_some_and(|cap| operation.capability() != cap)
         });
+    }
+
+    pub(super) fn prune_cancelled(&mut self) {
+        self.executions.retain(|_, entry| !entry.signal.aborted());
     }
 
     pub(super) fn retire_all(&mut self) {

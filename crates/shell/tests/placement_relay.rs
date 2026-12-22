@@ -1,6 +1,6 @@
 //! Relay execution lifetimes across asynchronous worker planning and cancellation.
 
-use kehto_runtime::{RelayOperationPlan, ServiceDescriptor, ServiceHandler};
+use kehto_runtime::{ApprovalSignal, RelayOperationPlan, ServiceDescriptor, ServiceHandler};
 use kehto_shell::{
     ForwardedService, RuntimeWorkerPolicy, ServiceWorkerOptions, start_service_worker,
 };
@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 struct Relay {
     started: Option<Sender<String>>,
+    executed: Option<Sender<ApprovalSignal>>,
+    cancel_before_reply: bool,
     pause: Option<Receiver<()>>,
     pending: Vec<(String, Value)>,
 }
@@ -52,8 +54,16 @@ impl ServiceHandler for Relay {
         window: &str,
         message: &Value,
         _plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
+        assert!(!signal.aborted());
+        if let Some(executed) = &self.executed {
+            executed.send(signal.clone()).unwrap();
+        }
+        if self.cancel_before_reply {
+            signal.cancel();
+        }
         match message["type"].as_str().unwrap() {
             "relay.subscribe" => {
                 let sub = &message["subId"];
@@ -105,7 +115,13 @@ fn sub(id: &str) -> Value {
 }
 
 fn run(worker: &mut ForwardedService, window: &str, msg: &Value) {
-    worker.execute_relay_operation(window, msg, &plan(), &mut |_| panic!());
+    worker.execute_relay_operation(
+        window,
+        msg,
+        &plan(),
+        &ApprovalSignal::default(),
+        &mut |_| panic!(),
+    );
 }
 
 fn collect(worker: &mut ForwardedService) -> Vec<(String, Value)> {
@@ -384,4 +400,63 @@ fn cancelling_a_running_selection_suppresses_its_late_wake() {
     release.send(()).unwrap();
     service.flush().unwrap();
     assert!(hints.try_recv().is_err());
+}
+
+#[test]
+fn the_original_relay_signal_controls_queued_execution_and_late_results() {
+    let (release, pause) = mpsc::channel();
+    let (started, seen) = mpsc::channel();
+    let (executed, calls) = mpsc::channel();
+    let mut service = worker(
+        Relay {
+            started: Some(started),
+            pause: Some(pause),
+            executed: Some(executed),
+            ..Default::default()
+        },
+        0.0,
+    );
+    let mut selection = service
+        .plan_relay_operation_async("w", &sub("first"))
+        .unwrap();
+    seen.recv_timeout(Duration::from_secs(2)).unwrap();
+
+    let expired = ApprovalSignal::default();
+    expired.cancel();
+    service.execute_relay_operation("w", &sub("expired"), &plan(), &expired, &mut |_| panic!());
+    assert_eq!(service.route_counts(), (0, 0));
+
+    let queued = ApprovalSignal::default();
+    service.execute_relay_operation("w", &sub("queued"), &plan(), &queued, &mut |_| panic!());
+    queued.cancel();
+    let live = ApprovalSignal::default();
+    service.execute_relay_operation("w", &sub("live"), &plan(), &live, &mut |_| panic!());
+    release.send(()).unwrap();
+    service.flush().unwrap();
+    assert_eq!(selection(), Some(Ok(plan())));
+    let backend = calls.try_recv().unwrap();
+    assert!(calls.try_recv().is_err());
+    assert!(!backend.aborted());
+    live.cancel();
+    assert!(backend.aborted());
+    assert!(collect(&mut service).is_empty());
+    assert_eq!(service.route_counts(), (0, 0));
+}
+
+#[test]
+fn an_aborted_backend_reply_cannot_reenter_the_worker_queue() {
+    let (wake, hints) = mpsc::channel();
+    let mut options = ServiceWorkerOptions::new(Relay {
+        cancel_before_reply: true,
+        ..Default::default()
+    });
+    options.on_deliveries_pending = Some(std::sync::Arc::new(move || wake.send(()).unwrap()));
+    let mut service = start_service_worker("relay", options, Default::default()).unwrap();
+    let signal = ApprovalSignal::default();
+    let publish = json!({"type":"relay.publish","id":"p"});
+    service.execute_relay_operation("w", &publish, &plan(), &signal, &mut |_| panic!());
+    assert!(collect(&mut service).is_empty());
+    assert!(signal.aborted());
+    assert!(hints.try_recv().is_err());
+    assert_eq!(service.route_counts(), (0, 0));
 }

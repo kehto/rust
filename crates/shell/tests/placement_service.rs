@@ -284,7 +284,13 @@ fn failed_worker_ends_each_live_execution_only_once() {
         json!({"type":"relay.publishEncrypted","id":"e"}),
     ];
     for message in &messages {
-        worker.execute_relay_operation("w", message, &plan, &mut |_| panic!());
+        worker.execute_relay_operation(
+            "w",
+            message,
+            &plan,
+            &kehto_runtime::ApprovalSignal::default(),
+            &mut |_| panic!(),
+        );
     }
     worker.fail();
     worker.fail();
@@ -301,7 +307,13 @@ fn failed_worker_ends_each_live_execution_only_once() {
         Some(Err("relay service unavailable".into()))
     );
     let mut output = Vec::new();
-    worker.execute_relay_operation("w", &messages[0], &plan, &mut |m| output.push(m));
+    worker.execute_relay_operation(
+        "w",
+        &messages[0],
+        &plan,
+        &kehto_runtime::ApprovalSignal::default(),
+        &mut |m| output.push(m),
+    );
     assert_eq!(
         output,
         [json!({"type":"relay.closed","subId":"sub","reason":"relay service unavailable"})]
