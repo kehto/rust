@@ -45,13 +45,15 @@ function declaration(html) {
     .replaceAll('&gt;', '>').replaceAll('&#39;', "'").replace(/\s+/g, ' ').trim()
 }
 
-function methods(section, key, owner, trait, output) {
-  for (const [, name, header] of section.matchAll(
-    /<section id="(?:ty)?method\.([\w#]+)(?:-\d+)?"[^>]*>.*?<h4 class="code-header">(.*?)<\/h4>/gs,
+function methods(section, key, owner, trait, output, page) {
+  for (const [, anchor, name, header] of section.matchAll(
+    /<section id="((?:ty)?method\.([\w#]+)(?:-\d+)?)"[^>]*>.*?<h4 class="code-header">(.*?)<\/h4>/gs,
   )) {
     const signature = declaration(header)
     if (trait || signature.startsWith('pub ')) {
-      output.methods.set(key + '.' + name, { path: owner + '::' + name, signature })
+      output.methods.set(key + '.' + name, {
+        path: owner + '::' + name, signature, href: page + '#' + anchor,
+      })
     }
   }
 }
@@ -62,12 +64,13 @@ const callable = /\b(?:fn|Fn|FnMut|FnOnce)\s*\(/
 // Resolve them after the full crate has been scanned. A same-named data field
 // alone is insufficient evidence of a callback.
 function callbacks(fields, aliases, output) {
-  for (const { owner, key, name, signature } of fields) {
+  for (const { owner, key, name, signature, href } of fields) {
     const typeName = /^\w+: (?:Option<)?(\w+)>?$/.exec(signature)?.[1]
     const alias = aliases.get(typeName)
     if (!alias && !callable.test(signature)) continue
     output.methods.set(key + '.' + name, {
       path: owner + '.' + name,
+      href,
       signature: alias ? signature + ' (' + alias + ')' : signature,
     })
   }
@@ -84,30 +87,34 @@ function inspectRustdoc(target, pkg) {
     /<a href="((?:\w+\/)*(fn|type|struct|enum|trait|constant|static)\.(\w+)\.html)">/g,
   )) {
     const page = readFileSync(join(base, path), 'utf8')
+    const href = '/api/' + crate + '/' + path
     const full = [crate, ...path.split('/').slice(0, -1), name].join('::')
     if (kind === 'fn' || kind === 'type') {
       const match = page.match(/<pre class="rust item-decl"><code>(.*?)<\/code>/s)
       if (!match) throw new Error('Cannot read ' + path + ' from rustdoc')
       const signature = declaration(match[1])
-      if (kind === 'fn') result.functions.set(name, { path: full, signature })
+      if (kind === 'fn') result.functions.set(name, { path: full, signature, href })
       else {
-        result.types.set(name, { path: full })
+        result.types.set(name, { path: full, href })
         if (callable.test(signature)) aliases.set(name, signature)
       }
     } else if (kind === 'constant' || kind === 'static') {
-      result.values.set(name, { path: full })
+      result.values.set(name, { path: full, href })
     } else {
-      result.types.set(name, { path: full })
+      result.types.set(name, { path: full, href })
       // Include default handler methods only when rustdoc shows a real impl.
       // Preserve an inherent method in case it has the same name.
       const handler = kind === 'struct' && page.split('<section id="impl-')
         .find(section => section.startsWith('ServiceHandler-for-'))
-      if (handler) methods(handler, name, '<' + full + ' as kehto_runtime::ServiceHandler>', true, result)
-      methods(page.split('id="trait-implementations"')[0], name, full, kind === 'trait', result)
+      if (handler) methods(handler, name, '<' + full + ' as kehto_runtime::ServiceHandler>', true, result, href)
+      methods(page.split('id="trait-implementations"')[0], name, full, kind === 'trait', result, href)
       for (const [, field, header] of page.matchAll(
         /<span id="structfield\.(\w+)"[^>]*>.*?<code>(.*?)<\/code><\/span>/gs,
       )) {
-        fields.push({ owner: full, key: name, name: field, signature: declaration(header) })
+        fields.push({
+          owner: full, key: name, name: field, signature: declaration(header),
+          href: href + '#structfield.' + field,
+        })
       }
     }
   }
@@ -134,7 +141,7 @@ function compare(entry, web, rust) {
   function add(kind, name, signature, candidate) {
     const binding = entry === 'shell' && Object.hasOwn(projection, name)
       ? 'WEB_PROJECTION_JS.' + name : undefined
-    rows.push({ kind, name, declaration: name + signature, candidate, binding })
+    rows.push({ entry, kind, name, declaration: name + signature, candidate, binding })
   }
   for (const [name, signature] of Object.entries(web.functions)) {
     add('Function', name, signature, rust.functions.get(snake(name)))
@@ -179,8 +186,12 @@ export function audit(target, api) {
     details.push(...result.detail)
   }
   summary.push(summaryRow('**All entry points**', allRows))
-  const gaps = differences(unmatched).map(({ entry, names, disposition }) =>
+  const notes = differences(unmatched)
+  const gaps = notes.map(({ entry, names, disposition }) =>
     '| ' + code('@kehto/' + entry) + ' | ' + names.map(code).join(', ') + ' | ' + disposition + ' |')
+  // The manual uses the same candidates and reviewed exceptions as CI.
+  const index = { revision: api.revision, rows: allRows, notes }
+  writeFileSync(join(target, 'parity-index.json'), JSON.stringify(index) + '\n')
   const path = join(target, 'parity-report.md')
   writeFileSync(path, [
     '# Public API comparison', '',
