@@ -1,8 +1,9 @@
 //! NAP-STORAGE PR 3 at 4f4cf0c. A bare d tag never identifies a storage scope.
 
 use crate::{
-    AclStateContainer, PermissionPrincipal, SessionEntry, SessionRegistry, StatePersistence,
-    permission_principal_key,
+    AclStateContainer, PermissionPrincipal, PersistenceOperation, PersistenceStore, SessionEntry,
+    SessionRegistry, StatePersistence, permission_principal_key,
+    persistence_events::PersistenceEvents,
 };
 use serde_json::{Value, json};
 use std::io;
@@ -46,6 +47,17 @@ pub fn handle_storage_nap(
     acl: &AclStateContainer,
     store: &mut dyn StatePersistence,
 ) -> Option<Value> {
+    handle_storage(window_id, message, sessions, acl, store, None)
+}
+
+pub(crate) fn handle_storage(
+    window_id: &str,
+    message: &Value,
+    sessions: &SessionRegistry,
+    acl: &AclStateContainer,
+    store: &mut dyn StatePersistence,
+    events: Option<&PersistenceEvents>,
+) -> Option<Value> {
     let kind = message["type"].as_str()?;
     if !matches!(
         kind,
@@ -54,7 +66,7 @@ pub fn handle_storage_nap(
         return None;
     }
     let id = message["id"].as_str().unwrap_or_default();
-    let mut result = run(window_id, message, kind, sessions, acl, store)
+    let mut result = run(window_id, message, kind, sessions, acl, store, events)
         .unwrap_or_else(|error| json!({"error":error}));
     result["type"] = Value::String(format!("{kind}.result"));
     result["id"] = Value::String(id.into());
@@ -68,6 +80,7 @@ fn run(
     sessions: &SessionRegistry,
     acl: &AclStateContainer,
     store: &mut dyn StatePersistence,
+    events: Option<&PersistenceEvents>,
 ) -> Result<Value, String> {
     let source = sessions
         .get_entry_by_window_id(window_id)
@@ -110,6 +123,12 @@ fn run(
         .filter(|key| !key.is_empty())
         .ok_or("missing key")?;
     let key = format!("{scope}{name}");
+    let write_error = |op, error: io::Error| {
+        if let Some(events) = events {
+            events.report(PersistenceStore::State(key.clone()), op, &error);
+        }
+        BACKEND
+    };
     match kind {
         "storage.get" => Ok(json!({"value":store.get(&key).map_err(|_|BACKEND)?})),
         "storage.set" => {
@@ -117,7 +136,7 @@ fn run(
             let quota = acl.get_state_quota(&source.identity());
             if !store
                 .set_with_quota(&root, &key, value, quota)
-                .map_err(|_| BACKEND)?
+                .map_err(|error| write_error(PersistenceOperation::Set, error))?
             {
                 return Err(format!(
                     "quota exceeded: napplet state limit is {quota} bytes"
@@ -128,7 +147,9 @@ fn run(
             Ok(json!({"ok":true}))
         }
         _ => {
-            store.remove(&key).map_err(|_| BACKEND)?;
+            store
+                .remove(&key)
+                .map_err(|error| write_error(PersistenceOperation::Remove, error))?;
             Ok(json!({"ok":true}))
         }
     }

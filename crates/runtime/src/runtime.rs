@@ -4,9 +4,10 @@ use crate::{
     AclPersistence, AclStateContainer, DefaultPolicy, Delivery, DeliveryWaker, EnforceResult,
     FirewallObserver, FocusContextProvider, Identity, IncRuntime, LegacyFirewallAdapter,
     ManifestCache, ManifestPersistence, PendingUpdate, PendingUpdateNotifier, PermissionAdmission,
-    PermissionPrincipal, RelayHandler, RuntimeConfigProvider, RuntimePermissions, ServiceHandler,
-    ServiceRuntimeContext, SessionEntry, SessionRegistry, SessionToken, StatePersistence,
-    UnrecognizedTypeDiagnostic, delivery::DeliveryLeases, legacy::LegacyGate,
+    PermissionPrincipal, PersistenceStore, RelayHandler, RuntimeConfigProvider, RuntimePermissions,
+    ServiceHandler, ServiceRuntimeContext, SessionEntry, SessionRegistry, SessionToken,
+    StatePersistence, UnrecognizedTypeDiagnostic, delivery::DeliveryLeases, legacy::LegacyGate,
+    persistence_events::PersistenceEvents,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -107,6 +108,7 @@ pub struct Runtime {
     /// Advisory catalog cache. Never used to grant a session.
     pub manifest_cache: ManifestCache,
     pub(crate) storage: Box<dyn StatePersistence>,
+    pub(crate) persistence_events: PersistenceEvents,
     pub(crate) relay: RelayHandler,
     pub(crate) counts: crate::count::CountQueries,
     pub(crate) inc: IncRuntime,
@@ -150,12 +152,18 @@ impl Runtime {
         let mut warn = adapter
             .on_warning
             .unwrap_or_else(|| Box::new(|message| eprintln!("{message}")));
-        let mut acl = AclStateContainer::new(adapter.acl_default_policy, adapter.acl_persistence);
+        let persistence_events = PersistenceEvents::default();
+        let mut acl = AclStateContainer::new(
+            adapter.acl_default_policy,
+            persistence_events.snapshot(PersistenceStore::Acl, adapter.acl_persistence),
+        );
         if acl.load().is_err() {
             warn("[KEHTO_ACL_LOAD] Cannot read ACL snapshot. Refusing implicit grants.");
             acl.restrict_on_load_failure();
         }
-        let mut cache = ManifestCache::new(adapter.manifest_persistence);
+        let mut cache = ManifestCache::new(
+            persistence_events.snapshot(PersistenceStore::Manifest, adapter.manifest_persistence),
+        );
         if cache.load().is_err() {
             warn("[KEHTO_MANIFEST_CACHE] Ignored unreadable manifest metadata.");
         }
@@ -188,6 +196,7 @@ impl Runtime {
             acl,
             manifest_cache: cache,
             storage: adapter.state_persistence,
+            persistence_events,
             relay: adapter.relay,
             counts: Default::default(),
             inc: adapter.inc,

@@ -4,12 +4,13 @@ use crate::{
     ALL_CAPABILITIES, ApprovalFailure, Delivery, EnforceResult, PermissionRequirement,
     RateLimitMode, Runtime, RuntimePermissions, ServiceRegistry, SessionToken,
     authorization::policy_error,
-    eligible_push, format_denial_reason, handle_storage_nap, is_extension_domain, is_nap_request,
-    is_nap_response, request_actions, resolve_capabilities_nap,
+    eligible_push, format_denial_reason, is_extension_domain, is_nap_request, is_nap_response,
+    request_actions, resolve_capabilities_nap,
     results::{denial, fallback, field, unavailable},
     runtime::{relay_service, wire_domain},
     service::ServicePolicy,
     snapshot_approval_envelope,
+    storage::handle_storage,
 };
 use serde_json::{Value, json};
 
@@ -219,12 +220,13 @@ impl Runtime {
                 message,
                 self.services.get_mut("count").map(Box::as_mut),
             )),
-            "storage" => responses.extend(handle_storage_nap(
+            "storage" => responses.extend(handle_storage(
                 id,
                 message,
                 &self.sessions,
                 &self.acl,
                 self.storage.as_mut(),
+                Some(&self.persistence_events),
             )),
             "inc" => {
                 let (acl, sessions, permissions) = (&self.acl, &self.sessions, &self.permissions);
