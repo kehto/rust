@@ -1,0 +1,701 @@
+{
+  "theme": [
+    {
+      "window": "viewer",
+      "request": {
+        "type": "theme.get",
+        "id": "corr-1"
+      },
+      "replies": [
+        {
+          "type": "theme.get.result",
+          "id": "corr-1",
+          "theme": {
+            "colors": {
+              "background": "#0a0a0a",
+              "text": "#e0e0e0",
+              "primary": "#7aa2f7"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "identity": [
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getPublicKey",
+        "id": "corr-getPublicKey"
+      },
+      "replies": [
+        {
+          "type": "identity.getPublicKey.result",
+          "id": "corr-getPublicKey",
+          "pubkey": ""
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getRelays",
+        "id": "corr-getRelays"
+      },
+      "replies": [
+        {
+          "type": "identity.getRelays.result",
+          "id": "corr-getRelays",
+          "relays": {}
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getProfile",
+        "id": "corr-getProfile"
+      },
+      "replies": [
+        {
+          "type": "identity.getProfile.result",
+          "id": "corr-getProfile",
+          "profile": null
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getFollows",
+        "id": "corr-getFollows"
+      },
+      "replies": [
+        {
+          "type": "identity.getFollows.result",
+          "id": "corr-getFollows",
+          "pubkeys": []
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getList",
+        "id": "corr-getList",
+        "listType": "bookmarks"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "corr-getList",
+          "entries": []
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getZaps",
+        "id": "corr-getZaps"
+      },
+      "replies": [
+        {
+          "type": "identity.getZaps.result",
+          "id": "corr-getZaps",
+          "zaps": []
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getMutes",
+        "id": "corr-getMutes"
+      },
+      "replies": [
+        {
+          "type": "identity.getMutes.result",
+          "id": "corr-getMutes",
+          "pubkeys": []
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getBlocked",
+        "id": "corr-getBlocked"
+      },
+      "replies": [
+        {
+          "type": "identity.getBlocked.result",
+          "id": "corr-getBlocked",
+          "pubkeys": []
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "identity.getBadges",
+        "id": "corr-getBadges"
+      },
+      "replies": [
+        {
+          "type": "identity.getBadges.result",
+          "id": "corr-getBadges",
+          "badges": []
+        }
+      ]
+    }
+  ],
+  "keys": [
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.registerAction",
+        "id": "r1",
+        "action": {
+          "id": "editor.save",
+          "label": "Save",
+          "defaultKey": "ctrl+s"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "r1",
+          "actionId": "editor.save",
+          "binding": "Ctrl+S"
+        },
+        {
+          "type": "keys.bindings",
+          "bindings": [
+            {
+              "actionId": "editor.save",
+              "key": "Ctrl+S"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.registerAction",
+        "id": "r2",
+        "action": {
+          "id": "editor.toggle",
+          "label": "Toggle",
+          "defaultKey": "shift+ctrl+k"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "r2",
+          "actionId": "editor.toggle",
+          "binding": "Ctrl+Shift+K"
+        },
+        {
+          "type": "keys.bindings",
+          "bindings": [
+            {
+              "actionId": "editor.save",
+              "key": "Ctrl+S"
+            },
+            {
+              "actionId": "editor.toggle",
+              "key": "Ctrl+Shift+K"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.registerAction",
+        "id": "r3",
+        "action": {
+          "id": "editor.escape",
+          "label": "Escape",
+          "defaultKey": "Escape"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "r3",
+          "actionId": "editor.escape"
+        }
+      ]
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.registerAction",
+        "id": "r4",
+        "action": {
+          "id": "editor.invalid",
+          "label": "Invalid",
+          "defaultKey": "Wrong+S"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "r4",
+          "actionId": "editor.invalid",
+          "error": "invalid chord: unknown modifier: Wrong"
+        }
+      ]
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.registerAction",
+        "id": "r5",
+        "action": {
+          "id": "",
+          "label": "Invalid"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "r5",
+          "actionId": "",
+          "error": "invalid action"
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "keys.unregisterAction",
+        "actionId": "editor.save"
+      },
+      "replies": []
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.unregisterAction",
+        "actionId": "editor.save"
+      },
+      "replies": [
+        {
+          "type": "keys.bindings",
+          "bindings": [
+            {
+              "actionId": "editor.toggle",
+              "key": "Ctrl+Shift+K"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "keys.unregisterAction",
+        "actionId": "editor.toggle"
+      },
+      "replies": [
+        {
+          "type": "keys.bindings",
+          "bindings": []
+        }
+      ]
+    }
+  ],
+  "notify": [
+    {
+      "window": "chat",
+      "request": {
+        "type": "notify.send",
+        "id": "n1",
+        "title": "New message"
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "n1",
+          "error": "notification presentation unavailable"
+        }
+      ]
+    },
+    {
+      "window": "chat",
+      "request": {
+        "type": "notify.send",
+        "id": "n2",
+        "title": "New message",
+        "icon": "https://example.com/avatar.png"
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "n2",
+          "error": "invalid notification"
+        }
+      ]
+    },
+    {
+      "window": "chat",
+      "request": {
+        "type": "notify.permission.request",
+        "id": "p1",
+        "channel": "messages"
+      },
+      "replies": [
+        {
+          "type": "notify.permission.result",
+          "id": "p1",
+          "granted": false
+        }
+      ]
+    },
+    {
+      "window": "chat",
+      "request": {
+        "type": "notify.dismiss",
+        "notificationId": "other"
+      },
+      "replies": []
+    }
+  ],
+  "config": [
+    {
+      "window": "reader",
+      "request": {
+        "type": "config.subscribe"
+      },
+      "replies": [
+        {
+          "type": "config.schemaError",
+          "code": "no-schema",
+          "error": "no configuration schema is registered"
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "config.registerSchema",
+        "id": "r1",
+        "schema": {
+          "$schema": "https://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "theme": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark"
+              ],
+              "default": "dark"
+            },
+            "retries": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "default": 2
+            },
+            "nested": {
+              "type": "object",
+              "default": {
+                "enabled": true
+              },
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "version": 2
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "r1",
+          "ok": true
+        },
+        {
+          "type": "config.values",
+          "values": {
+            "theme": "dark",
+            "retries": 2,
+            "nested": {
+              "enabled": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "config.registerSchema",
+        "id": "r2",
+        "schema": {
+          "$schema": "https://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "theme": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark"
+              ],
+              "default": "dark"
+            },
+            "retries": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "default": 2
+            },
+            "nested": {
+              "type": "object",
+              "default": {
+                "enabled": true
+              },
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "version": 1
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "r2",
+          "ok": false,
+          "code": "version-conflict",
+          "error": "schema version cannot move backwards"
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "config.registerSchema",
+        "id": "r3",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "pattern": "^abc$"
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "r3",
+          "ok": false,
+          "code": "pattern-not-allowed",
+          "error": "pattern is not permitted in the Core Subset at $.value"
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "config.get",
+        "id": "g1"
+      },
+      "replies": [
+        {
+          "type": "config.values",
+          "id": "g1",
+          "values": {
+            "theme": "dark",
+            "retries": 2,
+            "nested": {
+              "enabled": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "window": "reader",
+      "request": {
+        "type": "config.unsubscribe"
+      },
+      "replies": []
+    },
+    {
+      "window": "editor",
+      "request": {
+        "type": "config.get",
+        "id": "g2"
+      },
+      "replies": [
+        {
+          "type": "config.schemaError",
+          "code": "no-schema",
+          "error": "no configuration schema is registered"
+        }
+      ]
+    }
+  ],
+  "media": [
+    {
+      "window": "music",
+      "request": {
+        "type": "media.session.create",
+        "id": "m1"
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m1",
+          "error": "missing owner"
+        }
+      ]
+    },
+    {
+      "window": "music",
+      "request": {
+        "type": "media.session.create",
+        "id": "m2",
+        "owner": "shell"
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m2",
+          "owner": "shell",
+          "error": "missing source"
+        }
+      ]
+    },
+    {
+      "window": "music",
+      "request": {
+        "type": "media.session.create",
+        "id": "m3",
+        "owner": "shell",
+        "source": {
+          "url": "https://example.com/live.mp3"
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m3",
+          "owner": "shell",
+          "error": "unsupported owner mode"
+        }
+      ]
+    },
+    {
+      "window": "music",
+      "request": {
+        "type": "media.session.create",
+        "id": "m4",
+        "owner": "napplet",
+        "sessionId": "s1",
+        "capabilities": [
+          "play",
+          "pause",
+          "play"
+        ]
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m4",
+          "sessionId": "s1",
+          "owner": "napplet"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "s1",
+          "controls": [
+            "play",
+            "pause"
+          ]
+        }
+      ]
+    },
+    {
+      "window": "other",
+      "request": {
+        "type": "media.session.destroy",
+        "sessionId": "s1"
+      },
+      "replies": []
+    },
+    {
+      "window": "music",
+      "request": {
+        "type": "media.capabilities",
+        "sessionId": "s1",
+        "actions": [
+          "seek",
+          "volume"
+        ]
+      },
+      "replies": [
+        {
+          "type": "media.controls",
+          "sessionId": "s1",
+          "controls": [
+            "seek",
+            "volume"
+          ]
+        }
+      ]
+    },
+    {
+      "window": "music",
+      "request": {
+        "type": "media.session.destroy",
+        "sessionId": "s1"
+      },
+      "replies": [
+        {
+          "type": "media.session.ended",
+          "sessionId": "s1",
+          "reason": "destroyed"
+        }
+      ]
+    },
+    {
+      "window": "music",
+      "request": {
+        "type": "media.session.create",
+        "id": "m5",
+        "owner": "napplet",
+        "sessionId": "s1"
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m5",
+          "sessionId": "media-1",
+          "owner": "napplet"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "media-1",
+          "controls": []
+        }
+      ]
+    }
+  ]
+}
