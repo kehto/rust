@@ -358,6 +358,49 @@ fn durable_config_scopes_are_bound_to_the_verified_endpoint_and_orphans_are_dele
 }
 
 #[test]
+fn raising_the_scope_version_supersedes_older_dialogs_even_with_an_identical_schema() {
+    let store = Store::default();
+    let service = create_config_service(ConfigServiceOptions {
+        store: Some(Box::new(store.clone())),
+        ..Default::default()
+    });
+    let control = service.handle();
+    let mut runtime = Runtime::default();
+    runtime.register_service("config", service);
+    let scope = ConfigScope {
+        manifest_key: format!("35128:{}:reader", "a".repeat(64)),
+        artifact_hash: "b".repeat(64),
+    };
+    let mut request = register(property(json!({"type":"integer"})));
+    request["version"] = json!(2);
+    for window in ["first", "second"] {
+        runtime.register_session(
+            SessionEntry::new(window, "reader", &scope.artifact_hash)
+                .with_manifest_key(&scope.manifest_key),
+        );
+        assert_eq!(
+            runtime.handle_message(window, &request)[0].message["ok"],
+            true
+        );
+    }
+    let older = control.settings("first").unwrap();
+    request["version"] = json!(3);
+    assert_eq!(
+        runtime.handle_message("second", &request)[0].message["ok"],
+        true
+    );
+    let edit = json!({"value":42});
+    assert!(older.commit(&edit).is_err());
+    control.settings("first").unwrap().commit(&edit).unwrap();
+    assert_eq!(store.entries.lock().unwrap()[&scope].version, Some(3));
+    request["version"] = json!(2);
+    assert_eq!(
+        runtime.handle_message("first", &request)[0].message["code"],
+        "version-conflict"
+    );
+}
+
+#[test]
 fn subscriptions_publish_in_commit_order_and_clean_up_stale_dialogs() {
     let mut handler = create_config_service(ConfigServiceOptions::default());
     let control = handler.handle();

@@ -152,11 +152,15 @@ impl Settings {
         };
         self.persist(&entry)?;
         self.pending.retain(|(id, _)| id != window);
-        // An older settings dialog in a second window must not resurrect
-        // orphaned secrets after a schema replacement in this same scope.
+        // A second window can still hold a dialog for an earlier revision.
+        // Retire it even if only the wire version changed, or a later save
+        // could roll back the scope's version and restore orphaned values.
         if self.store.is_some() {
             for (id, other) in &mut self.windows {
-                if other.scope == entry.scope && other.record.schema != entry.record.schema {
+                if other.scope == entry.scope
+                    && (other.record.schema != entry.record.schema
+                        || other.record.version != entry.record.version)
+                {
                     *other = entry.clone();
                     self.pending.retain(|(target, _)| target != id);
                 }
@@ -255,7 +259,8 @@ impl ConfigHandle {
     }
 
     /// Get a commit capability tied to one window and schema generation.
-    /// A closed or replaced window cannot receive stale commits.
+    /// Closing the window or changing the stored schema or version anywhere
+    /// in this scope invalidates the previously issued capability.
     pub fn settings(&self, window: &str) -> Option<ConfigSettingsContext> {
         let state = self.lock();
         let entry = state.windows.get(window)?;
