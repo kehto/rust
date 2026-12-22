@@ -56,7 +56,7 @@ Here `host` is an object your parent creates for **one** prepared frame. The met
 | `host.acceptHello()` | Call `bridge.accept_hello(frame_id)`. Resolve to the resulting boolean. Reject on transport errors. |
 | `host.dispatch(message)` | Call `bridge.handle_message(frame_id, &message)` and route **every** result to its own destination. |
 | `host.close(reason)` | Arrange reliable, idempotent `bridge.close_frame(frame_id)` and remove this mount from your delivery map. |
-| `mount.deliver(message)` | From the parent map, send only a delivery's `message` to the still-bound mount for `delivery.frame_id`. |
+| `mount.deliver(message)` | Check `bridge.can_deliver(&delivery)`. Use the parent map to send only `delivery.message` to the mount for `delivery.frame_id`. |
 | `mount.close()` | Remove the frame and close its port. Have Rust's `on_napplet_revoked` callback request the same cleanup. |
 
 Keep `host.close` reliable even during native view destruction. Dispose of pending frames if a page never starts, a deadline expires or the webview exits. Reject any queued callback whose native handle belongs to a previous mount. A failed `deliver` means the message did not reach a live port. Never retry that message against a new window occupant.
@@ -64,6 +64,8 @@ Keep `host.close` reliable even during native view destruction. Dispose of pendi
 ## 3. Connect the event loop
 
 Preserve request ordering at the Rust boundary. Do long-running I/O outside the foreground callback. A cancel request must be able to arrive while the original operation is pending. Poll `bridge.drain_deliveries()` when a worker, timer or provider signals new data. Hold the frame map on the UI side or marshal sends back to its owning thread.
+
+Recheck `bridge.can_mount(frame_id)` after any wait between preparation and insertion. At delivery time, `can_deliver` can temporarily refuse a send while a policy check holds a lock. Queue the original reply in order only while `bridge.is_live(delivery.frame_id)` and `!delivery.is_revoked()` both hold. Recheck before writing. Discard revoked replies even if the applet has since regained access. The [worker guide](./worker-placement.md) covers wakeups and contention.
 
 | Host | Suggested division of work |
 | --- | --- |

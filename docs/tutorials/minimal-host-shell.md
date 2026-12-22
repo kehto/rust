@@ -61,6 +61,8 @@ Connect the trusted callbacks to the same bridge. The host chooses how to cross 
 | Service has an update | Call `bridge.drain_deliveries()` and use the same routing table. |
 | Removal, navigation, shutdown or failed handoff | Call `bridge.close_frame(frame_id)` and discard the mapping. |
 
+Call `bridge.can_deliver(&delivery)` before forwarding a result. A delayed message can lose its authorization even while the frame is still open. Keep the registration and lease in the host. Send only `delivery.message` through the private port.
+
 Field desk uses a loopback adapter. [Its parent module](https://github.com/kehto/rust/blob/main/examples/host-shell/web/desk.js) shows how the adapter drops responses from a previous mount. An embedded webview can replace the adapter with a native channel.
 
 ## 4. Check the boundary

@@ -107,9 +107,9 @@ changes. Each preparation still gets a new document handle.
 4. In `onMessage`, forward each envelope with the frame ID captured at
    mount time. Route results from `handle_message` and
    `bridge.drain_deliveries()` by each result’s own `frame_id`. Recheck
-   `bridge.is_bound(frame_id)` after an asynchronous wait, then call that
-   mount’s `send(message)`. Drop a failed delivery instead of retrying it
-   against a replacement.
+   `bridge.can_deliver(&delivery)` after an asynchronous wait, then call
+   that mount’s `send(message)`. See [worker placement](../how-tos/worker-placement.md)
+   for transient contention. Never retry a failed delivery against a replacement.
 5. Connect `onClose` to `bridge.close_frame(frame_id)`. Wire
    `ShellBridgeOptions::on_napplet_revoked` in the other direction to
    `mount.destroy()`. Make cleanup safe to repeat and release any prepared

@@ -31,6 +31,8 @@ A `SessionEntry` holds the verified identity, available domains and instance slo
 
 ## Drive the event loop
 
-Deliver only the `message` field to the applet selected by each delivery token. Use `RuntimeAdapter::on_deliveries_pending` to wake an idle host when a background provider queues results. Post a lightweight event and return, then call `drain_deliveries` on the owning thread. Schedule deadline checks independently. A wake can arrive after cancellation, in which case there may be nothing left to send.
+Use `RuntimeAdapter::on_deliveries_pending` to wake an idle host when a background provider queues results. Post a lightweight event and return, then call `drain_deliveries` on the owning thread. Schedule deadline checks independently. A wake can arrive after cancellation, in which case there may be nothing left to send.
+
+Immediately before sending, require `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()`. Send only `delivery.message` to the applet selected by that token. Keep the token and `delivery.lease()` if you encode the payload ahead of time. A replacement can reuse the window name, and a later grant cannot revive a revoked message. The [shell bridge](../how-tos/webviews.md) combines the frame and authorization checks for you.
 
 For custom implementations see [registration](../how-tos/register-service.md). The [runtime migration guide](../migrations/RUNTIME-MIGRATION.md) covers callback, type and persistence differences.
