@@ -23,7 +23,14 @@ fn drive(service: &mut MockService, store: &MockNostrStore, step: &Value) -> Val
         Some(unknown) => panic!("missing control {unknown}"),
         None => {
             let outputs = service.dispatch(step["windowId"].as_str().unwrap(), &step["message"]);
-            assert_eq!(outputs.as_slice(), &[step["sent"][0]["message"].clone()]);
+            let addressed = step["sent"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|row| row["windowId"] == step["windowId"])
+                .map(|row| row["message"].clone())
+                .collect::<Vec<_>>();
+            assert_eq!(outputs, addressed);
         }
     }
     Value::Null

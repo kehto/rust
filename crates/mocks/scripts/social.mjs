@@ -38,7 +38,11 @@ function scenario(domain, options, run) {
   function send(action, fields, windowId = 'a') {
     const message = { type: domain + '.' + action, id: String(steps.length), ...fields }
     return dispatch({ message, windowId }, () => {
-      service.handleMessage(windowId, message, () => {})
+      const start = service.mock.sent.length
+      const direct = []
+      service.handleMessage(windowId, message, reply => direct.push(reply))
+      const addressed = service.mock.sent.slice(start).filter(row => row.windowId === windowId)
+      deepStrictEqual(direct, addressed.map(row => row.message))
     })
   }
   function call(method, ...args) {
