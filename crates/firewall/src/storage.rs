@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 
-use serde::Serialize;
 use serde_json::Value;
 
 use crate::grants::validate_grant;
@@ -14,29 +13,34 @@ const MAX_PERMISSION_DOCUMENT: usize = 2 * 1024 * 1024;
 /// A validated state or an explicit `InvalidState` / `UnsupportedVersion` load failure.
 pub type PermissionLoadResult = Result<PermissionState, PermissionError>;
 
-#[derive(Serialize)]
-struct Document<'a> {
-    version: u8,
-    grants: Vec<&'a PermissionGrant>,
-}
-
 /// Serialize only persistent grants to a version 1 document compatible with Kehto web.
 ///
 /// Session generations and one-use tokens must remain in memory.
 pub fn serialize_permissions(state: &PermissionState) -> Result<String, PermissionError> {
-    let document = Document {
-        version: 1,
-        grants: state
-            .grants()
-            .iter()
-            .filter(|grant| grant.lifetime == PermissionLifetime::Persistent)
-            .collect(),
-    };
-    let encoded = serde_json::to_string(&document).map_err(|_| PermissionError::InvalidState)?;
-    if encoded.encode_utf16().count() > MAX_PERMISSION_DOCUMENT {
-        return Err(PermissionError::DocumentTooLarge);
+    const PREFIX: &str = r#"{"version":1,"grants":["#;
+    const SUFFIX: &str = "]}";
+
+    // Encode one grant at a time. A full table of long resource names can be
+    // far larger than the document limit, even when every grant is valid.
+    let mut document = String::from(PREFIX);
+    let mut units = PREFIX.len() + SUFFIX.len();
+    let durable = state
+        .grants()
+        .iter()
+        .filter(|g| g.lifetime == PermissionLifetime::Persistent);
+    for (index, grant) in durable.enumerate() {
+        let item = serde_json::to_string(grant)
+            .expect("grant records contain only JSON objects and strings");
+        let separator = if index == 0 { "" } else { "," };
+        units += separator.len() + item.encode_utf16().count();
+        if units > MAX_PERMISSION_DOCUMENT {
+            return Err(PermissionError::DocumentTooLarge);
+        }
+        document.push_str(separator);
+        document.push_str(&item);
     }
-    Ok(encoded)
+    document.push_str(SUFFIX);
+    Ok(document)
 }
 
 pub(crate) fn read_document(

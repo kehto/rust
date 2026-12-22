@@ -50,7 +50,7 @@ const scopes = {
     '/shared\\secret', 'relative/path', '/dir/', '/.', '/#', '/?', ''],
   ice: ['STUN:RELAY.EXAMPLE', 'stun:127.1', 'turns:HOST?transport=tcp', 'StUnS:[2001:DB8::1]', 'turns:host:00003?TRANSPORT=TCP',
     'turn:relay.example:3478?transport=udp', 'turn:user:password@host', 'turn:host/path', 'turn:host#fragment', 'turn:host:65536',
-    'stun:host?transport=udp', 'https://host', 'turn:host:0', 'turn:host:000001', 'stun:', 'turn:K.ſ', 'turn:host:xx',
+    'stun:host?transport=udp', 'https://host', 'turn:host:0', 'turn:host:000001', 'stun:', 'turn:K.ſ', 'turn:host:xx', 'stun',
     'stun:[::1]:3478', 'turn:[::1', 'turn:host', 'stun:[0.0.0.1]'],
   exact: ['opaque:value', '/shared/a', '/../', '', 'bad\u007fkey'],
 }
@@ -99,6 +99,7 @@ const cases = [
   trace(['fs', 'directory'], ['file', 'shared']),
   trace(['fs', 'directory'], ['private']),
   trace(['access', 'low', 'high']),
+  trace(['access', 'network', 'session', 'once']),
   trace([], ['network', 'file', 'resource']),
 ]
 

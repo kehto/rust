@@ -24,6 +24,15 @@ struct Holder {
     sessions: VecDeque<usize>,
 }
 
+impl Holder {
+    // Every heap entry has a next eviction. Reverse puts the oldest at the
+    // head when multiple holders have the same total grant count.
+    fn queued(mut self) -> Option<(usize, Reverse<usize>, VecDeque<usize>)> {
+        let index = self.sessions.pop_front()?;
+        Some((self.count, Reverse(index), self.sessions))
+    }
+}
+
 // Evict the oldest eligible session belonging to this subject until the
 // decision fits its share. For global overflow, the largest holder loses
 // a session first. Equal-sized holders are ordered by oldest eligible grant.
@@ -54,17 +63,15 @@ fn eviction_order(
         }
     }
 
-    let mut queue: BinaryHeap<_> = holders
-        .into_values()
-        .filter(|holder| !holder.sessions.is_empty())
-        .map(|holder| (holder.count, Reverse(holder.sessions)))
-        .collect();
+    let mut queue: BinaryHeap<_> = holders.into_values().filter_map(Holder::queued).collect();
     while kept.len() - evict.len() + incoming > limits.max_grants {
-        let (count, Reverse(mut sessions)) = queue.pop().ok_or(overflow)?;
-        evict.push(sessions.pop_front().ok_or(overflow)?);
-        if !sessions.is_empty() {
-            queue.push((count - 1, Reverse(sessions)));
-        }
+        let (count, Reverse(index), sessions) = queue.pop().ok_or(overflow)?;
+        evict.push(index);
+        let holder = Holder {
+            count: count - 1,
+            sessions,
+        };
+        queue.extend(holder.queued());
     }
     Ok(evict)
 }

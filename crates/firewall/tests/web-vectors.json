@@ -1432,6 +1432,13 @@
     {
       "input": {
         "kind": "ice",
+        "value": "stun"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
         "value": "stun:[::1]:3478"
       },
       "output": {
@@ -2052,6 +2059,33 @@
         "interface",
         "",
         "😀"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "network",
+        "session",
+        "once"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "network",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "network",
+        "session",
+        "once"
       ]
     },
     {

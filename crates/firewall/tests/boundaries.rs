@@ -470,6 +470,7 @@ fn damaged_rule_store_fails_as_a_unit() {
         r#"{"version":1}"#,
         r#"{"version":1,"default":"allow","domains":{"fs":"sometimes"}}"#,
         r#"{"version":1,"default":"allow","napplets":{"bad":[]}}"#,
+        r#"{"version":1,"default":"allow","napplets":{"bad":{"operations":{"link":"allow"}}}}"#,
         r#"{"version":1,"default":"deny","napplets":{"test":{"default":null}}}"#,
         r#"{"version":1,"default":"allow","napplets":{"":{"domains":{"link":"allow"}}}}"#,
     ] {
@@ -488,5 +489,59 @@ fn damaged_rule_store_fails_as_a_unit() {
     assert_eq!(
         deserialize_permission_rules(&(" ".repeat(512 * 1024) + raw)),
         Err(InvalidRules)
+    );
+}
+
+#[test]
+fn invalid_options_cannot_install_load_or_use_grants() {
+    let w = web();
+    let state = create_permission_state();
+    let grants = [&w.grants["access"]];
+    let policy = PermissionPolicyOptions {
+        max_grants: Some(0),
+        ..w.options
+    };
+    let expected = InvalidLimit {
+        name: "maxGrants",
+        ceiling: MAX_PERMISSION_GRANTS_CEILING,
+    };
+    assert_eq!(
+        put_permission_grant(&state, grants[0], &policy),
+        Err(expected)
+    );
+    assert_eq!(
+        admit_permission_grants(&state, &[], &policy, &[]),
+        Err(expected)
+    );
+    assert_eq!(
+        deserialize_permissions(&w.serialized, &policy),
+        Err(InvalidState)
+    );
+    assert_eq!(
+        consume_permission_grants(&state, &w.request, &policy),
+        Err(expected)
+    );
+}
+
+#[test]
+fn invalid_principals_invalidate_the_whole_transaction() {
+    let mut w = web();
+    let state = create_permission_state();
+    let principal = PermissionPrincipal::Development {
+        target: "dev".into(),
+        artifact_hash: String::new(),
+    };
+    w.request.principal = principal.clone();
+    let grant = PermissionGrant {
+        principal,
+        ..w.grants["session"].clone()
+    };
+    assert_eq!(
+        admit_permission_grants(&state, &[grant], &w.options, &[]),
+        Err(InvalidArtifact)
+    );
+    assert_eq!(
+        evaluate_permissions(&state, &w.request, &w.options),
+        Err(InvalidArtifact)
     );
 }
