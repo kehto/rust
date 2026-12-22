@@ -3,8 +3,10 @@
 //! Register services with a Kehto runtime to use its per-window access
 //! checks. Keep signer keys, relay clients and catalog decisions in the host.
 
+mod link;
 mod nip19;
 
+pub use link::*;
 pub use nip19::*;
 
 fn lower_hex(value: &str) -> bool {
