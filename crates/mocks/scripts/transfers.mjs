@@ -362,6 +362,144 @@ scenario('soulseek', { canSave: false }, (send, control) => {
   send('transfers')
 })
 
+const magnet = { sourceType: 'magnet', magnet: image.magnet }
+const knownHash = { sourceType: 'infohash', hashes: { v1: image.infoHash } }
+const fileSet = { sourceType: 'runtime-file-set', runtimeFileSetId: 'fs-1' }
+const torrent = { jobId: 'tor-1' }
+const torrentFile = { ...torrent, fileIndex: 0 }
+const range = { ...torrentFile, offset: 62, length: 10 }
+const addTorrent = (options = {}, source = magnet) => ({ request: { options, source } })
+const update = (expectedRevision, patch) => ({ request: { ...torrent, expectedRevision, patch } })
+scenario('torrent', { seed: 33 }, (send, control) => {
+  send('capabilities')
+  send('add', addTorrent({ mode: 'download-and-seed', storage: 'persistent', retention: 'persistent' }))
+  send('add', { request: { ...torrent, source: magnet } })
+  send('jobs')
+  send('jobs', {}, 'B')
+  send('files', torrent)
+  send('status', torrent)
+  send('metadata', torrent)
+  send('read', { request: range })
+  send('saveFile', torrentFile)
+  control('advance', 1)
+  send('metadata', torrent)
+  const exported = send('exportMetainfo', torrent)
+  send('add', addTorrent({ startPaused: true }, { sourceType: 'metainfo', metainfo: exported.result.dataBase64 }))
+  send('jobs', { filter: { states: ['paused'] } })
+  send('remove', { jobId: 'tor-2' })
+  send('update', update(0, { uploadLimitBytesPerSecond: 500000 }))
+  send('update', update(0, { trackers: [] }))
+  send('update', update(1, { uploadLimitBytesPerSecond: 500000 }))
+  send('update', update(1, { trackers: [], webSeeds: [] }))
+  send('files', torrent)
+  control('advance', 1)
+  send('read', { request: range })
+  send('read', { request: { ...range, offset: image.sizeBytes / 4 } })
+  send('pause', torrent)
+  send('pause', torrent)
+  send('read', { request: { ...range, offset: image.sizeBytes / 4, waitMs: 2000 } })
+  send('read', { request: range })
+  send('selectFiles', { ...torrent, selection: { indexes: [], priority: 2 } })
+  send('files', torrent)
+  send('read', { request: range })
+  send('selectFiles', { ...torrent, selection: { paths: [image.fileName] } })
+  send('resume', torrent)
+  send('resume', torrent)
+  control('advance', 4)
+  send('status', torrent)
+  send('files', torrent)
+  send('openFile', torrentFile)
+  send('saveFile', torrentFile)
+  send('read', { request: { ...range, offset: image.sizeBytes - 3 } })
+  send('update', update(2, { seedAfterComplete: false }))
+  send('update', update(3, { seedAfterComplete: true }))
+  send('pause', torrent)
+  send('update', update(4, { seedAfterComplete: false }))
+  send('resume', torrent)
+  control('onWindowDestroyed', 'A')
+  send('jobs')
+  send('status', torrent)
+  send('remove', { ...torrent, options: { deleteData: true } })
+  send('remove', torrent)
+})
+scenario('torrent', { autoplay: true, stepMs: 1000, tickMs: 100 }, (send, control) => {
+  send('add', addTorrent({ transport: 'webtorrent', startPaused: true, trackers: [], webSeeds: [] }, knownHash))
+  send('resume', torrent)
+  control('advanceBy', 100)
+  const pending = (id, offset, waitMs) => send('read', { id, request: { ...range, offset, waitMs } })
+  pending('b', 0, 1000)
+  pending('a', 450000000, 500)
+  pending('z', 440000000, 2500)
+  pending('wait', 470000000, 2000)
+  pending('overflow', 460000000, 2000)
+  send('cancel', { requestId: 'wait' }, 'B')
+  send('cancel', { requestId: 'wait' })
+  send('cancel', { requestId: 'wait' })
+  control('advanceBy', 100)
+  control('onCapabilityRevoked', 'A', 'torrent')
+  send('status', torrent)
+  control('advanceBy', 100)
+  send('resume', torrent)
+  pending('left', 570000000, 2000)
+  send('remove', torrent)
+  control('advanceBy', 500)
+  send('add', addTorrent({ mode: 'download' }))
+  control('advanceBy', 500)
+  send('jobs')
+})
+scenario('torrent', {}, (send, control) => {
+  send('pickFiles')
+  send('add', addTorrent({ mode: 'seed' }, fileSet), 'B')
+  send('add', addTorrent({}, fileSet))
+  send('add', addTorrent({ mode: 'seed', createFormat: 'v2' }, fileSet))
+  send('add', addTorrent({ mode: 'seed', createFormat: 'v1' }, fileSet))
+  send('metadata', torrent)
+  send('selectFiles', { ...torrent, selection: { indexes: [0] } })
+  send('update', update(0, { seedAfterComplete: false }))
+  send('add', addTorrent({}, { sourceType: 'infohash', hashes: { v1: '0'.repeat(40) } }), 'B')
+  send('status', { jobId: 'tor-2' }, 'B')
+  control('advance', 1)
+  send('status', { jobId: 'tor-2' }, 'B')
+  control('onWindowDestroyed', 'A')
+  send('add', addTorrent({ mode: 'seed' }, fileSet))
+  send('status', torrent)
+  send('saveFile', torrentFile)
+  send('pickFiles')
+})
+scenario('torrent', {}, (send, control) => {
+  send('add')
+  for (const source of [
+    null, {}, { sourceType: 'other' }, { ...knownHash, magnet: image.magnet }, { sourceType: 'infohash' },
+    { sourceType: 'magnet', magnet: 'bad' }, { sourceType: 'magnet', magnet: 'magnet:?xt=no' },
+    { sourceType: 'infohash', hashes: {} }, { sourceType: 'infohash', hashes: { v1: 'wrong' } },
+    { sourceType: 'infohash', hashes: { v2: 'aa' } }, { sourceType: 'infohash', hashes: { v2: 'ab'.repeat(32) } },
+    { sourceType: 'metainfo', metainfo: '?' }, { sourceType: 'metainfo', metainfo: 'YQ==' },
+    { sourceType: 'runtime-file-set', runtimeFileSetId: 2 }
+  ]) send('add', addTorrent({}, source))
+  for (const options of [{ mode: 'type' }, { transport: 'unknown' }, { retention: 'bad' }, { seedAfterComplete: true }]) {
+    send('add', addTorrent(options))
+  }
+  send('add', addTorrent())
+  control('advance', 1)
+  for (const selection of [null, { indexes: [2] }, { paths: ['other'] }, { paths: [2] }, { indexes: [0] }, {}]) {
+    send('selectFiles', { ...torrent, selection })
+  }
+  send('saveFile', { ...torrent, fileIndex: 2 })
+  for (const item of [
+    { length: 0 }, { length: 65537 }, { offset: -1 }, { fileIndex: 1 }, { fileIndex: null },
+    { offset: image.sizeBytes + 1 }, { waitMs: 5001 }, { waitMs: '1' }
+  ]) send('read', { request: { ...range, ...item } })
+  send('read', { id: undefined, request: { ...range, waitMs: 1000 } })
+  for (const patch of [
+    {}, null, { dht: false }, { downloadLimitBytesPerSecond: -1 }, { trackers: [1] },
+    { webSeeds: 'wrong' }, { seedAfterComplete: 'true' }
+  ]) send('update', update(0, patch))
+  send('update', update(0, { trackers: [], seedAfterComplete: true }))
+  send('jobs', { filter: { modes: ['seed'] } })
+  control('advance', 4)
+  send('pause', torrent)
+})
+
 const lines = cases.map(({ domain, options, steps }) =>
   '  {"domain":' + JSON.stringify(domain) + ',"options":' + JSON.stringify(options) + ',"steps":[\n' +
   steps.map(step => '    ' + JSON.stringify(step)).join(',\n') + '\n  ]}')

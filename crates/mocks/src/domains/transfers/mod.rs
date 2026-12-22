@@ -9,9 +9,11 @@ use serde_json::{Value, json};
 mod nzb;
 mod pow;
 mod soulseek;
+mod torrent;
 mod value;
 pub use nzb::{mock_nzb_document, mock_nzb_url};
 pub use pow::leading_zero_bits;
+pub use torrent::*;
 
 /// Decode the standard padded base64 format used by file transfers.
 pub fn decode_base64(base64: &str) -> Option<Vec<u8>> {
@@ -128,7 +130,7 @@ pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
         "pow" => pow::handle(c, state),
         "nzb" => nzb::handle(c, state),
         "soulseek" => soulseek::handle(c, state),
-        _ => return,
+        _ => torrent::handle(c, state),
     }
     arm(domain, state, c.options, c.now_ms);
 }
@@ -138,6 +140,8 @@ pub(crate) fn revoke(domain: &str, engine: &mut Engine, window: &str) {
         pow::destroy(engine, window);
     } else if domain == "soulseek" {
         soulseek::destroy(&mut engine.data, window, false);
+    } else {
+        torrent::revoke(engine, window);
     }
 }
 
@@ -146,6 +150,7 @@ pub(crate) fn destroy(domain: &str, engine: &mut Engine, window: &str) {
         "value" => value::destroy(&mut engine.data, window),
         "pow" => pow::destroy(engine, window),
         "soulseek" => soulseek::destroy(&mut engine.data, window, true),
+        "torrent" => torrent::destroy(engine, window),
         _ => {}
     }
 }
@@ -159,7 +164,7 @@ fn arm(domain: &str, state: &mut Value, options: &MockOptions, now: u64) {
         "pow" => pow::active(state),
         "nzb" => nzb::active(state),
         "soulseek" => soulseek::active(state),
-        _ => false,
+        _ => torrent::active(state),
     };
     if active {
         let step = if matches!(domain, "nzb" | "soulseek") {
@@ -175,6 +180,10 @@ fn arm(domain: &str, state: &mut Value, options: &MockOptions, now: u64) {
 fn advance(domain: &str, engine: &mut Engine, steps: u32) -> Vec<String> {
     let finished = match domain {
         "pow" => pow::advance(engine, steps),
+        "torrent" => {
+            torrent::advance(engine, steps);
+            vec![]
+        }
         "soulseek" => {
             soulseek::advance(engine, steps);
             vec![]
