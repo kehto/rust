@@ -1,8 +1,8 @@
 //! The standalone router borrows projection values for one dispatch.
 
 use kehto_runtime::{
-    INC_CHANNEL_DELIVERY_FAILED, IncRuntime, ProjectedIncMessage, SessionEntry, SessionRegistry,
-    SessionToken, format_denial_reason,
+    INC_CHANNEL_DELIVERY_FAILED, INC_MAX_CHANNELS_PER_WINDOW, IncRuntime, ProjectedIncMessage,
+    SessionEntry, SessionRegistry, SessionToken, format_denial_reason,
 };
 use serde_json::{Value, json};
 
@@ -245,4 +245,78 @@ fn revocation_and_retirement_end_fanout_before_a_replacement_can_bind() {
         host.send("a", json!({"type":"inc.channel.broadcast"}), Some(BITS))
             .is_empty()
     );
+}
+
+#[test]
+fn direct_handoffs_select_one_link_even_when_the_window_is_full() {
+    let mut host = Host::new();
+    let first = host.open("b");
+    let own = host.open("a");
+    for _ in 3..INC_MAX_CHANNELS_PER_WINDOW {
+        host.open("b");
+    }
+    let last = host.open("c");
+    let emit = |id: &Value| json!({"type":"inc.channel.emit","channelId":id});
+    for (from, to, id) in [
+        ("a", "b", &first),
+        ("a", "a", &own),
+        ("a", "c", &last),
+        ("c", "a", &last),
+    ] {
+        let sender = host.router.endpoint_id(from, &host.sessions).unwrap();
+        let event = json!({"type":"inc.channel.event","channelId":id,"sender":sender});
+        assert_eq!(
+            host.send(from, emit(id), Some(BITS)),
+            [(to.into(), event, true)]
+        );
+    }
+    for request in [
+        emit(&Value::Null),
+        emit(&json!("absent")),
+        json!({"type":"inc.channel.emit"}),
+    ] {
+        assert!(host.send("a", request, Some(&[0; 4])).is_empty());
+    }
+    assert!(host.send("b", emit(&last), Some(&[0; 4])).is_empty());
+
+    host.unavailable = Some("c");
+    let failed = host.send("a", emit(&last), Some(BITS));
+    assert_eq!(failed.len(), 3);
+    assert_eq!(failed[0].0, "c");
+    let closed =
+        json!({"type":"inc.channel.closed","channelId":last,"reason":INC_CHANNEL_DELIVERY_FAILED});
+    assert_eq!(failed[1], ("a".into(), closed.clone(), false));
+    assert_eq!(failed[2], ("c".into(), closed, false));
+    assert!(host.send("a", emit(&last), Some(BITS)).is_empty());
+
+    let remaining = host.send("a", json!({"type":"inc.channel.broadcast"}), Some(BITS));
+    assert_eq!(remaining.len(), INC_MAX_CHANNELS_PER_WINDOW - 2);
+    assert_eq!(remaining[0].1["channelId"], first);
+    assert!(remaining.iter().all(|(window, _, _)| window == "b"));
+}
+
+#[test]
+fn a_replacement_never_inherits_a_direct_channel() {
+    let mut host = Host::new();
+    let first = host.open("b");
+    let second = host.open("c");
+    let message = json!({"type":"inc.channel.emit","channelId":first});
+    let retired = host.token("b");
+    host.sessions.register(entry("b"));
+    assert!(
+        host.dispatch(&retired, message.clone(), Some(BITS), 12)
+            .is_empty()
+    );
+    assert!(host.send("b", message.clone(), Some(BITS)).is_empty());
+    let destroyed =
+        json!({"type":"inc.channel.closed","channelId":first,"reason":"peer destroyed"});
+    assert_eq!(
+        host.send("a", message.clone(), Some(BITS)),
+        [("a".into(), destroyed, false)]
+    );
+    assert!(host.send("a", message, Some(BITS)).is_empty());
+    let surviving = json!({"type":"inc.channel.emit","channelId":second});
+    assert_eq!(host.send("a", surviving.clone(), Some(BITS))[0].0, "c");
+    assert_eq!(host.router.revoke_window("c").len(), 2);
+    assert!(host.send("a", surviving, Some(BITS)).is_empty());
 }
