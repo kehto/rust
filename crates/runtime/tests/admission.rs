@@ -162,6 +162,41 @@ fn the_admitted_document_is_pinned_before_prompt_and_cannot_rotate_its_grants() 
 }
 
 #[test]
+fn admission_requires_its_original_manager_principal_and_explicit_namespace() {
+    let source = source();
+    let mut issuer = scoped(allow());
+    let proof = admit(&mut issuer, &source).unwrap();
+    assert!(proof.is_admitted());
+
+    let mut unscoped = Runtime::default();
+    assert!(admit(&mut unscoped, &source).is_none());
+    assert_eq!(
+        unscoped.check_admission("tab", source.permission_principal.as_ref().unwrap(), &proof),
+        Err(ApprovalFailure::Unavailable)
+    );
+    assert!(
+        unscoped
+            .register_admitted_session(source.clone(), &proof)
+            .is_none()
+    );
+    assert!(unscoped.with_permissions(|_| ()).is_none());
+
+    let mut incomplete = source.clone();
+    incomplete.permission_principal = None;
+    assert!(
+        issuer
+            .register_admitted_session(incomplete, &proof)
+            .is_none()
+    );
+    let mut implicit = source.clone();
+    implicit.domains = None;
+    assert!(issuer.register_admitted_session(implicit, &proof).is_none());
+    assert!(!issuer.session_registry().is_registered("tab"));
+    let token = issuer.register_admitted_session(source, &proof).unwrap();
+    assert!(issuer.is_current(&token));
+}
+
+#[test]
 fn a_rejected_or_unverified_registration_cannot_use_an_earlier_session() {
     let mut runtime = scoped(PermissionAdapter::default());
     let good = source();
