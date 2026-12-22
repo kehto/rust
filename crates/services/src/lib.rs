@@ -12,6 +12,7 @@ pub use social::*;
 pub mod cvm;
 pub use cvm::*;
 mod approval;
+mod wake;
 pub use approval::*;
 mod cache;
 pub use cache::*;

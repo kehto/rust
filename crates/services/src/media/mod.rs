@@ -61,6 +61,7 @@ pub struct MediaService {
     rx: Receiver<Queued>,
     outbox: Vec<(String, Value)>,
     handle: MediaHandle,
+    wake: crate::wake::EventWake,
     closed: bool,
 }
 
@@ -87,6 +88,7 @@ pub fn create_media_service(options: MediaServiceOptions) -> MediaService {
         rx,
         outbox: Vec::new(),
         handle: MediaHandle::default(),
+        wake: Default::default(),
         closed: false,
     }
 }
@@ -257,6 +259,7 @@ impl MediaService {
             return;
         }
         self.closed = true;
+        self.wake.attach(None);
         self.release(None, Some("media service unavailable"));
         self.used.clear();
         self.handle.clear();
@@ -273,6 +276,7 @@ impl ServiceHandler for MediaService {
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.wake.attach(Some(&context));
         if let Some(backend) = &mut self.options.playback {
             backend.on_registered(context.clone());
         }
@@ -321,6 +325,7 @@ impl ServiceHandler for MediaService {
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        self.wake.begin_drain();
         let mut replies = Vec::new();
         self.poll_events(&mut |window, message| replies.push((window.to_owned(), message)));
         for (window, message) in replies {

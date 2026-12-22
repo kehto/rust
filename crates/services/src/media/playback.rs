@@ -68,6 +68,7 @@ pub struct MediaControls {
     pub(super) session_id: String,
     pub(super) signal: ApprovalSignal,
     pub(super) tx: Sender<(String, ApprovalSignal, Event)>,
+    pub(super) wake: crate::wake::EventWake,
 }
 
 impl MediaControls {
@@ -77,11 +78,15 @@ impl MediaControls {
     }
 
     fn enqueue(&self, event: Event) -> bool {
-        !self.signal.aborted()
+        let accepted = !self.signal.aborted()
             && self
                 .tx
                 .send((self.session_id.clone(), self.signal.clone(), event))
-                .is_ok()
+                .is_ok();
+        if accepted {
+            self.wake.notify();
+        }
+        accepted
     }
 
     /// Queue a user command. Capabilities are rechecked when it is dispatched.

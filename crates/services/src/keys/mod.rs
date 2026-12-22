@@ -66,6 +66,7 @@ struct Press {
 pub struct KeysInput {
     routes: Arc<Mutex<HashMap<KeyChord, Arc<()>>>>,
     tx: SyncSender<Press>,
+    wake: crate::wake::EventWake,
 }
 
 impl KeysInput {
@@ -77,7 +78,15 @@ impl KeysInput {
     /// or if the host has not been draining events quickly enough.
     pub fn key_down(&self, event: HostKeyEvent) -> bool {
         let lease = self.routes().get(&event.chord()).cloned();
-        !event.repeat && lease.is_some_and(|lease| self.tx.try_send(Press { lease, event }).is_ok())
+        lease.is_some_and(|lease| self.enqueue(lease, event))
+    }
+
+    fn enqueue(&self, lease: Arc<()>, event: HostKeyEvent) -> bool {
+        let accepted = !event.repeat && self.tx.try_send(Press { lease, event }).is_ok();
+        if accepted {
+            self.wake.notify();
+        }
+        accepted
     }
 }
 
@@ -119,6 +128,7 @@ pub fn create_keys_service(mut options: KeysServiceOptions) -> KeysService {
         bindings: IndexMap::new(),
         input: KeysInput {
             tx,
+            wake: Default::default(),
             routes: Arc::new(Mutex::new(routes)),
         },
         rx,
@@ -135,6 +145,7 @@ impl KeysService {
     /// Unsubscribe every action, rejecting outstanding and future key events.
     pub fn destroy(&mut self) {
         self.closed = true;
+        self.input.wake.attach(None);
         self.input.routes().clear();
         self.bindings.clear();
         self.runtime = None;
@@ -217,14 +228,9 @@ impl KeysService {
         let normalized = key.to_string();
         let unsubscribe = if let Some(bridge) = &mut self.options.host_bridge {
             let route = lease.clone();
-            let tx = self.input.tx.clone();
+            let input = self.input.clone();
             let listener = Arc::new(move |event: HostKeyEvent| {
-                if !event.repeat {
-                    let _ = tx.try_send(Press {
-                        lease: route.clone(),
-                        event,
-                    });
-                }
+                input.enqueue(route.clone(), event);
             });
             Some(
                 bridge
@@ -281,6 +287,7 @@ impl ServiceHandler for KeysService {
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.input.wake.attach(Some(&context));
         self.runtime = Some(context);
     }
 
@@ -308,6 +315,7 @@ impl ServiceHandler for KeysService {
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        self.input.wake.begin_drain();
         while let Ok(press) = self.rx.try_recv() {
             let chord = press.event.chord();
             if !self

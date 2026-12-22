@@ -110,6 +110,7 @@ impl MediaService {
             session_id: session_id.clone(),
             signal: signal.clone(),
             tx: self.tx.clone(),
+            wake: self.wake.clone(),
         };
         let snapshot = MediaSessionSnapshot {
             owner,

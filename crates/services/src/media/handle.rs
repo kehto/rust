@@ -117,9 +117,13 @@ impl MediaHandle {
 
     /// Request a command through the same capability checks as system controls.
     pub fn command(&self, session_id: &str, command: MediaPlaybackCommand) -> bool {
-        self.view().sessions.get(session_id).is_some_and(|s| {
-            valid_media_command(&command, &s.snapshot.actions) && s.controls.command(command)
-        })
+        let controls = self
+            .view()
+            .sessions
+            .get(session_id)
+            .filter(|s| valid_media_command(&command, &s.snapshot.actions))
+            .map(|s| s.controls.clone());
+        controls.is_some_and(|controls| controls.command(command))
     }
 
     /// Permanently retire a session on the next service poll.

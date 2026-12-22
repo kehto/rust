@@ -147,14 +147,17 @@ impl NotificationService {
             notification: notification.clone(),
             presentation,
         });
-        if rows.len() > self.options.max_per_window
-            && let Some(expired) = rows.pop_front().and_then(|row| row.presentation)
-        {
+        let expired = if rows.len() > self.options.max_per_window {
+            rows.pop_front().and_then(|row| row.presentation)
+        } else {
+            None
+        };
+        drop(registry);
+        if let Some(expired) = expired {
             expired.emit(NotifyInteraction::Dismissed(Some(
                 NotifyDismissReason::Replaced,
             )));
         }
-        drop(registry);
         self.changed();
         notification
     }
@@ -205,15 +208,16 @@ impl NotificationService {
         let Some(index) = rows.iter().position(|row| row.notification.id == id) else {
             return false;
         };
-        if let Some(presentation) = rows.remove(index).and_then(|row| row.presentation) {
-            presentation.emit(NotifyInteraction::Dismissed(Some(
-                NotifyDismissReason::User,
-            )));
-        }
+        let presentation = rows.remove(index).and_then(|row| row.presentation);
         if rows.is_empty() {
             registry.windows.shift_remove(window);
         }
         drop(registry);
+        if let Some(presentation) = presentation {
+            presentation.emit(NotifyInteraction::Dismissed(Some(
+                NotifyDismissReason::User,
+            )));
+        }
         self.changed();
         true
     }

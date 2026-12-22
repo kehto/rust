@@ -10,6 +10,7 @@ mod media_browser;
 mod notification;
 mod notify;
 mod theme;
+mod wake;
 
 use kehto_runtime::ServiceHandler;
 use serde_json::Value;

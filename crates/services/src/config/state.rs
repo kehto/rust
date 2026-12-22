@@ -213,18 +213,32 @@ impl Settings {
 /// Host-only access to the settings registry. A snapshot of pending changes
 /// is pushed on the runtime's next drain.
 #[derive(Clone)]
-pub struct ConfigHandle(Arc<Mutex<Settings>>);
+pub struct ConfigHandle {
+    state: Arc<Mutex<Settings>>,
+    pub(super) wake: crate::wake::EventWake,
+}
 
 impl ConfigHandle {
     pub(super) fn new(store: Option<Box<dyn ConfigStore>>) -> Self {
-        Self(Arc::new(Mutex::new(Settings {
-            store,
-            ..Default::default()
-        })))
+        Self {
+            state: Arc::new(Mutex::new(Settings {
+                store,
+                ..Default::default()
+            })),
+            wake: Default::default(),
+        }
     }
 
     pub(super) fn lock(&self) -> MutexGuard<'_, Settings> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn notify(&self, state: MutexGuard<'_, Settings>) {
+        let pending = !state.pending.is_empty();
+        drop(state);
+        if pending {
+            self.wake.notify();
+        }
     }
 
     /// Return a copy of the active schema, if one is registered.
@@ -274,6 +288,7 @@ impl ConfigHandle {
                 }
             }
         }
+        self.notify(state);
     }
 }
 
@@ -293,8 +308,9 @@ impl ConfigSettingsContext {
     /// Save a complete set of explicit user choices. Returns a fully resolved
     /// snapshot, or an error without publishing or mutating the old settings.
     pub fn commit(&self, values: &Value) -> Result<Value, ConfigSchemaError> {
-        self.handle
-            .lock()
-            .commit(&self.window, &self.generation, values)
+        let mut state = self.handle.lock();
+        let result = state.commit(&self.window, &self.generation, values);
+        self.handle.notify(state);
+        result
     }
 }

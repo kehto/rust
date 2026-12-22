@@ -56,6 +56,7 @@ pub struct NotifyService {
     permissions: Vec<PendingPermission>,
     tx: SyncSender<Interaction>,
     rx: Receiver<Interaction>,
+    wake: crate::wake::EventWake,
 }
 
 /// Create a notification handler with independent OS and UI hooks.
@@ -77,6 +78,7 @@ pub fn create_notify_service(options: NotifyServiceOptions) -> NotifyService {
         active: BTreeMap::new(),
         windows: BTreeSet::new(),
         permissions: Vec::new(),
+        wake: Default::default(),
         tx,
         rx,
     }
@@ -148,6 +150,7 @@ impl NotifyService {
         let presentation = NotifyPresentation {
             message: request.clone(),
             receipt,
+            wake: self.wake.clone(),
             tx: self.tx.clone(),
         };
         if let Some(present) = &mut self.options.present
@@ -249,6 +252,7 @@ impl NotifyService {
                 channel: channel.map(str::to_owned),
                 signal,
                 answer: pending.answer.clone(),
+                wake: self.wake.clone(),
             });
         }
         if let Some(result) = pending.result() {
@@ -301,6 +305,7 @@ impl ServiceHandler for NotifyService {
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.wake.attach(Some(&context));
         self.runtime = Some(context);
     }
 
@@ -335,6 +340,7 @@ impl ServiceHandler for NotifyService {
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        self.wake.begin_drain();
         self.permissions.retain(|pending| {
             if pending.signal.aborted() {
                 return false;
@@ -382,6 +388,7 @@ impl ServiceHandler for NotifyService {
     }
 
     fn on_unregistered(&mut self) {
+        self.wake.attach(None);
         for window in self.windows.clone() {
             self.on_window_destroyed(&window);
         }

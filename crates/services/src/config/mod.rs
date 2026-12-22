@@ -149,6 +149,7 @@ impl ServiceHandler for ConfigService {
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.handle.wake.attach(Some(&context));
         self.runtime = Some(context);
     }
 
@@ -196,6 +197,7 @@ impl ServiceHandler for ConfigService {
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        self.handle.wake.begin_drain();
         let changes = self.handle.lock().drain();
         for (window, values) in changes {
             send(&window, json!({"type":"config.values","values":values}));
@@ -216,6 +218,7 @@ impl ServiceHandler for ConfigService {
     }
 
     fn on_unregistered(&mut self) {
+        self.handle.wake.attach(None);
         self.handle.lock().clear();
         self.runtime = None;
     }

@@ -180,6 +180,7 @@ pub struct NotifyPresentation {
     pub message: Arc<NotifySendMessage>,
     pub(super) receipt: Arc<Receipt>,
     pub(super) tx: SyncSender<Interaction>,
+    pub(super) wake: crate::wake::EventWake,
 }
 
 impl NotifyPresentation {
@@ -208,7 +209,12 @@ impl NotifyPresentation {
         {
             return false;
         }
-        !self.signal().aborted() && self.tx.try_send((self.receipt.clone(), event)).is_ok()
+        let accepted =
+            !self.signal().aborted() && self.tx.try_send((self.receipt.clone(), event)).is_ok();
+        if accepted {
+            self.wake.notify();
+        }
+        accepted
     }
 }
 
@@ -222,6 +228,7 @@ pub struct NotifyPermissionRequest {
     /// Cancellation on revocation, unregistration or window destruction.
     pub signal: ApprovalSignal,
     pub(super) answer: Arc<AtomicU8>,
+    pub(super) wake: crate::wake::EventWake,
 }
 
 impl NotifyPermissionRequest {
@@ -241,6 +248,9 @@ impl Drop for NotifyPermissionRequest {
         let _ = self
             .answer
             .compare_exchange(0, 1, Ordering::Release, Ordering::Relaxed);
+        if !self.signal.aborted() {
+            self.wake.notify();
+        }
     }
 }
 
