@@ -201,9 +201,13 @@ impl MediaService {
                 continue;
             }
             match event {
-                Event::Opened(result) => {
+                Event::Open(open) => {
                     if let Some(pending) = self.pending.shift_remove(&id) {
-                        self.finish(pending, result, send);
+                        if let Some(result) = open().transpose() {
+                            self.finish(pending, result, send);
+                        } else {
+                            self.pending.insert(id, pending);
+                        }
                     }
                 }
                 Event::Changed(state, actions) => self.publish(&id, state, actions, send),
@@ -211,7 +215,13 @@ impl MediaService {
                     self.command_session(&id, command, send);
                 }
                 Event::Focus(focused) => self.focus(&id, focused, send),
-                Event::Retire(reason) => self.end(&id, reason, true, send),
+                Event::Retire(reason) => {
+                    if let Some(pending) = self.pending.shift_remove(&id) {
+                        self.finish(pending, Err("backend exited during open".into()), send);
+                    } else {
+                        self.end(&id, reason, true, send);
+                    }
+                }
             }
         }
     }

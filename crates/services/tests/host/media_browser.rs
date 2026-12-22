@@ -208,7 +208,7 @@ impl MediaStreamFetcher for Radio {
     }
 }
 
-fn resources() -> ResourceService {
+pub(super) fn resources() -> ResourceService {
     let mut options = ResourceServiceOptions::new(|url, init| {
         assert_eq!(init.window_id(), "editor");
         match url {
@@ -282,7 +282,7 @@ fn stream_classifier_replays_a_split_signature_and_never_relies_on_header_hints(
     }
 }
 
-struct Audio(ApprovalSignal);
+pub(super) struct Audio(pub(super) ApprovalSignal);
 impl MediaPlayback for Audio {
     fn state(&self) -> MediaPlaybackState {
         MediaPlaybackState::new(MediaStatus::Paused)

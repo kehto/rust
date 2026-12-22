@@ -7,6 +7,7 @@ mod identity;
 mod keys;
 mod media;
 mod media_browser;
+mod media_workers;
 mod notification;
 mod notify;
 mod theme;

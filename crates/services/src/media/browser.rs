@@ -1,7 +1,7 @@
 use super::*;
-use crate::{ResourceService, ResourceStream};
-use std::sync::Arc;
+use crate::{ResourceService, ResourceStream, ResourceTask};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// Media keys implemented by the browser Media Session API.
 pub const DEFAULT_MEDIA_ACTIONS: [MediaAction; 5] = [
@@ -145,6 +145,10 @@ pub struct MediaOutput {
     pub events: MediaPlaybackEvents,
 }
 
+/// Create a player on the thread driving the runtime, after the source has
+/// passed resource authorization and byte classification.
+pub type MediaOpen = dyn FnMut(MediaOutput) -> MediaOpenResult + Send;
+
 /// A finite or streaming resource adapter and its host-owned decoder.
 pub struct BrowserMediaPlaybackOptions {
     /// A dedicated resource service, registered with the media runtime context.
@@ -153,7 +157,11 @@ pub struct BrowserMediaPlaybackOptions {
     /// of opening a complete finite response.
     pub stream: bool,
     /// Open a local object URL, native player or other approved output.
-    pub open: Box<dyn FnMut(MediaOutput) -> MediaOpenResult + Send>,
+    pub open: Box<MediaOpen>,
+    /// Optional host executor for blocking resource resolution. The caller
+    /// may enqueue each task or drop it to reject the open. The decoder
+    /// callback still runs on the runtime thread at the next poll.
+    pub executor: Option<Box<dyn FnMut(ResourceTask) + Send>>,
 }
 
 impl BrowserMediaPlaybackOptions {
@@ -166,17 +174,50 @@ impl BrowserMediaPlaybackOptions {
             resource,
             stream: false,
             open: Box::new(open),
+            executor: None,
         }
     }
 }
 
 /// Playback through NAP-RESOURCE and a host-selected media element or decoder.
-pub struct BrowserMediaPlayback(BrowserMediaPlaybackOptions);
+pub struct BrowserMediaPlayback {
+    resource: ResourceService,
+    stream: bool,
+    open: Arc<Mutex<Box<MediaOpen>>>,
+    executor: Option<Box<dyn FnMut(ResourceTask) + Send>>,
+}
 
 /// Create the byte-mediated playback backend. The resource service enforces
 /// policy before the host receives any bytes, including for live audio.
 pub fn create_browser_media_playback(options: BrowserMediaPlaybackOptions) -> BrowserMediaPlayback {
-    BrowserMediaPlayback(options)
+    BrowserMediaPlayback {
+        resource: options.resource,
+        stream: options.stream,
+        open: Arc::new(Mutex::new(options.open)),
+        executor: options.executor,
+    }
+}
+
+// Dropping a task in a full or shutting-down host queue must not strand
+// the original media.session.create or consume a permanent session slot.
+struct SourceTask {
+    events: MediaPlaybackEvents,
+    delivered: bool,
+}
+
+impl SourceTask {
+    fn ready(mut self, open: impl FnOnce() -> MediaOpenResult + Send + 'static) {
+        self.delivered = true;
+        self.events.ready(open);
+    }
+}
+
+impl Drop for SourceTask {
+    fn drop(&mut self) {
+        if !self.delivered {
+            self.events.opened(Err("source task abandoned".into()));
+        }
+    }
 }
 
 fn source_url(source: Option<&MediaSourceRef>) -> Option<String> {
@@ -195,10 +236,10 @@ fn source_url(source: Option<&MediaSourceRef>) -> Option<String> {
 
 impl MediaPlaybackBackend for BrowserMediaPlayback {
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
-        self.0.resource.on_registered(context);
+        self.resource.on_registered(context);
     }
     fn on_unregistered(&mut self) {
-        self.0.resource.on_unregistered();
+        self.resource.on_unregistered();
     }
 
     fn open(
@@ -209,23 +250,44 @@ impl MediaPlaybackBackend for BrowserMediaPlayback {
         events: MediaPlaybackEvents,
     ) -> MediaOpenResult {
         let url = source_url(request.source.as_ref()).ok_or("unsupported media source")?;
-        let source = if request.live && self.0.stream {
-            self.0.resource.open_stream(window, &url, signal.clone())
-        } else {
-            self.0.resource.open_bytes(window, &url, signal.clone())
-        }
-        .map_err(|error| error.to_string())?;
-        if !source.mime.starts_with("audio/") && !source.mime.starts_with("video/") {
-            return Err("unsupported media type".into());
-        }
-        (self.0.open)(MediaOutput {
-            window_id: window.into(),
-            session_id: request.session_id.clone(),
-            source,
-            live: request.live,
-            autoplay: request.autoplay,
-            signal,
+        let load = self.resource.playback_reader(
+            window,
+            &url,
+            signal.clone(),
+            request.live && self.stream,
+        );
+        let window_id = window.to_owned();
+        let session_id = request.session_id.clone();
+        let (live, autoplay) = (request.live, request.autoplay);
+        let player_events = events.clone();
+        let open = self.open.clone();
+        let start = move |source: Result<ResourceStream, crate::ResourceServiceError>| {
+            let source = source.map_err(|error| error.to_string())?;
+            if !source.mime.starts_with("audio/") && !source.mime.starts_with("video/") {
+                return Err("unsupported media type".into());
+            }
+            let mut open = open.lock().unwrap_or_else(PoisonError::into_inner);
+            open(MediaOutput {
+                window_id,
+                session_id,
+                source,
+                live,
+                autoplay,
+                signal,
+                events: player_events,
+            })
+        };
+        let Some(execute) = &mut self.executor else {
+            return start(load());
+        };
+        let task = SourceTask {
             events,
-        })
+            delivered: false,
+        };
+        execute(Box::new(move || {
+            let source = load();
+            task.ready(move || start(source));
+        }));
+        Ok(None)
     }
 }

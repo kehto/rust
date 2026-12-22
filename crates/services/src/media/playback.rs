@@ -54,7 +54,7 @@ impl Drop for Output {
 }
 
 pub(super) enum Event {
-    Opened(Result<Output, String>),
+    Open(Box<dyn FnOnce() -> Result<Option<Output>, String> + Send>),
     Changed(MediaPlaybackState, Vec<MediaAction>),
     Command(MediaPlaybackCommand),
     Focus(bool),
@@ -114,7 +114,19 @@ impl MediaPlaybackEvents {
     /// Finish an asynchronous open once. If cancelled, destroy a late output
     /// immediately. Backend error details remain private to the host.
     pub fn opened(&self, output: Result<Box<dyn MediaPlayback>, String>) -> bool {
-        self.0.enqueue(Event::Opened(output.map(Output)))
+        // Wrap immediately so even a queued result that never reaches a poll
+        // releases the player if its original registration expires.
+        let prepared = output.map(Output);
+        self.0
+            .enqueue(Event::Open(Box::new(move || prepared.map(Some))))
+    }
+
+    // Open the player on the runtime thread after a worker resolved a source.
+    // A host can defer a second time while the decoder initializes.
+    pub(super) fn ready(&self, open: impl FnOnce() -> MediaOpenResult + Send + 'static) {
+        self.0.enqueue(Event::Open(Box::new(move || {
+            open().map(|output| output.map(Output))
+        })));
     }
     /// Report state and the complete current set of controls.
     pub fn changed(&self, state: MediaPlaybackState, actions: Vec<MediaAction>) -> bool {

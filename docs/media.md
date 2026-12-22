@@ -82,7 +82,7 @@ that exposes a browser Media Session API.
 ```rust
 use kehto_services::{
     BrowserMediaPlaybackOptions, MediaOpenResult, MediaOutput, MediaService,
-    MediaServiceOptions, MediaSessionTarget, ResourceService,
+    MediaServiceOptions, MediaSessionTarget, ResourceService, ResourceTask,
     create_browser_media_bridge, create_browser_media_playback, create_media_service,
 };
 
@@ -90,10 +90,11 @@ fn shell_player(
     resource: ResourceService,
     target: impl MediaSessionTarget + 'static,
     open: impl FnMut(MediaOutput) -> MediaOpenResult + Send + 'static,
+    enqueue: impl FnMut(ResourceTask) + Send + 'static,
 ) -> MediaService {
-    let playback = create_browser_media_playback(
-        BrowserMediaPlaybackOptions::new(resource, open),
-    );
+    let mut options = BrowserMediaPlaybackOptions::new(resource, open);
+    options.executor = Some(Box::new(enqueue));
+    let playback = create_browser_media_playback(options);
     create_media_service(MediaServiceOptions {
         playback: Some(Box::new(playback)),
         host_bridge: Some(Box::new(create_browser_media_bridge(target))),
@@ -102,7 +103,15 @@ fn shell_player(
 }
 ```
 
-The `open` callback receives a reader, the classified media type, the caller,
+The example passes each source lookup to your worker queue. Run a task once
+or drop it if the queue is full. A dropped task settles the create request
+with an error and frees the slot on the next poll. The worker holds the
+original caller's authorization, so reloading a window cancels pending
+work. Leave `executor` unset for immediate, local lookups. The executor for
+applet `resource.bytes` requests is configured separately.
+
+The `open` callback runs on the runtime thread after a successful lookup.
+It receives a reader, the classified media type, the caller,
 the canonical session ID, a cancellation signal and event callbacks. The
 host chooses the audio device, decoder and rendering surface. It also
 enforces autoplay policy and any requirement for a user gesture.
