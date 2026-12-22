@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trail kit</title>
+  <style>
+    :root {
+      --paper: #fffef9;
+      --ink: #152f29;
+      --accent: #206349;
+      --muted: color-mix(in srgb, var(--ink) 70%, var(--paper));
+      --line: color-mix(in srgb, var(--ink) 14%, var(--paper));
+      --tint: color-mix(in srgb, var(--accent) 10%, var(--paper));
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.45 system-ui, sans-serif;
+      accent-color: var(--accent);
+    }
+    * { box-sizing: border-box }
+    body, h1, p, ul { margin: 0 }
+    button, input { font: inherit; color: inherit }
+    button, label { cursor: pointer }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+    header {
+      isolation: isolate;
+      position: relative;
+      padding: 32px clamp(20px, 5vw, 42px) 28px;
+      background: var(--tint);
+      overflow: hidden;
+    }
+    .landscape {
+      position: absolute;
+      right: -1px;
+      bottom: 0;
+      z-index: -1;
+      width: min(74%, 520px);
+      max-height: 100%;
+      color: var(--accent);
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    h1 { font-size: clamp(32px, 6vw, 44px); font-weight: 680; letter-spacing: -.05em; margin: 3px 0 15px }
+    #progress, footer { font-size: 13px; font-weight: 550; color: var(--muted) }
+    .bar {
+      width: min(185px, 35vw);
+      margin-top: 7px;
+      height: 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--accent) 18%, var(--paper));
+    }
+    #filled { width: 0; height: 100%; background: var(--accent); border-radius: inherit }
+    main { padding: 10px clamp(20px, 5vw, 42px) 14px }
+    ul { list-style: none; padding: 0 }
+    li { display: flex; align-items: center; border-bottom: 1px solid var(--line); gap: 14px }
+    label { display: flex; gap: 15px; flex: 1; align-items: center; min-width: 0; padding-block: 14px }
+    label span { overflow-wrap: anywhere }
+    input[type=checkbox] {
+      appearance: none; margin: 0; border-radius: 6px; border: 1.5px solid var(--muted);
+      width: 22px; height: 22px; flex: none; display: grid; place-items: center;
+    }
+    input:checked { background: var(--accent); border-color: var(--accent) }
+    input:checked::after {
+      content: ""; display: block; width: 5px; height: 10px; margin-top: -3px;
+      transform: rotate(45deg); border: solid var(--paper); border-width: 0 2px 2px 0;
+    }
+    input:checked + span { text-decoration: line-through; color: var(--muted) }
+    .remove {
+      background: transparent; padding: 0; border: 0; width: 34px; height: 34px; border-radius: 6px;
+      font-size: 21px; font-weight: 350; color: var(--muted);
+    }
+    .remove:hover { background: var(--tint); color: var(--accent) }
+    form { display: flex; margin-top: 20px; gap: 10px }
+    input[type=text] {
+      flex: 1; min-width: 0; padding: 10px 13px; border: 1px solid var(--line);
+      border-radius: 8px; background: transparent; font-size: 15px;
+    }
+    input::placeholder { color: var(--muted) }
+    #add {
+      background: var(--accent); color: var(--paper); padding: 9px 18px;
+      border: none; border-radius: 8px; font-weight: 650; font-size: 15px;
+    }
+    #add:disabled { opacity: .6; cursor: default }
+    footer { display: flex; align-items: center; justify-content: space-between; margin-top: 15px }
+    footer button { background: transparent; padding: 3px 0; border: 0; color: var(--accent); font-weight: 650 }
+    footer button:hover { text-decoration: underline }
+    @media (max-width: 420px) {
+      header { padding-block: 24px }
+      label { padding-block: 12px }
+    }
+    @media (prefers-reduced-motion: no-preference) { #filled { transition: width 180ms ease-out } }
+  </style>
+</head>
+<body>
+  <header>
+    <svg class="landscape" viewBox="0 0 480 185" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+      <defs>
+        <path id="pine" d="M0 0l-7 18 4-1-8 15 6-1-10 18H15L5 31l6 1-8-15 4 1Z"/>
+      </defs>
+      <circle cx="360" cy="59" r="37" fill="#ecac5a"/>
+      <g fill="currentColor">
+        <path opacity=".13" d="M32 185 144 99l27 17 42-29 30 15 47-49 14 15 20-10 68 65 88-38v100Z"/>
+        <path opacity=".4" d="M53 185 183 94l22 10 69-71 39 42 17-11 71 65L480 81v104Z"/>
+        <path fill="var(--paper)" opacity=".8" d="m245 63 29-30 39 42-23-12-10 8-11-18-9 12-4-7Z"/>
+        <path opacity=".52" d="M122 185 210 138l61-2 42-25 34 6 48-40 20 21 65-48v135Z"/>
+        <path opacity=".83" d="M67 185q100-64 176-44t102-1q76-42 135-34v79Z"/>
+        <path d="M143 185q73-33 136-21t126-25q32-20 75-19v65Z"/>
+        <use href="#pine" x="445" y="75"/>
+        <use href="#pine" x="419" y="100"/>
+        <use href="#pine" x="467" y="99"/>
+        <use href="#pine" transform="translate(204 127) scale(.8)"/>
+        <use href="#pine" transform="translate(230 110) scale(1.1)"/>
+        <use href="#pine" transform="translate(250 132) scale(.68)"/>
+      </g>
+      <path d="M286 185q-3-7 39-21t-12-14q27 3-4 12t-63 23Z" fill="#efc27e"/>
+      <path d="M122 67q8 1 11 5 4-5 11-6m8-15q5 1 9 5 4-5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <p class="kicker">Packing list</p>
+    <h1>Day hike</h1>
+    <p id="progress" aria-live="polite">Opening list…</p>
+    <div class="bar"><div id="filled"></div></div>
+  </header>
+  <main>
+    <ul id="items" aria-label="Packing list"></ul>
+    <form>
+      <input id="name" type="text" aria-label="New item" placeholder="Add an item" maxlength="64" required autocomplete="off">
+      <button id="add" disabled>+ Add</button>
+    </form>
+    <footer>
+      <span id="save-state" role="status">Opening…</span>
+      <button id="reset" disabled>Reset list</button>
+    </footer>
+  </main>
+  <script>
+    const { theme, storage } = window.napplet
+    const root = document.documentElement
+    function applyTheme({ title, colors }) {
+      const valid = value => /^#[0-9a-f]{6}$/i.test(value)
+      if (![colors.background, colors.text, colors.primary].every(valid)) return
+      root.dataset.theme = title
+      root.style.setProperty('--paper', colors.background)
+      root.style.setProperty('--ink', colors.text)
+      root.style.setProperty('--accent', colors.primary)
+    }
+    if (theme) {
+      let changed = false
+      theme.onChanged(next => { changed = true; applyTheme(next) })
+      theme.get().then(initial => { if (!changed) applyTheme(initial) })
+    }
+
+    const items = document.querySelector('#items')
+    const nameInput = document.querySelector('#name')
+    const add = document.querySelector('#add')
+    const reset = document.querySelector('#reset')
+    const state = document.querySelector('#save-state')
+    const key = 'trail-kit'
+    const defaults = () => ['Water bottle', 'Trail map', 'Rain jacket', 'First aid kit', 'Snacks']
+      .map(name => ({ name, packed: false }))
+    let list = defaults()
+    let writes = Promise.resolve()
+    function save() {
+      if (!storage) return
+      const snapshot = JSON.stringify(list)
+      state.textContent = 'Saving…'
+      const write = writes.then(() => storage.setItem(key, snapshot))
+      writes = write.catch(() => {})
+      const latest = writes
+      write.then(
+        () => { if (writes === latest) state.textContent = 'Saved' },
+        () => { if (writes === latest) state.textContent = 'Save failed' }
+      )
+    }
+    function progress() {
+      const completed = list.filter(item => item.packed).length
+      document.querySelector('#progress').textContent = completed + ' of ' + list.length + ' packed'
+      document.querySelector('#filled').style.width = (list.length ? completed / list.length * 100 : 0) + '%'
+    }
+    function render() {
+      items.replaceChildren()
+      for (const [index, item] of list.entries()) {
+        const row = document.createElement('li')
+        const label = document.createElement('label')
+        const check = document.createElement('input')
+        check.type = 'checkbox'
+        check.checked = item.packed
+        check.addEventListener('change', () => {
+          item.packed = check.checked
+          progress()
+          save()
+        })
+        const text = document.createElement('span')
+        text.textContent = item.name
+        label.append(check, text)
+        const remove = document.createElement('button')
+        remove.className = 'remove'
+        remove.setAttribute('aria-label', 'Remove ' + item.name)
+        remove.textContent = '×'
+        remove.addEventListener('click', () => {
+          list.splice(index, 1)
+          render()
+          save()
+          nameInput.focus()
+        })
+        row.append(label, remove)
+        items.append(row)
+      }
+      add.disabled = list.length >= 24
+      nameInput.disabled = add.disabled
+      reset.disabled = false
+      progress()
+    }
+    document.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault()
+      if (add.disabled || !nameInput.value.trim()) return
+      list.push({ name: nameInput.value.trim(), packed: false })
+      nameInput.value = ''
+      render()
+      save()
+    })
+    reset.addEventListener('click', () => { list = defaults(); render(); save() })
+    async function openList() {
+      state.textContent = 'This window only'
+      if (storage) {
+        try {
+          const saved = await storage.getItem(key)
+          if (saved !== null) {
+            const savedList = JSON.parse(saved)
+            const itemValid = item => typeof item?.name === 'string'
+              && item.name.length <= 64 && typeof item.packed === 'boolean'
+            if (!Array.isArray(savedList) || savedList.length > 24 || !savedList.every(itemValid)) {
+              throw new Error('Invalid packing list')
+            }
+            list = savedList
+          }
+          state.textContent = saved === null ? 'Ready to save' : 'Saved'
+        } catch {
+          state.textContent = 'Could not load list'
+        }
+      }
+      render()
+    }
+    openList()
+  </script>
+</body>
+</html>
