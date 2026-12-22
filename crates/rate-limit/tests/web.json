@@ -1,0 +1,350 @@
+{
+  "operations": {
+    "capacity": 60,
+    "windowMs": 60000,
+    "action": "flag",
+    "unfocusedMultiplier": 0.25,
+    "burst": {
+      "windowMs": 3000,
+      "maxOperations": 20,
+      "action": "block"
+    }
+  },
+  "prompts": {
+    "capacity": 12,
+    "windowMs": 60000,
+    "action": "block",
+    "unfocusedMultiplier": 1,
+    "burst": {
+      "windowMs": 3000,
+      "maxOperations": 8,
+      "action": "block"
+    }
+  },
+  "config": {
+    "capacity": 1,
+    "windowMs": 1000,
+    "action": "block",
+    "unfocusedMultiplier": 0.25,
+    "burst": {
+      "windowMs": 3000,
+      "maxOperations": 2,
+      "action": "block"
+    }
+  },
+  "steps": [
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4000
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 4000
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4500
+      },
+      "mode": "observe",
+      "result": {
+        "allowed": true,
+        "action": "flag",
+        "reason": "rate-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "relay.query",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4550
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": false,
+        "action": "block",
+        "reason": "burst-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 3,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4600
+      },
+      "mode": "observe",
+      "result": {
+        "allowed": true,
+        "action": "flag",
+        "reason": "burst-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 4,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "retired": [
+        "35129:publisher:app",
+        "frame:1"
+      ]
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 3000
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": false,
+        "action": "block",
+        "reason": "rate-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 3000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 5000
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5000
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            }
+          }
+        }
+      }
+    },
+    {
+      "config": {
+        "capacity": 4,
+        "windowMs": 1000,
+        "action": "block",
+        "unfocusedMultiplier": 0.5,
+        "burst": {
+          "windowMs": 3000,
+          "maxOperations": 2,
+          "action": "block"
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 3000,
+        "focused": false,
+        "now": 5500
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "α:β",
+        "operation": "quoted:\"\\",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 6500
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5500
+            },
+            "[\"α:β\",\"quoted:\\\"\\\\\"]": {
+              "tokens": 3,
+              "updatedAt": 6500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            },
+            "[\"α:β\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 6500
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "α",
+        "operation": "β:quoted:\"\\",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 6500
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5500
+            },
+            "[\"α:β\",\"quoted:\\\"\\\\\"]": {
+              "tokens": 3,
+              "updatedAt": 6500
+            },
+            "[\"α\",\"β:quoted:\\\"\\\\\"]": {
+              "tokens": 3,
+              "updatedAt": 6500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            },
+            "[\"α:β\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 6500
+            },
+            "[\"α\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 6500
+            }
+          }
+        }
+      }
+    }
+  ]
+}
