@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Run from the Rust checkout with a separate, already built kehto/web tree.
+import { deepStrictEqual, strictEqual } from 'node:assert'
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { inventory } from '../tests/parity/web/api.mjs'
+import { capture } from '../tests/parity/web/capture.mjs'
+
+const revision = 'cce65053597a0145130761c2a3689e3a4649d55d'
+const root = fileURLToPath(new URL('../', import.meta.url))
+const fixtures = join(root, 'tests/parity/fixtures')
+const [mode, checkout] = process.argv.slice(2)
+const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
+
+function verifySource(web) {
+  const git = (...args) => execFileSync('git', args, { cwd: web, encoding: 'utf8' }).trim()
+  strictEqual(git('rev-parse', 'HEAD'), revision, 'Check out the pinned web revision')
+  const sources = ['package.json', 'pnpm-lock.yaml', 'packages/*/src',
+    'packages/*/package.json', 'packages/*/tsup.config.ts']
+  strictEqual(git('status', '--porcelain', '--', ...sources), '', 'Use a clean web source tree')
+}
+
+function snapshot(name, data) {
+  const path = join(fixtures, name + '.json')
+  // Drop undefined fields and normalize JS objects the way JSON transport does.
+  const text = JSON.stringify({ revision, ...data }, null, 2) + '\n'
+  if (mode === 'record') writeFileSync(path, text)
+  else deepStrictEqual(JSON.parse(text), readJson(path))
+  console.log(mode, name + '.json')
+}
+
+function packageCaptures(web) {
+  const scripts = [
+    ['acl/tests/capture-web.mjs'],
+    ['firewall/tests/web-vectors.mjs', 'web-vectors.json'],
+    ['nip/tests/auxiliary.mjs', 'auxiliary.json'],
+    ['nip/tests/manifests.mjs'],
+    ['rate-limit/tests/web.mjs', 'web.json'],
+    ['runtime/tests/inc-web.mjs', 'inc-web.json'],
+    ['services/tests/files-web.mjs', 'files-web.json'],
+    ['shell/tests/placement-web.mjs', 'placement-vectors.json'],
+    ['wm/tests/web.mjs', 'web.json', '--experimental-strip-types'],
+  ]
+  for (const [script, file, ...flags] of scripts) {
+    const path = join(root, 'crates', script)
+    const emitted = execFileSync(process.execPath, [...flags, path, web], {
+      encoding: 'utf8', cwd: root, maxBuffer: 8 * 1024 * 1024,
+    })
+    if (file) deepStrictEqual(JSON.parse(emitted), readJson(join(dirname(path), file)))
+    console.log('check', script)
+  }
+}
+
+if (mode === 'audit') {
+  const { audit } = await import('../tests/parity/web/audit.mjs')
+  audit(root, readJson(join(fixtures, 'api.json')))
+} else if (['check', 'record'].includes(mode) && checkout) {
+  const web = resolve(checkout)
+  verifySource(web)
+  snapshot('api', inventory(web))
+  snapshot('behavior', await capture(web))
+  if (mode === 'check') packageCaptures(web)
+} else {
+  throw new Error('Use parity.mjs check|record <built-web-path>, or parity.mjs audit')
+}
