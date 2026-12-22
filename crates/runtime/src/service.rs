@@ -145,8 +145,47 @@ pub trait ServiceHandler: Send {
     /// Poll host events. Discard pending events when their registration ends.
     fn drain_messages(&mut self, _send: &mut dyn FnMut(&str, Value)) {}
 
-    /// Begin asynchronous relay planning if this handler uses another thread
-    /// or executor. The runtime prefers this path when it returns a poller.
+    /// Expose this service's paired relay planner and executor, if any.
+    /// Return `Some(self)` for a service implementing [`RelayPlanningServiceHandler`].
+    /// This lookup must be side-effect free, including for worker proxies.
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        None
+    }
+}
+
+/// A relay service that both selects destinations and executes the approved plan.
+/// A single contract ensures the runtime can verify both operations before
+/// requesting approval, signing an event or opening a reader.
+///
+/// An adapter that supplies only a planner cannot be registered as a
+/// planning service.
+///
+/// ```compile_fail,E0046
+/// use kehto_runtime::{RelayOperationPlan, RelayPlanningServiceHandler, ServiceDescriptor, ServiceHandler};
+/// use serde_json::Value;
+/// struct PlannerOnly;
+/// impl ServiceHandler for PlannerOnly {
+///     fn descriptor(&self) -> ServiceDescriptor { ServiceDescriptor::new("relay", "1") }
+///     fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {}
+///     fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> { Some(self) }
+/// }
+/// impl RelayPlanningServiceHandler for PlannerOnly {
+///     fn plan_relay_operation(&mut self, _: &str, _: &Value) -> Result<RelayOperationPlan, String> {
+///         Err("no route".into())
+///     }
+///     // The compiler requires execute_relay_operation here.
+/// }
+/// ```
+pub trait RelayPlanningServiceHandler: ServiceHandler + 'static {
+    /// Select destinations before approval. Return an error if no safe route exists.
+    fn plan_relay_operation(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+    ) -> Result<RelayOperationPlan, String>;
+
+    /// Begin asynchronous planning for a provider on a worker or executor.
+    /// The runtime prefers this path when it returns a poller.
     fn plan_relay_operation_async(
         &mut self,
         _window_id: &str,
@@ -155,20 +194,9 @@ pub trait ServiceHandler: Send {
         None
     }
 
-    /// Select relay destinations before approval. Absence means no planner.
-    fn plan_relay_operation(
-        &mut self,
-        _window_id: &str,
-        _message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        None
-    }
-
-    /// Execute only the approved plan. The default delegates local work with
-    /// no destinations to [`Self::handle_message`]. A network service must
-    /// implement this method and use the supplied destination snapshot.
-    /// Carry the signal through workers and check it before each network
-    /// effect or delayed reply.
+    /// Execute only the approved destination snapshot. Carry the signal
+    /// through workers and check it before each network effect or delayed reply.
+    /// A cache-only service can use [`execute_local_relay_operation`].
     fn execute_relay_operation(
         &mut self,
         window_id: &str,
@@ -176,21 +204,37 @@ pub trait ServiceHandler: Send {
         plan: &RelayOperationPlan,
         signal: &crate::ApprovalSignal,
         send: &mut dyn FnMut(Value),
-    ) {
-        if signal.aborted() {
-            return;
-        }
-        // Ordinary message handlers cannot see which relays were approved.
-        if !plan.local_only || !plan.relay_urls.is_empty() {
-            send(crate::relay::missing_relay_executor(message));
-            return;
-        }
-        self.handle_message(window_id, message, &mut |reply| {
-            if !signal.aborted() {
-                send(reply);
-            }
-        });
+    );
+}
+
+/// Whether the service exposes both halves of the relay planning contract.
+pub fn is_relay_planning_service_handler(service: &mut dyn ServiceHandler) -> bool {
+    service.relay_planner().is_some()
+}
+
+/// Delegate an approved, strictly local operation to the service's ordinary
+/// handler. A network plan fails with a correlated response. Cancelled work
+/// stays silent, including cancellation during a batch of local replies.
+pub fn execute_local_relay_operation(
+    service: &mut dyn ServiceHandler,
+    window_id: &str,
+    message: &Value,
+    plan: &RelayOperationPlan,
+    signal: &crate::ApprovalSignal,
+    send: &mut dyn FnMut(Value),
+) {
+    if signal.aborted() {
+        return;
     }
+    if !plan.local_only || !plan.relay_urls.is_empty() {
+        send(crate::relay::missing_relay_executor(message));
+        return;
+    }
+    service.handle_message(window_id, message, &mut |reply| {
+        if !signal.aborted() {
+            send(reply);
+        }
+    });
 }
 
 impl<T: ServiceHandler + ?Sized> ServiceHandler for Box<T> {
@@ -244,30 +288,7 @@ impl<T: ServiceHandler + ?Sized> ServiceHandler for Box<T> {
         (**self).drain_messages(send);
     }
 
-    fn plan_relay_operation_async(
-        &mut self,
-        window_id: &str,
-        message: &Value,
-    ) -> Option<RelayPlanPoller> {
-        (**self).plan_relay_operation_async(window_id, message)
-    }
-
-    fn plan_relay_operation(
-        &mut self,
-        window_id: &str,
-        message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        (**self).plan_relay_operation(window_id, message)
-    }
-
-    fn execute_relay_operation(
-        &mut self,
-        window_id: &str,
-        message: &Value,
-        plan: &RelayOperationPlan,
-        signal: &crate::ApprovalSignal,
-        send: &mut dyn FnMut(Value),
-    ) {
-        (**self).execute_relay_operation(window_id, message, plan, signal, send);
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        (**self).relay_planner()
     }
 }

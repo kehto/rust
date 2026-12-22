@@ -30,16 +30,22 @@ impl ServiceHandler for Provider {
     fn on_unregistered(&mut self) {
         *self.attached.lock().unwrap() = None;
     }
-    fn plan_relay_operation(
-        &mut self,
-        _: &str,
-        msg: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        Some(Ok(RelayOperationPlan {
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        Some(self)
+    }
+
+    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
+        self.requests.lock().unwrap().push(message.clone());
+    }
+}
+
+impl RelayPlanningServiceHandler for Provider {
+    fn plan_relay_operation(&mut self, _: &str, msg: &Value) -> Result<RelayOperationPlan, String> {
+        Ok(RelayOperationPlan {
             operation: msg["type"].as_str().unwrap()[6..].to_string(),
             relay_urls: vec!["wss://relay.example".into()],
             local_only: false,
-        }))
+        })
     }
     fn execute_relay_operation(
         &mut self,
@@ -52,9 +58,6 @@ impl ServiceHandler for Provider {
         assert_eq!(plan.relay_urls, ["wss://relay.example"]);
         assert!(!signal.aborted());
         self.handle_message(window, message, send);
-    }
-    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
-        self.requests.lock().unwrap().push(message.clone());
     }
 }
 
@@ -125,13 +128,22 @@ fn a_standby_provider_cannot_receive_requests_or_cancel_the_active_session() {
     );
 }
 
+struct Signer(Arc<AtomicUsize>);
+impl RelaySigner for Signer {
+    fn sign_event(&mut self, _: &str, event: &Value) -> Result<Value, String> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        let mut signed = event.clone();
+        signed["id"] = json!("a".repeat(64));
+        Ok(signed)
+    }
+}
+
 // NAP-RELAY #2 at 9f30b35 leaves network selection to the shell. Failure
 // envelopes captured from a planner-only provider on kehto/web cce65053.
 #[test]
-fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
+fn services_without_paired_execution_are_refused_before_signing() {
     #[derive(Default)]
     struct Planner {
-        planned: Vec<Value>,
         executed: Vec<Value>,
     }
     impl ServiceHandler for Planner {
@@ -139,31 +151,8 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
             ServiceDescriptor::new("relay", "1")
         }
 
-        fn plan_relay_operation(
-            &mut self,
-            _: &str,
-            message: &Value,
-        ) -> Option<Result<RelayOperationPlan, String>> {
-            self.planned.push(message.clone());
-            Some(Ok(RelayOperationPlan {
-                operation: message["type"].as_str().unwrap()[6..].to_string(),
-                relay_urls: vec!["wss://relay.example".into()],
-                local_only: false,
-            }))
-        }
-
         fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
             self.executed.push(message.clone());
-        }
-    }
-
-    struct Signer(Arc<AtomicUsize>);
-    impl RelaySigner for Signer {
-        fn sign_event(&mut self, _: &str, event: &Value) -> Result<Value, String> {
-            self.0.fetch_add(1, Ordering::SeqCst);
-            let mut signed = event.clone();
-            signed["id"] = json!("a".repeat(64));
-            Ok(signed)
         }
     }
 
@@ -187,11 +176,11 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
             replies.push(reply)
         });
     }
-    // Web checks the executor property before planning (zero plans, signer
-    // lookups and signatures). Rust reaches its default method at execution.
-    // No signed event may reach the ordinary service handler or applet.
-    assert_eq!(planner.planned.len(), 3);
-    assert_eq!(signatures.load(Ordering::SeqCst), 1);
+    // Web refuses an incomplete service before obtaining the signer. The Rust
+    // trait makes a planner without an executor impossible to expose.
+    assert!(!is_relay_planning_service_handler(&mut planner));
+    assert!(is_relay_planning_service_handler(&mut Provider::default()));
+    assert_eq!(signatures.load(Ordering::SeqCst), 0);
     assert!(planner.executed.is_empty());
     assert_eq!(
         replies,
@@ -221,7 +210,8 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
             relay_urls,
         };
         replies.clear();
-        planner.execute_relay_operation(
+        execute_local_relay_operation(
+            &mut planner,
             "active",
             &msg,
             &plan,
@@ -233,10 +223,144 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
         assert_eq!(replies[0]["subId"], "other");
         let cancelled = ApprovalSignal::default();
         cancelled.cancel();
-        planner.execute_relay_operation("active", &msg, &plan, &cancelled, &mut |reply| {
-            replies.push(reply)
-        });
+        execute_local_relay_operation(
+            &mut planner,
+            "active",
+            &msg,
+            &plan,
+            &cancelled,
+            &mut |reply| replies.push(reply),
+        );
         assert_eq!(replies.len(), 1);
     }
     assert!(planner.executed.is_empty());
+}
+
+#[test]
+fn a_cache_only_executor_cannot_pass_network_work_to_an_ordinary_handler() {
+    struct CacheOnly;
+    impl ServiceHandler for CacheOnly {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("relay", "1")
+        }
+        fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+            Some(self)
+        }
+        fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {
+            panic!("an unstarted network reader must never require cleanup");
+        }
+    }
+    impl RelayPlanningServiceHandler for CacheOnly {
+        fn plan_relay_operation(
+            &mut self,
+            _: &str,
+            _: &Value,
+        ) -> Result<RelayOperationPlan, String> {
+            // Simulate misconfigured routing on an otherwise complete service.
+            Ok(RelayOperationPlan {
+                operation: "subscribe".into(),
+                local_only: false,
+                relay_urls: vec!["wss://relay.example".into()],
+            })
+        }
+        fn execute_relay_operation(
+            &mut self,
+            id: &str,
+            message: &Value,
+            plan: &RelayOperationPlan,
+            signal: &ApprovalSignal,
+            send: &mut dyn FnMut(Value),
+        ) {
+            execute_local_relay_operation(self, id, message, plan, signal, send);
+        }
+    }
+
+    let warnings = Arc::new(Mutex::new(Vec::new()));
+    let observed = warnings.clone();
+    let mut handler = RelayHandler::new(RelayOptions {
+        now: Box::new(|| 1_234_567_890),
+        warn: Box::new(move |warning| observed.lock().unwrap().push(warning)),
+        signer: Some(Box::new(Signer(Arc::default()))),
+        ..Default::default()
+    });
+    let mut service: Box<dyn ServiceHandler> = Box::new(CacheOnly);
+    assert!(is_relay_planning_service_handler(&mut service));
+    let mut replies = Vec::new();
+    for message in [
+        json!({"type":"relay.query","id":"read","filters":[{"kinds":[1]}]}),
+        json!({"type":"relay.publish","id":"write","event":{"kind":1,"content":"hello","created_at":1_234_567_890,"tags":[]}}),
+    ] {
+        handler.handle_message("active", &message, Some(&mut service), &mut |reply| {
+            replies.push(reply)
+        });
+    }
+    assert_eq!(
+        replies,
+        [
+            json!({"type":"relay.query.result","id":"read","error":"relay service requires explicit planned execution"}),
+            json!({"type":"relay.publish.result","id":"write","ok":false,"error":"relay operation requires explicit planned execution"}),
+        ]
+    );
+    assert!(handler.get_subscriptions().is_empty());
+    let warnings = warnings.lock().unwrap();
+    assert_eq!(
+        warnings
+            .iter()
+            .filter(|m| m.contains("FW-RELAY-SERVICE-LEGACY-001"))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn a_retired_external_plan_cannot_probe_the_replacement_provider() {
+    struct Incomplete(usize);
+    impl ServiceHandler for Incomplete {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("relay", "1")
+        }
+        fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+            self.0 += 1;
+            None
+        }
+        fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {
+            panic!("never authorized");
+        }
+    }
+    let mut service = Incomplete(0);
+    let mut handler = RelayHandler::default();
+    let request =
+        json!({"type":"relay.subscribe","id":"r","subId":"news","filters":[{"kinds":[1]}]});
+    let plan = RelayOperationPlan {
+        operation: "subscribe".into(),
+        local_only: false,
+        relay_urls: vec!["wss://relay.example".into()],
+    };
+    for retired in [true, false] {
+        let ticket = handler
+            .begin_relay_plan("w", &request, &mut |_| unreachable!())
+            .unwrap();
+        if retired {
+            handler.destroy_window("w");
+        }
+        let mut replies = Vec::new();
+        handler.complete_relay_plan(
+            ticket,
+            Ok(plan.clone()),
+            Some(&mut service),
+            None,
+            &mut |m| replies.push(m),
+        );
+        assert_eq!(service.0, usize::from(!retired));
+        if retired {
+            assert!(replies.is_empty());
+        } else {
+            assert_eq!(
+                replies,
+                [
+                    json!({"type":"relay.closed","subId":"news","reason":"relay service requires explicit planned execution"})
+                ]
+            );
+        }
+    }
 }

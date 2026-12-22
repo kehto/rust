@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kehto_runtime::{
-    RelayEncryption, RelayHandler, RelayOperationPlan, RelayOptions, RelaySigner,
-    ServiceDescriptor, ServiceHandler,
+    RelayEncryption, RelayHandler, RelayOperationPlan, RelayOptions, RelayPlanningServiceHandler,
+    RelaySigner, ServiceDescriptor, ServiceHandler,
 };
 use serde_json::{Value, json};
 
@@ -110,16 +110,26 @@ impl ServiceHandler for Publisher {
         ServiceDescriptor::new("relay", "1")
     }
 
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        Some(self)
+    }
+
+    fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {
+        panic!("bypassed planning")
+    }
+}
+
+impl RelayPlanningServiceHandler for Publisher {
     fn plan_relay_operation(
         &mut self,
         _: &str,
         message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        Some(Ok(RelayOperationPlan {
+    ) -> Result<RelayOperationPlan, String> {
+        Ok(RelayOperationPlan {
             operation: message["type"].as_str().unwrap().into(),
             relay_urls: Vec::new(),
             local_only: true,
-        }))
+        })
     }
 
     fn execute_relay_operation(
@@ -141,10 +151,6 @@ impl ServiceHandler for Publisher {
         if self.unwind {
             panic!("private provider failure")
         }
-    }
-
-    fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {
-        panic!("bypassed planning")
     }
 }
 

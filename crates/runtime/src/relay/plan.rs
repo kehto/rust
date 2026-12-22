@@ -18,7 +18,7 @@ pub(super) const UNPLANNED: &str = "relay service requires explicit planned exec
 pub(super) const NO_PUBLISH_PLAN: &str = "relay operation requires explicit planned execution";
 const NETWORK_WARNING: &str = "[FW-RELAY-NETWORK-LEGACY-001] Configure RuntimeAdapter.permissions for relay destination approval. Unhinted host routing without approval is deprecated. Warned once per relay handler.";
 const HINT_WARNING: &str = "[KEHTO_COMPAT_RELAY_QUERY_HINT] Use relay.subscribe with options.relay and collect until EOSE. relay.query.relay is a Kehto extension. Warned once per relay handler.";
-pub(super) const SERVICE_WARNING: &str = "[FW-RELAY-SERVICE-LEGACY-001] Implement plan_relay_operation and execute_relay_operation. The unplanned service was denied. Warned once per relay handler.";
+pub(super) const SERVICE_WARNING: &str = "[FW-RELAY-SERVICE-LEGACY-001] Expose RelayPlanningServiceHandler through relay_planner with plan_relay_operation and execute_relay_operation. The unplanned service was denied. Warned once per relay handler.";
 
 /// Validate destinations and request one network grant per unique WebSocket origin.
 ///

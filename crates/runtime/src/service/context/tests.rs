@@ -520,26 +520,16 @@ fn boxed_services_preserve_hook_defaults_and_callbacks() {
         panic!("unexpected denial payload")
     });
     handler.drain_messages(&mut |_, _| panic!("unexpected event"));
-    assert!(handler.plan_relay_operation_async("t", &msg).is_none());
-    assert!(handler.plan_relay_operation("t", &msg).is_none());
+    assert!(handler.relay_planner().is_none());
     let mut received = Vec::new();
     handler.handle_message("t", &msg, &mut |v| received.push(v));
-    let plan = crate::RelayOperationPlan {
-        operation: "query".into(),
-        relay_urls: vec![],
-        local_only: true,
-    };
-    let signal = ApprovalSignal::default();
-    handler.execute_relay_operation("t", &msg, &plan, &signal, &mut |v| received.push(v));
-    signal.cancel();
-    handler.execute_relay_operation("t", &msg, &plan, &signal, &mut |v| received.push(v));
-    assert_eq!(received, [msg.clone(), msg]);
+    assert_eq!(received, [msg]);
     handler.on_window_destroyed("t");
     handler.on_unregistered();
 }
 
 #[test]
-fn default_relay_execution_requires_a_local_plan_and_stops_on_cancellation() {
+fn local_relay_execution_requires_a_local_plan_and_stops_on_cancellation() {
     struct LocalReader(ApprovalSignal);
     impl ServiceHandler for LocalReader {
         fn descriptor(&self) -> ServiceDescriptor {
@@ -562,7 +552,14 @@ fn default_relay_execution_requires_a_local_plan_and_stops_on_cancellation() {
         local_only: false,
     };
     let mut replies = Vec::new();
-    service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
+    crate::execute_local_relay_operation(
+        service.as_mut(),
+        "t",
+        &message,
+        &plan,
+        &signal,
+        &mut |r| replies.push(r),
+    );
     assert_eq!(
         replies,
         [json!({
@@ -574,11 +571,25 @@ fn default_relay_execution_requires_a_local_plan_and_stops_on_cancellation() {
     plan.local_only = true;
     plan.relay_urls.clear();
     replies.clear();
-    service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
+    crate::execute_local_relay_operation(
+        service.as_mut(),
+        "t",
+        &message,
+        &plan,
+        &signal,
+        &mut |r| replies.push(r),
+    );
     assert_eq!(replies, [json!({"type":"relay.eose","subId":"news"})]);
     assert!(signal.aborted());
     // Retrying the same local plan after cancellation must stay silent.
-    service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
+    crate::execute_local_relay_operation(
+        service.as_mut(),
+        "t",
+        &message,
+        &plan,
+        &signal,
+        &mut |r| replies.push(r),
+    );
     assert_eq!(replies.len(), 1);
 }
 

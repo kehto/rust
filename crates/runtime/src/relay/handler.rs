@@ -18,10 +18,19 @@ use super::{
 use crate::permissions::{
     ApprovalSignal, OperationBinding, RuntimePermissions, snapshot_approval_envelope,
 };
-use crate::{RelayOperationPlan, ReplayDetector, ServiceHandler};
+use crate::{RelayOperationPlan, RelayPlanningServiceHandler, ReplayDetector, ServiceHandler};
 
 /// A borrowed registered relay service. Omit it to use the handler's fallback pool.
 pub type RelayService<'a> = Option<&'a mut (dyn ServiceHandler + 'static)>;
+
+pub(super) type RelayPlanner<'a> = Option<&'a mut dyn RelayPlanningServiceHandler>;
+
+// Immediate execution keeps the exact planner borrowed during selection.
+// A deferred plan must re-check the provider after validating the source.
+enum PlanSource<'a> {
+    Immediate(RelayPlanner<'a>),
+    Deferred(RelayService<'a>),
+}
 
 /// Relay state belonging to a single runtime.
 ///
@@ -232,6 +241,19 @@ impl RelayHandler {
         if operation == "query" && is_shell_kind_query(filters(message)) {
             service = None;
         }
+        let mut service = match self.planner(&request, service) {
+            Ok(planner) => planner,
+            Err(error) => {
+                self.finish_plan(
+                    request,
+                    Err(error),
+                    PlanSource::Immediate(None),
+                    permissions,
+                    send,
+                );
+                return;
+            }
+        };
         let plan = match service.as_deref_mut() {
             Some(handler) => match service_call(|| {
                 handler.plan_relay_operation_async(window_id, request.message())
@@ -245,7 +267,13 @@ impl RelayHandler {
             },
             None => self.fallback_plan(&request.message, operation),
         };
-        self.finish_plan(request, plan, service, permissions, send);
+        self.finish_plan(
+            request,
+            plan,
+            PlanSource::Immediate(service),
+            permissions,
+            send,
+        );
     }
 
     /// Capture an unscoped request for a planner on another thread or event loop.
@@ -344,14 +372,15 @@ impl RelayHandler {
         Ok((captured, encryption))
     }
 
-    fn service_plan(
+    fn planner<'a>(
         &mut self,
         request: &PendingRelayPlan,
-        service: &mut dyn ServiceHandler,
-    ) -> Result<RelayOperationPlan, &'static str> {
-        let Some(plan) =
-            service_call(|| service.plan_relay_operation(&request.window_id, &request.message))?
-        else {
+        service: RelayService<'a>,
+    ) -> Result<RelayPlanner<'a>, &'static str> {
+        let Some(service) = service else {
+            return Ok(None);
+        };
+        let Some(planner) = service_call(move || service.relay_planner())? else {
             self.warn_once(SERVICE_WARNING);
             return Err(if request.operation.starts_with("publish") {
                 NO_PUBLISH_PLAN
@@ -359,6 +388,16 @@ impl RelayHandler {
                 UNPLANNED
             });
         };
+        Ok(Some(planner))
+    }
+
+    fn service_plan(
+        &self,
+        request: &PendingRelayPlan,
+        service: &mut dyn RelayPlanningServiceHandler,
+    ) -> Result<RelayOperationPlan, &'static str> {
+        let plan =
+            service_call(|| service.plan_relay_operation(&request.window_id, &request.message))?;
         plan.map_err(|reason| match request.operation {
             _ if reason == super::RELAY_SERVICE_UNAVAILABLE => super::RELAY_SERVICE_UNAVAILABLE,
             "subscribe" => INVALID_DESTINATION,
@@ -381,7 +420,7 @@ impl RelayHandler {
         self.finish_plan(
             request,
             plan.map_err(|e| relay_plan_failure_reason(&e)),
-            service,
+            PlanSource::Deferred(service),
             permissions,
             send,
         );
@@ -391,7 +430,7 @@ impl RelayHandler {
         &mut self,
         request: PendingRelayPlan,
         plan: Result<RelayOperationPlan, &'static str>,
-        service: RelayService<'_>,
+        source: PlanSource<'_>,
         permissions: Option<&Mutex<RuntimePermissions>>,
         send: &mut dyn FnMut(Value),
     ) {
@@ -411,9 +450,13 @@ impl RelayHandler {
         };
         let authorized = authority.and_then(|authority| {
             let mut plan = plan?;
+            let service = match source {
+                PlanSource::Immediate(planner) => planner,
+                PlanSource::Deferred(service) => self.planner(&request, service)?,
+            };
             plan.operation = request.operation.into();
             let signal = self.authorize(&request, &mut plan, authority)?;
-            Ok((plan, signal))
+            Ok((plan, signal, service))
         });
         match authorized {
             Err(error) => {
@@ -421,7 +464,7 @@ impl RelayHandler {
                     send(response);
                 }
             }
-            Ok((plan, signal)) if !signal.aborted() => {
+            Ok((plan, signal, service)) if !signal.aborted() => {
                 if request.operation.starts_with("publish") {
                     self.publish(request, plan, signal, service, send);
                 } else {

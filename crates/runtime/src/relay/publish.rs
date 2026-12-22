@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use super::buffer::{Key, key};
 use super::failure::service_call;
-use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
+use super::handler::{PendingRelayPlan, RelayHandler, RelayPlanner, failure, text};
 use super::plan::{CANCELLED, NO_PUBLISH_PLAN, SERVICE_WARNING};
 use super::read::TIMEOUT_SECONDS;
 use super::{RELAY_SERVICE_UNAVAILABLE, RelayEncryption};
@@ -142,7 +142,7 @@ impl RelayHandler {
         request: PendingRelayPlan,
         plan: RelayOperationPlan,
         signal: ApprovalSignal,
-        service: RelayService<'_>,
+        service: RelayPlanner<'_>,
         send: &mut dyn FnMut(Value),
     ) {
         let signed = match self.sign_for_publish(&request, &signal) {

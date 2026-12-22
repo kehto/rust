@@ -121,15 +121,13 @@ Relay services receive the approved destinations and an `ApprovalSignal`
 in `execute_relay_operation`. Keep a clone for deferred work. Check it
 before opening a connection or publishing an event. Closing a reader,
 settling a publish or retiring the provider cancels its signal.
-Network providers must implement both planning and execution. The default
-execution method calls `handle_message` only for a local plan with an empty
-destination list. Otherwise the request gets a correlated failure.
 
-Pair each network planner with its executor before attaching the service.
-Web checks for both methods before planning. Rust detects a missing override
-at execution time, so the host can see an approval or signing request before
-the failure. The default executor sends no event to the transport and the
-failure includes no signed bytes. Keep signing separate from publishing.
+Implement `RelayPlanningServiceHandler` and return `Some(self)` from
+`ServiceHandler::relay_planner`. The trait requires both `plan_relay_operation`
+and `execute_relay_operation`. A service missing this pair receives no work.
+The runtime rejects its request before approval or signing. A cache-only
+service can delegate to `execute_local_relay_operation`. This helper checks
+for a local plan with an empty destination list and stops on cancellation.
 
 Declare extension requests and pushes by exact type in `message_capabilities`
 and `push_capabilities`. Expose the extension explicitly on the session.
@@ -164,6 +162,12 @@ live policy in force. An unreadable ACL record disables implicit grants and
 prevents accidental overwrite. A restrictive default in either the saved
 record or the host wins. The manifest cache is advisory.
 
+Use `runtime.observe_persist_errors` for failed state writes and failed
+ACL or manifest saves, including writes during shutdown. Each observer
+receives the store, operation and backend error. Applet storage failures
+include the scoped key. Keep that information private. Reads and quota
+denials produce no write notification.
+
 ### Scoped approvals and rate limits
 
 Install `RuntimePermissions::new(PermissionAdapter { .. })` in
@@ -178,7 +182,8 @@ permission source closes the old transport.
 Services call `authorize_with_signal` before a protected operation. Check
 `signal.aborted()` before each side effect and call `signal.cancel()` to
 stop that operation. `rate_limiter` and `prompt_rate_limiter` account for
-operations and dialogs independently. Set `get_focus_context` to report the
+operations and dialogs independently. Use `signal.listen()` to wake a
+waiting worker on cancellation. Set `get_focus_context` to report the
 actual foreground window at each charge. Scoped approvals supersede the
 legacy firewall. The runtime warns once when it uses the migration gate or
 ignores legacy inputs.
@@ -221,9 +226,10 @@ observe transport failures can use `IncRuntime::handle_message_with_delivery`.
 
 The Rust functions follow the web names in snake case. Use
 `create_session_registry` for the web session registry, including callers
-migrating from `createNappKeyRegistry`. A service returns an optional plan
-from `plan_relay_operation` or `plan_relay_operation_async` in place of
-JavaScript's `isRelayPlanningServiceHandler` check.
+migrating from `createNappKeyRegistry`. Use
+`is_relay_planning_service_handler` to inspect a relay service. A worker
+can return a poller from `plan_relay_operation_async` to select destinations
+without blocking the host.
 
 ### Map a web host to Rust
 

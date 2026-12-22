@@ -7,7 +7,8 @@ use std::sync::{Arc, Mutex, Weak};
 use kehto_runtime::{
     ApprovalAnswer, PermissionAdapter, PermissionLifetime, PermissionPrincipal,
     PermissionRequirement, RelayEncryption, RelayHandler, RelayOperationPlan, RelayOptions,
-    RelaySigner, RuntimePermissions, ServiceDescriptor, ServiceHandler, relay_requirements,
+    RelayPlanningServiceHandler, RelaySigner, RuntimePermissions, ServiceDescriptor,
+    ServiceHandler, relay_requirements,
 };
 use serde_json::{Value, json};
 
@@ -70,12 +71,19 @@ impl ServiceHandler for Planned {
         ServiceDescriptor::new("relay", "1")
     }
 
-    fn plan_relay_operation(
-        &mut self,
-        _: &str,
-        _: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        self.response.clone()
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        self.response.is_some().then_some(self)
+    }
+
+    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
+        assert_eq!(message["type"], "relay.close");
+        self.closes.push(message["subId"].as_str().unwrap().into());
+    }
+}
+
+impl RelayPlanningServiceHandler for Planned {
+    fn plan_relay_operation(&mut self, _: &str, _: &Value) -> Result<RelayOperationPlan, String> {
+        self.response.clone().unwrap()
     }
 
     fn execute_relay_operation(
@@ -92,11 +100,6 @@ impl ServiceHandler for Planned {
         if !self.defer_replies {
             send(json!({"type":"relay.eose","subId":message["subId"]}));
         }
-    }
-
-    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
-        assert_eq!(message["type"], "relay.close");
-        self.closes.push(message["subId"].as_str().unwrap().into());
     }
 }
 

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use kehto_runtime::{
     ApprovalAnswer, PermissionAdapter, PermissionLifetime, PermissionPrincipal,
     PermissionRequirement, RelayHandler, RelayOperationPlan, RelayOptions, RelayPlanPoller,
-    RuntimePermissions, ServiceDescriptor, ServiceHandler,
+    RelayPlanningServiceHandler, RuntimePermissions, ServiceDescriptor, ServiceHandler,
 };
 use serde_json::{Value, json};
 
@@ -22,11 +22,18 @@ impl ServiceHandler for Worker {
         ServiceDescriptor::new("relay", "1")
     }
 
-    fn plan_relay_operation(
-        &mut self,
-        _: &str,
-        _: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        Some(self)
+    }
+
+    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
+        assert_eq!(message["type"], "relay.close");
+        self.closed.push(message["subId"].as_str().unwrap().into());
+    }
+}
+
+impl RelayPlanningServiceHandler for Worker {
+    fn plan_relay_operation(&mut self, _: &str, _: &Value) -> Result<RelayOperationPlan, String> {
         panic!("Synchronous selection cannot be mixed into an active async plan")
     }
 
@@ -47,11 +54,6 @@ impl ServiceHandler for Worker {
         assert!(!signal.aborted());
         self.executed.push((message.clone(), plan.clone()));
         send(json!({"type":"relay.eose","subId":message["subId"]}));
-    }
-
-    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
-        assert_eq!(message["type"], "relay.close");
-        self.closed.push(message["subId"].as_str().unwrap().into());
     }
 }
 
@@ -445,23 +447,8 @@ impl ServiceHandler for FailingService {
         ServiceDescriptor::new("relay", "1")
     }
 
-    fn plan_relay_operation(
-        &mut self,
-        _: &str,
-        _: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        if matches!(self, Self::Plan) {
-            panic!("private planning details")
-        }
-        Some(Ok(local()))
-    }
-
-    fn plan_relay_operation_async(&mut self, _: &str, _: &Value) -> Option<RelayPlanPoller> {
-        match self {
-            Self::Start => panic!("worker initialization failed"),
-            Self::Poll => Some(Box::new(|| panic!("worker failed"))),
-            _ => None,
-        }
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        Some(self)
     }
 
     fn handle_message(&mut self, _: &str, message: &Value, send: &mut dyn FnMut(Value)) {
@@ -475,6 +462,34 @@ impl ServiceHandler for FailingService {
         } else {
             send(json!({"type":"relay.eose","subId":message["subId"]}));
         }
+    }
+}
+
+impl RelayPlanningServiceHandler for FailingService {
+    fn plan_relay_operation(&mut self, _: &str, _: &Value) -> Result<RelayOperationPlan, String> {
+        if matches!(self, Self::Plan) {
+            panic!("private planning details")
+        }
+        Ok(local())
+    }
+
+    fn plan_relay_operation_async(&mut self, _: &str, _: &Value) -> Option<RelayPlanPoller> {
+        match self {
+            Self::Start => panic!("worker initialization failed"),
+            Self::Poll => Some(Box::new(|| panic!("worker failed"))),
+            _ => None,
+        }
+    }
+
+    fn execute_relay_operation(
+        &mut self,
+        window: &str,
+        message: &Value,
+        plan: &RelayOperationPlan,
+        signal: &kehto_runtime::ApprovalSignal,
+        send: &mut dyn FnMut(Value),
+    ) {
+        kehto_runtime::execute_local_relay_operation(self, window, message, plan, signal, send);
     }
 }
 

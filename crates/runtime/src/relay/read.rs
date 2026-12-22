@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::buffer::{Key, key, local_recipient};
 use super::failure::service_call;
-use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
+use super::handler::{PendingRelayPlan, RelayHandler, RelayPlanner, failure, text};
 use super::plan::{CANCELLED, SERVICE_WARNING, UNPLANNED, filters, hint};
 use super::{
     RelayItem, RelayOptions, RelaySubscriptionHandle, create_relay_event_result,
@@ -175,7 +175,7 @@ impl RelayHandler {
         request: PendingRelayPlan,
         plan: RelayOperationPlan,
         signal: ApprovalSignal,
-        mut service: RelayService<'_>,
+        mut service: RelayPlanner<'_>,
         send: &mut dyn FnMut(Value),
     ) {
         let window = &request.window_id;
@@ -200,7 +200,12 @@ impl RelayHandler {
         let filters = filters(&message);
         let shell_only = is_shell_kind_query(filters);
         let scoped = hint(&message).is_some() && !shell_only;
-        self.close_read(&target, service.as_deref_mut());
+        self.close_read(
+            &target,
+            service
+                .as_deref_mut()
+                .map(|s| s as &mut dyn crate::ServiceHandler),
+        );
         let reader = Reader {
             signal,
             service: service.is_some(),
@@ -225,7 +230,10 @@ impl RelayHandler {
         let finished =
             !scoped && self.replay_local(&target, service.is_none() && !shell_only, send);
         if finished || self.reads[&target].signal.aborted() {
-            self.close_read(&target, service);
+            self.close_read(
+                &target,
+                service.map(|s| s as &mut dyn crate::ServiceHandler),
+            );
         } else if let Some(handler) = service {
             let mut finished = false;
             let signal = self.reads[&target].signal.clone();

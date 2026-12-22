@@ -4,7 +4,8 @@
 use std::sync::{Arc, Mutex};
 
 use kehto_runtime::{
-    RelayHandler, RelayOperationPlan, RelayOptions, RelaySigner, ServiceDescriptor, ServiceHandler,
+    RelayHandler, RelayOperationPlan, RelayOptions, RelayPlanningServiceHandler, RelaySigner,
+    ServiceDescriptor, ServiceHandler,
 };
 use serde_json::{Value, json};
 
@@ -41,16 +42,8 @@ impl ServiceHandler for Service {
         ServiceDescriptor::new("relay", "1")
     }
 
-    fn plan_relay_operation(
-        &mut self,
-        _: &str,
-        _: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        Some(Ok(RelayOperationPlan {
-            operation: "subscribe".into(),
-            relay_urls: Vec::new(),
-            local_only: true,
-        }))
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        Some(self)
     }
 
     fn handle_message(&mut self, window: &str, message: &Value, send: &mut dyn FnMut(Value)) {
@@ -66,6 +59,27 @@ impl ServiceHandler for Service {
             }
             _ => panic!("unexpected service operation"),
         }
+    }
+}
+
+impl RelayPlanningServiceHandler for Service {
+    fn plan_relay_operation(&mut self, _: &str, _: &Value) -> Result<RelayOperationPlan, String> {
+        Ok(RelayOperationPlan {
+            operation: "subscribe".into(),
+            relay_urls: Vec::new(),
+            local_only: true,
+        })
+    }
+
+    fn execute_relay_operation(
+        &mut self,
+        window: &str,
+        message: &Value,
+        plan: &RelayOperationPlan,
+        signal: &kehto_runtime::ApprovalSignal,
+        send: &mut dyn FnMut(Value),
+    ) {
+        kehto_runtime::execute_local_relay_operation(self, window, message, plan, signal, send);
     }
 }
 
@@ -91,10 +105,7 @@ fn a_receiver_can_cancel_during_synchronous_local_replay() {
         ..Default::default()
     };
     let message = subscribe();
-    let plan = service
-        .plan_relay_operation(WINDOW, &message)
-        .unwrap()
-        .unwrap();
+    let plan = service.plan_relay_operation(WINDOW, &message).unwrap();
     let signal = kehto_runtime::ApprovalSignal::default();
     let mut received = Vec::new();
     service.execute_relay_operation(WINDOW, &message, &plan, &signal, &mut |reply| {
