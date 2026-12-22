@@ -40,6 +40,18 @@ impl ServiceHandler for Provider {
             local_only: false,
         }))
     }
+    fn execute_relay_operation(
+        &mut self,
+        window: &str,
+        message: &Value,
+        plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
+        send: &mut dyn FnMut(Value),
+    ) {
+        assert_eq!(plan.relay_urls, ["wss://relay.example"]);
+        assert!(!signal.aborted());
+        self.handle_message(window, message, send);
+    }
     fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
         self.requests.lock().unwrap().push(message.clone());
     }
