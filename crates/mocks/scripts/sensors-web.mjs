@@ -171,5 +171,5 @@ for (const options of [{ consent: 'deny' }, { permission: 'denied' }]) {
   scenario('capture', options, send => send('a', 'start', { request }))
 }
 
-const encode = (_, value) => ArrayBuffer.isView(value) ? Buffer.from(value).toString('base64') : value
+const encode = (_, value) => ArrayBuffer.isView(value) ? Array.from(value) : value
 process.stdout.write(JSON.stringify(traces, encode, 2) + '\n')
