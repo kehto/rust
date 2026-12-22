@@ -5,6 +5,8 @@ use sha2::{Digest, Sha256};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
+pub(super) const MAX_UPLOAD_BYTES: usize = 100 * 1024 * 1024;
+
 /// Host-selected rail name. Other adapters can introduce additional rails.
 pub type UploadRail = String;
 
@@ -298,6 +300,8 @@ pub struct UploadServiceOptions<U> {
     pub uploader: U,
     /// Optional policy discovery for the applet.
     pub upload_info: UploadInfoProvider,
+    /// Bound decoded bytes before allocating the snapshot. Capped at 100 MiB.
+    pub max_bytes: usize,
     /// Host-specific egress limits and media checks before planning an upload.
     pub policy: Option<Box<UploadPolicy>>,
     /// Generate a distinct identifier for every accepted request.
@@ -313,6 +317,7 @@ impl<U: Uploader> UploadServiceOptions<U> {
         Self {
             uploader,
             upload_info: UploadInfoProvider::Static(UploadInfo::default()),
+            max_bytes: MAX_UPLOAD_BYTES,
             policy: None,
             generate_id: Box::new(|| uuid::Uuid::new_v4().to_string()),
             now: Box::new(|| UNIX_EPOCH.elapsed().unwrap_or_default().as_millis() as u64),

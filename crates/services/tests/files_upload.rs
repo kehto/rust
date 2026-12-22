@@ -240,12 +240,15 @@ fn revocation_and_teardown_abort_only_owned_transfers() {
 #[test]
 fn invalid_requests_are_retired_before_backend_execution() {
     let backend = Deferred::default();
-    let mut service = create_upload_service(UploadServiceOptions::new(backend.clone()));
+    let mut options = UploadServiceOptions::new(backend.clone());
+    options.max_bytes = 4;
+    let mut service = create_upload_service(options);
     for id in ["".to_string(), "a".repeat(257)] {
         assert!(deliver(&mut service, "w", upload(&id, json!({"data":[]}))).is_empty());
     }
     for (i, bad) in [
         json!({"data":"AQ=="}),
+        json!({"data":[1,2,3,4,5]}),
         json!({"data":[256]}),
         json!({"data":[],"rail":7}),
         json!({"data":[],"filename":"unsafe\r\n"}),

@@ -11,7 +11,7 @@ use url::Url;
 
 const LEGACY: &str = "[FW-UPLOAD-LEGACY-001] Configure RuntimeAdapter.permissions and Uploader::plan_upload. Host-only uploads are deprecated. Warning once per service instance.";
 const MAX_REQUESTS: usize = 4096;
-const MAX_UPLOAD_BYTES: usize = 100 * 1024 * 1024;
+
 const MAX_PROGRESS: usize = 64;
 
 pub(super) fn destination(value: &str) -> Option<Url> {
@@ -65,8 +65,8 @@ impl Integrity {
     }
 }
 
-fn valid_request(value: &Value) -> Option<UploadRequest> {
-    if value["data"].as_array()?.len() > MAX_UPLOAD_BYTES {
+fn valid_request(value: &Value, max: usize) -> Option<UploadRequest> {
+    if value["data"].as_array()?.len() > max.min(MAX_UPLOAD_BYTES) {
         return None;
     }
     for (field, limit) in [
@@ -349,7 +349,7 @@ impl<U: Uploader> UploadService<U> {
             return Err("upload request limit reached".into());
         }
         seen.insert(id.into());
-        let request = valid_request(raw).ok_or("invalid request")?;
+        let request = valid_request(raw, self.options.max_bytes).ok_or("invalid request")?;
         if let Some(policy) = &mut self.options.policy {
             policy(window, &request)?;
         }
