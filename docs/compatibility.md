@@ -42,7 +42,7 @@ Send diagnostics to a host log. Keep the stable identifier and migration advice.
 | Diagnostic | Old path and migration | Source and regression |
 | --- | --- | --- |
 | `FW-RELAY-NETWORK-LEGACY-001` | A host chooses unhinted destinations without scoped approval. Configure `RuntimeAdapter.permissions` and approve the resolved set. | `src/relay/plan.rs` · `tests/relay_plans.rs` |
-| `FW-RELAY-SERVICE-LEGACY-001` | A handler without a required plan is refused. Implement `plan_relay_operation` and `execute_relay_operation`. | `src/relay/plan.rs` · `tests/relay_plans.rs` |
+| `FW-RELAY-SERVICE-LEGACY-001` | The runtime refuses a handler missing a required plan or a network executor. Implement `plan_relay_operation` and `execute_relay_operation`. Only local work with no destinations can use the default executor. | `src/service.rs` · `src/relay/{handler,plan,read,publish}.rs` · `tests/{relay_plans,providers}.rs` |
 | `KEHTO_COMPAT_RELAY_QUERY_HINT` | An approved `relay.query.relay` is a Kehto extension. Subscribe with `options.relay` and collect through EOSE. | `src/relay/plan.rs` · `tests/relay_plans.rs` |
 | `KEHTO_COMPAT_RELAY_EVENT_CARRIER` | A host puts `event`, `relay` or `resources` at the top level. Return `result.event` with `result.sidecar`. The live intake can report the old shape. Pure conversion has no sink. | `src/relay/read.rs` · `tests/relay_delivery.rs` |
 | `KEHTO_COMPAT_RELAY_PUBLISH_RESULT` | A service returns `accepted`, `message` or `relay.publish.error`. Return `relay.publish.result` with `ok` and any `error`. | `src/relay/publish.rs` · `tests/relay_publish.rs` |
