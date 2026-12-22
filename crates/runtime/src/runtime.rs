@@ -37,6 +37,24 @@ impl Delivery {
 
 /// One handler per exact domain.
 pub type ServiceRegistry = BTreeMap<String, Box<dyn ServiceHandler>>;
+
+// Both names are documented service slots. Only one can own NAP-RELAY.
+pub(crate) fn relay_service(services: &mut ServiceRegistry) -> crate::RelayService<'_> {
+    let name = if services.contains_key("relay") {
+        "relay"
+    } else {
+        "relay-pool"
+    };
+    services.get_mut(name).map(Box::as_mut)
+}
+
+pub(crate) fn wire_domain(service: &str) -> &str {
+    if service == "relay-pool" {
+        "relay"
+    } else {
+        service
+    }
+}
 /// Trusted diagnostics. Messages exclude raw applet payloads.
 pub type WarningSink = Box<dyn FnMut(&str) + Send>;
 /// Inspect a capability decision for a verified identity.
@@ -287,34 +305,62 @@ impl Runtime {
         self.attach(name.into(), Box::new(handler));
     }
 
-    fn attach(&mut self, name: String, mut handler: Box<dyn ServiceHandler>) {
+    fn attach(&mut self, name: String, handler: Box<dyn ServiceHandler>) {
         if self.destroyed {
             return;
         }
-        self.unregister_service(&name);
+        self.deactivate(&name);
+        if name == "relay" {
+            self.deactivate("relay-pool");
+        }
+        self.services.insert(name.clone(), handler);
+        if name != "relay-pool" || !self.has_service("relay") {
+            self.activate(&name);
+        }
+    }
+
+    fn activate(&mut self, name: &str) {
         let policy = self
             .permissions
             .as_ref()
             .map(|p| p.clone() as Arc<dyn ServicePolicy>);
-        let context = ServiceRuntimeContext::new(policy, handler.push_capabilities(), &name);
+        let context = ServiceRuntimeContext::new(
+            policy,
+            self.services[name].push_capabilities(),
+            wire_domain(name),
+        );
         for entry in self.sessions.get_all_entries() {
             self.update_context(&context, entry);
         }
-        let _ = catch_unwind(AssertUnwindSafe(|| handler.on_registered(context.clone())));
-        self.services.insert(name.clone(), handler);
-        self.contexts.insert(name, context);
+        if let Some(handler) = self.services.get_mut(name) {
+            let _ = catch_unwind(AssertUnwindSafe(|| handler.on_registered(context.clone())));
+            self.contexts.insert(name.into(), context);
+        }
     }
 
     /// Retire an attachment and discard any pending replies from it.
+    /// When both relay providers are installed, removing `relay` activates
+    /// `relay-pool` with a fresh context and no surviving subscriptions.
     pub fn unregister_service(&mut self, name: &str) {
+        self.deactivate(name);
+        if self.services.remove(name).is_some()
+            && name == "relay"
+            && self.has_service("relay-pool")
+            && !self.destroyed
+        {
+            self.activate("relay-pool");
+        }
+    }
+
+    fn deactivate(&mut self, name: &str) {
         if let Some(context) = self.contexts.remove(name) {
             context.detach();
-        }
-        if let Some(mut handler) = self.services.remove(name) {
-            if name == "relay" {
+            if wire_domain(name) == "relay" {
                 self.relay.reset_service();
             }
-            let _ = catch_unwind(AssertUnwindSafe(|| handler.on_unregistered()));
+            if let Some(handler) = self.services.get_mut(name) {
+                let _ = catch_unwind(AssertUnwindSafe(|| handler.on_unregistered()));
+            }
         }
     }
 
@@ -355,11 +401,14 @@ impl Runtime {
     }
 
     pub(crate) fn refresh_window(&self, window_id: &str) {
-        if let Some(entry) = self.sessions.get_entry_by_window_id(window_id) {
-            for context in self.contexts.values() {
-                self.update_context(context, entry);
-            }
-        }
+        self.sessions
+            .get_entry_by_window_id(window_id)
+            .into_iter()
+            .for_each(|entry| {
+                for context in self.contexts.values() {
+                    self.update_context(context, entry);
+                }
+            });
     }
 
     pub(crate) fn queue(&mut self, results: Vec<(String, Value)>) {

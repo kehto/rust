@@ -150,7 +150,7 @@ pub fn is_extension_domain(domain: &str) -> bool {
         && domain
             .bytes()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-        && !matches!(domain, "shell" | "napplet" | "signer")
+        && !matches!(domain, "shell" | "napplet" | "signer" | "relay-pool")
         && request_actions(domain).is_none()
 }
 

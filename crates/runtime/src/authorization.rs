@@ -1,10 +1,12 @@
 //! Scope validation, cancellation and scoped permission admission.
 
 use crate::{
-    AclStateContainer, ApprovalFailure, ApprovalSignal, Delivery, Identity, PermissionAdmission,
+    AclStateContainer, ApprovalFailure, ApprovalSignal, Identity, PermissionAdmission,
     PermissionAdmissionRequest, PermissionPrincipal, PermissionRequirement, Runtime,
     RuntimePermissions, ServiceHandler, SessionEntry, SessionToken, is_extension_domain,
-    request_actions, resolve_capabilities_nap, runtime::policy_guard, service::ServicePolicy,
+    request_actions, resolve_capabilities_nap,
+    runtime::{policy_guard, relay_service, wire_domain},
+    service::ServicePolicy,
 };
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -268,8 +270,13 @@ impl Runtime {
                     }
                 }
                 for (domain, service) in &mut self.services {
-                    if cap.is_none_or(|value| uses_capability(service.as_ref(), domain, value)) {
-                        self.contexts[domain].retire_window(&window);
+                    let Some(context) = self.contexts.get(domain) else {
+                        continue;
+                    };
+                    if cap.is_none_or(|value| {
+                        uses_capability(service.as_ref(), wire_domain(domain), value)
+                    }) {
+                        context.retire_window(&window);
                     }
                     let _ = catch_unwind(AssertUnwindSafe(|| {
                         service.on_capability_revoked(&window, cap);
@@ -284,23 +291,21 @@ impl Runtime {
     fn revoke_routes(&mut self, window: &str, cap: Option<&str>) {
         let mut responses = Vec::new();
         if matches!(cap, None | Some("relay:read")) {
-            responses = self.relay.revoke_relay_subscriptions(
-                window,
-                self.services.get_mut("relay").map(Box::as_mut),
-            );
+            responses = self
+                .relay
+                .revoke_relay_subscriptions(window, relay_service(&mut self.services));
             let terminal = self.inc.revoke_window(window);
             self.queue(terminal);
         }
         if matches!(cap, None | Some("relay:write")) {
             responses.extend(self.relay.revoke_relay_publishes(window));
         }
-        if let Some(token) = self.sessions.token(window) {
-            self.outgoing.extend(
-                responses
-                    .into_iter()
-                    .map(|message| Delivery::new(&token, message)),
-            );
-        }
+        self.queue(
+            responses
+                .into_iter()
+                .map(|message| (window.into(), message))
+                .collect(),
+        );
     }
 
     pub(crate) fn apply_invalidations(&mut self) {

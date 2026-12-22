@@ -6,6 +6,7 @@ use crate::{
     handle_storage_nap, is_extension_domain, is_nap_request, is_nap_response, request_actions,
     resolve_capabilities_nap,
     results::{denial, fallback, field},
+    runtime::{relay_service, wire_domain},
     service::ServicePolicy,
     snapshot_approval_envelope,
 };
@@ -131,10 +132,13 @@ impl Runtime {
         } else {
             RateLimitMode::Enforce
         };
-        let Ok(mut manager) = policy.try_lock() else {
-            return Some("permission budget unavailable");
-        };
-        match manager.charge(id, kind, mode) {
+        let decision = policy
+            .try_lock()
+            .ok()
+            .map_or(Err(ApprovalFailure::Unavailable), |mut manager| {
+                manager.charge(id, kind, mode)
+            });
+        match decision {
             Ok(()) => None,
             Err(ApprovalFailure::Busy) => Some("rate limit exceeded"),
             Err(_) => Some("permission budget unavailable"),
@@ -176,12 +180,11 @@ impl Runtime {
             }
             if let Err(failure) =
                 policy.authorize(id, kind, &[PermissionRequirement::interface(domain)])
+                && let Some(handler) = self.services.get_mut(domain)
             {
-                if let Some(handler) = self.services.get_mut(domain) {
-                    handler.on_permission_denied(id, message, failure.as_str(), &mut |v| {
-                        responses.push(v)
-                    });
-                }
+                handler.on_permission_denied(id, message, failure.as_str(), &mut |v| {
+                    responses.push(v)
+                });
                 return;
             }
         }
@@ -216,7 +219,7 @@ impl Runtime {
             "relay" => self.relay.handle_message_with_permissions(
                 id,
                 message,
-                self.services.get_mut("relay").map(Box::as_mut),
+                relay_service(&mut self.services),
                 self.permissions.as_deref(),
                 &mut |response| responses.push(response),
             ),
@@ -309,18 +312,22 @@ impl Runtime {
     pub fn drain_deliveries(&mut self) -> Vec<Delivery> {
         self.apply_invalidations();
         let mut queued = Vec::new();
-        for (domain, handler) in &mut self.services {
+        for (name, handler) in &mut self.services {
+            if !self.contexts.contains_key(name) {
+                continue;
+            }
+            let domain = wire_domain(name);
             handler.drain_messages(&mut |window, message| {
                 if let Some(token) = self.sessions.token(window) {
-                    queued.push((domain.clone(), token, message, false));
+                    queued.push((domain.to_owned(), token, message, false));
                 }
             });
         }
         // A worker may have completed a request via its original endpoint
         // during drain_messages. Include that reply in this turn.
-        for (domain, context) in &self.contexts {
+        for (name, context) in &self.contexts {
             for (token, message) in context.drain() {
-                queued.push((domain.clone(), token, message, true));
+                queued.push((wire_domain(name).to_owned(), token, message, true));
             }
         }
         for (domain, token, message, validated) in queued {
@@ -334,12 +341,10 @@ impl Runtime {
                 if (valid_response(&domain, &message) || message["type"] == "relay.publish.error")
                     && self.relay_eligible(id, &message)
                 {
-                    self.relay.receive(
-                        id,
-                        &message,
-                        self.services.get_mut("relay").map(Box::as_mut),
-                        &mut |v| self.outgoing.push(Delivery::new(&token, v)),
-                    );
+                    self.relay
+                        .receive(id, &message, relay_service(&mut self.services), &mut |v| {
+                            self.outgoing.push(Delivery::new(&token, v))
+                        });
                 }
             } else if !valid_response(&domain, &message) {
                 continue;
@@ -350,7 +355,7 @@ impl Runtime {
             }
         }
         let relay = self.relay.poll_with_permissions(
-            self.services.get_mut("relay").map(Box::as_mut),
+            relay_service(&mut self.services),
             self.permissions.as_deref(),
         );
         self.queue_relay(relay);
