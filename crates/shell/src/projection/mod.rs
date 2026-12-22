@@ -39,6 +39,11 @@ pub const SANDBOX: &str = "allow-scripts";
 /// [`render_napplet_host_base`] to avoid sharing host query parameters.
 /// The module enforces [`HOST_CSP`] on the embedding page.
 ///
+/// The optional `onUnroutedMessage` observer sees only the envelope type,
+/// origin and reason for messages outside all mounted applets. Reasons are
+/// `no-source-window` and `unregistered-window`. A shared observer receives
+/// one callback per event until its final mount closes.
+///
 /// The module also exports `installNappletFramePolicy`,
 /// `assertNappletFramePolicy`, `hasNappletFramePolicy`,
 /// `denyNappletControllerAccess`, `denyNappletReferrer`,

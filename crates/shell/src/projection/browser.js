@@ -1,9 +1,44 @@
 // Trusted parent module. Keep native APIs on this side of the sandbox.
 const claimed = new WeakSet();
 const protectedDocuments = new WeakSet();
+const registeredWindows = new WeakSet();
+const observers = new Map();
 const maxWaiting = 1024;
 export const NAPPLET_FRAME_POLICY = "frame-src 'none'";
 export const NAPPLET_REFERRER_POLICY = "no-referrer";
+
+// Inspect the source before a handoff handler can retire it. A mounted
+// sibling's messages are never diagnostics, even if it has no observer.
+function reportUnrouted(event) {
+  if (registeredWindows.has(event.source)) return;
+  const type = typeof event.data?.type === "string" ? event.data.type : undefined;
+  const reason = event.source ? "unregistered-window" : "no-source-window";
+  const info = Object.freeze({ type, origin: event.origin, reason });
+  for (const observe of [...observers.keys()]) notifyObserver(observe, info);
+}
+
+async function notifyObserver(observe, info) {
+  try {
+    await observe(info);
+  } catch {
+    // Diagnostics are independent of routing and of other observers.
+  }
+}
+
+function registerWindow(source, observe) {
+  registeredWindows.add(source);
+  if (typeof observe !== "function") return;
+  observers.set(observe, (observers.get(observe) ?? 0) + 1);
+  window.addEventListener("message", reportUnrouted, true);
+}
+
+function unregisterWindow(source, observe) {
+  if (!registeredWindows.delete(source) || !observers.has(observe)) return;
+  const remaining = observers.get(observe) - 1;
+  if (remaining) observers.set(observe, remaining);
+  else observers.delete(observe);
+  if (!observers.size) window.removeEventListener("message", reportUnrouted, true);
+}
 
 /** Inspect head metadata only. CSP response headers are invisible to the DOM. */
 export function hasNappletFramePolicy(doc = document) {
@@ -171,8 +206,10 @@ function createFrame(doc, srcdoc) {
  * onHello binds its Rust FrameId. A false result or rejection retires it.
  * onMessage sees only the bound port's envelopes. onClose retires the
  * Rust session once, including on host-initiated destroy or removal.
+ * onUnroutedMessage optionally observes type, origin and reason for messages
+ * outside all active mounts. A shared observer receives each event once.
  */
-export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose }) {
+export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose, onUnroutedMessage }) {
   const doc = container.ownerDocument;
   if (!container.isConnected || doc !== document || typeof srcdoc !== "string"
     || !srcdoc || ![onHello, onMessage, onClose].every(fn => typeof fn === "function")) {
@@ -194,6 +231,7 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
     if (closed) return;
     closed = true;
     waiting.length = 0;
+    unregisterWindow(source, onUnroutedMessage);
     removal.disconnect();
     window.removeEventListener("message", handoff);
     window.removeEventListener("pagehide", destroy);
@@ -296,6 +334,7 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
     container.append(iframe);
     source = iframe.contentWindow;
     if (!source) throw new Error("The browser could not create the napplet frame");
+    registerWindow(source, onUnroutedMessage);
     // Mutation records stop at shadow boundaries. Observe every containing
     // tree so removing an intermediate web component also retires the port.
     for (let root = container.getRootNode(); ; root = root.host.getRootNode()) {
