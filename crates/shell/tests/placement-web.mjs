@@ -17,6 +17,8 @@ const inputs = [
 const messages = [
   { type: "relay.subscribe", subId: "s1" },
   { type: "relay.subscribe", subId: 2 },
+  { type: "relay.subscribe" },
+  { type: 42 },
   { type: "relay.publish", id: "p1" },
   { type: "relay.publishEncrypted", id: 33 },
   { type: "relay.query", id: "q" },

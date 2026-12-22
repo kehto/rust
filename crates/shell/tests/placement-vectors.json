@@ -113,6 +113,20 @@
     },
     {
       "input": {
+        "type": "relay.subscribe"
+      },
+      "reason": "relay service unavailable",
+      "output": null
+    },
+    {
+      "input": {
+        "type": 42
+      },
+      "reason": "relay service unavailable",
+      "output": null
+    },
+    {
+      "input": {
         "type": "relay.publish",
         "id": "p1"
       },

@@ -61,6 +61,10 @@ impl ServiceHandler for Relay {
                 // misdirected to the owner of another subId.
                 send(json!({"type":"relay.eose","subId":"unrelated"}));
                 send(json!({"type":"echo.bad"}));
+                send(json!({"type":null}));
+                send(json!({"type":"relay.event"}));
+                send(json!({"type":"relay.publish.result"}));
+                send(json!({"type":"relay.publishEncrypted.result"}));
                 send(json!({"type":"relay.eose","subId":sub}));
                 self.pending.push((
                     window.into(),
@@ -317,6 +321,8 @@ fn live_grants_and_original_registrations_are_both_required_for_relay_output() {
     service.flush().unwrap();
     runtime.register_service("relay", Relay::default());
     assert!(collect(&mut service).is_empty());
+    service.fail();
+    service.drain_messages(&mut |_, _| panic!("cannot report failures to a replacement"));
 }
 
 #[test]
@@ -332,4 +338,22 @@ fn a_regrant_cannot_resurrect_a_queued_execution() {
     release.send(()).unwrap();
     assert_eq!(collect(&mut service).len(), 2);
     assert_eq!(selection(), Some(Ok(plan())));
+}
+
+#[test]
+fn malformed_planned_operations_cannot_reach_the_backend() {
+    let mut service = worker(Relay::default(), 0.0);
+    for invalid in [
+        json!({"type":42}),
+        json!({"type":"relay.query","id":"q"}),
+        json!({"type":"relay.close","subId":"s"}),
+        json!({"type":"relay.subscribe"}),
+        json!({"type":"relay.publish","id":null}),
+        json!({"type":"relay.publishEncrypted"}),
+    ] {
+        run(&mut service, "w", &invalid);
+    }
+    assert!(collect(&mut service).is_empty());
+    assert_eq!(service.route_counts(), (0, 0));
+    assert!(service.is_available());
 }

@@ -321,13 +321,15 @@ impl ForwardedService {
         if self.context.is_some() && recipient.is_none() && !closing {
             return;
         }
-        let ticket = self.routes.open(
+        let Some(ticket) = self.routes.open(
             window,
             message,
             recipient.clone(),
             execute,
             self.policy.max_pending_service_requests,
-        );
+        ) else {
+            return;
+        };
         let window = window.to_owned();
         let message = message.clone();
         self.post(move |service| {

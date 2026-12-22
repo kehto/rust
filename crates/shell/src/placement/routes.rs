@@ -146,29 +146,32 @@ impl Routes {
         recipient: Option<Origin>,
         execute: bool,
         limit: usize,
-    ) -> Ticket {
+    ) -> Option<Ticket> {
         self.sequence += 1;
         let sequence = self.sequence;
         let closing = message["type"] == "relay.close";
-        if let Some(operation) = Operation::request(message) {
+        if execute {
+            // An uncorrelated execution could leave a subscription or network
+            // operation running without a route for cancellation or failure.
+            let operation = Operation::request(message)?;
+            let failure = relay_execution_failure(message, UNAVAILABLE)?;
             let key = (window.to_owned(), operation.clone());
-            if closing {
-                self.executions.remove(&key);
-            } else if execute && let Some(failure) = relay_execution_failure(message, UNAVAILABLE) {
-                let route = Arc::new(Execution {
-                    sequence,
-                    operation,
-                    recipient,
-                    failure,
-                });
-                let execution = Arc::downgrade(&route);
-                self.executions.insert(key, route);
-                return Ticket {
-                    sequence,
-                    execution: Some(execution),
-                    fallback: false,
-                };
-            }
+            let route = Arc::new(Execution {
+                sequence,
+                operation,
+                recipient,
+                failure,
+            });
+            let execution = Arc::downgrade(&route);
+            self.executions.insert(key, route);
+            return Some(Ticket {
+                sequence,
+                execution: Some(execution),
+                fallback: false,
+            });
+        }
+        if closing && let Some(operation) = Operation::request(message) {
+            self.executions.remove(&(window.to_owned(), operation));
         }
         // A close is sent through a no-op callback. It cannot replace the
         // latest request route or carry an earlier request's late reply.
@@ -204,11 +207,11 @@ impl Routes {
                 );
             }
         }
-        Ticket {
+        Some(Ticket {
             sequence,
             execution: None,
             fallback: !closing,
-        }
+        })
     }
 
     /// Check the exact route of a synchronous response. For a service poll,
