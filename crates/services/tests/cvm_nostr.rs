@@ -23,6 +23,7 @@ struct Outbound {
     message: Value,
     event_id: String,
     ephemeral: bool,
+    mode: Option<String>,
 }
 
 #[derive(Default)]
@@ -118,6 +119,12 @@ impl CvmRelayPool for Relay {
             message: serde_json::from_str(&inner.content).unwrap(),
             event_id: event.id.to_hex(),
             ephemeral,
+            mode: inner
+                .tags
+                .iter()
+                .find(|t| t.kind() == "payment_interaction")
+                .and_then(|t| t.content())
+                .map(str::to_owned),
         });
         Ok(())
     }

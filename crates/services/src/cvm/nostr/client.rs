@@ -54,6 +54,18 @@ enum Init {
     Ready,
 }
 
+// CEP-8 and CEP-35 negotiate on the first direct exchange even without
+// MCP initialization. A fixed mode keeps concurrent invocations independent.
+// Both lifecycles fail closed on payment because this client holds no funds.
+#[derive(Default)]
+enum PaymentInteraction {
+    #[default]
+    New,
+    Requested,
+    Explicit,
+    Transparent,
+}
+
 struct InitGuard<'a>(&'a Mutex<Init>);
 
 impl Drop for InitGuard<'_> {
@@ -73,6 +85,7 @@ pub(super) struct Client {
     seen: Mutex<VecDeque<EventId>>,
     pending: Mutex<BTreeMap<String, Request>>,
     init: Mutex<Init>,
+    payment: Mutex<PaymentInteraction>,
     transfers: Arc<AtomicUsize>,
 }
 
@@ -90,6 +103,7 @@ impl Client {
             seen: Mutex::default(),
             pending: Mutex::default(),
             init: Mutex::default(),
+            payment: Mutex::default(),
             transfers,
         }
     }
@@ -122,7 +136,12 @@ impl Client {
     }
 
     fn accept(&self, event: Event) {
-        let Some((message, reference)) = wire::unwrap_event(&self.keys, self.server, &event) else {
+        let Some(wire::Incoming {
+            message,
+            reference,
+            explicit_gating,
+        }) = wire::unwrap_event(&self.keys, self.server, &event)
+        else {
             return;
         };
         let mut seen = lock(&self.seen);
@@ -134,6 +153,15 @@ impl Client {
             seen.pop_front();
         }
         drop(seen);
+        let mut interaction = lock(&self.payment);
+        if matches!(*interaction, PaymentInteraction::Requested) {
+            *interaction = if explicit_gating {
+                PaymentInteraction::Explicit
+            } else {
+                PaymentInteraction::Transparent
+            };
+        }
+        drop(interaction);
         let mut pending = lock(&self.pending);
         let route = match message["method"].as_str() {
             None => message["id"].as_str().and_then(|id| pending.get_mut(id)),
@@ -214,6 +242,16 @@ impl Client {
         Ok(())
     }
 
+    fn wrap(&self, message: &Value, ephemeral: bool) -> CvmResult<(Event, bool)> {
+        let mut payment = lock(&self.payment);
+        let first = matches!(*payment, PaymentInteraction::New);
+        let event = wire::wrap(&self.keys, self.server, message, ephemeral, first)?;
+        if first {
+            *payment = PaymentInteraction::Requested;
+        }
+        Ok((event, first))
+    }
+
     pub async fn publish<P: CvmRelayPool>(
         &self,
         opts: &NostrCvmTransportOptions<P>,
@@ -222,7 +260,7 @@ impl Client {
         execution: &CvmTransportExecution,
     ) -> CvmResult<()> {
         execution.check()?;
-        let event = wire::wrap(&self.keys, self.server, message, opts.ephemeral_wrap)?;
+        let (event, _) = self.wrap(message, opts.ephemeral_wrap)?;
         execution.check()?;
         opts.pool.publish(relays, event, execution).await
     }
@@ -250,7 +288,7 @@ impl Client {
         let mut outgoing = message.clone();
         outgoing["id"] = json!(id);
         let token = progress_token(&mut outgoing, &id)?;
-        let event = wire::wrap(&self.keys, self.server, &outgoing, opts.ephemeral_wrap)?;
+        let (event, first) = self.wrap(&outgoing, opts.ephemeral_wrap)?;
         let (tx, rx) = mpsc::sync_channel(256);
         let mut inbox = Inbox(rx);
         {
@@ -315,6 +353,14 @@ impl Client {
             match next {
                 Next::Publish(control) => self.publish(opts, relays, &control, execution).await?,
                 Next::Complete(mut result) => {
+                    // A server can reject the requested interaction mode before
+                    // invoking the tool. Never replay it under broader authority.
+                    if first
+                        && result["error"]["code"] == -32602
+                        && result["error"]["data"]["requested"] == "explicit_gating"
+                    {
+                        return Err(PaymentRequired);
+                    }
                     result["id"] = message["id"].clone();
                     return Ok(result);
                 }

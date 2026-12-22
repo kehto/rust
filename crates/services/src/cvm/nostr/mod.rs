@@ -3,7 +3,10 @@
 //! Inner kind 25910 events travel in encrypted CEP-4 wraps. A plain-text mode
 //! would conflict with the transport requirements of NAP-CVM #31 at 28cf1bd.
 //!
-//! The reference provider spends no funds. It accepts free operations and
+//! The reference provider requests explicit gating on the first direct
+//! message of each session, following [CEP-8](https://docs.contextvm.org/reference/ceps/cep-8/).
+//! A server that uses transparent notifications instead can still serve free
+//! calls. Neither mode grants authority to spend. The reference provider
 //! surfaces verified payment challenges to the CVM service for a terminal
 //! error. It never echoes payment controls to the napplet.
 

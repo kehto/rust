@@ -341,3 +341,60 @@ fn an_idle_runtime_wakes_for_progress_and_delivers_it_before_the_reply() {
     relay.result(&request);
     assert_eq!(count.load(Ordering::Acquire), before);
 }
+
+#[test]
+fn first_exchange_negotiates_payment_per_session_and_never_automatically_retries() {
+    let relay = Relay::new();
+    let mut service = relay.service(true);
+    let first = relay.start(&mut service, 1);
+    assert_eq!(first.mode.as_deref(), Some("explicit_gating"));
+    let concurrent = relay.start(&mut service, 2);
+    assert!(concurrent.mode.is_none());
+    let reply = json!({"jsonrpc":"2.0","id":first.message["id"],"error":{"code":-32042,"message":"offered payment"}});
+    let inner = EventBuilder::new(Kind::from(25910), reply.to_string())
+        .tag(Tag::public_key(first.client))
+        .tag(Tag::custom("payment_interaction", ["explicit_gating"]))
+        .finalize(&relay.server)
+        .unwrap();
+    relay.receiver(&first)(wrap(first.client, &inner));
+    assert_eq!(
+        drain(&mut service),
+        [json!({"type":"cvm.request.result","id":"r1","error":"payment required"})]
+    );
+    relay.result(&concurrent);
+    assert_eq!(drain(&mut service)[0]["message"]["id"], 2);
+    assert_eq!(relay.log().sent.len(), 2);
+    let later = relay.start(&mut service, 3);
+    assert!(later.mode.is_none());
+    service.on_window_destroyed("a");
+    let reset = relay.start(&mut service, 4);
+    assert_eq!(reset.mode.as_deref(), Some("explicit_gating"));
+    relay.deliver(&reset,json!({"jsonrpc":"2.0","id":reset.message["id"],"error":{"code":-32602,"message":"Unsupported payment_interaction","data":{"requested":"explicit_gating","supported":["transparent"]}}}));
+    assert_eq!(drain(&mut service)[0]["error"], "payment required");
+    assert_eq!(relay.log().sent.len(), 4);
+}
+
+#[test]
+fn transparent_payment_notices_require_the_signed_request_reference() {
+    let relay = Relay::new();
+    let mut service = relay.service(true);
+    let mut denied = relay.request(1, "tools/call");
+    denied["options"] = json!({"payment":"deny"});
+    assert!(handle(&mut service, "a", denied).is_empty());
+    let request = relay.last();
+    let free = relay.start(&mut service, 2);
+    let gate =
+        json!({"jsonrpc":"2.0","method":"notifications/payment_required","params":{"amount":1}});
+    let mut unmatched = request.clone();
+    unmatched.event_id = "a".repeat(64);
+    relay.deliver(&unmatched, gate.clone());
+    assert!(drain(&mut service).is_empty());
+    relay.deliver(&request, gate);
+    assert_eq!(
+        drain(&mut service),
+        [json!({"type":"cvm.request.result","id":"r1","error":"payment denied"})]
+    );
+    relay.result(&free);
+    assert_eq!(drain(&mut service)[0]["message"]["id"], 2);
+    assert_eq!(relay.log().sent.len(), 2);
+}

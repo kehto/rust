@@ -11,6 +11,7 @@ pub(super) fn wrap(
     server: PublicKey,
     message: &Value,
     ephemeral: bool,
+    negotiate: bool,
 ) -> CvmResult<Event> {
     let mut inner = EventBuilder::new(Kind::from(25910), message.to_string())
         .tag(Tag::public_key(server))
@@ -20,6 +21,9 @@ pub(super) fn wrap(
             Vec::<String>::new(),
         ))
         .tag(Tag::custom("support_open_stream", Vec::<String>::new()));
+    if negotiate {
+        inner = inner.tag(Tag::custom("payment_interaction", ["explicit_gating"]));
+    }
     if ephemeral {
         inner = inner.tag(Tag::custom(
             "support_encryption_ephemeral",
@@ -48,11 +52,13 @@ fn addressed(event: &Event, recipient: PublicKey) -> bool {
         .any(|tag| tag.kind() == "p" && tag.content() == Some(&key))
 }
 
-pub(super) fn unwrap_event(
-    client: &Keys,
-    server: PublicKey,
-    outer: &Event,
-) -> Option<(Value, Option<String>)> {
+pub(super) struct Incoming {
+    pub message: Value,
+    pub reference: Option<String>,
+    pub explicit_gating: bool,
+}
+
+pub(super) fn unwrap_event(client: &Keys, server: PublicKey, outer: &Event) -> Option<Incoming> {
     if !matches!(outer.kind.as_u16(), 1059 | 21059) || !addressed(outer, client.public_key()) {
         return None;
     }
@@ -74,5 +80,15 @@ pub(super) fn unwrap_event(
         .find(|t| t.kind() == "e")
         .and_then(|t| t.content())
         .map(str::to_owned);
-    Some((message, event_id))
+    let mut modes = inner
+        .tags
+        .iter()
+        .filter(|t| t.kind() == "payment_interaction");
+    let explicit_gating =
+        modes.next().and_then(|t| t.content()) == Some("explicit_gating") && modes.next().is_none();
+    Some(Incoming {
+        message,
+        reference: event_id,
+        explicit_gating,
+    })
 }
