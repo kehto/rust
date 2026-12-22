@@ -88,7 +88,8 @@ impl ShellEnvironment {
 pub type ResolveEnvironment =
     Box<dyn Fn(&OriginIdentity, &ShellEnvironment) -> ShellEnvironment + Send>;
 
-/// Host capability policy, evaluated once per prepared document.
+/// Host capability policy, frozen before the document leaves Rust. The
+/// nonblocking admission path rechecks it when a pending prompt resumes.
 #[derive(Default)]
 pub struct CapabilityHooks {
     /// Never expose these domains, even if a service is registered.

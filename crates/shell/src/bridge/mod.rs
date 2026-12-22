@@ -3,12 +3,14 @@
 mod admission;
 mod dispatch;
 mod hooks;
+mod launch;
 mod proxy;
 mod registry;
 
 pub use admission::*;
 pub use dispatch::*;
 pub use hooks::*;
+pub use launch::*;
 pub use proxy::*;
 pub use registry::*;
 

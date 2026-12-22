@@ -14,32 +14,32 @@ use kehto_runtime::{PermissionAdmission, PermissionAdmissionRequest, PermissionA
 ///
 /// The host owns the slot and proposed grants. The applet cannot supply any
 /// field of this request through a NAP message.
-#[derive(Debug)]
-pub struct BrowserAdmissionRequest<'a> {
+#[derive(Clone, Debug)]
+pub struct BrowserAdmissionRequest {
     /// Host window slot. The default instance ID is this same stable value.
     pub window_id: String,
     /// Stable host storage slot for this instance.
     pub instance_id: String,
     /// Verified, signed source before any HTML injection.
-    pub artifact: &'a VerifiedArtifact,
+    pub artifact: VerifiedArtifact,
     /// Host-approved upper bound on domains to expose.
     pub available: Vec<String>,
     /// Optional direct browser access. Requires an approval adapter.
     pub remote_sources: Vec<BrowserRemoteSource>,
 }
 
-impl<'a> BrowserAdmissionRequest<'a> {
+impl BrowserAdmissionRequest {
     /// Start with direct network access disabled.
     pub fn new(
         window_id: impl Into<String>,
-        artifact: &'a VerifiedArtifact,
+        artifact: &VerifiedArtifact,
         available: impl IntoIterator<Item = impl AsRef<str>>,
     ) -> Self {
         let window_id = window_id.into();
         Self {
             instance_id: window_id.clone(),
             window_id,
-            artifact,
+            artifact: artifact.clone(),
             available: available
                 .into_iter()
                 .map(|name| name.as_ref().to_owned())
@@ -114,6 +114,13 @@ pub enum ShellError {
 /// Result of preparing one applet document, before binding its private port.
 pub type BrowserAdmissionResult = Result<PreparedNapplet, ShellError>;
 
+pub(super) struct Launch {
+    pub request: BrowserAdmissionRequest,
+    pub identity: OriginIdentity,
+    environment: ShellEnvironment,
+    omitted_optional: Vec<BrowserAdmissionOmission>,
+}
+
 /// Require scoped permission admission for this launch.
 ///
 /// Every required interface and exact network source is checked before the
@@ -121,7 +128,7 @@ pub type BrowserAdmissionResult = Result<PreparedNapplet, ShellError>;
 /// [`ShellBridge::close_frame`] to release the pending grant immediately.
 pub fn admit_browser_document<R: ShellRuntime>(
     bridge: &mut ShellBridge<R>,
-    request: BrowserAdmissionRequest<'_>,
+    request: BrowserAdmissionRequest,
 ) -> BrowserAdmissionResult {
     bridge.prepare(request, true)
 }
@@ -159,9 +166,9 @@ impl<R: ShellRuntime> ShellBridge<R> {
         self.prepare(request, false)
     }
 
-    fn validate_slot(
+    pub(super) fn validate_slot(
         &mut self,
-        request: &BrowserAdmissionRequest<'_>,
+        request: &BrowserAdmissionRequest,
         identity: &OriginIdentity,
     ) -> Result<(), ShellError> {
         if !self.check_runtime() {
@@ -185,10 +192,32 @@ impl<R: ShellRuntime> ShellBridge<R> {
 
     fn prepare(
         &mut self,
-        request: BrowserAdmissionRequest<'_>,
+        request: BrowserAdmissionRequest,
         require_approval: bool,
     ) -> BrowserAdmissionResult {
-        let identity = OriginIdentity::from(request.artifact);
+        let launch = self.plan(request)?;
+        let admission = if self.runtime.has_permissions() {
+            let requirements = launch.requirements()?;
+            Some(
+                self.runtime
+                    .prepare_admission(
+                        &launch.request.window_id,
+                        &launch.identity.identity(),
+                        launch.identity.principal(),
+                        &requirements,
+                    )
+                    .ok_or(ShellError::AdmissionUnavailable)?,
+            )
+        } else if require_approval || !launch.request.remote_sources.is_empty() {
+            return Err(ShellError::AdmissionUnavailable);
+        } else {
+            None
+        };
+        self.finish_launch(launch, admission)
+    }
+
+    pub(super) fn plan(&mut self, request: BrowserAdmissionRequest) -> Result<Launch, ShellError> {
+        let identity = OriginIdentity::from(&request.artifact);
         self.validate_slot(&request, &identity)?;
         let mut environment = resolve_shell_environment(
             &self.options.capabilities,
@@ -218,15 +247,38 @@ impl<R: ShellRuntime> ShellBridge<R> {
         if !missing.is_empty() {
             return Err(ShellError::MissingRequirements(missing));
         }
-        let admission = if self.runtime.has_permissions() {
-            validate_napplet_markup(request.artifact)?;
-            Some(self.approve(&request, &identity, &mut environment)?)
-        } else if require_approval || direct {
-            return Err(ShellError::AdmissionUnavailable);
-        } else {
-            None
-        };
-        let mode = if direct {
+        Ok(Launch {
+            request,
+            identity,
+            environment,
+            omitted_optional,
+        })
+    }
+
+    pub(super) fn finish_launch(
+        &mut self,
+        launch: Launch,
+        admission: Option<PermissionAdmission>,
+    ) -> BrowserAdmissionResult {
+        let Launch {
+            request,
+            identity,
+            mut environment,
+            omitted_optional,
+        } = launch;
+        if let Some(proof) = &admission {
+            if !proof.is_admitted() {
+                self.runtime.cancel_admission(&request.window_id, proof);
+                return Err(ShellError::Admission {
+                    status: proof.status,
+                    denied_required: proof.denied_required.clone(),
+                });
+            }
+            let mut allowed = proof.domains.clone();
+            allowed.push("shell".into());
+            environment.restrict(&allowed);
+        }
+        let mode = if !request.remote_sources.is_empty() {
             BrowserLaunchMode::DirectNetwork
         } else if environment.capabilities.supports("resource") {
             BrowserLaunchMode::MediatedResource
@@ -234,7 +286,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             BrowserLaunchMode::Isolated
         };
         let projected = prepare_napplet_srcdoc_with_options(
-            request.artifact,
+            &request.artifact,
             &environment.capabilities.domains,
             &request.remote_sources,
             &self.options.compat,
@@ -258,44 +310,25 @@ impl<R: ShellRuntime> ShellBridge<R> {
             omitted_optional,
         })
     }
+}
 
-    fn approve(
-        &mut self,
-        request: &BrowserAdmissionRequest<'_>,
-        identity: &OriginIdentity,
-        environment: &mut ShellEnvironment,
-    ) -> Result<PermissionAdmission, ShellError> {
-        // NAP-SHELL only reports the authenticated environment. Readiness
-        // itself grants no authority and must never require a prompt.
-        let manifest = request.artifact.manifest();
+impl Launch {
+    pub(super) fn requirements(&self) -> Result<PermissionAdmissionRequest, ShellError> {
+        validate_napplet_markup(&self.request.artifact)?;
+        // Readiness describes the authenticated interface set and never asks
+        // for authority. Exclude shell from all permission prompts.
+        let manifest = self.request.artifact.manifest();
         let without_shell =
             |names: &[String]| names.iter().filter(|d| *d != "shell").cloned().collect();
-        let requirements = PermissionAdmissionRequest {
-            available: without_shell(&environment.capabilities.domains),
+        Ok(PermissionAdmissionRequest {
+            available: without_shell(&self.environment.capabilities.domains),
             required: without_shell(&manifest.requires),
             optional: without_shell(&manifest.optional),
-            launch_requirements: classify_browser_remote_sources(&request.remote_sources)?,
-        };
-        let admission = self
-            .runtime
-            .prepare_admission(
-                &request.window_id,
-                &identity.identity(),
-                identity.principal(),
-                &requirements,
-            )
-            .ok_or(ShellError::AdmissionUnavailable)?;
-        if !admission.is_admitted() {
-            self.runtime
-                .cancel_admission(&request.window_id, &admission);
-            return Err(ShellError::Admission {
-                status: admission.status,
-                denied_required: admission.denied_required,
-            });
-        }
-        let mut allowed = admission.domains.clone();
-        allowed.push("shell".into());
-        environment.restrict(&allowed);
-        Ok(admission)
+            launch_requirements: classify_browser_remote_sources(&self.request.remote_sources)?,
+        })
+    }
+
+    pub(super) fn matches_snapshot(&self, other: &Self) -> bool {
+        self.environment == other.environment
     }
 }
