@@ -1,0 +1,120 @@
+# Verification
+
+Run the commands below from the Rust checkout. For a change to one crate,
+start with its tests. For example, the intent tests replay the Web mock's
+replies and pushes, then exercise delivery across a window replacement.
+
+```sh
+cargo test --locked -p kehto-mocks --test intents
+```
+
+Before opening a pull request, run the workspace, coverage, browser and Web
+comparisons below. [Troubleshooting](./troubleshooting.md) covers common
+failures. The [site runbook](./docs-site-runbook.md) covers documentation changes.
+
+## Match the CI toolchain
+
+The minimum Rust version is 1.95. CI tests that version on Linux and uses
+1.99.1 for the other checks. Use Bash, Git and Node 22.23.5 or a newer 22.x
+release with npm. The separate Web checkout uses pnpm 10.8.0.
+
+```sh
+rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy,llvm-tools-preview
+export RUSTUP_TOOLCHAIN=1.99.1
+cargo install cargo-llvm-cov --version 0.9.4 --locked
+npm ci --prefix docs
+```
+
+## Check the workspace
+
+Use a clean checkout for the packaging step. Cargo refuses to package
+uncommitted source changes.
+
+```sh
+scripts/ci.sh
+scripts/coverage.sh
+```
+
+`scripts/ci.sh` checks formatting, compilation, Clippy, tests, native
+conformance, source quality, docs, API comparisons and release metadata.
+It also runs the ACL and conformance suites with their default features
+disabled. It ends with a dry run that builds the public crates together
+without uploading anything. Run that check on its own with Cargo.
+
+```sh
+cargo publish --workspace --locked --registry crates-io --dry-run
+```
+
+`scripts/coverage.sh` fails if a public crate or Field desk contributes no
+instrumented lines, or if even one instrumented Rust line goes untested.
+It uses cargo-llvm-cov's standard exclusions for tests and benchmarks and
+explicitly includes the example. Read `target/coverage.json` for per-file
+totals and the terminal output for missed lines.
+
+| Check | Evidence |
+| --- | --- |
+| Source quality | `scripts/quality.sh` requires AIslop 0.12.0 to score 100/100 separately for the workspace, Field desk and the browser harness. See `target/aislop*.json`. |
+| Native conformance | `target/full.json` records the checks, outcomes and wire transcript. Review skipped checks and specification gaps even when the command succeeds. |
+| Public names | `target/parity-report.md` lists Rust candidates for Web declarations. See [how to read the comparison](../parity.md). |
+| Release planner | Offline tests package a temporary workspace and retry against a fixture index. [Release crates](../maintainers/releasing.md) explains the separate publishing workflow. |
+
+## Compare with Web
+
+Run `cargo test --locked -p kehto-parity` to replay the committed vectors.
+To check that those vectors still match their source, use a fresh checkout
+of [the pinned Web commit](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d).
+
+```sh
+web="$(mktemp -d)/web"
+git clone --filter=blob:none --no-checkout https://github.com/kehto/web.git "$web"
+git -C "$web" checkout --detach cce65053597a0145130761c2a3689e3a4649d55d
+pnpm --dir "$web" install --frozen-lockfile
+pnpm --dir "$web" build
+node scripts/parity.mjs check "$web"
+node crates/shell/src/projection/check-maintainers.mjs "$web"
+cargo test --locked -p kehto-parity
+```
+
+The first Node command checks the revision and source files, captures the
+Web APIs and behavior, and compares package fixtures. The second regenerates
+the prelude and signed projection vectors in a temporary directory. It checks
+line, branch and function coverage of both generators.
+
+## Exercise the browser boundary
+
+The Playwright setup builds the Rust fixture and Field desk. On Linux, add
+`--with-deps` to the install command to install browser system libraries.
+The [Playwright CI guide](https://playwright.dev/docs/ci) lists the prerequisites.
+
+```sh
+(
+  cd tests/browser
+  npm ci
+  npx playwright install chromium firefox webkit
+  npx playwright test --project=firefox
+  npx playwright test --project=webkit
+  npm run coverage
+)
+cargo run --locked -p kehto-cli -- conformance --profile minimal --browser --reporter json --out target/minimal-browser.json
+```
+
+Run Chromium coverage last because Playwright clears the results directory
+at the start of each run. Open `tests/browser/test-results/projection-coverage.json`.
+Every executable line in the authored browser scripts, local prelude edits,
+example UI and bundled applet must run. The report lists unchanged upstream
+prelude code separately for information. The minimal conformance run writes
+its own evidence to `target/minimal-browser.json`.
+
+## Check portability and dependencies
+
+The [CI workflow](https://github.com/kehto/rust/blob/main/.github/workflows/ci.yml)
+also runs workspace tests on macOS and Windows. To reproduce the minimum
+Rust and dependency checks locally, install Rust 1.95.0 and cargo-audit 0.23.0.
+The workflow linter uses Go. Install ShellCheck separately.
+
+```sh
+cargo +1.95.0 test --locked --workspace --all-features
+cargo audit
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+shellcheck scripts/*.sh
+```
