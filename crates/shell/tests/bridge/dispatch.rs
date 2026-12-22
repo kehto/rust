@@ -1,6 +1,6 @@
 //! Runtime deliveries, optional NAP-SHELL, deferred requests and host push policy.
 
-mod support;
+use super::support;
 
 use kehto_runtime::{Runtime, SessionEntry};
 use kehto_shell::{

@@ -297,6 +297,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             window_id: request.window_id,
             instance_id: request.instance_id,
             identity,
+            grants: request.available,
             environment: environment.clone(),
             phase: Phase::Prepared(admission),
             init_sent: false,

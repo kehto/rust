@@ -70,3 +70,40 @@ fn unavailable_or_disabled_domains_are_distinct_from_missing_configuration() {
     assert!(env.capabilities.domains.is_empty());
     assert!(env.services.is_empty());
 }
+
+#[test]
+fn dynamic_backend_probes_influence_discovery_and_host_configuration_independently() {
+    let services = names(["upload", "serial", "webrtc", "link", "config"]);
+    let hooks = CapabilityHooks {
+        is_available: Some(Box::new(|d| match d {
+            "upload" | "serial" => false,
+            "webrtc" => panic!("device detached"),
+            _ => true,
+        })),
+        is_configured: Some(Box::new(|d| d != "config")),
+        ..Default::default()
+    };
+    let env = resolve_shell_environment(&hooks, &services, &identity(), &services);
+    assert_eq!(env.capabilities.domains, ["config", "link"]);
+    assert_eq!(env.services, ["link", "config"]);
+    assert_eq!(
+        get_shell_domain_state(&hooks, &services, "upload"),
+        ShellDomainState::Disabled
+    );
+    assert_eq!(
+        get_shell_domain_state(&hooks, &services, "config"),
+        ShellDomainState::Unconfigured
+    );
+    assert_eq!(
+        get_shell_domain_state(&hooks, &services, "link"),
+        ShellDomainState::Supported
+    );
+    let broken = CapabilityHooks {
+        resolve_environment: Some(Box::new(|_, _| panic!("policy unavailable"))),
+        ..Default::default()
+    };
+    assert_eq!(
+        resolve_shell_environment(&broken, &services, &identity(), &services),
+        ShellEnvironment::default()
+    );
+}

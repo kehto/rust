@@ -1,5 +1,5 @@
 use super::FrameId;
-use crate::{CapabilityHooks, NappletCompatOptions};
+use crate::{CapabilityHooks, NappletCompatOptions, RuntimePlacement};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -43,6 +43,15 @@ pub enum NappletRevocationReason {
     PolicyChanged,
     /// The runtime worker is disconnected or unhealthy.
     RuntimeWorkerFailed,
+}
+
+impl NappletRevocationReason {
+    pub(super) fn disconnected(placement: RuntimePlacement) -> Self {
+        match placement {
+            RuntimePlacement::Main => Self::Host,
+            RuntimePlacement::Worker => Self::RuntimeWorkerFailed,
+        }
+    }
 }
 
 /// Notification emitted after the shell drops all authority for a frame.

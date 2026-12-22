@@ -4,6 +4,7 @@ use crate::SUPPORTED_DOMAINS;
 use kehto_nip::VerifiedArtifact;
 use kehto_runtime::{Identity, PermissionPrincipal};
 use serde::Serialize;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 // Keep this order in sync with @kehto/shell's buildShellCapabilities.
 const NATIVE: &[&str] = &[
@@ -88,6 +89,16 @@ impl ShellEnvironment {
 pub type ResolveEnvironment =
     Box<dyn Fn(&OriginIdentity, &ShellEnvironment) -> ShellEnvironment + Send>;
 
+/// Check whether a device or service backend is live or configured. The
+/// argument is a bare domain name. A panicking probe returns false.
+pub type DomainProbe = Box<dyn Fn(&str) -> bool + Send>;
+
+fn probe(predicate: &Option<DomainProbe>, domain: &str) -> bool {
+    predicate
+        .as_ref()
+        .is_none_or(|check| catch_unwind(AssertUnwindSafe(|| check(domain))).unwrap_or(false))
+}
+
 /// Host capability policy, frozen before the document leaves Rust. The
 /// nonblocking admission path rechecks it when a pending prompt resumes.
 #[derive(Default)]
@@ -96,6 +107,11 @@ pub struct CapabilityHooks {
     pub disabled_domains: Vec<String>,
     /// Expose the operation but indicate in the host UI that setup is incomplete.
     pub unconfigured_domains: Vec<String>,
+    /// Probe a live backend for each candidate domain. Return false to omit
+    /// a missing relay pool, uploader, device adapter or other provider.
+    pub is_available: Option<DomainProbe>,
+    /// Probe setup state for host UI only. False still allows advertisement.
+    pub is_configured: Option<DomainProbe>,
     /// Optional per-identity restrictions. Returning unknown names adds no authority.
     pub resolve_environment: Option<ResolveEnvironment>,
 }
@@ -134,6 +150,7 @@ pub fn build_shell_capabilities(hooks: &CapabilityHooks, services: &[String]) ->
         .copied()
         .filter(|name| SUPPORTED_DOMAINS.contains(name))
         .filter(|name| !hooks.disabled_domains.iter().any(|d| d == name))
+        .filter(|name| probe(&hooks.is_available, name))
         .map(str::to_owned)
         .collect();
     ShellCapabilities { domains }
@@ -147,7 +164,9 @@ pub fn get_shell_domain_state(
 ) -> ShellDomainState {
     if !build_shell_capabilities(hooks, services).supports(domain) {
         ShellDomainState::Disabled
-    } else if hooks.unconfigured_domains.iter().any(|d| d == domain) {
+    } else if hooks.unconfigured_domains.iter().any(|d| d == domain)
+        || !probe(&hooks.is_configured, domain)
+    {
         ShellDomainState::Unconfigured
     } else {
         ShellDomainState::Supported
@@ -170,7 +189,8 @@ pub fn resolve_shell_environment(
     };
     available.restrict(grants);
     if let Some(resolve) = &hooks.resolve_environment {
-        let narrowed = resolve(origin, &available);
+        let narrowed =
+            catch_unwind(AssertUnwindSafe(|| resolve(origin, &available))).unwrap_or_default();
         available.restrict(&narrowed.capabilities.domains);
         available
             .services

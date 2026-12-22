@@ -14,7 +14,7 @@ use support::artifact;
 
 #[test]
 fn hello_binds_verified_identity_before_first_request_and_ready_only_describes_it() {
-    let web: Value = serde_json::from_str(include_str!("fixtures/web-shell.json")).unwrap();
+    let web: Value = serde_json::from_str(include_str!("../fixtures/web-shell.json")).unwrap();
     assert_eq!(NAPPLET_HELLO, web["hello"]);
     assert_eq!(MAX_DEFERRED_MESSAGES, web["maxDeferred"]);
     let mut bridge = create_shell_bridge(Runtime::default());
@@ -315,3 +315,37 @@ fn disconnected_native_worker_retires_pending_and_committed_mounts() {
         assert_eq!(retired.reason, NappletRevocationReason::RuntimeWorkerFailed);
     }
 }
+
+mod admission;
+mod dispatch;
+mod launch;
+mod proxy;
+
+#[test]
+fn worker_failure_during_dispatch_revokes_before_returning_control_to_host() {
+    let mut connected = true;
+    let runtime = Runtime::new(kehto_runtime::RuntimeAdapter {
+        identity: Some(Box::new(move |_| {
+            assert!(connected, "signer disconnected");
+            connected = false;
+            ("ab".repeat(32), json!({}))
+        })),
+        ..Default::default()
+    });
+    let worker = kehto_shell::start_runtime_worker(runtime, Default::default()).unwrap();
+    let mut bridge = create_shell_bridge(worker);
+    let id = bridge
+        .prepare_napplet("a", &artifact("empty"), ["identity"])
+        .unwrap()
+        .frame_id;
+    assert!(bridge.accept_hello(id));
+    let first = bridge.handle_message(id, &json!({"type":"identity.getPublicKey","id":"first"}));
+    assert_eq!(first[0].message["pubkey"], "ab".repeat(32));
+    let replies =
+        bridge.handle_message(id, &json!({"type":"identity.getPublicKey","id":"profile"}));
+    assert!(replies.is_empty());
+    assert!(bridge.origin_registry().get_frame_id("a").is_none());
+    assert!(!bridge.runtime().is_available());
+}
+
+mod storage;

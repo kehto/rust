@@ -106,13 +106,18 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return Vec::new();
         }
         let replies = self.runtime.drain_deliveries();
-        let bound: Vec<_> = self
-            .registry
-            .frame_ids()
-            .filter(|id| self.registry.frames[id].token().is_some())
-            .collect();
-        for id in bound {
-            self.check_binding(id);
+        for id in self.registry.frame_ids().collect::<Vec<_>>() {
+            if self
+                .registry
+                .frames
+                .get(&id)
+                .and_then(Frame::token)
+                .is_some()
+            {
+                self.check_binding(id);
+            } else {
+                self.can_mount(id);
+            }
         }
         self.route(replies)
     }

@@ -26,6 +26,7 @@ pub(super) struct Frame {
     pub window_id: String,
     pub instance_id: String,
     pub identity: OriginIdentity,
+    pub grants: Vec<String>,
     pub environment: ShellEnvironment,
     pub phase: Phase,
     pub init_sent: bool,

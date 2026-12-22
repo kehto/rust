@@ -14,7 +14,7 @@ pub use launch::*;
 pub use proxy::*;
 pub use registry::*;
 
-use crate::{RuntimePlacement, ShellRuntime};
+use crate::{RuntimePlacement, ShellRuntime, resolve_shell_environment};
 use kehto_runtime::{PermissionAdmission, Runtime};
 use registry::Phase;
 
@@ -78,12 +78,11 @@ impl<R: ShellRuntime> ShellBridge<R> {
         &self.registry
     }
 
-    /// Bind the first valid `napplet.hello` from the trusted parent callback.
-    ///
-    /// Call only after the parent has verified the iframe's exact source and
-    /// one previously unclaimed port. The parent must destroy its mount when
-    /// this returns false. A second handoff retires the original registration.
-    pub fn accept_hello(&mut self, frame_id: FrameId) -> bool {
+    /// Revalidate a preparation immediately before mounting its HTML. Call
+    /// this after any asynchronous work between preparation and insertion.
+    /// Discard the document if this returns false. Never remount an existing
+    /// source even if the caller still retains its HTML.
+    pub fn can_mount(&mut self, frame_id: FrameId) -> bool {
         if !self.check_runtime() {
             return false;
         }
@@ -91,19 +90,65 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return false;
         };
         let Phase::Prepared(admission) = &frame.phase else {
-            self.revoke_napplet(frame_id, NappletRevocationReason::SecondHello);
             return false;
         };
-        if self.runtime.is_blocked(&frame.identity.identity())
-            || self.runtime.has_permissions() != admission.is_some()
-        {
+        let available = resolve_shell_environment(
+            &self.options.capabilities,
+            &self.runtime.list_services(),
+            &frame.identity,
+            &frame.grants,
+        );
+        let current = !self.runtime.is_blocked(&frame.identity.identity())
+            && self.runtime.has_permissions() == admission.is_some()
+            && frame
+                .environment
+                .capabilities
+                .domains
+                .iter()
+                .all(|domain| available.capabilities.supports(domain))
+            && frame
+                .environment
+                .services
+                .iter()
+                .all(|service| available.services.contains(service))
+            && admission.as_ref().is_none_or(|proof| {
+                self.runtime.is_admission_current(
+                    &frame.window_id,
+                    &frame.identity.principal(),
+                    proof,
+                )
+            });
+        if !current {
             self.revoke_napplet(frame_id, NappletRevocationReason::PolicyChanged);
+        }
+        current && self.check_runtime()
+    }
+
+    /// Bind the first valid `napplet.hello` from the trusted parent callback.
+    ///
+    /// Call only after the parent has verified the iframe's exact source and
+    /// one previously unclaimed port. The parent must destroy its mount when
+    /// this returns false. A second handoff retires the original registration.
+    pub fn accept_hello(&mut self, frame_id: FrameId) -> bool {
+        if self
+            .registry
+            .frames
+            .get(&frame_id)
+            .and_then(registry::Frame::token)
+            .is_some()
+        {
+            self.revoke_napplet(frame_id, NappletRevocationReason::SecondHello);
             return false;
         }
+        if !self.can_mount(frame_id) {
+            return false;
+        }
+        let frame = &self.registry.frames[&frame_id];
         let entry = frame.session();
-        let token = match admission {
-            Some(proof) => self.runtime.register_admitted_session(entry, proof),
-            None => self.runtime.register_session(entry),
+        let token = if let Phase::Prepared(Some(proof)) = &frame.phase {
+            self.runtime.register_admitted_session(entry, proof)
+        } else {
+            self.runtime.register_session(entry)
         };
         let Some(token) = token else {
             self.revoke_napplet(frame_id, NappletRevocationReason::PolicyChanged);
@@ -147,10 +192,9 @@ impl<R: ShellRuntime> ShellBridge<R> {
 
     fn check_runtime(&mut self) -> bool {
         if !self.runtime.is_available() {
-            self.revoke_all(match self.runtime_placement() {
-                RuntimePlacement::Main => NappletRevocationReason::Host,
-                RuntimePlacement::Worker => NappletRevocationReason::RuntimeWorkerFailed,
-            });
+            self.revoke_all(NappletRevocationReason::disconnected(
+                self.runtime_placement(),
+            ));
             return false;
         }
         !self.destroyed

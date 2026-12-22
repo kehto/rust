@@ -1,6 +1,6 @@
 //! Verified NIP-5D launches with scoped runtime permissions and browser sources.
 
-mod support;
+use super::support;
 
 use kehto_runtime::{
     ApprovalAnswer, ApprovalPrompt, PermissionAdapter, PermissionAdmissionStatus,
@@ -218,4 +218,99 @@ fn direct_access_and_resource_are_mutually_exclusive_even_with_an_approved_servi
             .is_empty()
     );
     assert_eq!(seen.try_iter().collect::<Vec<_>>(), ["network.img-src"]);
+}
+
+#[test]
+fn validate_delayed_insertion_and_revoke_pending_documents_during_poll() {
+    let doc = artifact("theme");
+    let mut bridge = scoped(|_| ApprovalAnswer::Allow(PermissionLifetime::Session));
+    let prepare = |b: &mut ShellBridge| b.prepare_napplet("a", &doc, ["theme"]).unwrap().frame_id;
+    let pending = prepare(&mut bridge);
+    assert!(bridge.can_mount(pending));
+    bridge.runtime_mut().with_permissions(|p| p.retire("a"));
+    assert!(!bridge.can_mount(pending));
+    assert!(!bridge.accept_hello(pending));
+    let other = prepare(&mut bridge);
+    bridge.runtime_mut().with_permissions(|p| p.retire("a"));
+    bridge.drain_deliveries();
+    assert!(bridge.origin_registry().get_identity(other).is_none());
+    let latest = prepare(&mut bridge);
+    assert!(bridge.accept_hello(latest));
+    assert!(!bridge.can_mount(latest));
+    assert!(bridge.is_bound(latest));
+}
+
+#[test]
+fn withdrawing_a_required_service_before_mount_retires_its_provisional_grants() {
+    let mut bridge = scoped(|_| ApprovalAnswer::Allow(PermissionLifetime::Session));
+    bridge.runtime_mut().register_service(
+        "resource",
+        create_resource_service(ResourceServiceOptions::new(|_, _| {
+            Ok(ResourceResponse::classified(b"document", "text/plain"))
+        })),
+    );
+    let doc = artifact("resource");
+    let frame = bridge
+        .prepare_napplet("a", &doc, ["resource"])
+        .unwrap()
+        .frame_id;
+    bridge.runtime_mut().unregister_service("resource");
+    assert!(!bridge.can_mount(frame));
+    assert!(!bridge.accept_hello(frame));
+    assert_eq!(
+        bridge
+            .runtime_mut()
+            .with_permissions(|p| p.is_source_active("a")),
+        Some(false)
+    );
+}
+
+#[test]
+fn losing_a_service_or_its_host_permission_after_projection_cancels_the_handoff() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    };
+    let status = Arc::new(AtomicU8::new(0));
+    let available = status.clone();
+    let granted = status.clone();
+    let mut runtime = Runtime::default();
+    runtime.register_service(
+        "resource",
+        create_resource_service(ResourceServiceOptions::new(|_, _| {
+            Ok(ResourceResponse::classified(b"document", "text/plain"))
+        })),
+    );
+    let capabilities = kehto_shell::CapabilityHooks {
+        is_available: Some(Box::new(move |d| {
+            d != "resource" || available.load(Ordering::Acquire) != 1
+        })),
+        resolve_environment: Some(Box::new(move |_, env| {
+            let mut grants = env.clone();
+            if granted.load(Ordering::Acquire) == 2 {
+                grants.services.clear();
+            }
+            grants
+        })),
+        ..Default::default()
+    };
+    let mut bridge = ShellBridge::with_options(
+        runtime,
+        kehto_shell::ShellBridgeOptions {
+            capabilities,
+            ..Default::default()
+        },
+    );
+    for state in [1, 2] {
+        let doc = artifact("resource");
+        let frame = bridge
+            .prepare_napplet("a", &doc, ["resource"])
+            .unwrap()
+            .frame_id;
+        assert!(bridge.can_mount(frame));
+        status.store(state, Ordering::Release);
+        assert!(!bridge.accept_hello(frame));
+        assert!(bridge.origin_registry().get_frame_id("a").is_none());
+        status.store(0, Ordering::Release);
+    }
 }

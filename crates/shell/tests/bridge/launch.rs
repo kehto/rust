@@ -1,6 +1,6 @@
 //! Nonblocking host prompts retain exactly the proposed verified document.
 
-mod support;
+use super::support;
 
 use kehto_runtime::{
     ApprovalAnswer, PermissionAdapter, PermissionAdmissionStatus, PermissionLifetime,
@@ -184,4 +184,54 @@ fn an_answer_is_not_applied_after_host_policy_changes_the_proposed_environment()
         panic!("fresh answer ignored")
     };
     assert_eq!(doc.environment.capabilities.domains, ["shell", "theme"]);
+}
+
+#[test]
+fn late_identity_policy_changes_recheck_the_original_grant_ceiling_before_insertion_and_hello() {
+    let available = Arc::new(AtomicBool::new(true));
+    let visible = available.clone();
+    let capabilities = CapabilityHooks {
+        resolve_environment: Some(Box::new(move |origin, offered| {
+            let mut env = offered.clone();
+            if !offered.capabilities.supports("storage")
+                || (origin.d_tag == "theme" && !visible.load(Ordering::Acquire))
+            {
+                env.capabilities.domains.retain(|d| d != "theme");
+            }
+            env
+        })),
+        ..Default::default()
+    };
+    let mut host = ShellBridge::with_options(
+        runtime(),
+        ShellBridgeOptions {
+            capabilities,
+            ..Default::default()
+        },
+    );
+    for insertion in [true, false] {
+        let ticket = start(&mut host);
+        let Prompt { ticket, .. } = host.answer_browser_admission(ticket, ALLOW).unwrap() else {
+            panic!("optional scope omitted")
+        };
+        let Prepared(doc) = host
+            .answer_browser_admission(ticket, ApprovalAnswer::Deny(PermissionLifetime::Once))
+            .unwrap()
+        else {
+            panic!("optional denial prevented launch")
+        };
+        assert_eq!(doc.environment.capabilities.domains, ["shell", "theme"]);
+        assert!(host.can_mount(doc.frame_id));
+        available.store(false, Ordering::Release);
+        if insertion {
+            assert!(!host.can_mount(doc.frame_id));
+        }
+        assert!(!host.accept_hello(doc.frame_id));
+        assert_eq!(
+            host.runtime_mut()
+                .with_permissions(|p| p.is_source_active("desk")),
+            Some(false)
+        );
+        available.store(true, Ordering::Release);
+    }
 }

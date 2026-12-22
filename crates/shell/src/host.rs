@@ -29,6 +29,13 @@ pub trait ShellRuntime {
         principal: PermissionPrincipal,
         request: &PermissionAdmissionRequest,
     ) -> Option<PermissionAdmission>;
+    /// Validate a provisional grant before releasing HTML to an asynchronous mount.
+    fn is_admission_current(
+        &mut self,
+        window_id: &str,
+        principal: &PermissionPrincipal,
+        admission: &PermissionAdmission,
+    ) -> bool;
     /// Cancel only the uncommitted admission for this document.
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission);
     /// Commit an admission if this principal, grant set and generation are still current.
@@ -80,6 +87,16 @@ impl ShellRuntime for Runtime {
         request: &PermissionAdmissionRequest,
     ) -> Option<PermissionAdmission> {
         Runtime::prepare_admission_for(self, window_id, identity, principal, request)
+    }
+
+    fn is_admission_current(
+        &mut self,
+        window_id: &str,
+        principal: &PermissionPrincipal,
+        admission: &PermissionAdmission,
+    ) -> bool {
+        self.with_permissions(|policy| policy.is_admission_for(window_id, principal, admission))
+            == Some(true)
     }
 
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission) {

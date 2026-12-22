@@ -1,6 +1,6 @@
 //! Narrow, source-bound equivalents of the five web proxy factories.
 
-mod support;
+use super::support;
 
 use kehto_runtime::Runtime;
 use kehto_shell::{
