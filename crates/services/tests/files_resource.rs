@@ -367,3 +367,45 @@ fn playback_uses_host_only_stream_and_shared_cancellation() {
             .is_err()
     );
 }
+
+#[test]
+fn finite_playback_uses_the_same_limits_as_wire_fetches() {
+    let mut options = ResourceServiceOptions::new(|url, _| {
+        let data = if url == URL { "0123" } else { "01234" };
+        Ok(ResourceResponse::classified(data, "audio/ogg"))
+    });
+    options.resource_info = ResourceInfoProvider::Static(ResourceInfo {
+        max_bytes: Some(4),
+        ..Default::default()
+    });
+    let service = create_resource_service(options);
+    let mut sound = service
+        .open_bytes("view", URL, ApprovalSignal::default())
+        .unwrap();
+    assert_eq!(sound.mime, "audio/ogg");
+    let mut bytes = Vec::new();
+    sound.read_to_end(&mut bytes).unwrap();
+    assert_eq!(bytes, b"0123");
+    let error = service
+        .open_bytes("view", &format!("{URL}?large"), ApprovalSignal::default())
+        .err()
+        .unwrap();
+    assert_eq!(error.code, ResourceErrorCode::TooLarge);
+}
+
+#[test]
+fn a_reader_that_is_cancelled_during_io_cannot_return_audio_bytes() {
+    struct DuringRead(ApprovalSignal);
+    impl Read for DuringRead {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            buf.fill(42);
+            self.0.cancel();
+            Ok(buf.len())
+        }
+    }
+    let signal = ApprovalSignal::default();
+    let mut stream = ResourceStream::new("audio/mpeg", DuringRead(signal.clone()), signal);
+    let mut bytes = [0; 8];
+    assert!(stream.read(&mut bytes).is_err());
+    assert_eq!(bytes, [0; 8]);
+}

@@ -3,7 +3,9 @@ use super::resource_request::{ResourceInput, ResourceJob, failure, validate_url}
 use super::resource_types::*;
 use crate::LegacyWarning;
 use indexmap::IndexSet;
-use kehto_runtime::{ApprovalSignal, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext};
+use kehto_runtime::{
+    ApprovalSignal, ServiceDescriptor, ServiceEndpoint, ServiceHandler, ServiceRuntimeContext,
+};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
@@ -16,6 +18,7 @@ struct Pending {
     operation: String,
     signal: ApprovalSignal,
     result: Receiver<Value>,
+    endpoint: Option<ServiceEndpoint>,
 }
 
 impl Drop for Pending {
@@ -28,7 +31,7 @@ impl Drop for Pending {
 struct Window {
     pending: BTreeMap<String, Pending>,
     completed: IndexSet<String>,
-    revoked: Vec<Value>,
+    revoked: Vec<(Option<ServiceEndpoint>, Value)>,
 }
 
 impl Window {
@@ -48,12 +51,15 @@ impl Window {
     fn revoke(&mut self) {
         for (id, task) in std::mem::take(&mut self.pending) {
             if task.operation != "resource.info" {
-                self.revoked.push(failure(
-                    &task.operation,
-                    &id,
-                    ResourceServiceError::new(
-                        ResourceErrorCode::BlockedByPolicy,
-                        "resource permission revoked",
+                self.revoked.push((
+                    task.endpoint.clone(),
+                    failure(
+                        &task.operation,
+                        &id,
+                        ResourceServiceError::new(
+                            ResourceErrorCode::BlockedByPolicy,
+                            "resource permission revoked",
+                        ),
                     ),
                 ));
             }
@@ -61,9 +67,9 @@ impl Window {
         }
     }
 
-    fn drain(&mut self, mut send: impl FnMut(Value)) {
-        for value in self.revoked.drain(..) {
-            send(value);
+    fn drain(&mut self, mut send: impl FnMut(Option<&ServiceEndpoint>, Value)) {
+        for (endpoint, value) in self.revoked.drain(..) {
+            send(endpoint.as_ref(), value);
         }
         let mut finished = Vec::new();
         self.pending.retain(|id, pending| {
@@ -80,7 +86,7 @@ impl Window {
                 ),
             };
             finished.push(id.clone());
-            send(value);
+            send(pending.endpoint.as_ref(), value);
             false
         });
         for id in finished {
@@ -130,6 +136,32 @@ impl ResourceService {
         self
     }
 
+    /// Open a complete finite resource for host playback. This uses the same
+    /// size, hash, classification and network gates as the resource.bytes
+    /// request. It returns a reader without a base64 round trip.
+    pub fn open_bytes(
+        &self,
+        window: &str,
+        url: &str,
+        signal: ApprovalSignal,
+    ) -> Result<ResourceStream, ResourceServiceError> {
+        let job = ResourceJob {
+            caller: ResourceCaller::new(
+                window,
+                self.runtime.as_ref(),
+                self.warning.clone(),
+                signal.clone(),
+            ),
+            info: self.options.resource_info.clone(),
+            fetch: self.options.fetch.clone(),
+        };
+        let (response, init) = job.open(url, &job.limits()?)?;
+        Ok(
+            ResourceStream::new(response.mime, std::io::Cursor::new(response.bytes), signal)
+                .with_authorization(init),
+        )
+    }
+
     /// Open a classified stream for a host media adapter. Keep the supplied
     /// signal for the full playback lifetime and cancel it on revocation.
     pub fn open_stream(
@@ -152,7 +184,7 @@ impl ResourceService {
         if init.cancelled() {
             return Err(ResourceAuthorizationError::Denied.into());
         }
-        Ok(playback)
+        Ok(playback.with_authorization(init))
     }
 }
 
@@ -210,7 +242,6 @@ impl ServiceHandler for ResourceService {
             ),
             info: self.options.resource_info.clone(),
             fetch: self.options.fetch.clone(),
-            input,
         };
         if let Some(execute) = self.options.executor.as_mut() {
             let (tx, result) = sync_channel(1);
@@ -222,20 +253,31 @@ impl ServiceHandler for ResourceService {
                     operation: operation.clone(),
                     signal,
                     result,
+                    endpoint: self
+                        .runtime
+                        .as_ref()
+                        .and_then(|runtime| runtime.endpoint(window)),
                 },
             );
             execute(Box::new(move || {
-                let _ = tx.send(job.run(&operation, &id));
+                let _ = tx.send(job.run(&operation, &id, &input));
             }));
         } else {
             state.remember(id);
-            send(job.run(operation, id));
+            send(job.run(operation, id, &input));
         }
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
         for (window, state) in &mut self.windows {
-            state.drain(|value| send(window, value));
+            state.drain(|endpoint, value| {
+                if let Some(target) = endpoint {
+                    // A queued request-specific result is not an unsolicited push.
+                    target.reply(value);
+                } else {
+                    send(window, value);
+                }
+            });
         }
     }
 

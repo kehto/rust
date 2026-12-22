@@ -1,4 +1,6 @@
-use super::resource_authorization::{ResourceAuthorizationError, ResourceCaller};
+use super::resource_authorization::{
+    ResourceAuthorizationError, ResourceCaller, ResourceFetchInit,
+};
 use super::resource_types::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -52,11 +54,11 @@ pub(super) fn validate_url(raw: &str) -> Result<Option<String>, ResourceServiceE
     }
 }
 
-fn encode(
-    response: ResourceResponse,
+fn check_response(
+    response: &ResourceResponse,
     max: usize,
     hash: Option<String>,
-) -> Result<Value, ResourceServiceError> {
+) -> Result<(), ResourceServiceError> {
     if response.bytes.len() > max {
         return Err(ResourceServiceError::new(
             ResourceErrorCode::TooLarge,
@@ -87,7 +89,7 @@ fn encode(
             "SVG requires isolated rasterization",
         ));
     }
-    Ok(json!({"blob": STANDARD.encode(response.bytes), "mime": response.mime}))
+    Ok(())
 }
 
 pub(super) enum ResourceInput {
@@ -124,29 +126,48 @@ pub(super) struct ResourceJob {
     pub caller: ResourceCaller,
     pub info: ResourceInfoProvider,
     pub fetch: Arc<ResourceResolver>,
-    pub input: ResourceInput,
 }
 
 impl ResourceJob {
-    fn item(&self, url: &str, max: usize) -> Result<Value, ResourceServiceError> {
+    pub fn limits(&self) -> Result<ResourceInfo, ResourceServiceError> {
+        if self.caller.cancelled() {
+            return Err(ResourceAuthorizationError::Denied.into());
+        }
+        match &self.info {
+            ResourceInfoProvider::Static(info) => Ok(info.clone()),
+            ResourceInfoProvider::Dynamic(resolve) => resolve(&self.caller.info),
+        }
+    }
+
+    pub fn open(
+        &self,
+        url: &str,
+        limits: &ResourceInfo,
+    ) -> Result<(ResourceResponse, ResourceFetchInit), ResourceServiceError> {
         let expected = validate_url(url)?;
         let mut init = self.caller.begin(url)?;
         let response = (self.fetch)(url, &mut init)?;
         if init.cancelled() {
             return Err(ResourceAuthorizationError::Denied.into());
         }
-        encode(response, max, expected)
+        check_response(
+            &response,
+            limits.max_bytes.unwrap_or(DEFAULT_MAX_BYTES),
+            expected,
+        )?;
+        Ok((response, init))
     }
 
-    fn result(&self) -> Result<Value, ResourceServiceError> {
-        let info = match &self.info {
-            ResourceInfoProvider::Static(info) => info.clone(),
-            ResourceInfoProvider::Dynamic(resolve) => resolve(&self.caller.info)?,
-        };
-        let max = info.max_bytes.unwrap_or(DEFAULT_MAX_BYTES);
-        match &self.input {
+    fn item(&self, url: &str, limits: &ResourceInfo) -> Result<Value, ResourceServiceError> {
+        let (response, _) = self.open(url, limits)?;
+        Ok(json!({"blob": STANDARD.encode(response.bytes), "mime": response.mime}))
+    }
+
+    fn result(&self, input: &ResourceInput) -> Result<Value, ResourceServiceError> {
+        let info = self.limits()?;
+        match input {
             ResourceInput::Info => Ok(json!({"info": info})),
-            ResourceInput::One(request) => self.item(&request.url, max),
+            ResourceInput::One(request) => self.item(&request.url, &info),
             ResourceInput::Many(urls) => {
                 let max_urls = info.max_urls.unwrap_or(DEFAULT_MAX_URLS);
                 if urls.len() > max_urls {
@@ -160,7 +181,7 @@ impl ResourceJob {
                     if self.caller.cancelled() {
                         return Err(ResourceAuthorizationError::Denied.into());
                     }
-                    match self.item(url, max) {
+                    match self.item(url, &info) {
                         Ok(mut value) => {
                             value["ok"] = json!(true);
                             value["url"] = json!(url);
@@ -176,11 +197,8 @@ impl ResourceJob {
         }
     }
 
-    pub fn run(self, operation: &str, id: &str) -> Value {
-        if self.caller.cancelled() {
-            return failure(operation, id, ResourceAuthorizationError::Denied.into());
-        }
-        match self.result() {
+    pub fn run(self, operation: &str, id: &str, input: &ResourceInput) -> Value {
+        match self.result(input) {
             Ok(mut value) => {
                 value["type"] = json!(format!("{operation}.result"));
                 value["id"] = json!(id);

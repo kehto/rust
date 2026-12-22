@@ -106,23 +106,27 @@ pub struct ResourceResponse {
     pub(super) original_digest: Option<[u8; 32]>,
 }
 
+fn media_type(mime: &str) -> String {
+    let mime = mime
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    if mime.is_empty() {
+        "application/octet-stream".into()
+    } else {
+        mime
+    }
+}
+
 impl ResourceResponse {
     /// Return complete, policy-approved bytes with a MIME type obtained by
     /// sniffing the contents. Never use an upstream header here.
     pub fn classified(bytes: impl Into<Vec<u8>>, mime: &str) -> Self {
-        let mime = mime
-            .split(';')
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase();
         Self {
             bytes: bytes.into(),
-            mime: if mime.is_empty() {
-                "application/octet-stream".into()
-            } else {
-                mime
-            },
+            mime: media_type(mime),
             original_digest: None,
         }
     }
@@ -154,6 +158,7 @@ pub struct ResourceStream {
     pub mime: String,
     reader: Box<dyn Read + Send>,
     signal: ApprovalSignal,
+    authorization: Option<ResourceFetchInit>,
 }
 
 impl ResourceStream {
@@ -167,16 +172,35 @@ impl ResourceStream {
             mime: mime.into(),
             reader: Box::new(reader),
             signal,
+            authorization: None,
         }
+    }
+
+    pub(super) fn with_authorization(mut self, init: ResourceFetchInit) -> Self {
+        self.authorization = Some(init);
+        self
+    }
+
+    fn cancelled(&self) -> bool {
+        self.signal.aborted()
+            || self
+                .authorization
+                .as_ref()
+                .is_some_and(ResourceFetchInit::cancelled)
     }
 }
 
 impl Read for ResourceStream {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if self.signal.aborted() {
+        if self.cancelled() {
             return Err(io::Error::other("playback cancelled"));
         }
-        self.reader.read(buf)
+        let n = self.reader.read(buf)?;
+        if self.cancelled() {
+            buf[..n].fill(0);
+            return Err(io::Error::other("playback cancelled"));
+        }
+        Ok(n)
     }
 }
 
