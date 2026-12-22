@@ -18,6 +18,8 @@ use crate::{
     TargetSession, TargetVariant,
 };
 
+mod browser;
+pub use browser::*;
 mod controls;
 mod fixtures;
 mod policy;
@@ -51,6 +53,7 @@ pub fn verified_probe(manifest: ProbeManifest) -> VerifiedArtifact {
 /// In-process Kehto host. Each variant creates a separate runtime and service store.
 #[derive(Default)]
 pub struct KehtoTarget {
+    browser: Option<BrowserOptions>,
     configure: Option<fn(&mut Runtime, TargetVariant)>,
 }
 
@@ -66,6 +69,13 @@ pub fn create_kehto_target() -> KehtoTarget {
 }
 
 impl KehtoTarget {
+    /// Include early-script, sandbox, retained channel and readiness observations
+    /// from a real browser for each variant.
+    pub fn with_browser(mut self, options: BrowserOptions) -> Self {
+        self.browser = Some(options);
+        self
+    }
+
     /// Configure or replace services before the bridge advertises its capabilities.
     pub fn with_runtime(mut self, configure: fn(&mut Runtime, TargetVariant)) -> Self {
         self.configure = Some(configure);
@@ -85,11 +95,16 @@ impl ConformanceTarget for KehtoTarget {
     }
 
     fn boot(&mut self, variant: TargetVariant) -> Result<Box<dyn TargetSession + '_>, String> {
-        Ok(Box::new(KehtoSession::new(variant, self.configure)))
+        let mut session = KehtoSession::new(variant, self.configure);
+        if let Some(options) = &self.browser {
+            session.observe_browser(variant.shell, options)?;
+        }
+        Ok(Box::new(session))
     }
 }
 
 struct KehtoSession {
+    browser: Option<Value>,
     bridge: ShellBridge,
     mocks: MockNapEnvironment,
     advertised: Advertisement,
@@ -138,6 +153,7 @@ impl KehtoSession {
         }
         let domains = build_shell_capabilities(&hooks, &services).domains;
         Self {
+            browser: None,
             bridge: ShellBridge::with_options(
                 runtime,
                 ShellBridgeOptions {
@@ -248,6 +264,9 @@ impl TargetSession for KehtoSession {
     }
 
     fn control(&mut self, name: &str, payload: &Value) -> Option<Value> {
+        if name == "browser.observations" {
+            return self.browser.clone();
+        }
         self.manage(name, payload)
     }
 

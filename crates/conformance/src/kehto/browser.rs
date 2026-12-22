@@ -1,0 +1,158 @@
+//! Optional live projection. The trusted parent drives the same Rust bridge
+//! as native probes. The child never sees a Rust handle or process stream.
+
+use std::{
+    io::{BufRead, BufReader, Write},
+    process::{Command, Stdio},
+};
+
+use kehto_shell::{PreparedNapplet, WEB_PROJECTION_JS};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::{ProbeManifest, RunOptions, ShellMode, TargetSession};
+
+use super::{KehtoSession, verified_probe};
+
+/// HTML for the deterministic signed probe, before trusted host injection.
+///
+/// Use [`verified_probe`] to get the corresponding manifest and exact bytes.
+pub fn render_probe_artifact() -> &'static str {
+    super::PROBE_HTML
+}
+
+/// Early Playwright observation script. Only counts receivers and records
+/// outbound request types. No port or browser event escapes its closure.
+pub fn render_wire_tap() -> &'static str {
+    include_str!("tap.js")
+}
+
+/// The trusted Node module bundled with the executable for `--browser`.
+/// The consuming project supplies Playwright and its Chromium installation.
+pub const BROWSER_HARNESS: &str = include_str!("browser.mjs");
+
+/// Timing, server port and process factory for a live browser probe.
+#[derive(Clone, Debug)]
+pub struct BrowserOptions {
+    /// Maximum wait for a ready signal or response.
+    pub ready_timeout_ms: u64,
+    /// Quiet window for negative checks.
+    pub settle_ms: u64,
+    /// Loopback harness port. `None` uses an OS-assigned port.
+    pub port: Option<u16>,
+    /// Trusted executable that exchanges newline-separated JSON records with Rust.
+    pub driver: fn() -> Command,
+}
+
+impl From<&RunOptions> for BrowserOptions {
+    fn from(options: &RunOptions) -> Self {
+        Self {
+            ready_timeout_ms: options.ready_timeout_ms,
+            settle_ms: options.settle_ms,
+            port: None,
+            driver: node_driver,
+        }
+    }
+}
+
+fn node_driver() -> Command {
+    let mut command = Command::new("node");
+    command.args(["--input-type=module", "--eval", BROWSER_HARNESS]);
+    command
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase")]
+enum Request {
+    Hello,
+    Send { message: Value },
+    Complete { evidence: Value },
+    Error { message: String },
+}
+
+fn transmit(stream: &mut dyn Write, value: &Value) -> Result<(), String> {
+    writeln!(stream, "{value}").map_err(|error| error.to_string())
+}
+
+impl KehtoSession {
+    pub(super) fn observe_browser(
+        &mut self,
+        shell: ShellMode,
+        options: &BrowserOptions,
+    ) -> Result<(), String> {
+        let grants = if shell == ShellMode::ShellPresent {
+            vec!["shell", "storage", "theme"]
+        } else {
+            vec!["storage", "theme"]
+        };
+        let document = self
+            .bridge
+            .prepare_napplet("browser", &verified_probe(ProbeManifest::Named), grants)
+            .map_err(|error| error.to_string())?;
+        let mut child = (options.driver)()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|error| {
+                format!("Cannot launch the browser harness. Install Node and Playwright. {error}")
+            })?;
+        let output = child.stdout.take().expect("piped driver output");
+        let input = child.stdin.take().expect("piped driver input");
+        let result = self.exchange(document, options, &mut BufReader::new(output), input);
+        self.destroy_endpoint("browser");
+        if result.is_err() {
+            let _ = child.kill();
+        }
+        let status = child.wait().map_err(|error| error.to_string())?;
+        let evidence = result?;
+        if !status.success() {
+            return Err(format!("Browser harness exited with {status}"));
+        }
+        self.browser = Some(evidence);
+        Ok(())
+    }
+
+    fn exchange(
+        &mut self,
+        document: PreparedNapplet,
+        options: &BrowserOptions,
+        output: &mut dyn BufRead,
+        mut input: impl Write,
+    ) -> Result<Value, String> {
+        let hello = json!({
+            "srcdoc": document.srcdoc,
+            "domains": document.environment.capabilities.domains,
+            "projection": WEB_PROJECTION_JS, "tap": render_wire_tap(),
+            "timeout":options.ready_timeout_ms, "settle":options.settle_ms, "port":options.port
+        });
+        transmit(&mut input, &hello)?;
+        for line in output.lines() {
+            let line = line.map_err(|error| error.to_string())?;
+            let request = serde_json::from_str(&line)
+                .map_err(|error| format!("Invalid browser response: {error}"))?;
+            match request {
+                Request::Hello => transmit(
+                    &mut input,
+                    &json!(self.bridge.accept_hello(document.frame_id)),
+                )?,
+                Request::Send { message } => {
+                    let delivered = self.bridge.handle_message(document.frame_id, &message);
+                    let replies: Vec<_> = delivered
+                        .iter()
+                        .filter(|reply| reply.frame_id == document.frame_id)
+                        .map(|reply| &reply.message)
+                        .collect();
+                    transmit(&mut input, &json!(replies))?;
+                }
+                Request::Complete { evidence } if self.bridge.is_bound(document.frame_id) => {
+                    return Ok(evidence);
+                }
+                Request::Complete { .. } => {
+                    return Err("Browser completed without a bound document".into());
+                }
+                Request::Error { message } => return Err(message),
+            }
+        }
+        Err("Browser exited without returning observations".into())
+    }
+}
