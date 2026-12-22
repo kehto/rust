@@ -401,6 +401,22 @@ fn raising_the_scope_version_supersedes_older_dialogs_even_with_an_identical_sch
 }
 
 #[test]
+fn retaining_a_settings_view_cannot_keep_a_standalone_handler_alive() {
+    let mut handler = create_config_service(ConfigServiceOptions::default());
+    let panel = handler.handle();
+    dispatch(
+        &mut handler,
+        "draft",
+        register(property(json!({"type":"integer"}))),
+    );
+    let dialog = panel.settings("draft").unwrap();
+    dialog.commit(&json!({"value":1})).unwrap();
+    drop(handler);
+    assert!(panel.get_values("draft").is_none());
+    assert!(dialog.commit(&json!({"value":2})).is_err());
+}
+
+#[test]
 fn subscriptions_publish_in_commit_order_and_clean_up_stale_dialogs() {
     let mut handler = create_config_service(ConfigServiceOptions::default());
     let control = handler.handle();

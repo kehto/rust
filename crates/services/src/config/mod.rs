@@ -223,3 +223,13 @@ impl ServiceHandler for ConfigService {
         self.runtime = None;
     }
 }
+
+impl Drop for ConfigService {
+    fn drop(&mut self) {
+        self.handle.wake.attach(None);
+        // Standalone handlers can outlive a call but must not leave the store
+        // or a write capability behind in a retained settings view.
+        let detached = std::mem::take(&mut *self.handle.lock());
+        drop(detached);
+    }
+}
