@@ -1,8 +1,4 @@
-//! Pure, scoped approval policy for Kehto hosts.
-//!
-//! The host supplies verified identity, request tokens and policy. This crate
-//! opens no connections and performs no I/O. Use the runtime to connect its
-//! decisions to prompts, session teardown and service execution.
+#![doc = include_str!("../README.md")]
 
 mod capacity;
 mod decision;
