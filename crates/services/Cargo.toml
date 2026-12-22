@@ -1,0 +1,32 @@
+[package]
+name = "kehto-services"
+description = "Composable reference services for the Kehto applet runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+kehto-runtime.workspace = true
+kehto-nip.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64 = "0.22"
+bech32 = "0.11"
+hex.workspace = true
+indexmap = { version = "2", features = ["serde"] }
+kehto-firewall.workspace = true
+nostr = { version = "0.44.8", features = ["nip59"] }
+pollster = "0.4"
+serde_json_canonicalizer = "0.4.1"
+sha2.workspace = true
+thiserror.workspace = true
+unicode-normalization = "0.1"
+url.workspace = true
+uuid = { version = "1", features = ["v4", "js"] }

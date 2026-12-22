@@ -1,0 +1,7 @@
+//! Composable reference services for the Kehto applet runtime.
+//!
+//! Register an individual service under its domain in `kehto_runtime`.
+//! The caller owns persistence, UI, network access and device selection.
+
+pub mod devices;
+pub use devices::*;
