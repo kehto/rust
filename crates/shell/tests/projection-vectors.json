@@ -25,6 +25,7 @@
         "id": "a644abe4afad47c1b65a5af84ba55b786ad218ef59a791ad938741152efa64f0",
         "sig": "a6ffa9f891a168204690513bbaef0f89d600b511c11a189cbc111f8687fcfdcc433885497b81fd032d55f780fcdf461b186854a8292772964765f3d40648b959"
       },
+      "cspOnly": "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"><title>napplet</title></head><body></body></html>",
       "expected": "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"><title>napplet</title></head><body></body></html>"
     },
     {
@@ -51,6 +52,7 @@
         "id": "df42d5ae5f2218094cda08898d1c5f68c46b98c9e7c48fc623d867250eec3673",
         "sig": "9c7dd4791a51ca543e1835cb4c215d734b198f60cfa3ebf226b7fee337fd53df54d8ce747824d1a4d5f8e94de8119730a3f300e640d15fb6d2594c1661edce73"
       },
+      "cspOnly": " \n<!DOCTYPE\tHTML > <HTML>\t<HEAD><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"><meta charset=utf-8></HEAD></HTML>",
       "expected": " \n<!DOCTYPE\tHTML > <HTML>\t<HEAD><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"><meta charset=utf-8></HEAD></HTML>"
     },
     {
@@ -77,6 +79,7 @@
         "id": "f6620b5500c66d242fc755482b39c39455d9aed2dc98c2c90d1da80310374e16",
         "sig": "faf1fbb611d11bb76d70b7e91bcfadbe9b23bf002413e82754cf636e85bed7d2add423718133c6077ab130cc53c716881d371cd108fa211cb7b5e2de462dd0d4"
       },
+      "cspOnly": "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><body>napplet</body></html>",
       "expected": "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><body>napplet</body></html>"
     },
     {
@@ -103,6 +106,7 @@
         "id": "4ddb2165823e16f6544019d78be0436a9bbdbb17cb24dfeb1d07b0afcbc89bf2",
         "sig": "6cd88623b6b7753563b992ffb951f98e95846039183ef9411f4f13df7e6d12666d1080db058f312f9fff4cf166f042ba8c63cece35297abfd3aafc8932fe8bf4"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><script>window.authored = true</script><head></head>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><script>window.authored = true</script><head></head>"
     },
     {
@@ -129,6 +133,7 @@
         "id": "d3eb6d2cb0301bfafbd5e8d02bc2d0cdf045c890ccdc97deb97377287038b58c",
         "sig": "1ebadbae10f9ca6cd292a32c740fa6ab8aaefc4ee3aa6460c47178d811514512f382abd2d37542b43c7692562e1a90428a2e98e1e4a9a72e4d8a02af78a62d0d"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!-- <head> decoy --><script>window.authored = true</script>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!-- <head> decoy --><script>window.authored = true</script>"
     },
     {
@@ -155,6 +160,7 @@
         "id": "c77d164d7bce309e2faf3c997d6d752827e44671cea3614ccd2ebbd237941219",
         "sig": "98c647ecc7d629df8ece554116aeedab3a5cdba23c3f59fb9d12106c8756a0ca0ca9d4ef1d74e4275f4b33b7745bf94f08fb84637f032ff0777be0cce6a2a2a7"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!--><script>window.authored = true</script><!-- <head> -->",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!--><script>window.authored = true</script><!-- <head> -->"
     },
     {
@@ -181,6 +187,7 @@
         "id": "f73555d77bab1cefc81c797d298a9a9aa0ea1a18c8b8c894dadfe53173450aae",
         "sig": "877c375b6fcedf13a2d9c437a0d47074b762d5d5633c132d4b5e3e3749b6ad66932270e782ec98641c9f49bd612fbc1851ea6b1140749505c3136d3cb091c468"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><html lang=\"en\"><head data-name=\">fake\"><title>napplet</title></head>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><html lang=\"en\"><head data-name=\">fake\"><title>napplet</title></head>"
     },
     {
@@ -207,6 +214,7 @@
         "id": "4d4568583b09f21c33d935c07d2f0fd09c910fe686dba1118152be1d806d9ffe",
         "sig": "e45553cb6004412630e08d30f6dfd3e9e2ed4e26ddf0e8ce5e31996983c4d2a1237bcee947db86c685cc0405992f9f45d71dd6641d057b708145fd7f9976927b"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><template><head></head></template><script>window.authored = true</script>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><template><head></head></template><script>window.authored = true</script>"
     },
     {
@@ -233,6 +241,7 @@
         "id": "4608afe8d234e47948b76e9439a95b1c0bb8079081ca564d04272f36fcc71f0a",
         "sig": "6ddbb5f1cf3141b8a02263a56745585c231827622633e7763239e8851f132025af16154ad6c7b570723f683c7cb5d2803c0427b04b4373967b30adc51e8cdc6c"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><script>const decoy = \"<head>\"</script>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><script>const decoy = \"<head>\"</script>"
     },
     {
@@ -259,6 +268,7 @@
         "id": "5f29313985c6d779948cf7e44b3fb933de63841da45b88ba914fce19c0f81d0f",
         "sig": "c202e6bbad51f7b51b6430285051cecf125cc1058e3d0767cc1af5936e81ca04acc8bd9bc8077789fc963c27d81d169334f972eb09c2e09dc40ce8cc97c95885"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"><style>body{color: red}</style></head>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"><style>body{color: red}</style></head>"
     },
     {
@@ -285,6 +295,7 @@
         "id": "c1786d620653394c0b1230c77ed7f422a38cbaa7ae45f59484e0b7705fa80c17",
         "sig": "f65efd817ff410d2a0aa57c6cf965e316ff5b253a11d99ee87fc4d779253e93f62622492da2ad050370b9c3a35c928d00c0e20b4ebd9ab226f7d8eed2ee5bb52"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!doctypehtml><main>🍎</main>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!doctypehtml><main>🍎</main>"
     },
     {
@@ -311,6 +322,7 @@
         "id": "d8b2bb6e6bbc6737305162dd3147ab56d53bd262c8411570efc24e0a301f425d",
         "sig": "709c7a6dbef8da879801f58a9198f16fa151b8d5921b31e66001f2bc815a336588079212c90673077aa88f1102bc16908b46dc673cec41a3093f19a49abba73a"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!doctype html PUBLIC 'quirks'><main>app</main>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!doctype html PUBLIC 'quirks'><main>app</main>"
     },
     {
@@ -337,6 +349,7 @@
         "id": "baf65769022fac701aca5b8562ee9e495f46f65f889646903bb3ff3d22476baf",
         "sig": "9ec07ff9dc5fb734c87083fd9f21fb641bf1a6a8f0e35229a1c89edac969abd0cfa8d2090d6e52ab0b431621f301e3545c7017178d8b56a2cad59c4ae25143c4"
       },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!doctype name><main>app</main>",
       "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!doctype name><main>app</main>"
     },
     {
@@ -363,6 +376,7 @@
         "id": "8e2cc44ba5daf990e4b5195048e39cd512e23896b4f1382f8da5bebdcb94bae7",
         "sig": "b2257384d1152524389785bb3cac7f617938def44e364cb1dbe5cf184c63b10085ddc23c8ba971f7d6e5ca6950be2c17155f2f72876d23f9a11413281db0a6b8"
       },
+      "cspOnly": "<!doctype html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head>🔥",
       "expected": "<!doctype html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head>🔥"
     },
     {

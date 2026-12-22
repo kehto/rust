@@ -11,6 +11,8 @@ struct Document {
     html: String,
     error: Option<String>,
     expected: Option<String>,
+    #[serde(rename = "cspOnly")]
+    csp_only: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -50,6 +52,13 @@ fn signed_documents_match_the_reference_outside_the_independently_verified_bindi
             Some("hint") => assert_eq!(projected, Err(ProjectionError::ResourceHint)),
             None => {
                 let srcdoc = projected.unwrap();
+                let protected =
+                    inject_napplet_csp(&artifact, &NappletCspOptions::default()).unwrap();
+                assert_eq!(protected.to_html(), doc.csp_only.unwrap());
+                assert_eq!(
+                    inject_napplet_namespace_prelude(&protected, &domains).unwrap(),
+                    srcdoc
+                );
                 assert_eq!(srcdoc.matches(&binding).count(), 1);
                 assert!(
                     srcdoc
@@ -153,9 +162,12 @@ fn host_scans_decode_html_entities_but_skip_non_markup() {
         "portal",
         "fencedframe",
     ] {
-        assert!(napplet_markup_has_frame(&format!(
-            "<template><{name}/></template>"
-        )));
+        let markup = format!("<template><{name}/></template>");
+        assert!(napplet_markup_has_frame(&markup));
+        assert_eq!(
+            assert_napplet_has_no_frame(&markup),
+            Err(ProjectionError::NestedContext)
+        );
     }
     for markup in [
         "<div title='<iframe>'>",
@@ -171,6 +183,10 @@ fn host_scans_decode_html_entities_but_skip_non_markup() {
     for rel in ["ICON\nPrEconNecT", "pre&#x72;ender", "dns-prefetch"] {
         let markup = format!("<template><link data-label='>' rel='{rel}'></template>");
         assert!(napplet_markup_has_resource_hint(&markup));
+        assert_eq!(
+            assert_napplet_has_no_resource_hint(&markup),
+            Err(ProjectionError::ResourceHint)
+        );
     }
     assert!(!napplet_markup_has_resource_hint(
         "<link rel=icon href='?x=3&amp;y=1'>"
@@ -325,6 +341,10 @@ fn document_and_policy_helpers_propagate_grant_failures() {
         ..Default::default()
     };
     assert_eq!(render_napplet_csp_meta(&options), Err(error));
+    assert!(matches!(
+        inject_napplet_csp(&artifact, &options),
+        Err(ProjectionError::InvalidOrigin)
+    ));
     options.connect_origins.clear();
     options
         .directives

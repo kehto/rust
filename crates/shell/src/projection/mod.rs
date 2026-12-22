@@ -12,6 +12,9 @@
 //! The transport follows [NIP-5D at c56ab13d](https://github.com/dskvr/nips/blob/c56ab13d448b9995db58885813e9901569a96218/5D.md).
 //! [NAP-SHELL](https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/naps/NAP-SHELL.md)
 //! is optional. Its readiness exchange has no effect on other domain grants.
+//!
+//! The browser binding always restricts nested contexts and resource hints.
+//! Kehto Web's experimental lock opt-outs are unavailable in this projection.
 
 mod csp;
 mod markup;
@@ -177,29 +180,86 @@ pub fn validate_napplet_markup(artifact: &VerifiedArtifact) -> Result<(), Projec
     if artifact.manifest().format != ManifestFormat::Current {
         return Err(ProjectionError::LegacyManifest);
     }
-    let html = artifact.index_html();
-    let scan = markup::inspect(html);
-    if scan.frame.get() {
-        return Err(ProjectionError::NestedContext);
-    }
-    if scan.hint.get() {
-        return Err(ProjectionError::ResourceHint);
-    }
-    Ok(())
+    let scan = markup::inspect(artifact.index_html());
+    scan.reject_frame()?;
+    scan.reject_hint()
 }
 
-fn project(
-    artifact: &VerifiedArtifact,
+/// Reject markup containing an authored nested browsing context.
+pub fn assert_napplet_has_no_frame(html: &str) -> Result<(), ProjectionError> {
+    markup::inspect(html).reject_frame()
+}
+
+/// Reject markup containing a prohibited connection hint.
+pub fn assert_napplet_has_no_resource_hint(html: &str) -> Result<(), ProjectionError> {
+    markup::inspect(html).reject_hint()
+}
+
+/// A checked CSP paired with the original immutable verified document.
+///
+/// The intermediate preserves provenance through both injection stages.
+/// Use [`inject_napplet_namespace_prelude`] before mounting.
+pub struct NappletCspDocument<'a> {
+    verified_html: &'a str,
+    policy: String,
+}
+
+impl<'a> NappletCspDocument<'a> {
+    fn new(artifact: &'a VerifiedArtifact, policy: String) -> Result<Self, ProjectionError> {
+        validate_napplet_markup(artifact)?;
+        Ok(Self {
+            verified_html: artifact.index_html(),
+            policy,
+        })
+    }
+
+    /// Render the intermediate document for inspection. It has no bootstrap.
+    pub fn to_html(&self) -> String {
+        markup::insert_head(self.verified_html, &csp::meta(&self.policy))
+    }
+
+    fn with_namespace(
+        &self,
+        domains: &[String],
+        options: &NappletCompatOptions,
+    ) -> Result<String, ProjectionError> {
+        let mut head = csp::meta(&format!("{}; {TRUSTED_TYPES_DIRECTIVES}", self.policy));
+        head.push_str(&render_napplet_namespace_prelude_with_options(
+            domains, options,
+        )?);
+        Ok(markup::insert_head(self.verified_html, &head))
+    }
+}
+
+/// Pair a verified artifact with an explicit host policy for staged injection.
+///
+/// Host overrides can expand the network policy. Only pass trusted options
+/// after approving their permissions. For automatic source classification
+/// and admission use [`crate::ShellBridge`].
+///
+/// ```
+/// use kehto_nip::VerifiedArtifact;
+/// use kehto_shell::{inject_napplet_csp, inject_napplet_namespace_prelude, ProjectionError};
+/// fn render(app: &VerifiedArtifact) -> Result<String, ProjectionError> {
+///     let protected = inject_napplet_csp(app, &Default::default())?;
+///     inject_napplet_namespace_prelude(&protected, &["theme".into()])
+/// }
+/// ```
+pub fn inject_napplet_csp<'a>(
+    artifact: &'a VerifiedArtifact,
+    options: &NappletCspOptions,
+) -> Result<NappletCspDocument<'a>, ProjectionError> {
+    NappletCspDocument::new(artifact, build_napplet_csp(options)?)
+}
+
+/// Render a checked document with its CSP, realm locks and namespace
+/// together before authored code. A second parse of a host-generated CSP
+/// string is unnecessary, so authored meta tags cannot move the bootstrap.
+pub fn inject_napplet_namespace_prelude(
+    document: &NappletCspDocument<'_>,
     domains: &[String],
-    policy: &str,
-    options: &NappletCompatOptions,
 ) -> Result<String, ProjectionError> {
-    validate_napplet_markup(artifact)?;
-    let mut head = csp::meta(&format!("{policy}; {TRUSTED_TYPES_DIRECTIVES}"));
-    head.push_str(&render_napplet_namespace_prelude_with_options(
-        domains, options,
-    )?);
-    Ok(markup::insert_head(artifact.index_html(), &head))
+    document.with_namespace(domains, &NappletCompatOptions::default())
 }
 
 /// Assemble the baseline CSP and prelude ahead of every authored script.
@@ -211,12 +271,8 @@ pub fn prepare_napplet_srcdoc(
     artifact: &VerifiedArtifact,
     domains: &[String],
 ) -> Result<String, ProjectionError> {
-    project(
-        artifact,
-        domains,
-        NAPPLET_CSP,
-        &NappletCompatOptions::default(),
-    )
+    let document = NappletCspDocument::new(artifact, NAPPLET_CSP.into())?;
+    inject_napplet_namespace_prelude(&document, domains)
 }
 
 /// Prepare an admitted document after the host has approved the exact
@@ -248,10 +304,6 @@ pub fn prepare_napplet_srcdoc_with_options(
     } else {
         BrowserLaunchMode::DirectNetwork
     };
-    project(
-        artifact,
-        domains,
-        &build_approved_napplet_csp(mode, sources)?,
-        options,
-    )
+    let policy = build_approved_napplet_csp(mode, sources)?;
+    NappletCspDocument::new(artifact, policy)?.with_namespace(domains, options)
 }

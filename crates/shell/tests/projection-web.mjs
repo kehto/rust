@@ -70,7 +70,10 @@ function documentVector(html) {
   assert(start >= 0 && end > start);
   // Compare the entire rendered document outside the independently checked
   // namespace template, including the CSP, byte order and trusted wrapper.
-  return { html, event, expected: rendered.slice(0, start) + rendered.slice(end + 9) };
+  return {
+    html, event, cspOnly: web.injectNappletCsp(html),
+    expected: rendered.slice(0, start) + rendered.slice(end + 9),
+  };
 }
 
 const documents = [

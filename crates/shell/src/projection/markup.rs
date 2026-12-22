@@ -1,3 +1,4 @@
+use super::ProjectionError;
 use html5ever::tokenizer::{
     BufferQueue, StartTag, TagToken, Token, TokenSink, TokenSinkResult, Tokenizer, states::RawKind,
 };
@@ -5,8 +6,24 @@ use std::cell::Cell;
 
 #[derive(Default)]
 pub(super) struct Scan {
-    pub frame: Cell<bool>,
-    pub hint: Cell<bool>,
+    frame: Cell<bool>,
+    hint: Cell<bool>,
+}
+
+impl Scan {
+    pub(super) fn reject_frame(&self) -> Result<(), ProjectionError> {
+        if self.frame.get() {
+            return Err(ProjectionError::NestedContext);
+        }
+        Ok(())
+    }
+
+    pub(super) fn reject_hint(&self) -> Result<(), ProjectionError> {
+        if self.hint.get() {
+            return Err(ProjectionError::ResourceHint);
+        }
+        Ok(())
+    }
 }
 
 fn has_hint(rel: &str) -> bool {
