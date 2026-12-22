@@ -1,0 +1,13 @@
+{
+  "name": "kehto-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "test:all": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "nostr-tools": "2.26.1"
+  }
+}

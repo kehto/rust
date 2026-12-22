@@ -1,0 +1,16 @@
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './specs',
+  forbidOnly: Boolean(process.env.CI),
+  workers: 1,
+  reporter: 'list',
+  use: {
+    serviceWorkers: 'block',
+    trace: 'retain-on-failure',
+  },
+  projects: ['chromium', 'firefox', 'webkit'].map(browserName => ({
+    name: browserName,
+    use: { browserName },
+  })),
+});
