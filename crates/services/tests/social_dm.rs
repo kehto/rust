@@ -31,8 +31,13 @@ fn conversation() -> String {
 fn fixture() -> NostrEvent {
     serde_json::from_str(WRAP).unwrap()
 }
+fn web() -> Value {
+    let mut fixture: Value = serde_json::from_str(include_str!("social-web.json")).unwrap();
+    fixture["nip17"].take()
+}
+
 fn from_web() -> DmMessage {
-    serde_json::from_value(json!({"id":"3cb0eab870d4cffe08822a221e4b8998ce03063827490c5ed5fad790bb6aafa7","conversationId":"direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766","senderPubkey":"1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f","createdAt":1790337600,"content":"hello","status":"received"})).unwrap()
+    serde_json::from_value(web()["page"]["messages"][0].take()).unwrap()
 }
 fn send_request(text: &str) -> DmSendRequest {
     DmSendRequest {
@@ -136,23 +141,21 @@ fn web_gift_normalizes_once_and_history_retries_after_failure() {
         .extend([event.clone(), forged, wrong, other, event]);
     pool.retry.store(true, Ordering::SeqCst);
     let mut bob = adapter(2, &pool);
-    assert_eq!(
-        json!(bob.status().unwrap()),
-        json!({"available":true,"ownerPubkey":"4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766","implementations":["nip17"],"capabilities":["send","receive","subscribe","history"]})
-    );
+    let reference = web();
+    assert_eq!(json!(bob.status().unwrap()), reference["status"]);
     assert_eq!(
         bob.conversations(&Default::default()),
         Err("relay unavailable")
     );
     assert_eq!(
         json!(bob.conversations(&Default::default()).unwrap()),
-        json!({"conversations":[{"id":"direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766","kind":"direct","participants":[{"pubkey":"1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"},{"pubkey":"4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"}],"unread":1,"updatedAt":1790337600}]})
+        reference["conversations"]
     );
     let query = DmMessageQuery {
         conversation_id: conversation(),
         ..Default::default()
     };
-    assert_eq!(bob.messages(&query).unwrap().messages, [from_web()]);
+    assert_eq!(json!(bob.messages(&query).unwrap()), reference["page"]);
     assert_eq!(pool.queries.load(Ordering::SeqCst), 2);
 }
 
@@ -253,21 +256,21 @@ fn web_synchronous_subscription_ack_precedes_notifications() {
     let pool = Arc::new(Pool::default());
     pool.events.lock().unwrap().push(fixture());
     let mut handler = create_dm_service(DmServiceOptions::new(adapter(2, &pool)));
+    let mut delivery = web()["delivery"].take();
     let mut messages = vec![];
-    handler.handle_message("w", &json!({"type":"dm.subscribe","id":"s"}), &mut |m| {
-        messages.push(m)
-    });
-    assert_eq!(messages.len(), 2);
+    handler.handle_message("w", &delivery["request"], &mut |m| messages.push(m));
     let id = messages[0]["subscriptionId"].as_str().unwrap();
     assert!(id.starts_with("dm-nip17-"));
-    assert_eq!(
-        messages[0],
-        json!({"type":"dm.subscribe.result","id":"s","subscriptionId":id})
-    );
-    assert_eq!(
-        messages[1],
-        json!({"type":"dm.message","subscriptionId":id,"message":from_web()})
-    );
+    // Both counters are process-local. Only their correlation is observable.
+    let replies = delivery["replies"].as_array_mut().unwrap();
+    let original = replies[0]["subscriptionId"].clone();
+    assert_eq!(original, "dm-nip17-1");
+    assert_eq!(replies.len(), 2);
+    for expected in replies.iter_mut() {
+        assert_eq!(expected["subscriptionId"], original);
+        expected["subscriptionId"] = id.into();
+    }
+    assert_eq!(&messages, replies);
     handler.on_window_destroyed("w");
     assert_eq!(pool.stopped.load(Ordering::SeqCst), 1);
 }

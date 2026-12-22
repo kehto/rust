@@ -1,7 +1,7 @@
 //! Client delegation follows kehto/web cce65053 createCordnDmAdapter.
 use kehto_runtime::ApprovalSignal;
 use kehto_services::*;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::sync::Arc;
 
 const OWNER: &str = "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f";
@@ -96,21 +96,20 @@ fn normalized_client_preserves_owner_and_extends_status() {
         ..Default::default()
     })
     .unwrap();
+    let reference: Value = serde_json::from_str(include_str!("social-web.json")).unwrap();
+    let expected = &reference["cordn"];
+    assert_eq!(json!(dm.status().unwrap()), expected["status"]);
+    let sent = dm.send(&request()).unwrap();
+    assert_eq!(json!(sent), expected["sent"]);
+    let query = DmMessageQuery {
+        conversation_id: sent.message.conversation_id,
+        ..Default::default()
+    };
     assert_eq!(
-        json!(dm.status().unwrap()),
-        json!({"available":true,"ownerPubkey":OWNER,"implementations":["cordn"],"capabilities":["send","receive","subscribe","history","contextvm","group"]})
+        json!(dm.conversations(&Default::default()).unwrap()),
+        expected["conversations"]
     );
-    assert!(
-        dm.conversations(&Default::default())
-            .unwrap()
-            .conversations
-            .is_empty()
-    );
-    assert_eq!(
-        dm.messages(&Default::default()).unwrap().messages,
-        [message()]
-    );
-    assert_eq!(dm.send(&request()).unwrap().message, message());
+    assert_eq!(json!(dm.messages(&query).unwrap()), expected["page"]);
     let subscription = dm
         .subscribe(&Default::default(), Arc::new(|m| assert_eq!(m, message())))
         .unwrap();

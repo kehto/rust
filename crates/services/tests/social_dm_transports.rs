@@ -1,4 +1,5 @@
 //! Signed-event relay fixtures for host-managed DM protocols.
+use base64::{Engine, engine::general_purpose::STANDARD};
 use kehto_nip::NostrEvent;
 use kehto_services::*;
 use nostr::key::SecretKey;
@@ -231,7 +232,13 @@ fn encrypted_cordn_history_and_live_events_have_strict_group_and_cursor_boundari
     assert_eq!(old.len(), 2);
     assert_eq!(old[0].kind, 30383);
     assert_eq!(old[0].tags, [["g", "journal"], ["p", OWNER]]);
-    assert!(!old[0].content.contains("first secret"));
+    let row: CordnGroupMessage = serde_json::from_str(&old[0].content).unwrap();
+    let ciphertext = STANDARD.decode(&row.msg_64).unwrap();
+    assert!(!String::from_utf8_lossy(&ciphertext).contains("first secret"));
+    assert_eq!(
+        PrivateNotes.decode_message(&row, OWNER).unwrap().content,
+        "first secret"
+    );
     let mut invalid = old[0].clone();
     invalid.content = "forged".into();
     pool.events
@@ -310,6 +317,7 @@ fn coordinator_requires_authenticated_codec_and_valid_group_records() {
         };
         assert!(matches!(create_cordn_dm_adapter(options),Err(actual) if actual==error));
     }
+    assert!(pool.events.lock().unwrap().is_empty());
     let mut coordinator = client(&pool);
     let signal = kehto_runtime::ApprovalSignal::default();
     let urls = coordinator.plan_relays(DmRelayOperation::Send);
@@ -326,9 +334,15 @@ fn coordinator_requires_authenticated_codec_and_valid_group_records() {
             Err(error)
         );
     }
+    // A valid signed envelope containing the web coordinator's default
+    // base64 JSON must never be treated as an authenticated private message.
+    let plaintext = json!({
+        "gid": "journal", "pubkey": OWNER, "created_at": 1790337600,
+        "kind": 9, "tags": [], "content": "not protected"
+    });
     let input = CordnCodecResult {
         gid: "journal".into(),
-        msg_64: "bm90LXByb3RlY3RlZA==".into(),
+        msg_64: STANDARD.encode(plaintext.to_string()),
     };
     coordinator
         .post_group_message(&input, &urls, &signal)

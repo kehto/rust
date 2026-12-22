@@ -1,7 +1,7 @@
 //! Host session vectors from kehto/web cce65053 createNdrDmAdapter.
 use kehto_runtime::ApprovalSignal;
 use kehto_services::*;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicUsize, Ordering},
@@ -67,10 +67,9 @@ fn authenticated_sessions_notify_only_the_selected_thread() {
     ));
     let device = Device::default();
     let mut adapter = create_ndr_dm_adapter(NdrDmAdapterOptions::new(device.clone(), A)).unwrap();
-    assert_eq!(
-        json!(adapter.status().unwrap()),
-        json!({"available":true,"ownerPubkey":A,"implementations":["ndr"],"capabilities":["send","receive","subscribe","history","double-ratchet"]})
-    );
+    let reference: Value = serde_json::from_str(include_str!("social-web.json")).unwrap();
+    let expected = &reference["ndr"];
+    assert_eq!(json!(adapter.status().unwrap()), expected["status"]);
     let direct = format!("direct:{A},{B}");
     let query = DmMessageQuery {
         conversation_id: direct.clone(),
@@ -100,9 +99,11 @@ fn authenticated_sessions_notify_only_the_selected_thread() {
         client_message_id: None,
     };
     let sent = adapter.send(&send).unwrap();
+    assert_eq!(json!(sent), expected["sent"]);
+    assert_eq!(json!(adapter.messages(&query).unwrap()), expected["page"]);
     assert_eq!(
-        json!(sent),
-        json!({"ok":true,"message":{"id":"ndr-rumor-1","conversationId":direct,"senderPubkey":A,"createdAt":7,"content":"hello ndr","status":"sent"}})
+        json!(adapter.conversations(&Default::default()).unwrap()),
+        expected["conversations"]
     );
     let event = NdrRumorLike {
         id: "ndr-rumor-2".into(),
@@ -136,8 +137,6 @@ fn authenticated_sessions_notify_only_the_selected_thread() {
     send.content = "second".into();
     send.client_message_id = Some("client".into());
     assert_eq!(adapter.send(&send).unwrap().message.id, "client");
-    send.recipients.push(A.into());
-    assert_eq!(adapter.send(&send), Err("unsupported"));
     adapter.close();
     device.receive(B, event);
     assert!(!adapter.status().unwrap().available);
@@ -152,4 +151,49 @@ fn authenticated_sessions_notify_only_the_selected_thread() {
         create_ndr_dm_adapter(NdrDmAdapterOptions::new(device, "")),
         Err("not signed in")
     ));
+}
+
+#[test]
+fn multiple_recipients_are_refused_before_any_peer_session_is_opened() {
+    // The pinned web implementation only visits recipients[0]. A successful
+    // Rust send acknowledges every recipient, so NDR must refuse this request.
+    struct SinglePeer;
+    impl NdrRuntimeLike for SinglePeer {
+        fn setup_user(
+            &mut self,
+            _: &str,
+            _: &str,
+            _: &[String],
+            _: &ApprovalSignal,
+        ) -> DmResult<()> {
+            panic!("a group request opened a peer session")
+        }
+        fn send_message(
+            &mut self,
+            _: &str,
+            _: &str,
+            _: &str,
+            _: &[String],
+            _: &ApprovalSignal,
+        ) -> DmResult<NdrRumorLike> {
+            panic!("a group request leaked to the first peer")
+        }
+        fn on_session_event(&mut self, _: NdrSessionListener) -> DmResult<DmDetach> {
+            Ok(DmDetach::new(|| {}))
+        }
+    }
+    let mut dm = create_ndr_dm_adapter(NdrDmAdapterOptions::new(SinglePeer, A)).unwrap();
+    let request = DmSendRequest {
+        recipients: vec![B.into(), A.into()],
+        conversation_id: None,
+        content: "private".into(),
+        client_message_id: None,
+    };
+    assert_eq!(dm.send(&request), Err("unsupported"));
+    assert!(
+        dm.conversations(&Default::default())
+            .unwrap()
+            .conversations
+            .is_empty()
+    );
 }
