@@ -11,3 +11,12 @@ mod fs_types;
 pub use fs::*;
 pub use fs_backend::*;
 pub use fs_types::*;
+
+mod resource;
+mod resource_authorization;
+mod resource_request;
+mod resource_types;
+
+pub use resource::*;
+pub use resource_authorization::{AuthorizeNetwork, ResourceAuthorizationError, ResourceFetchInit};
+pub use resource_types::*;

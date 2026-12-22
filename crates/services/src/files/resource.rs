@@ -1,0 +1,266 @@
+use super::resource_authorization::{ResourceAuthorizationError, ResourceCaller};
+use super::resource_request::{ResourceInput, ResourceJob, failure, validate_url};
+use super::resource_types::*;
+use crate::LegacyWarning;
+use indexmap::IndexSet;
+use kehto_runtime::{ApprovalSignal, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
+use std::sync::{Arc, Mutex};
+
+// Keep replay history independent of the number of active fetches.
+const MAX_COMPLETED: usize = 1024;
+
+struct Pending {
+    operation: String,
+    signal: ApprovalSignal,
+    result: Receiver<Value>,
+}
+
+impl Drop for Pending {
+    fn drop(&mut self) {
+        self.signal.cancel();
+    }
+}
+
+#[derive(Default)]
+struct Window {
+    pending: BTreeMap<String, Pending>,
+    completed: IndexSet<String>,
+    revoked: Vec<Value>,
+}
+
+impl Window {
+    fn remember(&mut self, id: &str) {
+        self.completed.insert(id.into());
+        if self.completed.len() > MAX_COMPLETED {
+            self.completed.shift_remove_index(0);
+        }
+    }
+
+    fn cancel(&mut self, id: &str) {
+        if self.pending.remove(id).is_some() {
+            self.remember(id);
+        }
+    }
+
+    fn revoke(&mut self) {
+        for (id, task) in std::mem::take(&mut self.pending) {
+            if task.operation != "resource.info" {
+                self.revoked.push(failure(
+                    &task.operation,
+                    &id,
+                    ResourceServiceError::new(
+                        ResourceErrorCode::BlockedByPolicy,
+                        "resource permission revoked",
+                    ),
+                ));
+            }
+            self.remember(&id);
+        }
+    }
+
+    fn drain(&mut self, mut send: impl FnMut(Value)) {
+        for value in self.revoked.drain(..) {
+            send(value);
+        }
+        let mut finished = Vec::new();
+        self.pending.retain(|id, pending| {
+            let value = match pending.result.try_recv() {
+                Ok(value) => value,
+                Err(TryRecvError::Empty) => return true,
+                Err(TryRecvError::Disconnected) => failure(
+                    &pending.operation,
+                    id,
+                    ResourceServiceError::new(
+                        ResourceErrorCode::NetworkError,
+                        "resource task unavailable",
+                    ),
+                ),
+            };
+            finished.push(id.clone());
+            send(value);
+            false
+        });
+        for id in finished {
+            self.remember(&id);
+        }
+    }
+}
+
+/// Host-supplied resolution with one terminal envelope per live request.
+pub struct ResourceService {
+    options: ResourceServiceOptions,
+    windows: BTreeMap<String, Window>,
+    runtime: Option<ServiceRuntimeContext>,
+    warning: Arc<Mutex<LegacyWarning>>,
+}
+
+/// Create a NAP-RESOURCE service. The host chooses how to resolve and classify
+/// each URL. For network I/O use [`super::AuthorizeNetwork`] on each actual hop.
+/// A web projection must deny direct network access before exposing this domain.
+///
+/// ```
+/// use kehto_services::{ResourceResponse, ResourceServiceOptions, create_resource_service};
+/// use kehto_runtime::ServiceHandler;
+/// use serde_json::json;
+///
+/// let mut resources = create_resource_service(ResourceServiceOptions::new(|_, init| {
+///     assert_eq!(init.window_id(), "view");
+///     Ok(ResourceResponse::classified(b"hello", "text/plain"))
+/// }));
+/// resources.handle_message("view", &json!({
+///    "type": "resource.bytes", "id": "r1", "url": "https://example.test/greeting"
+/// }), &mut |reply| assert_eq!(reply["blob"], "aGVsbG8="));
+/// ```
+pub fn create_resource_service(options: ResourceServiceOptions) -> ResourceService {
+    ResourceService {
+        options,
+        windows: BTreeMap::new(),
+        runtime: None,
+        warning: Arc::default(),
+    }
+}
+
+impl ResourceService {
+    /// Redirect the once-per-service host-only warning.
+    pub fn with_warning_sink(mut self, sink: impl FnMut(&str) + Send + 'static) -> Self {
+        self.warning = Arc::new(Mutex::new(LegacyWarning::new().with_sink(sink)));
+        self
+    }
+
+    /// Open a classified stream for a host media adapter. Keep the supplied
+    /// signal for the full playback lifetime and cancel it on revocation.
+    pub fn open_stream(
+        &self,
+        window: &str,
+        url: &str,
+        signal: ApprovalSignal,
+    ) -> Result<ResourceStream, ResourceServiceError> {
+        validate_url(url)?;
+        let stream = self.options.stream.as_ref().ok_or_else(|| {
+            ResourceServiceError::new(
+                ResourceErrorCode::UnsupportedScheme,
+                "live media unavailable",
+            )
+        })?;
+        let caller =
+            ResourceCaller::new(window, self.runtime.as_ref(), self.warning.clone(), signal);
+        let mut init = caller.begin(url)?;
+        let playback = stream(url, &mut init)?;
+        if init.cancelled() {
+            return Err(ResourceAuthorizationError::Denied.into());
+        }
+        Ok(playback)
+    }
+}
+
+impl ServiceHandler for ResourceService {
+    fn descriptor(&self) -> ServiceDescriptor {
+        ServiceDescriptor::new("resource", "1.0.0")
+    }
+
+    fn handle_message(&mut self, window: &str, msg: &Value, send: &mut dyn FnMut(Value)) {
+        let Some(id) = msg["id"].as_str().filter(|id| !id.is_empty()) else {
+            return;
+        };
+        let operation = msg["type"].as_str().unwrap_or_default();
+        match operation {
+            "resource.cancel" => {
+                if let Some(state) = self.windows.get_mut(window) {
+                    state.cancel(id);
+                }
+                return;
+            }
+            "resource.info" | "resource.bytes" | "resource.bytesMany" => {}
+            _ => return,
+        }
+        let state = self.windows.entry(window.into()).or_default();
+        if state.pending.contains_key(id) || state.completed.contains(id) {
+            return;
+        }
+        if state.pending.len() >= self.options.max_in_flight {
+            state.remember(id);
+            send(failure(
+                operation,
+                id,
+                ResourceServiceError::new(
+                    ResourceErrorCode::QuotaExceeded,
+                    "too many outstanding requests",
+                ),
+            ));
+            return;
+        }
+        let input = match ResourceInput::from_message(operation, msg) {
+            Ok(value) => value,
+            Err(error) => {
+                state.remember(id);
+                send(failure(operation, id, error));
+                return;
+            }
+        };
+        let signal = ApprovalSignal::default();
+        let job = ResourceJob {
+            caller: ResourceCaller::new(
+                window,
+                self.runtime.as_ref(),
+                self.warning.clone(),
+                signal.clone(),
+            ),
+            info: self.options.resource_info.clone(),
+            fetch: self.options.fetch.clone(),
+            input,
+        };
+        if let Some(execute) = self.options.executor.as_mut() {
+            let (tx, result) = sync_channel(1);
+            let operation = operation.to_owned();
+            let id = id.to_owned();
+            state.pending.insert(
+                id.clone(),
+                Pending {
+                    operation: operation.clone(),
+                    signal,
+                    result,
+                },
+            );
+            execute(Box::new(move || {
+                let _ = tx.send(job.run(&operation, &id));
+            }));
+        } else {
+            state.remember(id);
+            send(job.run(operation, id));
+        }
+    }
+
+    fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        for (window, state) in &mut self.windows {
+            state.drain(|value| send(window, value));
+        }
+    }
+
+    fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.runtime = Some(context);
+    }
+
+    fn on_permission_revoked(&mut self, window: &str) {
+        if let Some(state) = self.windows.get_mut(window) {
+            state.revoke();
+        }
+    }
+
+    fn on_capability_revoked(&mut self, window: &str, capability: Option<&str>) {
+        if matches!(capability, None | Some("resource:fetch")) {
+            self.on_permission_revoked(window);
+        }
+    }
+
+    fn on_window_destroyed(&mut self, window: &str) {
+        self.windows.remove(window);
+    }
+
+    fn on_unregistered(&mut self) {
+        self.windows.clear();
+        self.runtime = None;
+    }
+}
