@@ -192,6 +192,7 @@ fn inc_routes_to_the_exact_peer_and_delivers_one_terminal_on_close() {
     );
     assert!(bridge.close_frame(a));
     let _next = bind(&mut bridge, "a", &["inc"]);
+    assert!(bridge.sync_host_state());
     let final_events = bridge.drain_deliveries();
     assert_eq!(final_events.len(), 1);
     assert_eq!(final_events[0].frame_id, b);

@@ -121,7 +121,8 @@ that exchange.
 - **Backend changes.** Use `CapabilityHooks::is_available` for live provider
   checks and `resolve_environment` for per-identity limits. Keep these probes
   fast and free of side effects. Losing a prepared service or grant retires
-  the document. Use `is_configured` to describe setup state in the host UI.
+  the document. Call `sync_host_state()` to recheck all frames immediately.
+  Use `is_configured` to describe setup state in the host UI.
 
 ## Compose a host
 

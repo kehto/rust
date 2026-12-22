@@ -163,14 +163,17 @@ impl<R: ShellRuntime> ShellBridge<R> {
         result
     }
 
-    /// Collect late replies and revoke obsolete bindings. Call this after
-    /// host policy changes, a close, or a worker/service wake-up.
-    pub fn drain_deliveries(&mut self) -> Vec<FrameDelivery> {
+    /// Recheck prepared and active documents after a host policy change.
+    ///
+    /// The runtime reads native adapters directly. For ordered worker-side
+    /// mutations use [`crate::RuntimeWorker::sync_host_state`] first. This
+    /// check does not consume any replies. Call [`Self::drain_deliveries`]
+    /// to forward asynchronous results and any peer closure notifications.
+    /// Returns false if the runtime is unavailable.
+    pub fn sync_host_state(&mut self) -> bool {
         if !self.check_runtime() {
-            return Vec::new();
+            return false;
         }
-        let replies = self.runtime.drain_deliveries();
-        let mut deliveries = self.route(replies);
         for id in self.registry.frame_ids().collect::<Vec<_>>() {
             if self
                 .registry
@@ -179,12 +182,24 @@ impl<R: ShellRuntime> ShellBridge<R> {
                 .and_then(Frame::token)
                 .is_some()
             {
-                if self.check_binding(id) {
-                    deliveries.extend(self.resume_waiting(id));
-                }
+                self.check_binding(id);
             } else {
                 self.can_mount(id);
             }
+        }
+        self.check_runtime()
+    }
+
+    /// Collect late replies and revoke obsolete bindings. Call this after
+    /// host policy changes, a close, or a worker/service wake-up.
+    pub fn drain_deliveries(&mut self) -> Vec<FrameDelivery> {
+        if !self.sync_host_state() {
+            return Vec::new();
+        }
+        let replies = self.runtime.drain_deliveries();
+        let mut deliveries = self.route(replies);
+        for id in self.registry.frame_ids().collect::<Vec<_>>() {
+            deliveries.extend(self.resume_waiting(id));
         }
         deliveries
     }
