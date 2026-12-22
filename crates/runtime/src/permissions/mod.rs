@@ -37,6 +37,7 @@ mod admission;
 mod approval;
 mod config;
 mod coordinator;
+mod deferred;
 mod persistence;
 mod policy;
 mod temporal;
@@ -45,6 +46,7 @@ pub use admission::*;
 pub use approval::*;
 pub use config::*;
 pub use coordinator::{ApprovalProgress, ApprovalTicket};
+pub use deferred::{AdmissionProgress, AdmissionTicket};
 pub use persistence::{PermissionPersistence, PermissionStorageFailure};
 pub use temporal::*;
 
@@ -215,6 +217,18 @@ impl RuntimePermissions {
             .is_none_or(|check| check(window_id, requirements, phase))
     }
 
+    /// Dismiss this window's prompts and queued decisions after an ACL change.
+    /// Already approved operations keep their individual service leases.
+    pub fn cancel_pending_for(&mut self, window_id: &str) {
+        self.pending.retain(|entry| {
+            if entry.window_id == window_id {
+                entry.signal.cancel();
+                return false;
+            }
+            true
+        });
+    }
+
     /// Cancel approval and execution signals for one source. Grants remain installed.
     pub fn cancel_window(&mut self, window_id: &str) {
         if let Some(source) = self.sources.get_mut(window_id) {
@@ -234,6 +248,7 @@ impl RuntimePermissions {
     /// Retire one registration and its temporary grants. Other windows remain live.
     pub fn retire(&mut self, window_id: &str) {
         if let Some(mut source) = self.sources.remove(window_id) {
+            self.invalidated.remove(window_id);
             source.cancel();
             self.pending.retain(|entry| entry.window_id != window_id);
             self.state = self

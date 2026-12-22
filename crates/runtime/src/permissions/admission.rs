@@ -4,7 +4,7 @@ use kehto_firewall::{
     normalize_requirement,
 };
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 
 /// Domains the host can expose and the applet's declarations from its verified manifest.
@@ -74,7 +74,7 @@ pub struct PermissionAdmission {
     /// Required domains absent or refused by the host.
     pub denied_required: Vec<String>,
     #[serde(skip)]
-    proof: Option<Proof>,
+    proof: Option<Arc<Proof>>,
 }
 
 impl PermissionAdmission {
@@ -107,6 +107,38 @@ fn interfaces(domains: &[String]) -> Vec<PermissionRequirement> {
         .iter()
         .map(PermissionRequirement::interface)
         .collect()
+}
+
+pub(super) struct AdmissionStep {
+    pub scopes: Vec<PermissionRequirement>,
+    domains: Vec<String>,
+    required: bool,
+}
+
+pub(super) struct AdmissionPlan {
+    pub window_id: String,
+    pub steps: VecDeque<AdmissionStep>,
+    granted: Vec<String>,
+    launch: Vec<PermissionRequirement>,
+}
+
+impl AdmissionPlan {
+    pub fn record(&mut self, outcome: ApprovalOutcome<()>) -> Result<(), PermissionAdmission> {
+        let step = self.steps.pop_front().expect("active admission step");
+        match outcome {
+            Ok(()) => self.granted.extend(step.domains),
+            Err(error) if step.required || error == ApprovalFailure::Cancelled => {
+                let denied = if step.required {
+                    step.domains
+                } else {
+                    Vec::new()
+                };
+                return Err(PermissionAdmission::failed(error, denied));
+            }
+            Err(_) => {}
+        }
+        Ok(())
+    }
 }
 
 impl RuntimePermissions {
@@ -174,66 +206,91 @@ impl RuntimePermissions {
         window_id: &str,
         request: &PermissionAdmissionRequest,
     ) -> PermissionAdmission {
-        let failed = |error| PermissionAdmission::failed(error, Vec::new());
-        if let Err(error) = self.source(window_id) {
-            return failed(error);
-        }
-        let launch = match self.launch_scopes(request) {
-            Ok(scopes) => scopes,
-            Err(error) => return failed(error),
+        let mut plan = match self.plan_admission(window_id, request) {
+            Ok(plan) => plan,
+            Err(failure) => return failure,
         };
+        while let Some(step) = plan.steps.front() {
+            let result = self.authorize_phase(
+                window_id,
+                "interface.admit",
+                &step.scopes,
+                PermissionPhase::Admission,
+            );
+            if let Err(failure) = plan.record(result.map(drop)) {
+                return failure;
+            }
+        }
+        self.finish_admission(plan)
+    }
+
+    pub(super) fn plan_admission(
+        &self,
+        window_id: &str,
+        request: &PermissionAdmissionRequest,
+    ) -> Result<AdmissionPlan, PermissionAdmission> {
+        let failed = |error| PermissionAdmission::failed(error, Vec::new());
+        self.source(window_id).map_err(failed)?;
+        let launch = self.launch_scopes(request).map_err(failed)?;
         let available: HashSet<_> = request.available.iter().collect();
-        let mut granted = unique(&request.required);
-        let missing: Vec<_> = granted
+        let required = unique(&request.required);
+        let missing: Vec<_> = required
             .iter()
             .filter(|name| !available.contains(name))
             .cloned()
             .collect();
         if !missing.is_empty() {
-            return PermissionAdmission::failed(ApprovalFailure::Denied, missing);
+            return Err(PermissionAdmission::failed(
+                ApprovalFailure::Denied,
+                missing,
+            ));
         }
-        let mut required = interfaces(&granted);
-        required.extend_from_slice(&launch);
-        let mut approve = |scopes: &[PermissionRequirement]| {
-            self.authorize_phase(
-                window_id,
-                "interface.admit",
+        let mut steps = VecDeque::new();
+        let mut scopes = interfaces(&required);
+        scopes.extend_from_slice(&launch);
+        if !scopes.is_empty() {
+            steps.push_back(AdmissionStep {
                 scopes,
-                PermissionPhase::Admission,
-            )
-        };
-        if !required.is_empty()
-            && let Err(error) = approve(&required)
-        {
-            return PermissionAdmission::failed(error, granted);
+                domains: required.clone(),
+                required: true,
+            });
         }
         for domain in unique(&request.optional) {
-            if granted.contains(&domain) || !available.contains(&domain) {
-                continue;
-            }
-            match approve(&[PermissionRequirement::interface(&domain)]) {
-                Ok(_) => granted.push(domain),
-                Err(ApprovalFailure::Cancelled) => return failed(ApprovalFailure::Cancelled),
-                Err(_) => {}
+            if !required.contains(&domain) && available.contains(&domain) {
+                steps.push_back(AdmissionStep {
+                    scopes: vec![PermissionRequirement::interface(&domain)],
+                    domains: vec![domain],
+                    required: false,
+                });
             }
         }
-        let mut requirements = interfaces(&granted);
-        requirements.extend(launch);
+        Ok(AdmissionPlan {
+            window_id: window_id.into(),
+            steps,
+            granted: Vec::new(),
+            launch,
+        })
+    }
+
+    pub(super) fn finish_admission(&self, plan: AdmissionPlan) -> PermissionAdmission {
+        let window_id = &plan.window_id;
+        let mut requirements = interfaces(&plan.granted);
+        requirements.extend(plan.launch);
         if !self.allowed(window_id, &requirements, PermissionPhase::Admission)
             || !self.still_granted(window_id, &requirements)
         {
-            return failed(ApprovalFailure::Cancelled);
+            return PermissionAdmission::failed(ApprovalFailure::Cancelled, Vec::new());
         }
-        let revision = self.sources[window_id].revision.clone();
+        let source = &self.sources[window_id];
         PermissionAdmission {
             status: PermissionAdmissionStatus::Admitted,
-            domains: granted,
+            domains: plan.granted,
             denied_required: Vec::new(),
-            proof: Some(Proof {
-                session_id: self.sources[window_id].session_id.clone(),
-                revision,
+            proof: Some(Arc::new(Proof {
+                session_id: source.session_id.clone(),
+                revision: source.revision.clone(),
                 requirements,
-            }),
+            })),
         }
     }
 

@@ -8,10 +8,12 @@ use kehto_firewall::{
 };
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::{Arc, Weak};
 
 /// A local, non-serializable handle. Replaying a completed ticket cannot mint another approval.
 #[derive(Clone, Debug)]
 pub struct ApprovalTicket {
+    _owner: Arc<()>,
     signal: ApprovalSignal,
 }
 
@@ -39,6 +41,7 @@ pub enum ApprovalProgress {
 }
 
 pub(super) struct Pending {
+    owner: Weak<()>,
     pub window_id: String,
     pub request: PermissionRequest,
     pub signal: ApprovalSignal,
@@ -89,7 +92,7 @@ impl RuntimePermissions {
         )
     }
 
-    fn enqueue(
+    pub(super) fn enqueue(
         &mut self,
         window_id: &str,
         operation: &str,
@@ -97,6 +100,7 @@ impl RuntimePermissions {
         phase: PermissionPhase,
     ) -> ApprovalOutcome<ApprovalTicket> {
         self.expire_pending();
+        self.source(window_id)?;
         if !self.allowed(window_id, requirements, phase) {
             return Err(ApprovalFailure::Denied);
         }
@@ -135,7 +139,9 @@ impl RuntimePermissions {
             lifetimes.push(PermissionLifetime::Persistent);
         }
         let signal = ApprovalSignal::issued(source.generation.clone());
+        let owner = Arc::new(());
         self.pending.push(Pending {
+            owner: Arc::downgrade(&owner),
             window_id: window_id.into(),
             request,
             signal: signal.clone(),
@@ -144,7 +150,10 @@ impl RuntimePermissions {
             displayed: None,
             deadline: (self.adapter.now)().saturating_add(self.adapter.timeout_ms),
         });
-        Ok(ApprovalTicket { signal })
+        Ok(ApprovalTicket {
+            signal,
+            _owner: owner,
+        })
     }
 
     fn request_id(&mut self) -> ApprovalOutcome<String> {
@@ -175,7 +184,7 @@ impl RuntimePermissions {
     pub fn expire_pending(&mut self) {
         let now = (self.adapter.now)();
         self.pending.retain(|entry| {
-            if now >= entry.deadline {
+            if now >= entry.deadline || entry.owner.strong_count() == 0 {
                 entry.signal.cancel();
             }
             !entry.signal.aborted()
