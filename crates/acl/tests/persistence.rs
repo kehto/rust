@@ -61,6 +61,7 @@ fn compatibility_loader_recovers_but_strict_loading_rejects_bad_roots() {
         "[]",
         r#"["restrictive",{}]"#,
         r#"{"defaultPolicy":"unknown","entries":{}}"#,
+        r#"{"defaultPolicy":{"restrictive":null},"entries":{}}"#,
         r#"{"defaultPolicy":"restrictive"}"#,
         r#"{"entries":{}}"#,
         r#"{"defaultPolicy":"restrictive","entries":null}"#,

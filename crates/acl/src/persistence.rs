@@ -23,10 +23,12 @@ pub fn try_deserialize(json: &str) -> Result<AclState, serde_json::Error> {
     let raw: Value = serde_json::from_str(json)?;
     // Derived struct deserializers also accept positional arrays. A stored
     // ACL must use named fields so an array cannot stand in for a grant.
-    if !raw.is_object()
-        || raw["entries"]
-            .as_object()
-            .is_some_and(|entries| entries.values().any(|entry| !entry.is_object()))
+    if !raw["defaultPolicy"].is_string() {
+        return Err(serde::de::Error::custom("expected a policy name"));
+    }
+    if raw["entries"]
+        .as_object()
+        .is_some_and(|entries| entries.values().any(|entry| !entry.is_object()))
     {
         return Err(serde::de::Error::custom("expected ACL objects"));
     }
@@ -46,7 +48,10 @@ fn read_web_snapshot(json: &str) -> Option<AclState> {
     let Value::Object(mut raw) = serde_json::from_str(json).ok()? else {
         return None;
     };
-    let mut state = create_state(serde_json::from_value(raw.remove("defaultPolicy")?).ok()?);
+    // Serde also accepts {"restrictive": null} for a unit variant. Only the
+    // literal string is a policy in the web persistence format.
+    let policy = raw.remove("defaultPolicy").filter(Value::is_string)?;
+    let mut state = create_state(serde_json::from_value(policy).ok()?);
     let entries = match raw.remove("entries")? {
         Value::Object(entries) => entries,
         // JavaScript Object.entries treats array indices as string keys.
