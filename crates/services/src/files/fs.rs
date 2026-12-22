@@ -23,11 +23,13 @@ pub struct FsServiceOptions<B> {
 }
 
 struct Watch {
-    owner: String,
-    path: String,
-    recursive: bool,
     changes: Receiver<FsBackendChange>,
     handle: Box<dyn FsBackendWatch>,
+}
+
+struct WatchScope {
+    path: String,
+    recursive: bool,
 }
 
 impl Drop for Watch {
@@ -36,7 +38,7 @@ impl Drop for Watch {
     }
 }
 
-impl Watch {
+impl WatchScope {
     fn includes(&self, path: &str) -> bool {
         canonical(path)
             && (path == self.path
@@ -58,7 +60,7 @@ pub struct FsService {
     backend: Box<dyn FsBackend>,
     runtime: Option<ServiceRuntimeContext>,
     warning: LegacyWarning,
-    watches: BTreeMap<String, Watch>,
+    watches: BTreeMap<(String, String), Watch>,
     next_id: u64,
     disposed: bool,
 }
@@ -283,9 +285,13 @@ impl FsService {
     fn watch(&mut self, window: &str, path: String, msg: &Value) -> Reply {
         let options = options::<FsWatchOptions>(msg)?;
         let limit = self.backend.info(window)?.limits.max_watch_count;
-        if limit
-            .is_some_and(|max| self.watches.values().filter(|w| w.owner == window).count() >= max)
-        {
+        if limit.is_some_and(|max| {
+            self.watches
+                .keys()
+                .filter(|(owner, _)| owner == window)
+                .count()
+                >= max
+        }) {
             return Err(FsServiceError::QuotaExceeded);
         }
         self.next_id = self
@@ -296,39 +302,39 @@ impl FsService {
         let (sender, changes) = sync_channel(256);
         let ready = Arc::new(AtomicBool::new(false));
         let active = ready.clone();
-        let sink = Box::new(move |change| {
-            if active.load(Ordering::Acquire) {
+        let scope = WatchScope {
+            path: path.clone(),
+            recursive: options.recursive,
+        };
+        let sink = Box::new(move |change: FsBackendChange| {
+            // Validate both sides of a rename before consuming any queue capacity.
+            if active.load(Ordering::Acquire)
+                && scope.includes(&change.path)
+                && change
+                    .from_path
+                    .as_deref()
+                    .is_none_or(|p| scope.includes(p))
+            {
                 let _ = sender.try_send(change);
             }
         });
         let handle = self.backend.watch(window, &path, options, sink)?;
-        self.watches.insert(
-            id.clone(),
-            Watch {
-                owner: window.into(),
-                path,
-                recursive: options.recursive,
-                changes,
-                handle,
-            },
-        );
+        self.watches
+            .insert((window.into(), id.clone()), Watch { changes, handle });
         ready.store(true, Ordering::Release);
         Ok(Some(("watchId", json!(id))))
     }
 
     fn unwatch(&mut self, window: &str, msg: &Value) -> Reply {
         let id = msg["watchId"].as_str().unwrap_or_default();
-        if self
-            .watches
-            .get(id)
-            .is_some_and(|watch| watch.owner == window)
-        {
+        let key = (window.to_owned(), id.to_owned());
+        if self.watches.contains_key(&key) {
             self.authorize(
                 window,
                 "fs.unwatch",
                 vec![PermissionScope::exact(format!("watch:{id}"))],
             )?;
-            self.watches.remove(id);
+            self.watches.remove(&key);
         }
         Ok(None)
     }
@@ -452,18 +458,11 @@ impl ServiceHandler for FsService {
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
-        for (id, watch) in &self.watches {
+        for ((window, id), watch) in &self.watches {
             for change in watch.changes.try_iter().take(256) {
-                if watch.includes(&change.path)
-                    && change
-                        .from_path
-                        .as_deref()
-                        .is_none_or(|p| watch.includes(p))
-                {
-                    let mut value = json!(change);
-                    value["watchId"] = json!(id);
-                    send(&watch.owner, json!({"type":"fs.changed","change":value}));
-                }
+                let mut value = json!(change);
+                value["watchId"] = json!(id);
+                send(window, json!({"type":"fs.changed","change":value}));
             }
         }
     }
@@ -478,12 +477,12 @@ impl ServiceHandler for FsService {
     }
 
     fn on_window_destroyed(&mut self, window: &str) {
-        self.watches.retain(|_, watch| watch.owner != window);
+        self.watches.retain(|(owner, _), _| owner != window);
         self.backend.on_window_destroyed(window);
     }
 
     fn on_permission_revoked(&mut self, window: &str) {
-        self.watches.retain(|_, watch| watch.owner != window);
+        self.watches.retain(|(owner, _), _| owner != window);
         self.backend.on_permission_revoked(window);
     }
 

@@ -428,6 +428,10 @@ fn watched_entries_are_owner_scoped_filtered_and_retired() {
         json!({"type":"fs.unwatch.result","id":"f"})
     );
     assert!(drain(&mut fs).is_empty());
+    // Unrelated changes cannot fill the bounded queue and displace valid ones.
+    for _ in 0..300 {
+        state.events.lock().unwrap()[0](change("/shared-private/hidden"));
+    }
     for path in [
         "/shared",
         "/shared/s",
