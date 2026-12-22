@@ -53,7 +53,8 @@ pub type HotkeyAdapter = Box<dyn FnMut(&str, &Value) + Send>;
 pub struct RuntimeAdapter {
     /// Initial handlers, copied into the runtime at construction.
     pub services: ServiceRegistry,
-    /// Capability policy for unknown identities.
+    /// Maximum implicit policy for unknown identities. A saved restrictive
+    /// default stays restrictive even when this option is permissive.
     pub acl_default_policy: DefaultPolicy,
     /// Optional host policy record.
     pub acl_persistence: Option<Box<dyn AclPersistence>>,

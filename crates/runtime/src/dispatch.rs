@@ -256,8 +256,9 @@ impl Runtime {
             .get(domain)
             .map(|service| service.push_capabilities())
             .unwrap_or_default();
+        let token = self.sessions.token(window_id)?;
         eligible_push(kind, &self.capabilities(&entry.identity()), &policies)
-            .then(|| Delivery::new(&self.sessions.token(window_id).unwrap(), message.clone()))
+            .then(|| Delivery::new(&token, message.clone()))
     }
 
     /// Insert a host event into the local relay ring and deliver matching subscriptions.

@@ -23,6 +23,7 @@ pub struct AclStateContainer {
     state: AclState,
     default_policy: DefaultPolicy,
     persistence: Option<Box<dyn AclPersistence>>,
+    read_failed: bool,
 }
 
 /// Create a policy container pinned to the host's default for unknown identities.
@@ -44,8 +45,6 @@ pub fn create_acl_state(
 impl AclStateContainer {
     pub(crate) fn restrict_on_load_failure(&mut self) {
         self.state = kehto_acl::create_state(DefaultPolicy::Restrictive);
-        self.default_policy = DefaultPolicy::Restrictive;
-        self.persistence = None;
     }
     /// Start with empty live state. Call [`Self::load`] before serving requests.
     pub fn new(
@@ -56,11 +55,12 @@ impl AclStateContainer {
             state: kehto_acl::create_state(default_policy),
             default_policy,
             persistence,
+            read_failed: false,
         }
     }
 
     fn seed(&mut self, id: &Identity) {
-        if self.default_policy == DefaultPolicy::Permissive
+        if self.state.default_policy == DefaultPolicy::Permissive
             && !self.state.entries.contains_key(&to_key(id))
         {
             self.state = kehto_acl::grant(&self.state, id, RUNTIME_CAP_ALL);
@@ -155,21 +155,29 @@ impl AclStateContainer {
     }
 
     /// Save a snapshot, retaining live state if the backend rejects the write.
+    /// An unreadable snapshot is protected against accidental replacement.
     pub fn persist(&mut self) -> bool {
-        self.persistence
-            .as_mut()
-            .is_none_or(|store| store.persist(&kehto_acl::serialize(&self.state)).is_ok())
+        !self.read_failed
+            && self
+                .persistence
+                .as_mut()
+                .is_none_or(|store| store.persist(&kehto_acl::serialize(&self.state)).is_ok())
     }
 
     /// Replace state from a valid snapshot. A damaged record never widens the
     /// configured default policy or overwrites the last valid live snapshot.
+    /// A restrictive default in either the store or host takes precedence.
     pub fn load(&mut self) -> io::Result<()> {
-        if let Some(store) = &mut self.persistence
-            && let Some(raw) = store.load()?.filter(|data| !data.is_empty())
-        {
-            let mut loaded = kehto_acl::try_deserialize(&raw).map_err(io::Error::other)?;
-            loaded.default_policy = self.default_policy;
-            self.state = loaded;
+        if let Some(store) = &mut self.persistence {
+            self.read_failed = true;
+            if let Some(raw) = store.load()?.filter(|data| !data.is_empty()) {
+                let mut loaded = kehto_acl::try_deserialize(&raw).map_err(io::Error::other)?;
+                if self.default_policy == DefaultPolicy::Restrictive {
+                    loaded.default_policy = self.default_policy;
+                }
+                self.state = loaded;
+            }
+            self.read_failed = false;
         }
         Ok(())
     }
@@ -177,6 +185,7 @@ impl AclStateContainer {
     /// Clear live state first. Return false when the saved snapshot could not be cleared.
     pub fn clear(&mut self) -> bool {
         self.state = kehto_acl::create_state(self.default_policy);
+        self.read_failed = false;
         self.persistence
             .as_mut()
             .is_none_or(|store| store.persist("").is_ok())
