@@ -227,3 +227,63 @@ fn retires_async_work_on_replacement_revocation_or_unregistration() {
     });
     assert!(send(&mut cancelled, m).is_empty());
 }
+
+fn scoped(action: kehto_runtime::PermissionRuleAction, relays: &[&str]) -> Value {
+    use kehto_runtime::{
+        PermissionAdapter, PermissionCategory, PermissionPolicyOptions, PermissionRuleAction,
+        RuntimeAdapter, RuntimePermissions, SessionEntry, create_runtime,
+    };
+    let mut runtime = create_runtime(RuntimeAdapter {
+        permissions: Some(
+            RuntimePermissions::new(PermissionAdapter {
+                default_decision: Some(Box::new(move |_, requirements| {
+                    if requirements
+                        .iter()
+                        .any(|r| r.category == PermissionCategory::Network)
+                    {
+                        action
+                    } else {
+                        PermissionRuleAction::Allow
+                    }
+                })),
+                policy: PermissionPolicyOptions {
+                    max_requirements: Some(2),
+                    ..Default::default()
+                },
+                ..Default::default()
+            })
+            .unwrap(),
+        ),
+        ..Default::default()
+    });
+    runtime.register_session(
+        SessionEntry::new("feed", "chat", "a".repeat(64))
+            .with_manifest_key(format!("nip5d:35129:{}:chat", "b".repeat(64)))
+            .with_domains(["count"]),
+    );
+    let backend = Plan(relays.iter().map(|s| s.to_string()).collect());
+    runtime.register_service(
+        "count",
+        create_count_service(backend).with_warning_sink(|_| panic!("scoped count must not warn")),
+    );
+    let responses = runtime.handle_message("feed", &query(json!([{"kinds":[7]}])));
+    assert_eq!(responses.len(), 1);
+    responses[0].message.clone()
+}
+
+#[test]
+fn scoped_counts_approve_distinct_origins_and_keep_network_errors_separate() {
+    use kehto_runtime::PermissionRuleAction::{Allow, Ask, Deny};
+    let hosts = ["wss://a.example", "wss://b.example"];
+    assert_eq!(
+        scoped(Allow, &["wss://a.example", "wss://a.example/path"])["count"],
+        2
+    );
+    assert_eq!(scoped(Allow, &hosts)["error"], "too-expensive");
+    assert_eq!(
+        scoped(Allow, &["ws://user:pw@a.example"])["reason"],
+        "invalid relay destination"
+    );
+    assert_eq!(scoped(Deny, &hosts[..1])["error"], "policy-denied");
+    assert_eq!(scoped(Ask, &hosts[..1])["reason"], "approval unavailable");
+}
