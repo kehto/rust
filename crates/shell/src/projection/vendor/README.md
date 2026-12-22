@@ -5,9 +5,12 @@
 The synchronizer checks the revision and the digest of the original output before it makes the following changes.
 
 - Use the private channel adapter in `../port.js`. It captures the port operations before authored scripts run and dispatches a separate local event after the browser event finishes.
+- Keep each operation's wire type and request ID under the binding's control when projecting user-supplied fields.
 - Validate JSON payloads for INC. A topic payload may use up to 1 MiB of compact UTF-8 JSON. Larger payloads throw before sending. Each call to `inc.on` creates an independent registration.
 - Keep the host-only LLM utilities outside the exposed namespace.
 - State the compatibility warning frequency in the legacy intent listener diagnostic.
+
+The host can set `NappletCompatOptions.intent_over_inc` to false for strict NAP-INTENT buffering. With the web-compatible default, an exact-topic legacy listener can consume a delivery in the absence of `intent.onDelivery`. It warns once per frame. The binding never sends intents through the runtime as INC messages.
 
 To verify the template, build the pinned web checkout with `pnpm install --frozen-lockfile` and `pnpm build`, then run this command from the Rust repository.
 

@@ -41,6 +41,17 @@ replace('      case "llm":\n        return makeLlm();\n', "");
 splice("  const channel = new target.MessageChannel();", "  function request(",
   readFileSync(new URL("./port.js", import.meta.url), "utf8"));
 
+// Operation names and correlation IDs belong to the binding. Callers may
+// supply optional fields, but cannot reinterpret a request as another NAP.
+replace("const requestId = message.id ?? id();", "const requestId = id();");
+replace('{ type: "notify.send", ...notification }', '{ ...notification, type: "notify.send" }');
+replace('{ type: "notify.channel.register", ...channel2 }',
+  '{ ...channel2, type: "notify.channel.register" }');
+replace('{ type: "config.openSettings", ...options && typeof options === "object" ? options : {} }',
+  '{ ...options && typeof options === "object" ? options : {}, type: "config.openSettings" }');
+assert.equal(source.match(/\{ type, \.\.\.payload \}/g)?.length, 6);
+source = source.replaceAll("{ type, ...payload }", "{ ...payload, type }");
+
 // Each subscription owns one registration even for a repeated callback.
 replace("state.handlers.add(callback);",
   "const registration = event => callback(event);\n        state.handlers.add(registration);");

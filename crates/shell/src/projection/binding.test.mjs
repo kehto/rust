@@ -124,6 +124,28 @@ test("a shell-less binding correlates responses and routes a relay hint once", t
   assert.deepEqual(eose, [true]);
 });
 
+test("binding methods fix their own wire operation and correlation ID", timeout, async t => {
+  const { api, send, read } = endpoint(t, ["notify", "config", "dm"]);
+  const extra = { type: "theme.get", id: "injected" };
+  const pending = api.notify.send({ ...extra, title: "Mail" });
+  const notice = await read("notify.send");
+  assert.notEqual(notice.id, extra.id);
+  assert.equal(notice.title, "Mail");
+  send({ type: "notify.send.result", id: notice.id, notificationId: "n1" });
+  assert.deepEqual(await pending, { notificationId: "n1" });
+  api.notify.registerChannel({ type: extra.type, channelId: "mail", label: "Mail" });
+  assert.deepEqual(await read("notify.channel.register"),
+    { type: "notify.channel.register", channelId: "mail", label: "Mail" });
+  api.config.openSettings({ type: extra.type, section: "notifications" });
+  assert.deepEqual(await read("config.openSettings"),
+    { type: "config.openSettings", section: "notifications" });
+  const conversations = api.dm.conversations(extra);
+  const query = await read("dm.conversations");
+  assert.notEqual(query.id, extra.id);
+  send({ type: "dm.conversations.result", id: query.id, conversations: [] });
+  assert.deepEqual(await conversations, { conversations: [] });
+});
+
 test("INC transposes convention queries and validates complete payloads before posting", timeout, async t => {
   const { api: { inc }, read, flush } = endpoint(t, ["inc", "theme"]);
   inc.emit("napplet:feed/open?tag=a+b&item=%23hello");

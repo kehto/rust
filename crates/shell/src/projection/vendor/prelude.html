@@ -102,7 +102,7 @@
     return event === delivering;
   }
   function request(message, resultType, map, options = {}) {
-    const requestId = message.id ?? id();
+    const requestId = id();
     const outbound = { ...message, id: requestId };
     const timeoutMs = options.timeoutMs === void 0 ? requestTimeoutMs : options.timeoutMs;
     if (options.signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
@@ -582,7 +582,7 @@
   }
   function makeIdentity() {
     const read2 = (type, field, fallback, payload = {}) => request(
-      { type, ...payload },
+      { ...payload, type },
       `${type}.result`,
       (msg) => Object.prototype.hasOwnProperty.call(msg, field) ? msg[field] : fallback,
       { rejectOnError: type !== "identity.getPublicKey" }
@@ -892,13 +892,13 @@
     };
     return {
       send: (notification) => request(
-        { type: "notify.send", ...notification },
+        { ...notification, type: "notify.send" },
         "notify.send.result",
         (msg) => ({ notificationId: fieldOrThrow(msg, "notificationId", "notify.send.result missing notificationId") })
       ),
       dismiss: (notificationId) => fire({ type: "notify.dismiss", notificationId }),
       badge: (count) => fire({ type: "notify.badge", count }),
-      registerChannel: (channel2) => fire({ type: "notify.channel.register", ...channel2 }),
+      registerChannel: (channel2) => fire({ ...channel2, type: "notify.channel.register" }),
       requestPermission: (channel2) => request(
         { type: "notify.permission.request", ...channel2 ? { channel: channel2 } : {} },
         "notify.permission.result",
@@ -934,7 +934,7 @@
           off();
         });
       },
-      openSettings: (options) => fire({ type: "config.openSettings", ...options && typeof options === "object" ? options : {} }),
+      openSettings: (options) => fire({ ...options && typeof options === "object" ? options : {}, type: "config.openSettings" }),
       onSchemaError(callback) {
         const off = listen((event) => {
           if (!isShellMessage(event)) return;
@@ -1017,7 +1017,7 @@
   }
   function makeCvm() {
     const req = (type, payload, map, options) => request(
-      { type, ...payload },
+      { ...payload, type },
       `${type}.result`,
       map,
       { timeoutMs: typeof options?.timeoutMs === "number" && Number.isInteger(options.timeoutMs) && options.timeoutMs > 0 && options.timeoutMs <= 3e5 ? options.timeoutMs + 1e3 : void 0 }
@@ -1113,7 +1113,7 @@
   }
   function makeOutbox() {
     const req = (type, payload, resultType = `${type}.result`) => request(
-      { type, ...payload },
+      { ...payload, type },
       resultType,
       resultOrError,
       { rejectOnError: false }
@@ -1421,7 +1421,7 @@
     };
   }
   function makeLists() {
-    const req = (type, payload) => request({ type, ...payload }, `${type}.result`, resultOrError, { rejectOnError: false });
+    const req = (type, payload) => request({ ...payload, type }, `${type}.result`, resultOrError, { rejectOnError: false });
     return {
       supported: () => req("lists.supported", {}),
       add: (list, items, options) => req("lists.add", { list, items, ...options ? { options } : {} }),
@@ -1429,7 +1429,7 @@
     };
   }
   function makeCommon() {
-    const req = (type, payload) => request({ type, ...payload }, `${type}.result`, withoutEnvelope, { rejectOnError: false });
+    const req = (type, payload) => request({ ...payload, type }, `${type}.result`, withoutEnvelope, { rejectOnError: false });
     return {
       encodeNip19: (input) => req("common.encodeNip19", { input }),
       decodeNip19: (value) => req("common.decodeNip19", { value }),
@@ -1507,7 +1507,7 @@
     return api;
   }
   function makeDm() {
-    const req = (type, payload) => request({ type, ...payload }, `${type}.result`, withoutEnvelope, { rejectOnError: false });
+    const req = (type, payload) => request({ ...payload, type }, `${type}.result`, withoutEnvelope, { rejectOnError: false });
     return {
       status: () => req("dm.status", {}),
       conversations: (query) => req("dm.conversations", query ?? {}),
