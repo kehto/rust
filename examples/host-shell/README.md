@@ -16,6 +16,8 @@ cargo run --locked -p kehto-host-shell
 
 The example binds to a free port on `127.0.0.1`. Append `-- --port 4175` to choose a port. Keep the printed URL private. Its fragment carries a random key for this process. The parent saves the key in tab storage and removes the fragment before mounting the applet.
 
+If Field desk shows **Disconnected** after you open the bare address, paste the complete URL into the same tab. Field desk accepts the key before it loads the applet. Changing the fragment of a connected tab leaves its session intact.
+
 ## Try changing a grant
 
 1. Check **Water bottle**. Wait for **Saved**, then select **Reload applet**. The box stays checked because the Rust process keeps the list in memory.
@@ -37,7 +39,7 @@ The browser connection is local example code. To use a native webview, replace t
 
 ## Verify or change the fixture
 
-Run `cargo test --locked -p kehto-host-shell` to exercise the actual binary, including origin rejection, duplicate handoff, remounts and storage isolation. The browser test is in [example.spec.mjs](../../tests/browser/specs/example.spec.mjs).
+Run `cargo test --locked -p kehto-host-shell` to exercise the actual binary, including origin rejection, duplicate handoff, remounts and storage isolation. The [browser tests](../../tests/browser/specs/example.spec.mjs) also cover a missing launch key, malformed saved data and a rejected write. Follow the [Playwright setup](../../tests/browser/README.md) to check JavaScript line coverage.
 
 With `cargo-llvm-cov` 0.9.4 or newer, include the example's Rust sources in the line coverage report.
 

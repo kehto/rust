@@ -6,18 +6,29 @@ const byId = id => document.getElementById(id)
 const key = 'field-desk-session'
 const storageKey = 'field-desk-storage'
 const paletteKey = 'field-desk-palette'
-const previous = sessionStorage.getItem(key)
-const secret = location.hash.slice(1) || previous || ''
-if (location.hash) history.replaceState(null, '', '/')
 const storage = byId('storage')
 const palettes = byId('palettes')
 const activity = byId('log')
 const choices = Array.from(palettes.querySelectorAll('button'))
-const savedPalette = previous === secret && sessionStorage.getItem(paletteKey)
-let palette = choices.find(button => button.id === savedPalette)?.id || 'pine'
-storage.checked = previous !== secret || sessionStorage.getItem(storageKey) !== 'false'
+let secret = ''
+let palette = 'pine'
 let current
 let queue = Promise.resolve()
+
+function launch() {
+  const previous = sessionStorage.getItem(key)
+  const candidate = location.hash.slice(1) || previous || ''
+  if (location.hash) history.replaceState(null, '', '/')
+  // A fragment change must never switch the key of a live connection.
+  if (secret) return
+  if (!/^[0-9a-f]{64}$/.test(candidate)) return failed()
+  secret = candidate
+  const savedPalette = previous === secret && sessionStorage.getItem(paletteKey)
+  palette = choices.find(button => button.id === savedPalette)?.id || 'pine'
+  storage.checked = previous !== secret || sessionStorage.getItem(storageKey) !== 'false'
+  sessionStorage.setItem(key, secret)
+  open()
+}
 
 function rememberControls() {
   for (const button of choices) {
@@ -67,8 +78,10 @@ function detach() {
 function failed() {
   const old = detach()
   if (old) retire(old)
+  secret = ''
+  byId('stop').disabled = true
   updateStatus('Disconnected')
-  showNotice('Cannot reach the host', 'Use the full URL printed by the Rust process.', true)
+  showNotice('Cannot reach the host', 'Use the full URL printed by the Rust process.', false)
 }
 
 // Serialize host calls. A storage write reaches Rust before a later reload.
@@ -180,6 +193,7 @@ byId('quit').onclick = () => {
   enqueue(async () => {
     detach()
     await call({ op: 'stop' })
+    secret = ''
     sessionStorage.removeItem(key)
     sessionStorage.removeItem(storageKey)
     sessionStorage.removeItem(paletteKey)
@@ -191,9 +205,7 @@ byId('toggle').onclick = () => enqueue(() => current?.frame.destroy())
 byId('reload').onclick = open
 byId('open').onclick = open
 storage.onchange = open
-window.addEventListener('pageshow', event => { if (event.persisted) open() })
-
-if (/^[0-9a-f]{64}$/.test(secret)) {
-  sessionStorage.setItem(key, secret)
-  open()
-} else failed()
+window.addEventListener('pageshow', event => { if (event.persisted && secret) open() })
+// Pasting a complete launch URL over the bare URL in this tab changes only its fragment.
+window.addEventListener('hashchange', launch)
+launch()
