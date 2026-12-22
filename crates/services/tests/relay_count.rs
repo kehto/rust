@@ -287,3 +287,30 @@ fn scoped_counts_approve_distinct_origins_and_keep_network_errors_separate() {
     assert_eq!(scoped(Deny, &hosts[..1])["error"], "policy-denied");
     assert_eq!(scoped(Ask, &hosts[..1])["reason"], "approval unavailable");
 }
+
+#[test]
+fn runtime_replies_only_to_the_registration_that_requested_the_count() {
+    use kehto_runtime::{Runtime, SessionEntry};
+    let (outputs, observer) = mpsc::channel();
+    let mut runtime = Runtime::default();
+    let session = || SessionEntry::new("feed", "chat", "a".repeat(64)).with_domains(["count"]);
+    runtime.register_session(session());
+    runtime.register_service(
+        "count",
+        create_count_service(move |_: &CountRequest<'_>| {
+            let (sender, receiver) = mpsc::channel();
+            outputs.send(sender).unwrap();
+            Ok(CountTask::Pending(receiver))
+        }),
+    );
+    let m = query(json!([{"kinds":[1]}]));
+    assert!(runtime.handle_message("feed", &m).is_empty());
+    observer.recv().unwrap().send(3_u64.into()).unwrap();
+    let replies = runtime.poll();
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0].message["count"], 3);
+    assert!(runtime.handle_message("feed", &m).is_empty());
+    observer.recv().unwrap().send(4_u64.into()).unwrap();
+    runtime.register_session(session());
+    assert!(runtime.poll().is_empty());
+}

@@ -6,7 +6,8 @@ use std::{
 };
 
 use kehto_runtime::{
-    ApprovalFailure, ApprovalSignal, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
+    ApprovalFailure, ApprovalSignal, ServiceDescriptor, ServiceEndpoint, ServiceHandler,
+    ServiceRuntimeContext,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -120,6 +121,7 @@ where
 }
 
 struct PendingCount {
+    endpoint: Option<ServiceEndpoint>,
     receiver: Receiver<CountResult>,
     signal: ApprovalSignal,
     options: CountOptions,
@@ -132,8 +134,8 @@ impl Drop for PendingCount {
 }
 
 /// Runtime service for `count.query`. Hosts own selection, aggregation and caching.
-pub struct CountService<T> {
-    backend: T,
+pub struct CountService {
+    backend: Box<dyn CountServiceOptions>,
     runtime: Option<ServiceRuntimeContext>,
     pending: BTreeMap<(String, String), PendingCount>,
     warning: LegacyWarning,
@@ -149,9 +151,9 @@ pub struct CountService<T> {
 /// let request = json!({"type":"count.query","id":"c","filters":[{"kinds":[7]}]});
 /// count.handle_message("feed", &request, &mut |result| assert_eq!(result["count"], 0));
 /// ```
-pub fn create_count_service<T: CountServiceOptions>(options: T) -> CountService<T> {
+pub fn create_count_service(options: impl CountServiceOptions + 'static) -> CountService {
     CountService {
-        backend: options,
+        backend: Box::new(options),
         runtime: None,
         pending: BTreeMap::new(),
         warning: LegacyWarning::new(),
@@ -238,7 +240,7 @@ fn result(id: &str, options: CountOptions, value: CountResult) -> Value {
     reply
 }
 
-impl<T: CountServiceOptions> CountService<T> {
+impl CountService {
     /// Capture the once-per-service host-only migration warning.
     pub fn with_warning_sink(mut self, sink: impl FnMut(&str) + Send + 'static) -> Self {
         self.warning = self.warning.with_sink(sink);
@@ -348,6 +350,10 @@ impl<T: CountServiceOptions> CountService<T> {
                 self.pending.insert(
                     key,
                     PendingCount {
+                        endpoint: self
+                            .runtime
+                            .as_ref()
+                            .and_then(|ctx| ctx.endpoint(window_id)),
                         receiver,
                         signal,
                         options,
@@ -359,7 +365,7 @@ impl<T: CountServiceOptions> CountService<T> {
     }
 }
 
-impl<T: CountServiceOptions> ServiceHandler for CountService<T> {
+impl ServiceHandler for CountService {
     fn descriptor(&self) -> ServiceDescriptor {
         ServiceDescriptor::new("count", "1.0.0")
     }
@@ -386,7 +392,12 @@ impl<T: CountServiceOptions> ServiceHandler for CountService<T> {
                 Err(TryRecvError::Empty) => return true,
                 Err(TryRecvError::Disconnected) => failure(UNAVAILABLE, "count backend failed"),
             };
-            send(window, result(id, pending.options, answer));
+            let reply = result(id, pending.options, answer);
+            if let Some(endpoint) = &pending.endpoint {
+                endpoint.reply(reply);
+            } else {
+                send(window, reply);
+            }
             false
         });
     }
