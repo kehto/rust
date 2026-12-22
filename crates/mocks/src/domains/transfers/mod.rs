@@ -252,6 +252,19 @@ impl MockService {
     /// Run deterministic simulation steps on POW, torrent, NZB, or Soulseek.
     /// The POW service returns the IDs that finished during these steps.
     /// The other services report progress on their own wire routes.
+    ///
+    /// ```
+    /// use kehto_mocks::{MockOptions, create_mock_soulseek_service};
+    /// use serde_json::json;
+    ///
+    /// let peers = create_mock_soulseek_service(MockOptions::default());
+    /// let request = json!({"type":"soulseek.search","id":"a","request":{"text":"debian"}});
+    /// let query = peers.dispatch("player", &request);
+    /// let poll = json!({"type":"soulseek.results","id":"b","queryId":query[0]["value"]["queryId"]});
+    /// peers.advance(1);
+    /// let page = peers.dispatch("player", &poll);
+    /// assert_eq!(page[0]["value"]["files"][0]["username"], "tux-mirror");
+    /// ```
     pub fn advance(&self, steps: u32) -> Vec<String> {
         advance(self.domain(), &mut self.mock.lock(), steps)
     }

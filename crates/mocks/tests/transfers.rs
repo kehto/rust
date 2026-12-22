@@ -1,8 +1,9 @@
 //! Differential traces captured by scripts/transfers.mjs against kehto/web.
 
 use kehto_mocks::{
-    MockOptions, MockService, create_mock_nap_environment, create_mock_pow_service,
-    create_mock_value_service, decode_base64, leading_zero_bits,
+    MockOptions, MockService, create_mock_nap_environment, create_mock_nzb_service,
+    create_mock_pow_service, create_mock_soulseek_service, create_mock_torrent_service,
+    create_mock_value_service, decode_base64, find_mock_domain, leading_zero_bits,
 };
 use kehto_runtime::ServiceHandler;
 use serde_json::{Value, json};
@@ -11,9 +12,7 @@ fn execute(command: &str, args: &Value, service: &mut MockService) -> Value {
     let string = |i: usize| args[i].as_str().expect("string argument");
     let steps = || args[0].as_u64().expect("step count");
     match command {
-        "send" => {
-            service.dispatch(string(0), &args[1]);
-        }
+        "send" => return json!(service.dispatch(string(0), &args[1])),
         "advanceBy" => {
             service.mock.advance_by(steps());
         }
@@ -44,29 +43,84 @@ fn execute(command: &str, args: &Value, service: &mut MockService) -> Value {
     Value::Null
 }
 
+fn replay(mut service: MockService, steps: &[Value], case: usize) {
+    let domain = service.descriptor().name;
+    for (index, step) in steps.iter().enumerate() {
+        let command = step["command"].as_str().unwrap();
+        let args = &step["args"];
+        let start = service.mock.sent().len();
+        let returned = execute(command, args, &mut service);
+        let sent = service.mock.sent();
+        let trace = format!("{domain} #{case} step {index} {command} {args}");
+        assert_eq!(
+            json!(&sent[start.min(sent.len())..]),
+            step["sent"],
+            "{trace}"
+        );
+        if command == "send" {
+            let local = step["sent"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|row| row["windowId"] == args[0])
+                .map(|row| &row["message"])
+                .collect::<Vec<_>>();
+            assert_eq!(returned, json!(local), "standalone sender {trace}");
+        } else {
+            assert_eq!(returned, step["returned"], "{trace}");
+        }
+    }
+}
+
 #[test]
 fn web_traces_match_at_each_request_tick_and_control() {
     let cases: Vec<Value> = serde_json::from_str(include_str!("web/transfers.json")).unwrap();
-    for (i, case) in cases.into_iter().enumerate() {
+    for (i, case) in cases.iter().enumerate() {
         let domain = case["domain"].as_str().unwrap();
+        let steps = case["steps"].as_array().unwrap();
         let options = MockOptions::default()
             .with_domains([domain])
             .with_override(domain, case["options"].clone());
+        let create = match domain {
+            "torrent" => create_mock_torrent_service,
+            "nzb" => create_mock_nzb_service,
+            "soulseek" => create_mock_soulseek_service,
+            "pow" => create_mock_pow_service,
+            "value" => create_mock_value_service,
+            _ => panic!("unknown fixture domain {domain}"),
+        };
+        replay(create(options.clone()), steps, i);
         let environment = create_mock_nap_environment(options);
-        let mut service = environment.get(domain).unwrap().clone();
-        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
-            let command = step["command"].as_str().unwrap();
-            let args = &step["args"];
-            let start = service.mock.sent().len();
-            let returned = execute(command, args, &mut service);
-            let sent = service.mock.sent();
-            let trace = format!("{domain} #{i} step {index} {command} {args}");
-            assert_eq!(
-                json!(&sent[start.min(sent.len())..]),
-                step["sent"],
-                "{trace}"
+        replay(environment.get(domain).unwrap().clone(), steps, i);
+    }
+}
+
+#[test]
+fn web_traces_exercise_each_advertised_request_and_push() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("web/transfers.json")).unwrap();
+    for domain in ["torrent", "nzb", "soulseek", "pow", "value"] {
+        let entry = find_mock_domain(domain).unwrap();
+        let steps = cases
+            .iter()
+            .filter(|case| case["domain"] == domain)
+            .flat_map(|case| case["steps"].as_array().unwrap())
+            .collect::<Vec<_>>();
+        for route in &entry.routes {
+            assert!(
+                steps
+                    .iter()
+                    .any(|step| step["command"] == "send" && step["args"][1]["type"] == *route),
+                "{route}"
             );
-            assert_eq!(returned, step["returned"], "{trace}");
+        }
+        for push in &entry.pushes {
+            assert!(
+                steps
+                    .iter()
+                    .flat_map(|s| s["sent"].as_array().unwrap())
+                    .any(|e| e["message"]["type"] == *push),
+                "{push}"
+            );
         }
     }
 }

@@ -38,6 +38,16 @@ fn info(image: &Value) -> Vec<u8> {
 
 /// Build the web mock's binary metainfo for one catalog image and tracker list.
 /// Synthetic piece data and catalog identifiers are for test scenarios only.
+///
+/// ```
+/// use kehto_mocks::{linux_distros, mock_metainfo, parse_torrent_source, encode_base64};
+/// use serde_json::json;
+///
+/// let images = linux_distros();
+/// let data = mock_metainfo(&images[0], &[]);
+/// let source = json!({"sourceType":"metainfo","metainfo":encode_base64(&data)});
+/// assert_eq!(parse_torrent_source(&source, images)["claimedV1"], images[0]["infoHash"]);
+/// ```
 pub fn mock_metainfo(image: &Value, trackers: &[&str]) -> Vec<u8> {
     let announce = string(trackers.first().copied().unwrap_or(DEFAULT_TRACKER));
     let mut header = format!("d8:announce{announce}13:announce-listl");

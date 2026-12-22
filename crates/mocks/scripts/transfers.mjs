@@ -75,6 +75,14 @@ const zap = {
   target: { type: 'zap', eventId: '0123', pubkey: 'feff', address: '30000:feff:thanks', relays: ['wss://example.org', 1] }
 }
 const lnurl = { rail: 'lnurl', amountMsat: 101, target: { type: 'lnurl', lnurl: 'mock:test' } }
+scenario('value', { settleMs: 200, latencyMs: 500 }, (send, control) => {
+  send('send', { request: lnurl })
+  control('advanceBy', 100)
+  send('send', { request: lnurl }, 'B')
+  control('advanceBy', 500)
+  send('status', { transferId: 'value-1' })
+  control('advanceBy', 500)
+})
 scenario('value', { settleMs: 1200, balanceSats: 80 }, (send, control) => {
   send('quote', { request: zap })
   send('quote', { request: lnurl })
@@ -125,6 +133,12 @@ scenario('value', { rails: ['sample'] }, (send, control) => {
 
 const template = { kind: 1, content: 'hello', tags: [['nonce', 'old'], ['t', 'test']] }
 const job = (jobId, target = 7, options = {}) => ({ jobId, target, template, options })
+scenario('pow', { seed: 42, autoplay: true, tickMs: 100, latencyMs: 150 }, (send, control) => {
+  send('mine', job('clock', 12))
+  control('advanceBy', 250)
+  send('job', { jobId: 'clock' })
+  control('advanceBy', 150)
+})
 scenario('pow', { seed: 23, maxWorkers: 2, stepMs: 750 }, (send, control) => {
   send('mine', job('one', 7, { workers: 4, priority: 2 }))
   send('mineAndPublish', job('two', 4), 'B')

@@ -258,6 +258,22 @@ impl MockService {
 
     /// Settle one pending payment or all pending payments in admission order.
     /// Returns only IDs whose status changed.
+    ///
+    /// ```
+    /// use kehto_mocks::{MockOptions, create_mock_value_service};
+    /// use serde_json::json;
+    ///
+    /// let wallet = create_mock_value_service(MockOptions::default());
+    /// wallet.approve_next(true);
+    /// wallet.dispatch("shop", &json!({
+    ///     "type":"value.send","id":"pay",
+    ///     "request":{"rail":"lnurl","amountMsat":21_000,
+    ///                "target":{"type":"lnurl","lnurl":"mock:coffee"}}
+    /// }));
+    /// assert_eq!(wallet.settle(None), ["value-1"]);
+    /// assert!(wallet.settle(None).is_empty());
+    /// assert_eq!(wallet.mock.sent()[1].message["status"]["status"], "settled");
+    /// ```
     pub fn settle(&self, transfer_id: Option<&str>) -> Vec<String> {
         if self.domain() != "value" {
             return vec![];
