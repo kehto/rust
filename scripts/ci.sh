@@ -27,5 +27,4 @@ test -s target/full.json
 )
 scripts/quality.sh
 scripts/docs.sh
-node scripts/release.mjs check
-cargo publish --workspace --locked --registry crates-io --dry-run
+node scripts/release.mjs dry-run

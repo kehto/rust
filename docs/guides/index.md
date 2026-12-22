@@ -38,12 +38,16 @@ scripts/coverage.sh
 `scripts/ci.sh` checks formatting, compilation, Clippy, tests, native
 conformance, source quality, docs, API comparisons and release metadata.
 It also runs the ACL and conformance suites with their default features
-disabled. It ends with a dry run that builds the public crates together
-without uploading anything. Run that check on its own with Cargo.
+disabled. It ends with a Cargo dry run that builds the public crates together
+without uploading anything. To run just the dry run, use
 
 ```sh
-cargo publish --workspace --locked --registry crates-io --dry-run
+node scripts/release.mjs dry-run
 ```
+
+The script runs `cargo publish --workspace --locked --registry crates-io --dry-run`
+in a fresh target directory. This keeps a previous build of the same version
+out of the temporary registry when you change two dependent crates together.
 
 `scripts/coverage.sh` fails if a public crate or Field desk contributes no
 instrumented lines or functions. It compares the exact counts in every file

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -117,6 +117,7 @@ test('the CLI packages only public crates and resumes with the same archive', t 
   options.env.GITHUB_OUTPUT = output;
   assert.equal(plan().status, 0);
   assert.equal(readFileSync(output, 'utf8'), 'packages=kehto-acl\n');
+  execFileSync('cargo', ['package', '--locked', '-p', 'kehto-acl'], options);
   const archive = readFileSync(join(options.cwd, 'target/package/kehto-acl-0.1.0.crate'));
   const cksum = createHash('sha256').update(archive).digest('hex');
   const record = JSON.stringify({ name: 'kehto-acl', vers: '0.1.0', yanked: false, cksum });
@@ -125,6 +126,42 @@ test('the CLI packages only public crates and resumes with the same archive', t 
   assert.equal(resumed.status, 0, resumed.stderr);
   assert.match(resumed.stdout, /Pending uploads: none/);
   assert.equal(readFileSync(output, 'utf8'), 'packages=kehto-acl\npackages=\n');
+});
+
+test('rechecking a version builds dependents against the current source', t => {
+  const options = fixture(t);
+  const { cwd, env } = options;
+  const script = join(workspace.workspace_root, 'scripts', 'release.mjs');
+  const registry = join(cwd, 'registry.mjs');
+  env.TMPDIR = join(cwd, 'scratch');
+  mkdirSync(env.TMPDIR);
+  writeFileSync(registry, 'globalThis.fetch = async () => new Response(null, { status: 404 })');
+  writeFileSync(join(cwd, 'Cargo.toml'), '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n');
+  mkdirSync(join(cwd, 'crates/runtime/src'), { recursive: true });
+  writeFileSync(join(cwd, 'crates/runtime/Cargo.toml'), `[package]
+name = "kehto-runtime"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+kehto-acl = { path = "../acl", version = "0.1.0" }
+`);
+  const check = (...args) => spawnSync(process.execPath, ['--import', registry, script, ...args], options);
+  for (const method of ['ready', 'enabled']) {
+    writeFileSync(join(cwd, 'crates/acl/src/lib.rs'), `pub fn ${method}() -> bool { true }\n`);
+    writeFileSync(join(cwd, 'crates/runtime/src/lib.rs'), `pub use kehto_acl::${method};\n`);
+    execFileSync('cargo', ['generate-lockfile'], { cwd, env });
+    const plan = check('plan', '0.1.0', 'bootstrap');
+    assert.equal(plan.status, 0, plan.stderr);
+    assert.match(plan.stdout, /Pending uploads: kehto-acl kehto-runtime/);
+    assert.deepEqual(readdirSync(env.TMPDIR), []);
+  }
+  // A workspace publish checks the index even in dry-run mode. This offline
+  // fixture must propagate that failure and still remove the temporary target.
+  const preview = check('dry-run');
+  assert.notEqual(preview.status, 0);
+  assert.match(preview.stderr, /cargo publish --workspace --locked --registry crates-io --dry-run/);
+  assert.match(preview.stderr, /offline/);
+  assert.deepEqual(readdirSync(env.TMPDIR), []);
 });
 
 test('the coverage gate detects a missing public crate or omitted host', t => {

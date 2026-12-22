@@ -1,7 +1,8 @@
 // Plan uploads without reading credentials. Only the release workflow uploads.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -65,6 +66,22 @@ export async function pendingUploads(crates, mode, readIndex, checksum) {
   return pending;
 }
 
+async function plan(crates, mode, target) {
+  // Rebuild every archive together, even when resuming a partial upload.
+  execFileSync('cargo', [
+    'package', '--locked', '--registry', 'crates-io', '--target-dir', target,
+    ...crates.flatMap(({ name }) => ['--package', name]),
+  ], { stdio: 'inherit' });
+  const pending = await pendingUploads(crates, mode, publishedVersions, (name, release) => {
+    const path = join(target, 'package', `${name}-${release}.crate`);
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
+  });
+  console.log(`Pending uploads: ${pending.join(' ') || 'none'}`);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `packages=${pending.join(' ')}\n`);
+  }
+}
+
 async function main([command, version, mode]) {
   const metadata = JSON.parse(execFileSync('cargo', [
     'metadata', '--format-version', '1', '--no-deps', '--locked',
@@ -72,22 +89,23 @@ async function main([command, version, mode]) {
   const crates = releaseCrates(metadata, version);
   console.log(`Validated ${crates.length} crates for ${crates[0].version}`);
   if (command === 'check') return;
-  if (command !== 'plan' || !version || !['bootstrap', 'trusted'].includes(mode)) {
-    throw new Error('Expected check [VERSION] or plan VERSION bootstrap|trusted');
+  if (command !== 'dry-run' && (command !== 'plan' || !version || !['bootstrap', 'trusted'].includes(mode))) {
+    throw new Error('Expected check [VERSION], dry-run or plan VERSION bootstrap|trusted');
   }
 
-  // Rebuild every archive together, even when resuming a partial upload.
-  execFileSync('cargo', [
-    'package', '--locked', '--registry', 'crates-io',
-    ...crates.flatMap(({ name }) => ['--package', name]),
-  ], { stdio: 'inherit' });
-  const pending = await pendingUploads(crates, mode, publishedVersions, (name, release) => {
-    const path = join(metadata.target_directory, 'package', `${name}-${release}.crate`);
-    return createHash('sha256').update(readFileSync(path)).digest('hex');
-  });
-  console.log(`Pending uploads: ${pending.join(' ') || 'none'}`);
-  if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `packages=${pending.join(' ')}\n`);
+  // Cargo keys temporary registry sources by path, crate and version. A reused
+  // target can silently verify a dependent against an older local candidate.
+  const target = mkdtempSync(join(tmpdir(), 'kehto-package-'));
+  try {
+    if (command === 'dry-run') {
+      execFileSync('cargo', [
+        'publish', '--workspace', '--locked', '--registry', 'crates-io', '--dry-run', '--target-dir', target,
+      ], { stdio: 'inherit' });
+    } else {
+      await plan(crates, mode, target);
+    }
+  } finally {
+    rmSync(target, { recursive: true });
   }
 }
 

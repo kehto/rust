@@ -33,13 +33,17 @@ block the release. Review the affected packages and rerun their tests after a
 lockfile update.
 
 The release tests package a temporary workspace offline. They exercise an
-initial upload plan and a retry against a fixture registry index. The test
+initial upload plan and a retry against a fixture registry index. They also
+change a public function without bumping its version and build the dependent
+crate again. The test
 gate requires full line, branch and function coverage of the release planner,
 the Rust coverage report check and both documentation checks. The docs
 tests use local Git repositories to simulate missing or changed draft refs.
 
-The workspace job runs a [Cargo dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html)
-that builds interdependent crates together. Coverage fails on any uncovered
+The workspace job runs `node scripts/release.mjs dry-run`. That [Cargo dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html)
+and the release planner each use a fresh temporary target directory. Cargo can
+otherwise reuse local registry sources from an earlier candidate with the same
+version. Coverage fails on any uncovered
 instrumented Rust line or function. It also checks that every public crate and the host
 example contributed lines to the report. Test harnesses and benchmarks
 follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,

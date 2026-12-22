@@ -12,9 +12,10 @@ The integrated workspace packages eleven crates. Field desk composes the same na
 
 - A service could retain delegated authority across revocation and restoration. A per-operation signal now expires when any required authority is lost. The tests cover the gap between approval and delivery, worker handoff, changes of registration and replacement of a service.
 - Under permission contention the worker could send a duplicate wake for an old result. It now rearms notifications in mailbox order. The stricter contention regression passed 500 successive runs and another 250 with instrumentation.
-- A missing network executor could forward a relay request without giving the handler the approved destinations. The default now refuses network work. Tests compare the three Web refusal envelopes and verify the ordinary handler stays idle.
+- A missing network executor could forward a relay request without giving the handler the approved destinations. Network handlers now implement planning and execution together through `RelayPlanningServiceHandler`. Tests compare the Web refusal envelopes, require an approved plan before signing and verify that the ordinary handler stays idle.
 - A Rust API link in the manual could land on the client router's 404 page. The built site checks the Pages base path and opens rustdoc directly. The new API lookup reads the same signature index as the comparison job. Browser tests exercise filters, both languages' spellings, a Rust method anchor and the mobile layout.
 - The minimum compiler exposed a missing return type in an approval example. All examples now run under the declared minimum version. CLI tests simulate a failed channel write deterministically.
+- Repeating a Cargo package check could use a cached dependency from an earlier candidate that shared its version. Both the dry run and release planner now use a fresh target. A two-crate fixture repeats the check after renaming a public function.
 
 ## Evidence
 
