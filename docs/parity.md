@@ -82,6 +82,7 @@ The report groups unmatched functions under **Functions without a direct match**
 The [protocol revisions](./reference/protocols.md) govern wire behavior. Some tests record a difference deliberately.
 
 - **Storage isolation.** The web revision lets a root publication and a snapshot with identical bytes and empty identifiers read the same value. Rust includes the verified manifest key in the storage scope. The regression test records the web read and requires the Rust read to return `null`.
+- **Instance lookup.** A verified NIP-5D session has an empty public key. The web registry's `getInstanceId` cannot find that session by key. Rust's `get_instance_id` reads the instance ID from the window entry, matching `getEntryByWindowId` in web.
 - **Key bindings.** When two actions request one chord, Rust follows NAP-KEYS at `f3292a1` and leaves the second action unbound. The pinned web implementation allows both bindings. The shortcut trace checks that the second window can claim the chord once the first window closes.
 - **Publication metadata.** Rust accepts NIP-34 source coordinates for kind `30617`. The pinned web resolver also accepts other kinds.
 - **Mock identifiers.** The Rust COMMON mock rejects fields too long for a one-byte NIP-19 length. The web mock can truncate that length.

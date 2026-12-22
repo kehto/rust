@@ -1409,6 +1409,161 @@
       ]
     ]
   },
+  "registry": [
+    {
+      "register": "first",
+      "artifact": "named",
+      "named": "first",
+      "root": null,
+      "latest": "first",
+      "entries": [
+        {
+          "windowId": "first",
+          "pubkey": "",
+          "instance": "guid-first",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "register": "copy",
+      "artifact": "named",
+      "named": null,
+      "root": null,
+      "latest": "copy",
+      "entries": [
+        {
+          "windowId": "first",
+          "pubkey": "",
+          "instance": "guid-first",
+          "instanceByKey": null
+        },
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "unregister": "first",
+      "named": "copy",
+      "root": null,
+      "latest": "copy",
+      "entries": [
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "register": "root",
+      "artifact": "root",
+      "named": "copy",
+      "root": "root",
+      "latest": "root",
+      "entries": [
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        },
+        {
+          "windowId": "root",
+          "pubkey": "",
+          "instance": "guid-root",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "unregister": "missing",
+      "named": "copy",
+      "root": "root",
+      "latest": "root",
+      "entries": [
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        },
+        {
+          "windowId": "root",
+          "pubkey": "",
+          "instance": "guid-root",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "clear": true,
+      "named": null,
+      "root": null,
+      "latest": null,
+      "entries": []
+    }
+  ],
+  "planners": {
+    "message": {
+      "type": "relay.subscribe",
+      "id": "open",
+      "subId": "live",
+      "filters": [
+        {
+          "kinds": [
+            1
+          ]
+        }
+      ],
+      "relay": "wss://relay.example.org"
+    },
+    "relay": {
+      "planning": true,
+      "plan": {
+        "operation": "subscribe",
+        "relayUrls": [],
+        "localOnly": true
+      }
+    },
+    "theme": {
+      "planning": false,
+      "plan": null
+    }
+  },
+  "realm": {
+    "defaults": {
+      "nestedContextLock": true,
+      "resourceHintLock": true
+    },
+    "documents": [
+      {
+        "html": "<article>Notes</article>",
+        "frame": false,
+        "hint": false
+      },
+      {
+        "html": "<iframe srcdoc=\"nested\"></iframe>",
+        "frame": true,
+        "hint": false
+      },
+      {
+        "html": "<link rel=\"preconnect\" href=\"https://example.org/\">",
+        "frame": false,
+        "hint": true
+      },
+      {
+        "html": "<link rel=\"dns-prefetch\" href=\"//example.org\"><object></object>",
+        "frame": true,
+        "hint": true
+      }
+    ]
+  },
   "host": [
     {
       "register": "main",

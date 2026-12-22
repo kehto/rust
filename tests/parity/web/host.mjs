@@ -16,7 +16,7 @@ function memoryStore() {
   }
 }
 
-function session(windowId, artifact) {
+export function session(windowId, artifact) {
   return {
     windowId, dTag: artifact.dTag, aggregateHash: artifact.artifactHash, type: 'nip5d',
     provenance: 'nip-5d', pubkey: '', origin: '', instanceId: 'guid-' + windowId,
