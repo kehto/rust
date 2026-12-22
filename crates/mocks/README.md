@@ -128,6 +128,8 @@ A relay hint filters recorded observations without opening a socket.
 The executor rejects network destinations. Cancelling the approval signal
 before dispatch leaves `mock.calls()` unchanged. Cancelling later suppresses
 remaining callbacks, delayed replies and live events for that operation.
+Closing or replacing a relay or outbox subscription clears queued messages
+for that window and subscription ID. Other readers keep their own schedules.
 
 ## Custom handlers
 

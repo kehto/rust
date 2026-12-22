@@ -1,6 +1,6 @@
 use crate::{
     FIXTURES, MockNostrStore, MockRouteContext, MockService,
-    handler::Engine,
+    handler::{Engine, Pending},
     is_hex, matches_nostr_filter, mock_hex, normalize_filters, resolve_mock_user,
     store::{strings, text},
 };
@@ -128,16 +128,30 @@ fn destinations(store: &MockNostrStore, user: &str, options: &Value) -> Option<V
     Some(relays)
 }
 
+fn signed_envelope(event: &Value) -> bool {
+    is_hex(text(&event["id"]), 64) && is_hex(text(&event["pubkey"]), 64) && event["sig"].is_string()
+}
+
+// A query executes through a temporary reader. The runtime can also pass
+// its signed encrypted event through the ordinary publish route. Never
+// turn an unsigned template into a plain publish under an encrypted plan.
+pub(crate) fn relay_plan_matches(operation: &str, message: &Value) -> bool {
+    match (operation, text(&message["type"])) {
+        ("subscribe" | "query", "relay.subscribe")
+        | ("query", "relay.query")
+        | ("publish", "relay.publish")
+        | ("publishEncrypted", "relay.publishEncrypted") => true,
+        ("publishEncrypted", "relay.publish") => signed_envelope(&message["event"]),
+        _ => false,
+    }
+}
+
 fn publish(c: &mut MockRouteContext<'_>, state: &mut Value) {
     let outbox = c.route == "outbox.publish";
     let encrypted = c.route == "relay.publishEncrypted";
     let user = text(&state["user"]);
     let template = &c.message["event"];
-    let signed = !outbox
-        && !encrypted
-        && is_hex(text(&template["id"]), 64)
-        && is_hex(text(&template["pubkey"]), 64)
-        && template["sig"].is_string();
+    let signed = !outbox && !encrypted && signed_envelope(template);
     let recipient = text(&c.message["recipient"]);
     let encryption = c.message["encryption"].as_str().unwrap_or("nip44");
     if encrypted && !is_hex(recipient, 64) {
@@ -206,6 +220,7 @@ fn subscribe(
     domain: &str,
 ) {
     let id = text(&c.message["subId"]);
+    discard_replay(c.pending, c.window_id, Some(id));
     let target = c.target();
     let mut record = json!({"windowId":c.window_id,"subId":id,"filters":filters});
     if let Some(url) = relay {
@@ -286,12 +301,28 @@ fn collect(c: &mut MockRouteContext<'_>, state: &mut Value, domain: &str) {
     }
 }
 
+// A delayed event or terminal message for the old reader must never reach a
+// replacement, even if both readers share the same caller-chosen subId.
+fn discard_replay(pending: &mut Vec<Pending>, window: &str, id: Option<&str>) {
+    pending.retain(|entry| {
+        if entry.window_id() != window {
+            return true;
+        }
+        match entry.message["subId"].as_str() {
+            Some(sub_id) => id.is_some_and(|retired| retired != sub_id),
+            None => true,
+        }
+    });
+}
+
 fn remove_sub(
     state: &mut Value,
     listeners: &mut BTreeMap<(String, String), crate::EventListener>,
+    pending: &mut Vec<Pending>,
     window: &str,
     id: &str,
 ) -> bool {
+    discard_replay(pending, window, Some(id));
     if let Some(subs) = state["subscriptions"][window].as_object_mut() {
         subs.remove(id);
     }
@@ -311,7 +342,7 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
         "outbox.close" | "relay.close" => {
             let id = text(&c.message["subId"]);
             if !id.is_empty() {
-                remove_sub(state, c.listeners, c.window_id, id);
+                remove_sub(state, c.listeners, c.pending, c.window_id, id);
                 c.push(json!({"type":format!("{domain}.closed"),"subId":id}));
             }
         }
@@ -331,6 +362,7 @@ pub(super) fn revoke(domain: &str, engine: &mut Engine, window: &str) {
     } else {
         "policy denied"
     };
+    discard_replay(&mut engine.pending, window, None);
     engine.listeners.retain(|(owner, id), _| {
         if owner != window {
             return true;
@@ -357,7 +389,7 @@ impl MockService {
         }
         let mut engine = self.mock.lock();
         let e = &mut *engine;
-        if !remove_sub(&mut e.data, &mut e.listeners, window, id) {
+        if !remove_sub(&mut e.data, &mut e.listeners, &mut e.pending, window, id) {
             return false;
         }
         let mut msg = json!({"type":format!("{}.closed",self.domain()),"subId":id});

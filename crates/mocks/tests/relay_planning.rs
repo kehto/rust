@@ -174,9 +174,64 @@ fn encrypted_plan_accepts_the_runtime_signed_publish_without_signing_again() {
     let mut relay = create_mock_relay_service(MockOptions::default());
     let request = json!({"type":"relay.publishEncrypted","id":"p","recipient":mock_pubkey("bob"),"event":{"kind":42,"content":"private"}});
     let plan = relay.plan_relay_operation("panel", &request).unwrap();
+    let unsigned = json!({"type":"relay.publish","id":"p","event":request["event"]});
+    assert!(execute(&mut relay, &unsigned, &plan, &ApprovalSignal::default()).is_empty());
+    assert_eq!(relay.mock.calls(), 0);
     let signed = relay.inject(&json!({"kind":42,"content":"encrypted fixture"}), "alice");
     let publish = json!({"type":"relay.publish","id":"p","event":signed});
     let replies = execute(&mut relay, &publish, &plan, &ApprovalSignal::default());
     assert_eq!(replies[0]["event"], signed);
     assert_eq!(relay.mock.state()["published"], json!([signed]));
+}
+
+#[test]
+fn retired_subscriptions_drop_pending_replay_without_affecting_other_windows() {
+    // NAP-RELAY #2 and NAP-OUTBOX #32 require event delivery to stop at
+    // closure. The virtual clock can still hold a replay from before close.
+    for domain in ["relay", "outbox"] {
+        let options = MockOptions {
+            latency_ms: 5,
+            ..Default::default()
+        };
+        let mut service = if domain == "relay" {
+            create_mock_relay_service(options)
+        } else {
+            kehto_mocks::create_mock_outbox_service(options)
+        };
+        service.inject(&json!({"kind":42,"content":"queued"}), "alice");
+        let subscribe = json!({"type":format!("{domain}.subscribe"),"id":"a1","subId":"sub-1","filters":[{"kinds":[42]}]});
+        for window in ["caller", "host", "revoked", "replaced", "active"] {
+            service.dispatch(window, &subscribe);
+        }
+        let mut other = subscribe.clone();
+        other["subId"] = json!("sub-2");
+        service.dispatch("caller", &other);
+        let query =
+            json!({"type":format!("{domain}.query"),"id":"read","filters":[{"kinds":[42]}]});
+        service.dispatch("caller", &query);
+        let close = json!({"type":format!("{domain}.close"), "id":"d4", "subId":"sub-1"});
+        service.dispatch("caller", &close);
+        assert!(service.close_subscription("host", "sub-1", None));
+        service.on_capability_revoked("revoked", Some("relay:read"));
+        let mut replacement = subscribe;
+        replacement["filters"] = json!([{"kinds":[12345]}]);
+        service.dispatch("replaced", &replacement);
+        let replies = service.mock.advance_by(5);
+        let events = replies
+            .iter()
+            .filter(|m| m.message["type"] == format!("{domain}.event"))
+            .collect::<Vec<_>>();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].window_id, "active");
+        assert_eq!(events[1].window_id, "caller");
+        assert_eq!(events[1].message["subId"], "sub-2");
+        assert!(replies.iter().any(|m| m.message["id"] == "read"));
+        assert!(replies.iter().all(|m| match m.window_id.as_str() {
+            "caller" =>
+                m.message["subId"] != "sub-1" || m.message["type"] == format!("{domain}.closed"),
+            "replaced" => m.message["type"] == "relay.eose",
+            "active" => true,
+            _ => false,
+        }));
+    }
 }

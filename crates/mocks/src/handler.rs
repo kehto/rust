@@ -439,17 +439,7 @@ impl RelayPlanningServiceHandler for MockService {
         signal: &ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
-        // The runtime collects a query through a subscription and forwards
-        // an encrypted event as a signed publish. Both retain the original plan.
-        if self.domain() != "relay"
-            || !matches!(
-                (plan.operation.as_str(), text(&message["type"])),
-                ("subscribe" | "query", "relay.subscribe")
-                    | ("query", "relay.query")
-                    | ("publish" | "publishEncrypted", "relay.publish")
-                    | ("publishEncrypted", "relay.publishEncrypted")
-            )
-        {
+        if self.domain() != "relay" || !domains::relay_plan_matches(&plan.operation, message) {
             return;
         }
         // Bind only this invocation. Other handles share the store but must
