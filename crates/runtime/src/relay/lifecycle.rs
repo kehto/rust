@@ -98,7 +98,16 @@ impl RelayHandler {
         window_id: &str,
         mut service: RelayService<'_>,
     ) -> Vec<Value> {
-        self.cancel_plans(window_id);
+        let mut replies = Vec::new();
+        for (window, operation, id) in self.cancel_plans(window_id, false) {
+            if operation == "query" {
+                replies.push(json!({"type":"relay.query.result","id":id,"error":CANCELLED}));
+            } else if !self.reads.contains_key(&(window, id.clone())) {
+                // A pending replacement can share a subId with a live stream.
+                replies
+                    .push(json!({"type":"relay.closed","subId":id,"reason":"denied: relay:read"}));
+            }
+        }
         let mut revoked = Vec::new();
         // Invalidate all callbacks before invoking any external cleanup.
         for (target, reader) in self.reads.iter().filter(|(k, _)| k.0 == window_id) {
@@ -110,13 +119,32 @@ impl RelayHandler {
             };
             revoked.push((target.clone(), reader.error(&target.1, reason)));
         }
-        revoked
-            .into_iter()
-            .map(|(target, message)| {
-                self.close_read(&target, service.as_deref_mut());
-                message
-            })
-            .collect()
+        for (target, message) in revoked {
+            self.close_read(&target, service.as_deref_mut());
+            replies.push(message);
+        }
+        replies
+    }
+
+    /// Revoke write access without interrupting unrelated subscriptions.
+    ///
+    /// Planning and pending publication acknowledgements each get one failure.
+    /// A signed event already accepted by an external relay cannot be recalled.
+    pub fn revoke_relay_publishes(&mut self, window_id: &str) -> Vec<Value> {
+        let mut replies = Vec::new();
+        let mut deny = |kind: &str, id: &str| {
+            replies.push(json!({"type":kind,"id":id,"ok":false,"error":"denied: relay:write"}));
+        };
+        for (_, operation, id) in self.cancel_plans(window_id, true) {
+            deny(&format!("relay.{operation}.result"), &id);
+        }
+        for ((window, id), publish) in &self.publishes {
+            if window == window_id {
+                deny(publish.result_type(), id);
+            }
+        }
+        self.cancel_publishes(|window| window == window_id);
+        replies
     }
 
     /// Detach the registered service without forgetting committed event IDs,
@@ -142,6 +170,7 @@ impl RelayHandler {
     /// The runtime also calls the registered service's window teardown hook.
     pub fn destroy_window(&mut self, window_id: &str) {
         self.revoke_relay_subscriptions(window_id, None);
+        self.cancel_plans(window_id, true);
         self.pubkeys.remove(window_id);
         self.outbox.retain(|(window, _, _)| window != window_id);
         self.cancel_publishes(|window| window == window_id);

@@ -209,3 +209,73 @@ fn operation_authority_is_required_when_the_deferred_plan_resolves() {
     assert_eq!(replies[0]["events"], json!([]));
     assert_eq!(worker.pending.len(), 2);
 }
+
+#[test]
+fn read_and_write_revocation_cancel_only_their_own_worker_plans() {
+    let mut handler = RelayHandler::default();
+    let mut worker = Worker::default();
+    let publish = json!({"type":"relay.publish","id":"p","event":{}});
+    let query = json!({"type":"relay.query","filters":[],"id":"q"});
+    for message in [&publish, &query, &subscribe()] {
+        submit(&mut handler, &mut worker, message);
+    }
+    assert!(handler.revoke_relay_publishes("other").is_empty());
+    assert_eq!(
+        handler.revoke_relay_publishes("w1"),
+        [json!({"type":"relay.publish.result","id":"p","ok":false,"error":"denied: relay:write"})]
+    );
+    assert!(worker.pending[0].send(Ok(local())).is_err());
+    worker.pending[2].send(Ok(local())).unwrap();
+    assert_eq!(
+        handler.poll(Some(&mut worker))[0].1,
+        json!({"type":"relay.eose","subId":"s1"})
+    );
+
+    // The superseding plan and current stream share one terminal message.
+    submit(&mut handler, &mut worker, &subscribe());
+    let mut another = subscribe();
+    another["subId"] = json!("s2");
+    submit(&mut handler, &mut worker, &another);
+    submit(&mut handler, &mut worker, &publish);
+    let replies = handler.revoke_relay_subscriptions("w1", Some(&mut worker));
+    assert_eq!(replies.len(), 3);
+    for id in ["s1", "s2"] {
+        assert!(
+            replies
+                .contains(&json!({"type":"relay.closed","subId":id,"reason":"denied: relay:read"}))
+        );
+    }
+    assert!(replies.contains(
+        &json!({"type":"relay.query.result","id":"q","error":"relay authorization cancelled"})
+    ));
+    for index in [1, 3, 4] {
+        assert!(worker.pending[index].send(Ok(local())).is_err());
+    }
+    assert_eq!(worker.closed, ["s1"]);
+    assert!(
+        handler
+            .revoke_relay_subscriptions("w1", Some(&mut worker))
+            .is_empty()
+    );
+    worker.pending[5].send(Ok(local())).unwrap();
+    assert_eq!(
+        handler.poll(Some(&mut worker))[0].1["error"],
+        "no signer configured"
+    );
+}
+
+#[test]
+fn abandoned_external_plans_are_not_reported_as_live_when_revoked() {
+    let mut handler = RelayHandler::default();
+    let request = json!({"type":"relay.publish","id":"p","event":{}});
+    let abandoned = handler
+        .begin_relay_plan("w1", &request, &mut |_| unreachable!())
+        .unwrap();
+    drop(abandoned);
+    assert!(handler.revoke_relay_publishes("w1").is_empty());
+    let active = handler
+        .begin_relay_plan("w1", &request, &mut |_| unreachable!())
+        .unwrap();
+    handler.destroy_window("w1");
+    handler.complete_relay_plan(active, Ok(local()), None, None, &mut |_| unreachable!());
+}

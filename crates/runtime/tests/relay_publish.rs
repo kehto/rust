@@ -359,3 +359,25 @@ fn timeout_replacement_and_document_retirement_release_only_pending_reservations
     assert_eq!(receive(&mut handler, WINDOW, &accepted())[0]["ok"], true);
     assert_eq!(publisher.executed.len(), 4);
 }
+
+#[test]
+fn write_revocation_correlates_encrypted_results_and_suppresses_stale_acks() {
+    let mut handler = RelayHandler::new(options());
+    let mut publisher = Publisher::default();
+    let mut request = encrypted();
+    request["id"] = json!("pe2");
+    assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());
+    assert!(dispatch(&mut handler, &mut publisher, &request).is_empty());
+    assert!(handler.revoke_relay_publishes("other").is_empty());
+    assert_eq!(
+        handler.revoke_relay_publishes(WINDOW),
+        [
+            json!({"type":"relay.publish.result","id":"pe1","ok":false,"error":"denied: relay:write"}),
+            json!({"type":"relay.publishEncrypted.result","id":"pe2","ok":false,"error":"denied: relay:write"}),
+        ]
+    );
+    assert!(handler.revoke_relay_publishes(WINDOW).is_empty());
+    assert!(receive(&mut handler, WINDOW, &accepted()).is_empty());
+    assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());
+    assert_eq!(receive(&mut handler, WINDOW, &accepted())[0]["ok"], true);
+}

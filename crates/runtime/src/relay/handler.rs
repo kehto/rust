@@ -360,11 +360,22 @@ impl RelayHandler {
         }
     }
 
-    /// Invalidate outstanding plans after a source is replaced or access changes.
-    pub(super) fn cancel_plans(&mut self, window_id: &str) {
-        self.pending.retain(|(window, _, _), _| window != window_id);
-        self.deferred
-            .retain(|(window, _, _), _| window != window_id);
+    pub(super) fn cancel_plans(&mut self, window_id: &str, publishes: bool) -> Vec<PlanKey> {
+        let mut removed = Vec::new();
+        self.pending.retain(|key, token| {
+            if key.0 == window_id && key.1.starts_with("publish") == publishes {
+                if token.strong_count() > 0 {
+                    removed.push(key.clone());
+                }
+                false
+            } else {
+                true
+            }
+        });
+        for key in &removed {
+            self.deferred.remove(key);
+        }
+        removed
     }
 
     /// Drop every registration, adapter handle, reservation and pending plan.

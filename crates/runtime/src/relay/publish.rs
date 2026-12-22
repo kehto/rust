@@ -16,6 +16,16 @@ pub(super) struct PendingPublish {
     signed: Value,
 }
 
+impl PendingPublish {
+    pub(super) fn result_type(&self) -> &'static str {
+        if self.encrypted {
+            "relay.publishEncrypted.result"
+        } else {
+            "relay.publish.result"
+        }
+    }
+}
+
 fn encryption(message: &Value) -> Result<RelayEncryption, String> {
     match message.get("encryption") {
         None => Ok(RelayEncryption::Nip44),
@@ -218,11 +228,7 @@ impl RelayHandler {
         if aborted {
             return;
         }
-        let kind = if pending.encrypted {
-            "relay.publishEncrypted.result"
-        } else {
-            "relay.publish.result"
-        };
+        let kind = pending.result_type();
         if let Err(error) = result {
             send(json!({"type":kind,"id":target.1,"ok":false,"error":error}));
             return;
