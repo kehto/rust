@@ -9,7 +9,7 @@ use serde_json::{Value, to_value};
 
 fn identity() -> OriginIdentity {
     let event = serde_json::from_str(include_str!("fixtures/theme.json")).unwrap();
-    let artifact = verify_artifact(&event, include_bytes!("fixtures/theme.html")).unwrap();
+    let artifact = verify_artifact(&event, include_bytes!("fixtures/artifact.html")).unwrap();
     OriginIdentity::from(&artifact)
 }
 

@@ -1,0 +1,106 @@
+use crate::{OriginIdentity, ShellEnvironment};
+use kehto_runtime::{PermissionAdmission, SessionEntry, SessionToken};
+use serde_json::Value;
+use std::collections::{BTreeMap, VecDeque};
+
+/// Opaque identifier created once per prepared document. It cannot be
+/// deserialized from applet data. Retain it in the trusted parent adapter.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct FrameId(uuid::Uuid);
+
+/// One message for one document. Never deliver by reusable window ID alone.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FrameDelivery {
+    /// Handle captured before the request was dispatched.
+    pub frame_id: FrameId,
+    /// NIP-5D envelope to pass to the parent projection's `send` method.
+    pub message: Value,
+}
+
+pub(super) enum Phase {
+    Prepared(Option<PermissionAdmission>),
+    Bound(SessionToken),
+}
+
+pub(super) struct Frame {
+    pub window_id: String,
+    pub instance_id: String,
+    pub identity: OriginIdentity,
+    pub environment: ShellEnvironment,
+    pub phase: Phase,
+    pub init_sent: bool,
+    pub deferred: VecDeque<Value>,
+}
+
+impl Frame {
+    pub fn session(&self) -> SessionEntry {
+        let mut entry = SessionEntry::new(
+            &self.window_id,
+            &self.identity.d_tag,
+            &self.identity.aggregate_hash,
+        )
+        .with_domains(self.environment.capabilities.domains.clone())
+        .with_instance_id(&self.instance_id)
+        .with_manifest_key(&self.identity.manifest_key);
+        entry.origin = "null".into();
+        entry.applet_type = "nip5d".into();
+        entry
+    }
+
+    pub fn token(&self) -> Option<&SessionToken> {
+        match &self.phase {
+            Phase::Prepared(_) => None,
+            Phase::Bound(token) => Some(token),
+        }
+    }
+}
+
+/// Read-only index of the documents managed by one shell bridge.
+///
+/// A record exists while the document awaits its first hello. Only
+/// [`super::ShellBridge::is_bound`] confirms a live transport.
+#[derive(Default)]
+pub struct OriginRegistry {
+    pub(super) frames: BTreeMap<FrameId, Frame>,
+    windows: BTreeMap<String, FrameId>,
+}
+
+impl OriginRegistry {
+    pub(super) fn insert(&mut self, frame: Frame) -> FrameId {
+        let frame_id = FrameId(uuid::Uuid::new_v4());
+        self.windows.insert(frame.window_id.clone(), frame_id);
+        self.frames.insert(frame_id, frame);
+        frame_id
+    }
+
+    pub(super) fn remove(&mut self, frame_id: FrameId) -> Option<Frame> {
+        let frame = self.frames.remove(&frame_id)?;
+        self.windows.remove(&frame.window_id);
+        Some(frame)
+    }
+
+    /// Look up the current document for a trusted host slot.
+    pub fn get_frame_id(&self, window_id: &str) -> Option<FrameId> {
+        self.windows.get(window_id).copied()
+    }
+
+    /// Resolve a live or pending document to its host slot.
+    pub fn get_window_id(&self, frame_id: FrameId) -> Option<&str> {
+        self.frames.get(&frame_id).map(|f| f.window_id.as_str())
+    }
+
+    /// Retrieve the document's verified identity.
+    pub fn get_identity(&self, frame_id: FrameId) -> Option<&OriginIdentity> {
+        self.frames.get(&frame_id).map(|f| &f.identity)
+    }
+
+    /// Inspect the frozen host grants. This method cannot change them.
+    pub fn get_environment(&self, frame_id: FrameId) -> Option<&ShellEnvironment> {
+        self.frames.get(&frame_id).map(|f| &f.environment)
+    }
+
+    /// Return handles for all prepared and bound frames in host slot order.
+    pub fn frame_ids(&self) -> impl Iterator<Item = FrameId> + '_ {
+        self.windows.values().copied()
+    }
+}

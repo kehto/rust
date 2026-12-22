@@ -64,11 +64,17 @@ save('web-shell.json', {
     },
   }, { dTag: 'theme', aggregateHash: 'abc' }),
 });
-for (const [name, required] of [['theme', ['theme']], ['empty', []], ['resource', ['resource']], ['two', ['theme', 'config']]]) {
-  const html = '<!doctype html><html><head><title>Shell test</title></head><body>Verified</body></html>\n';
+const artifact = '<!doctype html><html><head><title>Shell test</title></head><body>Verified</body></html>\n';
+const nested = artifact.replace('Verified', '<iframe></iframe>');
+output('artifact.html', artifact);
+output('nested.html', nested);
+for (const [name, required, extra = [], html = artifact] of [
+  ['theme', ['theme']], ['empty', []], ['resource', ['resource']], ['two', ['theme', 'config']],
+  ['optional', [], ['resource']], ['nested', ['theme'], [], nested],
+]) {
   const hash = createHash('sha256').update(html).digest('hex');
   const tags = [['x', hash], ['d', name], ...required.map(d => ['R', d]), ['O', 'shell'], ['O', 'storage']];
-  output(name + '.html', html);
+  tags.push(...extra.map(d => ['O', d]));
   const template = { kind: 35129, created_at: 1700000000, content: 'Shell test', tags };
   const secret = new Uint8Array(32).fill(17);
   if (check) {

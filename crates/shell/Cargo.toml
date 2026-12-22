@@ -25,3 +25,6 @@ html5ever = "0.40"
 bech32 = "0.11"
 percent-encoding = "2"
 uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+kehto-services.workspace = true

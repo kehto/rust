@@ -18,3 +18,9 @@ pub use records::*;
 
 mod environment;
 pub use environment::*;
+
+mod host;
+pub use host::*;
+
+mod bridge;
+pub use bridge::*;
