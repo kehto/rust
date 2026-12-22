@@ -28,6 +28,9 @@ function findMethod(name, methods) {
   const member = owner === 'WmService.window' && method === 'move' ? 'move_to' : method
   const exact = methods.get((receiver[owner] ?? owner) + '.' + member)
   if (exact) return exact
+  if (owner === 'ConfigService' && methods.has('ConfigService.handle')) {
+    return methods.get('ConfigHandle.' + member)
+  }
 
   // Domain-specific controls in the web mocks share one Rust receiver.
   const domain = /^Mock(\w+)Service$/.exec(owner)?.[1]
@@ -65,7 +68,9 @@ const callable = /\b(?:fn|Fn|FnMut|FnOnce)\s*\(/
 // alone is insufficient evidence of a callback.
 function callbacks(fields, aliases, output) {
   for (const { owner, key, name, signature, href } of fields) {
-    const typeName = /^\w+: (?:Option<)?(\w+)>?$/.exec(signature)?.[1]
+    // Only unwrap pointers and Option. Vec<Callback> is a collection and
+    // cannot be called as a method. An alias may have generic arguments.
+    const typeName = /^\w+: (?:(?:Option|Box|Arc|Rc)<)*(\w+)\b/.exec(signature)?.[1]
     const alias = aliases.get(typeName)
     if (!alias && !callable.test(signature)) continue
     output.methods.set(key + '.' + name, {
@@ -102,11 +107,16 @@ function inspectRustdoc(target, pkg) {
       result.values.set(name, { path: full, href })
     } else {
       result.types.set(name, { path: full, href })
-      // Include default handler methods only when rustdoc shows a real impl.
-      // Preserve an inherent method in case it has the same name.
-      const handler = kind === 'struct' && page.split('<section id="impl-')
-        .find(section => section.startsWith('ServiceHandler-for-'))
-      if (handler) methods(handler, name, '<' + full + ' as kehto_runtime::ServiceHandler>', true, result, href)
+      // Index only explicit trait implementations on the owning struct.
+      // Inherent methods take priority when they have the same name.
+      if (kind === 'struct') {
+        const impls = page.split('<section id="impl-')
+        for (const trait of ['kehto_runtime::ServiceHandler', 'kehto_services::social::IntentResolver']) {
+          const prefix = trait.split('::').at(-1) + '-for-'
+          const impl = impls.find(section => section.startsWith(prefix))
+          if (impl) methods(impl, name, '<' + full + ' as ' + trait + '>', true, result, href)
+        }
+      }
       methods(page.split('id="trait-implementations"')[0], name, full, kind === 'trait', result, href)
       for (const [, field, header] of page.matchAll(
         /<span id="structfield\.(\w+)"[^>]*>.*?<code>(.*?)<\/code><\/span>/gs,
@@ -205,8 +215,9 @@ export function audit(target, api) {
     'It matches snake_case functions, methods on the same named type, and exact type and value names.',
     'Nested WM methods use the borrowing view returned by the Rust service.',
     'Mock controls also match methods on MockService with a domain prefix or suffix.',
-    'Members include inherent methods, trait declarations, ServiceHandler implementations and public callback fields.',
-    'Field signatures include the callback type alias when available. Other trait implementations',
+    'Members include inherent methods, trait declarations, ServiceHandler and IntentResolver implementations,',
+    'ConfigService controls on ConfigHandle, and public callback fields. Field signatures include the',
+    'callback type alias when available. Other trait implementations',
     'and callbacks inside nested adapters may appear unmatched.',
     'A missing match may indicate a renamed operation, host responsibility or missing feature.',
     'The CLI ships as a library and the kehto executable. Browser assets and metadata lack typed entry points.', '',

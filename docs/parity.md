@@ -68,13 +68,14 @@ Open `target/parity-report.md` or download it from the `quality-and-parity` arti
 
 Each fraction shows how many web declarations have a candidate in rustdoc. The detail tables display the Rust path and signature beside each web declaration. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
 
-The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. The member comparison includes public Rust callback fields and methods supplied by `ServiceHandler`. Methods from other trait implementations and callbacks inside another adapter may appear unmatched.
+The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. The member comparison follows public callback fields through optional and boxed types. It recognizes `ServiceHandler` and `IntentResolver` implementations. Other traits and callbacks on a different adapter may appear unmatched.
 
 | Web | Rust |
 | --- | --- |
 | `createNappKeyRegistry`, an alias of `createSessionRegistry` | Use `kehto_runtime::create_session_registry`. |
 | `isRelayPlanningServiceHandler` | The `ServiceHandler` methods `plan_relay_operation_async` and `plan_relay_operation` return `None` when the service offers no such planner. |
 | `MockDmService.receive` | Domain-specific mock controls share the `MockService` receiver. Call `receive_dm` on a direct-message mock. |
+| `ConfigService.publishValues` | Retain the service's `ConfigHandle` with `service.handle()` before registering the service. Call `handle.publish_values` on the retained handle. |
 | `isMockWorkerData` | Pass raw JSON bytes to `kehto_mocks::is_mock_worker_data`. The decoded `MockWorkerData` type already rules out functions and cycles. |
 | `createBrowserApprovalUi` | Use `kehto_shell::create_browser_approval_ui` to connect your permission manager. The optional `WEB_APPROVAL_JS` module exports `connectBrowserApprovalUi` for the trusted parent document. |
 | `dedicatedWorkerScope` | Start a worker with `kehto_shell::start_runtime_worker` or `kehto_shell::start_service_worker`. These use channels on native threads. |

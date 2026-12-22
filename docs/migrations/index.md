@@ -2,6 +2,8 @@
 
 Port the host one boundary at a time. Keep a working web run and the exact same signed applet as a comparison. The applet continues to call its injected API. Most host factories keep the same words in Rust's `snake_case` spelling.
 
+Use the [Web to Rust lookup](../reference/lookup.md) to search either spelling, compare the arguments and jump to the Rust declaration.
+
 | Start with | What to keep | What to change |
 | --- | --- | --- |
 | [Publication schema](./NIP-5D-EVENT-SCHEMA.md) | Signed event, exact bytes and expected identity | Carry a `VerifiedArtifact` up to the projection |
