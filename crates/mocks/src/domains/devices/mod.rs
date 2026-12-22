@@ -84,6 +84,30 @@ fn session_request(domain: &str, c: &mut MockRouteContext<'_>, state: &mut Value
     }
 }
 
+// A web Map iterates in insertion order. JSON object keys may be sorted, so
+// keep explicit order for session teardown, peer pairing and pad snapshots.
+fn ordered_ids(state: &Value) -> Vec<String> {
+    crate::store::strings(&state["_order"])
+        .map(str::to_owned)
+        .collect()
+}
+
+fn remember_id(state: &mut Value, id: &str) {
+    if state.get("_order").is_none() {
+        state["_order"] = json!([]);
+    }
+    state["_order"]
+        .as_array_mut()
+        .expect("device insertion order")
+        .push(json!(id));
+}
+
+fn forget_removed(state: &mut Value, table: &str) {
+    let mut ids = ordered_ids(state);
+    ids.retain(|id| state[table].get(id).is_some());
+    state["_order"] = json!(ids);
+}
+
 fn create_session(
     c: &MockRouteContext<'_>,
     state: &mut Value,
@@ -99,6 +123,7 @@ fn create_session(
     if let Some(label) = c.message["request"]["label"].as_str() {
         record["label"] = json!(label);
     }
+    remember_id(state, &id);
     state["sessions"][&id] = record;
     id
 }
@@ -149,10 +174,13 @@ pub(crate) fn destroy(domain: &str, state: &mut Value, window: &str, mailbox: &M
     match domain {
         "gamepad" => gamepad::unsubscribe(state, window),
         "webrtc" => webrtc::destroy(state, window, mailbox),
-        "serial" | "ble" => state["sessions"]
-            .as_object_mut()
-            .expect("device sessions map")
-            .retain(|_, s| s["windowId"] != window),
+        "serial" | "ble" => {
+            state["sessions"]
+                .as_object_mut()
+                .expect("device sessions map")
+                .retain(|_, s| s["windowId"] != window);
+            forget_removed(state, "sessions");
+        }
         _ => {}
     }
 }
@@ -161,11 +189,8 @@ pub(crate) fn revoke(domain: &str, e: &mut Engine, window: &str, capability: Opt
     match domain {
         "serial" | "ble" if capability.is_none() => {
             e.cancel_pending(window);
-            for record in e.data["sessions"]
-                .as_object_mut()
-                .expect("device sessions map")
-                .values_mut()
-            {
+            for id in ordered_ids(&e.data) {
+                let record = &mut e.data["sessions"][&id];
                 if record["windowId"] == window
                     && let Some(message) = close(domain, record, Some("permission denied"))
                 {

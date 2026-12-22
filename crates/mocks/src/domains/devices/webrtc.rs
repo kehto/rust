@@ -194,17 +194,6 @@ fn window_identity(state: &mut Value, window: &str, settings: &Value) -> Value {
     state["identities"][window].clone()
 }
 
-// Preserve web Map insertion order for multi-window rooms even with sorted JSON keys.
-fn ordered_sessions(state: &Value) -> Vec<String> {
-    let mut records: Vec<_> = state["sessions"]
-        .as_object()
-        .expect("WebRTC sessions")
-        .iter()
-        .collect();
-    records.sort_by_key(|(_, record)| record["ordinal"].as_u64());
-    records.into_iter().map(|(id, _)| id.clone()).collect()
-}
-
 fn session_id(rng: &mut crate::SeededRng, sessions: &Value) -> String {
     loop {
         let id = format!("sess-{}", rng.hex(8));
@@ -231,13 +220,9 @@ fn open(c: &mut MockRouteContext<'_>, state: &mut Value) {
         }
     }
     let identity = window_identity(state, c.window_id, settings);
-    let existing = ordered_sessions(state);
-    let ordinal = existing
-        .last()
-        .and_then(|last| state["sessions"][last]["ordinal"].as_u64())
-        .unwrap_or(0)
-        + 1;
-    let record = json!({"session":session,"windowId":c.window_id,"identity":identity,"peers":[],"partners":[],"loopback":false,"ordinal":ordinal});
+    let existing = super::ordered_ids(state);
+    super::remember_id(state, &id);
+    let record = json!({"session":session,"windowId":c.window_id,"identity":identity,"peers":[],"partners":[],"loopback":false});
     state["sessions"][&id] = record.clone();
     c.reply(json!({"session":session}));
     for other in existing {
@@ -357,7 +342,7 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
 }
 
 pub(super) fn destroy(state: &mut Value, window: &str, mailbox: &Mailbox) {
-    for id in ordered_sessions(state) {
+    for id in super::ordered_ids(state) {
         if state["sessions"][&id]["windowId"] == window {
             close(state, mailbox, &id, None);
             state["sessions"]
@@ -366,6 +351,7 @@ pub(super) fn destroy(state: &mut Value, window: &str, mailbox: &Mailbox) {
                 .remove(&id);
         }
     }
+    super::forget_removed(state, "sessions");
     state["identities"]
         .as_object_mut()
         .expect("WebRTC identities")
@@ -373,7 +359,7 @@ pub(super) fn destroy(state: &mut Value, window: &str, mailbox: &Mailbox) {
 }
 
 pub(super) fn revoke(state: &mut Value, window: &str, mailbox: &Mailbox) {
-    for id in ordered_sessions(state) {
+    for id in super::ordered_ids(state) {
         if state["sessions"][&id]["windowId"] == window {
             close(state, mailbox, &id, Some("policy denied"));
         }

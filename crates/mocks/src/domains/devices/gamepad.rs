@@ -65,13 +65,7 @@ fn deliver(state: &mut Value, mailbox: &Mailbox, window: &str) {
 }
 
 fn broadcast(e: &mut Engine) {
-    let windows = e.data["subscribers"]
-        .as_object()
-        .expect("gamepad subscriptions")
-        .keys()
-        .cloned()
-        .collect::<Vec<_>>();
-    for window in windows {
+    for window in super::ordered_ids(&e.data) {
         deliver(&mut e.data, &e.mailbox, &window);
     }
 }
@@ -85,8 +79,9 @@ pub(super) fn unsubscribe(state: &mut Value, window: &str) {
         state
             .as_object_mut()
             .expect("gamepad state")
-            .remove("nextTick");
+            .remove("_tickAt");
     }
+    super::forget_removed(state, "subscribers");
     if state["focusedWindow"] == window {
         state["focusedWindow"] = Value::Null;
     }
@@ -106,13 +101,16 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
     if c.route == "gamepad.unsubscribe" {
         return unsubscribe(state, c.window_id);
     }
+    if state["subscribers"].get(c.window_id).is_none() {
+        super::remember_id(state, c.window_id);
+    }
     state["subscribers"][c.window_id] = Value::Null;
     if state["focusedWindow"].is_null() {
         state["focusedWindow"] = json!(c.window_id);
     }
     deliver(state, c.mailbox, c.window_id);
-    if options(c.options, "gamepad")["autoplay"] == true && state["nextTick"].is_null() {
-        state["nextTick"] = json!(c.now_ms.checked_add(interval(c.options)));
+    if options(c.options, "gamepad")["autoplay"] == true && state["_tickAt"].is_null() {
+        state["_tickAt"] = json!(c.now_ms.checked_add(interval(c.options)));
     }
 }
 
@@ -130,8 +128,8 @@ fn clamped(value: f64, min: f64) -> Value {
 
 pub(crate) fn advance(e: &mut Engine) {
     let tick_ms = interval(&e.options);
-    while let Some(due) = e.data["nextTick"].as_u64().filter(|n| *n <= e.now_ms) {
-        e.data["nextTick"] = json!(due.checked_add(tick_ms));
+    while let Some(due) = e.data["_tickAt"].as_u64().filter(|n| *n <= e.now_ms) {
+        e.data["_tickAt"] = json!(due.checked_add(tick_ms));
         let phase = increment(&mut e.data["ticks"]) as f64 / 30.0;
         if let Some(pad) = e.data["pads"]
             .as_array_mut()

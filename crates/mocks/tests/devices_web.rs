@@ -82,5 +82,12 @@ fn replay_web_device_requests_controls_and_scheduled_delivery() {
                 step["message"]
             );
         }
+        let mut state = service.mock.state();
+        if let Some(subscribers) = state.get_mut("subscribers").and_then(Value::as_object_mut) {
+            for signature in subscribers.values_mut() {
+                *signature = serde_json::from_str(signature.as_str().unwrap()).unwrap();
+            }
+        }
+        assert_eq!(state, case["state"], "{domain} final state");
     }
 }

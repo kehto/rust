@@ -12,6 +12,18 @@ if (head !== revision) throw new Error('Expected kehto/web at ' + revision)
 const web = await import(pathToFileURL(resolve(checkout, 'packages/mocks/dist/index.js')))
 const scenarios = []
 
+// Scheduler callback handles have no wire representation. Compare all
+// inspectable state, including gamepad signatures as parsed JSON objects.
+function snapshot(key, value) {
+  if (key === 'timers' && value instanceof Set) return undefined
+  if (value instanceof Map && key === 'subscribers')
+    return Object.fromEntries([...value].map(([id, signature]) => [id, JSON.parse(signature)]))
+  if (value instanceof Set) return [...value]
+  if (value instanceof Map) return Object.fromEntries(value)
+  if (ArrayBuffer.isView(value)) return Buffer.from(value).toString('base64')
+  return value
+}
+
 function scenario(domain, options, exercise) {
   let now = web.MOCK_EPOCH_SECONDS * 1000
   const queue = []
@@ -49,7 +61,7 @@ function scenario(domain, options, exercise) {
     now = end
   })
   exercise(request, control, advance)
-  scenarios.push({ domain, options, steps })
+  scenarios.push({ domain, options, steps, state: service.mock.state() })
 }
 
 const serial = { options: { baudRate: 115200 } }
@@ -68,6 +80,11 @@ scenario('serial', {}, (request, control) => {
   request('open', { request: serial })
   control('onCapabilityRevoked', 'w1', null)
   control('onWindowDestroyed', 'w1')
+})
+// A lexical map would place serial-10 before serial-2 during revocation.
+scenario('serial', {}, (request, control) => {
+  for (let i = 0; i < 10; i++) request('open', { request: serial })
+  control('onCapabilityRevoked', 'w1', null)
 })
 scenario('serial', { echo: false }, request => {
   const sessionId = request('open', { request: serial })
@@ -139,6 +156,16 @@ scenario('gamepad', { pads: [pad, null], autoplay: true, tickMs: 16 }, (request,
   control('onWindowDestroyed', 'w2')
   advance(16)
 })
+// Late subscribers get their own neutral snapshot before any focus transfer.
+scenario('gamepad', { pads: [] }, (request, control) => {
+  request('subscribe', {}, 'z')
+  request('subscribe', {}, 'a')
+  request('subscribe', {}, 'z')
+  control('setFocus', 'a')
+  request('unsubscribe', {}, 'z')
+  request('subscribe', {}, 'z')
+  control('setFocus', 'z')
+})
 scenario('gamepad', { unavailable: 'blocked' }, request => request('subscribe'))
 
 const [alice, bob] = web.MOCK_ACCOUNTS.map(user => user.pubkey)
@@ -197,7 +224,7 @@ scenario('webrtc', { autoAnswer: false }, (request, control) => {
 })
 
 const file = new URL('../tests/web/devices.json', import.meta.url)
-const data = JSON.stringify(scenarios, null, 2) + '\n'
+const data = JSON.stringify(scenarios, snapshot, 2) + '\n'
 if (process.argv.includes('--check')) {
   if (readFileSync(file, 'utf8') !== data) throw new Error('Stale device mock fixture')
 } else writeFileSync(file, data)
