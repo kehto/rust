@@ -96,9 +96,23 @@ pub static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("fixtures/constants.json")).expect("bundled mock constants")
 });
 
-/// Seed accounts, relay lists, notes and replaceable list events.
-pub static MOCK_STORE_EVENTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
+/// Account metadata, follows, relay lists and notes.
+pub static MOCK_EVENTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("fixtures/events.json")).expect("bundled mock events")
+});
+
+/// Replaceable lists that supplement the account seed events.
+pub static MOCK_LIST_EVENTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("fixtures/list_events.json")).expect("bundled list events")
+});
+
+/// Complete seed event set, in web store insertion order.
+pub static MOCK_STORE_EVENTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    MOCK_EVENTS
+        .iter()
+        .chain(MOCK_LIST_EVENTS.iter())
+        .cloned()
+        .collect()
 });
 
 /// Look up a mock account by name or hexadecimal key.

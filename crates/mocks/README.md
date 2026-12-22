@@ -108,6 +108,14 @@ count, identity, common and lists. Its `reset_all()` clears its storage adapter
 and restores the store it created. A store supplied by the caller survives
 reset. Use `define_mock_service` for your own request handlers.
 
+## Named fixtures
+
+Import `MOCK_ACCOUNTS`, `MOCK_RELAY_URLS`, `MOCK_WORKER_LIMITS` or
+`LINUX_DISTROS` to share the same data as the web tests. The named entries
+borrow their records from `MOCK_NAP_REGISTRY`. Use `RELAY_MOCK_ENTRY.create(options)`
+for a standalone relay and `RELAY_SPEC_REF.sha` to inspect the protocol pin.
+Use `find_mock_domain(name)` when the domain is selected at runtime.
+
 ## Host helpers
 
 Use `create_mock_loopback_network` to test text frames with an explicit

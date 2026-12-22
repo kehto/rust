@@ -50,6 +50,13 @@ const registry = entries.map(({ domain, kind, spec }) => {
   return { domain, kind, spec: current, version: service?.descriptor.version,
     description: service?.descriptor.description, routes, pushes: Object.keys(service?.pushCapabilities ?? {}) }
 })
+const apiRows = web.DOMAIN_ENTRIES.filter(entry => !omitted.has(entry.domain))
+for (const [i, row] of entries.entries()) {
+  const name = row.domain.toUpperCase()
+  if (row !== web[name + '_MOCK_ENTRY'] || row.spec !== web[name + '_SPEC_REF'] || apiRows[i] !== row) {
+    throw new Error('Review public registry names for ' + row.domain)
+  }
+}
 save('src/fixtures/registry', registry)
 const constants = [
   'MOCK_ACCOUNTS', 'MOCK_RELAYS', 'MOCK_RELAY_URLS', 'MOCK_FALLBACK_RELAYS',
@@ -59,10 +66,15 @@ const constants = [
   'KEYS_RESERVED_COMBOS', 'LINUX_DISTROS', 'GIT_OPERATIONS', 'DEFAULT_GIT_IDENTITY',
   'ALL_FS_PERMISSIONS', 'DEFAULT_FS_LIMITS', 'DEFAULT_FS_ROOTS', 'TORRENT_CAPABILITIES',
   'NZB_DOWNLOADERS', 'DEFAULT_UPLOAD_RAILS', 'DEFAULT_RESOURCE_SCHEMES', 'MOCK_BLURHASH',
-  'MOCK_CVM_ANNOUNCEMENT_KINDS', 'SYSTEM_SCOPE_NAMES'
+  'MOCK_CVM_ANNOUNCEMENT_KINDS', 'SYSTEM_SCOPE_NAMES', 'DEFAULT_BLOSSOM_SERVERS',
+  'MOCK_BLE_DEVICE', 'MOCK_CAPTURE_INFO', 'MOCK_DISPLAYS', 'MOCK_SPAM_PUBKEY', 'MOCK_WORKER_LIMITS'
 ]
 save('src/fixtures/constants', Object.fromEntries(constants.map(name => [name, web[name]])))
-save('src/fixtures/events', web.MOCK_STORE_EVENTS)
+if (JSON.stringify([...web.MOCK_EVENTS, ...web.MOCK_LIST_EVENTS]) !== JSON.stringify(web.MOCK_STORE_EVENTS)) {
+  throw new Error('Review event store initialization order')
+}
+save('src/fixtures/events', web.MOCK_EVENTS)
+save('src/fixtures/list_events', web.MOCK_LIST_EVENTS)
 const state = Object.fromEntries(registry.filter(entry => entry.version)
   .map(({ domain }) => [domain, environment.get(domain).mock.state()]))
 // The Nostr store is shared via a Rust handle. Keep the initialized records only.

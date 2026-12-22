@@ -157,6 +157,22 @@ fn reset_services(services: &BTreeMap<String, MockService>) {
     }
 }
 
+impl MockDomainEntry {
+    /// Build this service with its own controls. Host and adapter entries have no service.
+    ///
+    /// ```
+    /// use kehto_mocks::{RELAY_MOCK_ENTRY, STORAGE_MOCK_ENTRY};
+    /// let relay = RELAY_MOCK_ENTRY.create(Default::default()).unwrap();
+    /// assert_eq!(relay.mock.routes(), RELAY_MOCK_ENTRY.routes);
+    /// assert!(STORAGE_MOCK_ENTRY.create(Default::default()).is_none());
+    /// ```
+    pub fn create(&self, options: MockOptions) -> Option<MockService> {
+        self.version.as_ref()?;
+        let handler = domains::route_handler(&self.domain)?;
+        Some(handler::built_in(self, options, handler))
+    }
+}
+
 /// Instantiate selected registry entries independently. Use
 /// [`create_mock_nap_environment`] for shared social state and storage.
 pub fn create_mock_nap_services(
@@ -167,11 +183,7 @@ pub fn create_mock_nap_services(
     let mut domains = vec![];
     for entry in entries {
         let domain = &entry.domain;
-        let Some(handler) = domains::route_handler(domain) else {
-            continue;
-        };
-        if entry.version.is_none()
-            || options.except.contains(domain)
+        if options.except.contains(domain)
             || options
                 .only
                 .as_ref()
@@ -180,11 +192,10 @@ pub fn create_mock_nap_services(
         {
             continue;
         }
-        services.insert(
-            domain.clone(),
-            handler::built_in(entry, options.clone(), handler),
-        );
-        domains.push(domain.clone());
+        if let Some(service) = entry.create(options.clone()) {
+            services.insert(domain.clone(), service);
+            domains.push(domain.clone());
+        }
     }
     MockNapServices { services, domains }
 }

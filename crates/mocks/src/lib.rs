@@ -8,6 +8,7 @@ mod environment;
 mod fixtures;
 mod handler;
 mod loopback;
+mod names;
 mod rng;
 mod store;
 
@@ -16,5 +17,6 @@ pub use environment::*;
 pub use fixtures::*;
 pub use handler::*;
 pub use loopback::*;
+pub use names::*;
 pub use rng::*;
 pub use store::*;

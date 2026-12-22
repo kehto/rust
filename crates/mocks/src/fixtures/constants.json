@@ -1030,5 +1030,78 @@
     "relay",
     "cache",
     "runtime"
-  ]
+  ],
+  "DEFAULT_BLOSSOM_SERVERS": [
+    "https://blossom.example.org",
+    "https://cdn.example.net"
+  ],
+  "MOCK_BLE_DEVICE": {
+    "id": "ble-device-61513b01346fc917",
+    "name": "Kehto Sensor Tag",
+    "services": [
+      {
+        "uuid": "0000180f-0000-1000-8000-00805f9b34fb",
+        "characteristics": [
+          {
+            "uuid": "00002a19-0000-1000-8000-00805f9b34fb",
+            "properties": {
+              "read": true,
+              "notify": true
+            },
+            "value": [
+              87
+            ]
+          }
+        ]
+      },
+      {
+        "uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+        "characteristics": [
+          {
+            "uuid": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+            "properties": {
+              "write": true,
+              "writeWithoutResponse": true
+            },
+            "value": []
+          },
+          {
+            "uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+            "properties": {
+              "notify": true
+            },
+            "value": []
+          }
+        ]
+      }
+    ]
+  },
+  "MOCK_CAPTURE_INFO": {
+    "sources": [
+      "microphone"
+    ],
+    "mimeTypes": [
+      "audio/webm;codecs=opus",
+      "audio/ogg;codecs=opus",
+      "audio/mp4"
+    ],
+    "maxDurationMs": 600000,
+    "maxBytes": 52428800,
+    "retentionMs": 300000
+  },
+  "MOCK_DISPLAYS": [
+    {
+      "id": "badge",
+      "width": 32,
+      "height": 8,
+      "type": "led-matrix"
+    }
+  ],
+  "MOCK_SPAM_PUBKEY": "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958",
+  "MOCK_WORKER_LIMITS": {
+    "maxWorkers": 4,
+    "maxSourceBytes": 65536,
+    "maxMessageBytes": 16384,
+    "maxQueuedMessages": 32
+  }
 }
