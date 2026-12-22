@@ -108,8 +108,9 @@ its own evidence to `target/minimal-browser.json`.
 ## Check portability and dependencies
 
 The [CI workflow](https://github.com/kehto/rust/blob/main/.github/workflows/ci.yml)
-also runs workspace tests on macOS and Windows. To reproduce the minimum
-Rust and dependency checks locally, install Rust 1.95.0 and cargo-audit 0.23.0.
+also runs workspace tests on macOS and Windows. The CLI tests launch their
+loopback UI with Node on all three platforms. To reproduce the minimum Rust
+and dependency checks locally, install Rust 1.95.0 and cargo-audit 0.23.0.
 The workflow linter uses Go. Install ShellCheck separately.
 
 ```sh
