@@ -49,45 +49,45 @@ fn ready<T>(future: impl Future<Output = T>) -> T {
 }
 
 #[test]
-fn private_items_keep_ciphertext_and_propagate_signer_failures() {
+fn private_reads_skip_empty_content_and_retain_the_original_list() {
     let data = &vectors()["nip51"];
-    let case = data["cases"].as_array().unwrap().last().unwrap();
-    let list = parse_list(&from_value(case["input"].clone()).unwrap());
     let decrypt: &Nip44Decryptor<'_, &str> = &|content, pubkey| {
         assert_eq!(content, "CIPHERTEXT");
         assert_eq!(pubkey, "author1");
         Ok(data["plaintext"].as_str().unwrap().to_owned())
     };
-    let result = decrypt_private_items(&list, decrypt).unwrap();
-    assert_eq!(json!(result), data["decrypted"]);
-    let signed = ready(decrypt_private_items_async(
-        &list,
-        async |content, author| decrypt(content, author),
-    ));
-    assert_eq!(result, signed.unwrap());
-    assert_eq!(json!(list), case["parsed"]);
+    for case in data["cases"].as_array().unwrap() {
+        let list = parse_list(&from_value(case["input"].clone()).unwrap());
+        let result = decrypt_private_items(&list, decrypt).unwrap();
+        if list.encrypted_content.is_some() {
+            assert_eq!(json!(result), data["decrypted"]);
+        } else {
+            assert_eq!(result.private_items, Some(vec![]));
+        }
+        let signed = ready(decrypt_private_items_async(
+            &list,
+            async |content, author| decrypt(content, author),
+        ));
+        assert_eq!(result, signed.unwrap());
+        assert_eq!(json!(list), case["parsed"]);
+    }
+}
+
+#[test]
+fn private_item_errors_distinguish_rejected_signing_and_invalid_tags() {
+    let data = &vectors()["nip51"];
+    let case = data["cases"].as_array().unwrap().last().unwrap();
+    let list = parse_list(&from_value(case["input"].clone()).unwrap());
     let declined = decrypt_private_items(&list, |_, _| Err("declined"));
     assert!(matches!(
         declined,
         Err(PrivateItemsError::Decrypt("declined"))
     ));
     for text in [r#"{"not":"an array"}"#, r#"[["ok"],[1,2]]"#, "{"] {
-        let bad = decrypt_private_items(&list, |_, _| Ok::<_, ()>(text.to_string()));
+        let bad = decrypt_private_items(&list, |_, _| Ok::<_, &str>(text.to_string()));
         assert!(matches!(bad, Err(PrivateItemsError::InvalidTags(_))));
         assert!(bad.unwrap_err().to_string().contains("string[][]"));
     }
-}
-
-#[test]
-fn missing_ciphertext_skips_both_signer_paths() {
-    let list = parse_list(&NostrEvent::default());
-    let sync = decrypt_private_items(&list, |_, _| Err("unexpected")).unwrap();
-    let asynchronous = ready(decrypt_private_items_async(&list, async |_, _| {
-        Err("unexpected")
-    }))
-    .unwrap();
-    assert_eq!(sync.private_items, Some(vec![]));
-    assert_eq!(sync, asynchronous);
 }
 
 #[test]
