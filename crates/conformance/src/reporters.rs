@@ -103,13 +103,13 @@ pub fn format_pretty(run: &ConformanceRun) -> String {
         } else {
             &advertised
         };
-        writeln!(out, "\n{}: advertised {list}", variant.id).unwrap();
+        writeln!(out, "\n{}: advertised {list}", variant.id).expect("infallible write to String");
         for check in run
             .checks
             .iter()
             .filter(|check| check.variant == variant.id)
         {
-            writeln!(out, "{}", pretty_check(check)).unwrap();
+            writeln!(out, "{}", pretty_check(check)).expect("infallible write to String");
         }
     }
     let mut cited = Vec::new();
@@ -129,7 +129,8 @@ pub fn format_pretty(run: &ConformanceRun) -> String {
         out.push_str("\nAuthority for failures and gaps:\n");
         for id in cited {
             if let Some(source) = run.authority.get(id) {
-                writeln!(out, "  {id}: {} {}", source.status, authority_url(source)).unwrap();
+                writeln!(out, "  {id}: {} {}", source.status, authority_url(source))
+                    .expect("infallible write to String");
             }
         }
     }
@@ -139,7 +140,7 @@ pub fn format_pretty(run: &ConformanceRun) -> String {
         "\n{} checks: {} pass, {} fail ({} error), {} skip, {} spec-gap\n{}",
         s.total, s.pass, s.fail, s.error_failures, s.skip, s.spec_gap, run.statement
     )
-    .unwrap();
+    .expect("infallible write to String");
     out
 }
 
@@ -169,24 +170,25 @@ fn junit_case(out: &mut String, check: &CheckResult) {
         xml(&check.variant),
         xml(&def.id)
     )
-    .unwrap();
+    .expect("infallible write to String");
     let detail = xml(&check.outcome.detail);
     match check.outcome.status {
         CheckStatus::Pass => {}
         CheckStatus::Fail => {
-            let body = xml(&serde_json::to_string_pretty(&check.outcome.diagnostics).unwrap());
+            let body = xml(&serde_json::to_string_pretty(&check.outcome.diagnostics)
+                .expect("serializable JSON diagnostics"));
             if check.is_error() {
                 write!(
                     out,
                     "\n      <failure message=\"{detail}\" type=\"{scope}\">{body}</failure>\n    "
                 )
-                .unwrap();
+                .expect("infallible write to String");
             } else {
                 write!(
                     out,
                     "\n      <system-err>warning: {detail}\n{body}</system-err>\n    "
                 )
-                .unwrap();
+                .expect("infallible write to String");
             }
         }
         CheckStatus::Skip | CheckStatus::SpecGap => {
@@ -195,7 +197,8 @@ fn junit_case(out: &mut String, check: &CheckResult) {
             } else {
                 String::new()
             };
-            write!(out, "\n      <skipped message=\"{label}{detail}\"/>\n    ").unwrap();
+            write!(out, "\n      <skipped message=\"{label}{detail}\"/>\n    ")
+                .expect("infallible write to String");
         }
     }
     out.push_str("</testcase>\n");
@@ -209,7 +212,7 @@ fn property(out: &mut String, indent: usize, name: &str, value: &str) {
         xml(name),
         xml(value)
     )
-    .unwrap();
+    .expect("infallible write to String");
 }
 
 /// Render gaps as skipped cases and warnings as diagnostic output in JUnit XML.
@@ -217,7 +220,7 @@ pub fn format_junit(run: &ConformanceRun) -> String {
     let summary = &run.summary;
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     writeln!(out, "<testsuites name=\"kehto-conformance\" tests=\"{}\" failures=\"{}\" errors=\"0\" skipped=\"{}\">",
-        summary.total, summary.error_failures, summary.skip + summary.spec_gap).unwrap();
+        summary.total, summary.error_failures, summary.skip + summary.spec_gap).expect("infallible write to String");
     out.push_str("  <properties>\n");
     property(
         &mut out,
@@ -253,7 +256,7 @@ pub fn format_junit(run: &ConformanceRun) -> String {
                 .iter()
                 .filter(|check| check.outcome.status == CheckStatus::Skip)
                 .count();
-        writeln!(out, "  <testsuite name=\"kehto-conformance.{}\" tests=\"{}\" failures=\"{failures}\" errors=\"0\" skipped=\"{skipped}\">", xml(&variant.id), checks.len()).unwrap();
+        writeln!(out, "  <testsuite name=\"kehto-conformance.{}\" tests=\"{}\" failures=\"{failures}\" errors=\"0\" skipped=\"{skipped}\">", xml(&variant.id), checks.len()).expect("infallible write to String");
         out.push_str("    <properties>\n");
         property(
             &mut out,

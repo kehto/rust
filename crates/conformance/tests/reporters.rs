@@ -50,3 +50,19 @@ fn authorities_have_matching_keys_and_revisions() {
         }
     }
 }
+
+#[test]
+fn passing_catalog_needs_no_authority_footer() {
+    let mut run: ConformanceRun = serde_json::from_str(include_str!("web/report.json")).unwrap();
+    run.checks
+        .retain(|check| check.outcome.status == CheckStatus::Pass);
+    for check in &mut run.checks {
+        check.definition.scope = CheckScope::Catalog;
+    }
+    run.summary = summarize(&run.checks, &run.variants);
+    run.statement = conformance_statement(&run.summary);
+    run.ok = true;
+    let report = format_pretty(&run);
+    assert!(!report.contains("Authority for failures"));
+    assert!(report.contains("PASS x/pass [catalog] fine"));
+}
