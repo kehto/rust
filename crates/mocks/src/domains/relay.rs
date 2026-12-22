@@ -206,7 +206,7 @@ fn subscribe(
     domain: &str,
 ) {
     let id = text(&c.message["subId"]);
-    let target = c.mailbox.target(c.window_id);
+    let target = c.target();
     let mut record = json!({"windowId":c.window_id,"subId":id,"filters":filters});
     if let Some(url) = relay {
         record["relay"] = json!(url);

@@ -7,8 +7,9 @@ pub use definition::*;
 
 use crate::{EventListener, MockNostrStore, MockOptions, SeededRng, domains, store::text};
 use kehto_runtime::{
-    MessageCapabilities, RelayOperationPlan, ServiceDescriptor, ServiceEndpoint, ServiceHandler,
-    ServiceRuntimeContext,
+    ApprovalSignal, MessageCapabilities, RelayOperationPlan, RelayPlanningServiceHandler,
+    ServiceDescriptor, ServiceEndpoint, ServiceHandler, ServiceRuntimeContext,
+    execute_local_relay_operation,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -61,6 +62,7 @@ impl Mailbox {
             endpoint: state.runtime.as_ref().and_then(|r| r.endpoint(window_id)),
             local: state.runtime.is_none() && state.windows.contains(window_id),
             mailbox: self.clone(),
+            approval: None,
         }
     }
     pub(crate) fn push(&self, window_id: &str, message: Value) -> bool {
@@ -74,10 +76,14 @@ pub(crate) struct Target {
     endpoint: Option<ServiceEndpoint>,
     local: bool,
     mailbox: Mailbox,
+    approval: Option<ApprovalSignal>,
 }
 
 impl Target {
     pub(crate) fn send(&self, message: Value, push: bool) -> bool {
+        if self.approval.as_ref().is_some_and(ApprovalSignal::aborted) {
+            return false;
+        }
         let accepted = if let Some(endpoint) = &self.endpoint {
             if push {
                 endpoint.push(message.clone())
@@ -130,6 +136,7 @@ pub struct MockRouteContext<'a> {
     pub(crate) mailbox: &'a Mailbox,
     pub(crate) listeners: &'a mut BTreeMap<(String, String), EventListener>,
     pub(crate) pending: &'a mut Vec<Pending>,
+    approval: Option<&'a ApprovalSignal>,
     latency: u64,
     output: Vec<Value>,
 }
@@ -175,10 +182,15 @@ impl MockRouteContext<'_> {
     pub fn after(&mut self, delay_ms: u64, message: Value) {
         self.defer(self.latency.saturating_add(delay_ms), message, true);
     }
+    pub(crate) fn target(&self) -> Target {
+        let mut target = self.mailbox.target(self.window_id);
+        target.approval = self.approval.cloned();
+        target
+    }
     pub(crate) fn defer(&mut self, delay: u64, message: Value, push: bool) {
         self.pending.push(Pending {
             due: self.now_ms.saturating_add(delay),
-            target: self.mailbox.target(self.window_id),
+            target: self.target(),
             message,
             push,
         });
@@ -225,7 +237,13 @@ pub(crate) struct Engine {
 }
 
 impl Engine {
-    fn dispatch(&mut self, window_id: &str, message: &Value, route: &str) -> Vec<Value> {
+    fn dispatch(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+        route: &str,
+        approval: Option<&ApprovalSignal>,
+    ) -> Vec<Value> {
         // Match web conformance's backend.calls proxy at handler entry,
         // before route matching, reply generation or delayed delivery.
         self.calls = self.calls.saturating_add(1);
@@ -248,6 +266,7 @@ impl Engine {
             mailbox: &self.mailbox,
             listeners: &mut self.listeners,
             pending: &mut self.pending,
+            approval,
             latency: self.options.latency_ms,
             output: vec![],
         };
@@ -285,6 +304,7 @@ pub struct MockService {
     /// Inspect live data, deliveries and timers.
     pub mock: MockControls,
     descriptor: ServiceDescriptor,
+    relay_approval: Option<ApprovalSignal>,
     built_in: bool,
     requests: MessageCapabilities,
     pushes: MessageCapabilities,
@@ -294,7 +314,9 @@ impl MockService {
     /// Dispatch synchronously in a test. Registered hosts use `Runtime` for policy and identity checks.
     pub fn dispatch(&self, window_id: &str, message: &Value) -> Vec<Value> {
         let route = text(&message["type"]);
-        self.mock.lock().dispatch(window_id, message, route)
+        self.mock
+            .lock()
+            .dispatch(window_id, message, route, self.relay_approval.as_ref())
     }
     pub(crate) fn domain(&self) -> &str {
         if self.built_in {
@@ -383,17 +405,22 @@ impl ServiceHandler for MockService {
             send(reply);
         }
     }
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        (self.domain() == "relay").then_some(self)
+    }
+}
+
+impl RelayPlanningServiceHandler for MockService {
     fn plan_relay_operation(
         &mut self,
         _: &str,
         message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        if self.domain() != "relay" {
-            return None;
-        }
+    ) -> Result<RelayOperationPlan, String> {
         let route = text(&message["type"]);
-        Some(match route.strip_prefix("relay.") {
-            Some(op @ ("subscribe" | "query" | "publish" | "publishEncrypted")) => {
+        match route.strip_prefix("relay.") {
+            Some(op @ ("subscribe" | "query" | "publish" | "publishEncrypted"))
+                if self.domain() == "relay" =>
+            {
                 Ok(RelayOperationPlan {
                     operation: op.into(),
                     relay_urls: vec![],
@@ -401,6 +428,36 @@ impl ServiceHandler for MockService {
                 })
             }
             _ => Err(format!("relay mock cannot plan {route}")),
-        })
+        }
+    }
+
+    fn execute_relay_operation(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+        plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
+        send: &mut dyn FnMut(Value),
+    ) {
+        // The runtime collects a query through a subscription and forwards
+        // an encrypted event as a signed publish. Both retain the original plan.
+        if self.domain() != "relay"
+            || !matches!(
+                (plan.operation.as_str(), text(&message["type"])),
+                ("subscribe" | "query", "relay.subscribe")
+                    | ("query", "relay.query")
+                    | ("publish" | "publishEncrypted", "relay.publish")
+                    | ("publishEncrypted", "relay.publishEncrypted")
+            )
+        {
+            return;
+        }
+        // Bind only this invocation. Other handles share the store but must
+        // never inherit a caller's approval or cancellation.
+        let mut execution = Self {
+            relay_approval: Some(signal.clone()),
+            ..self.clone()
+        };
+        execute_local_relay_operation(&mut execution, window_id, message, plan, signal, send);
     }
 }

@@ -189,6 +189,23 @@ const id = web.mockEventId('note:alice:0')
 const filters = [{ kinds: [1], limit: 1 }]
 const subId = 'stream'
 const relay = web.MOCK_RELAYS.primary
+// A plan has no side effects. Compare cancellation and approved execution
+// on the same service to catch any leaked subscriptions or state changes.
+save('tests/web/relay_planning', [
+  { type: 'relay.query', id: 'query', filters },
+  { type: 'relay.subscribe', subId, filters: [{ ids: [id] }], relay },
+  { type: 'relay.publish', id: 'publish', event: note },
+  { type: 'relay.publishEncrypted', id: 'encrypted', recipient: bob, event: note }
+].map(request => {
+  const service = web.createMockRelayService({ clock })
+  const plan = service.planRelayOperation('panel', request)
+  const cancelled = []
+  const approved = []
+  service.executeRelayOperation('panel', request, plan, { aborted: true }, reply => cancelled.push(reply))
+  service.executeRelayOperation('panel', request, plan, { aborted: false }, reply => approved.push(reply))
+  return { request, plan, cancelled, approved }
+}))
+
 const workerId = 'w-' + web.createSeededRng(1).hex(8)
 const track = web.MOCK_MEDIA_PLAYLIST[0]
 const mediaSource = { url: track.url }

@@ -252,14 +252,16 @@ fn explicit_relay_scope_and_signing_remain_local() {
     let mut relay = create_mock_relay_service(MockOptions::default().with_user(""));
     let subscribe = json!({"type":"relay.subscribe","filters":[{}],"relay":"wss://absent.test/","subId":"none"});
     let plan = relay
-        .plan_relay_operation("a", &subscribe)
+        .relay_planner()
         .unwrap()
+        .plan_relay_operation("a", &subscribe)
         .unwrap();
     assert!(plan.local_only && plan.relay_urls.is_empty());
     assert!(
         relay
-            .plan_relay_operation("a", &json!({"type":"relay.close"}))
+            .relay_planner()
             .unwrap()
+            .plan_relay_operation("a", &json!({"type":"relay.close"}))
             .is_err()
     );
     assert_eq!(

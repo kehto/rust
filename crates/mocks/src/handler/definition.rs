@@ -178,6 +178,7 @@ fn build(
     MockService {
         mock,
         descriptor,
+        relay_approval: None,
         built_in: entry.is_some(),
         requests,
         pushes,

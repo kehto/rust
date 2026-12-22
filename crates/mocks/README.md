@@ -120,6 +120,15 @@ count, identity, common and lists. Its `reset_all()` clears its storage adapter
 and restores the store it created. A store supplied by the caller survives
 reset.
 
+### Relay planning
+
+The relay mock exposes a planner and an executor together through
+`ServiceHandler::relay_planner()`. It reads and writes the in-memory store.
+A relay hint filters recorded observations without opening a socket.
+The executor rejects network destinations. Cancelling the approval signal
+before dispatch leaves `mock.calls()` unchanged. Cancelling later suppresses
+remaining callbacks, delayed replies and live events for that operation.
+
 ## Custom handlers
 
 Use `define_mock_service` with a `MockServiceDefinition`. Set `routes` to

@@ -137,7 +137,7 @@ fn host_push_and_deterministic_clock() {
             .dispatch("a", &json!({"type":"theme.get.result"}))
             .is_empty()
     );
-    assert!(delayed.plan_relay_operation("a", &get).is_none());
+    assert!(delayed.relay_planner().is_none());
 }
 
 #[test]
