@@ -39,8 +39,28 @@ await assert.rejects(
 const tampered = { ...event('named'), content: 'altered' }
 await assert.rejects(nip.resolveNapplet({ event: tampered, fetchBlob }), { code: 'invalid-signature' })
 
-const output = file('web-manifests.json')
-const json = JSON.stringify(expected, null, 2) + '\n'
-if (process.argv.includes('--write')) writeFileSync(output, json)
-else assert.deepEqual(JSON.parse(json), JSON.parse(readFileSync(output, 'utf8')))
-
+const records = new Map()
+const cacheStorage = {
+  async open() {
+    return {
+      async match(key) { return records.get(key)?.clone() },
+      async put(key, response) { records.set(key, response.clone()) },
+      async delete(key) { return records.delete(key) },
+    }
+  },
+}
+const cache = await nip.openNappletArtifactCache({
+  cacheStorage, now: () => 1_000_000, baseUrl: 'https://cache.test/',
+})
+for (const name of ['legacy', 'named', 'root', 'snapshot', 'alias', 'title']) {
+  await nip.resolveNapplet({ event: event(name), fetchBlob, cache })
+}
+for (const [filename, value] of [
+  ['web-manifests.json', expected],
+  ['web-cache.json', await cache.snapshotIndex()],
+]) {
+  const output = file(filename)
+  const json = JSON.stringify(value, null, 2) + '\n'
+  if (process.argv.includes('--write')) writeFileSync(output, json)
+  else assert.deepEqual(JSON.parse(json), JSON.parse(readFileSync(output, 'utf8')))
+}

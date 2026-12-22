@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": 1000000,
+  "blobs": {
+    "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+      "size": 93,
+      "lastAccessed": 1000000,
+      "refCount": 5
+    },
+    "4efca0d10c5feb8e9b35eb1d994f2905bb71714e6a271f511d713b539ea5faa1": {
+      "size": 5,
+      "lastAccessed": 1000000,
+      "refCount": 1
+    }
+  },
+  "aggregates": {
+    "legacy:3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca": {
+      "dTag": "legacy",
+      "aggregateHash": "3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca",
+      "key": "legacy:3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca",
+      "blobHashes": [
+        "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+        "4efca0d10c5feb8e9b35eb1d994f2905bb71714e6a271f511d713b539ea5faa1"
+      ],
+      "size": 746,
+      "lastAccessed": 1000000,
+      "coordinateKey": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:legacy"
+    },
+    "verified:5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+      "dTag": "verified",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "key": "verified:5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "blobHashes": [
+        "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      ],
+      "size": 631,
+      "lastAccessed": 1000000,
+      "coordinateKey": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:verified"
+    },
+    ":5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+      "dTag": "",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "key": ":5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "blobHashes": [
+        "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      ],
+      "size": 602,
+      "lastAccessed": 1000000,
+      "coordinateKey": "5129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:"
+    },
+    "alias:76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784": {
+      "dTag": "alias",
+      "aggregateHash": "76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784",
+      "key": "alias:76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784",
+      "blobHashes": [
+        "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      ],
+      "size": 562,
+      "lastAccessed": 1000000,
+      "coordinateKey": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:alias"
+    },
+    "titled:5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+      "dTag": "titled",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "key": "titled:5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "blobHashes": [
+        "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      ],
+      "size": 654,
+      "lastAccessed": 1000000,
+      "coordinateKey": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:titled"
+    }
+  },
+  "coordinates": {
+    "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:legacy": {
+      "key": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:legacy",
+      "kind": 35129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "legacy",
+      "aggregateHash": "3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 900000,
+      "backgroundTtlMs": 3600000
+    },
+    "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:verified": {
+      "key": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:verified",
+      "kind": 35129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "verified",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 900000,
+      "backgroundTtlMs": 3600000
+    },
+    "15129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:": {
+      "key": "15129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:",
+      "kind": 15129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 900000,
+      "backgroundTtlMs": 3600000
+    },
+    "5129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:": {
+      "key": "5129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:",
+      "kind": 5129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 900000,
+      "backgroundTtlMs": 3600000
+    },
+    "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:alias": {
+      "key": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:alias",
+      "kind": 35129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "alias",
+      "aggregateHash": "76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 900000,
+      "backgroundTtlMs": 3600000
+    },
+    "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:titled": {
+      "key": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:titled",
+      "kind": 35129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "titled",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 900000,
+      "backgroundTtlMs": 3600000
+    }
+  }
+}

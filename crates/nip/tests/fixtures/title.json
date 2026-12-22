@@ -1,0 +1,43 @@
+{
+  "kind": 35129,
+  "created_at": 1,
+  "content": "<b>Plain text description</b>",
+  "tags": [
+    [
+      "d",
+      "titled"
+    ],
+    [
+      "x",
+      "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+    ],
+    [
+      "R",
+      "relay"
+    ],
+    [
+      "O",
+      "theme"
+    ],
+    [
+      "i",
+      "napplet:feed/open",
+      "filters"
+    ],
+    [
+      "z",
+      "feed"
+    ],
+    [
+      "server",
+      "https://blossom.example.com"
+    ],
+    [
+      "title",
+      "Päivän uutiset"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "b63d70ee1b40a10fcac810580ffe1fc85323ad8129414e5502f25351dcb818b4",
+  "sig": "d48ab6cdab9d37237917bfc6c54a215f95d1bdcffbd06cd44a3dd29071783cf698f424107a82e338bd19743eafba2dbacdd46ab52dea8acd67b4b5c028b7432a"
+}
