@@ -1,0 +1,176 @@
+//! NIP-5D browser projection for hosts that supply their own webview.
+//!
+//! Use [`prepare_napplet_srcdoc`] with a [`VerifiedArtifact`]. Pass the
+//! result as data to the trusted parent document. Never interpolate applet
+//! HTML into host source, accept a child-supplied identity or expose native
+//! APIs in subframes.
+//!
+//! [`WEB_PROJECTION_JS`] creates the sandbox, checks the source of the
+//! initial `napplet.hello` and owns the channel. The prelude and CSP are
+//! injected only in the rendered copy. The signed artifact stays unchanged.
+//!
+//! The transport follows [NIP-5D at c56ab13d](https://github.com/dskvr/nips/blob/c56ab13d448b9995db58885813e9901569a96218/5D.md).
+//! [NAP-SHELL](https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/naps/NAP-SHELL.md)
+//! is optional. Its readiness exchange has no effect on other domain grants.
+
+mod csp;
+mod markup;
+
+pub use csp::*;
+pub use markup::{napplet_markup_has_frame, napplet_markup_has_resource_hint};
+
+use kehto_nip::{ManifestFormat, VerifiedArtifact};
+use thiserror::Error;
+
+/// The only sandbox token applied to napplet frames.
+pub const SANDBOX: &str = "allow-scripts";
+
+/// Self-contained ES module for the trusted embedding document.
+///
+/// Serve this as JavaScript. Bind callbacks to one Rust frame identifier.
+/// The host chooses how callbacks cross its trusted native IPC boundary.
+/// Never expose that boundary to the sandbox. Configure the host's CSP
+/// to permit the frame's inline bootstrap and set Referrer-Policy to
+/// `no-referrer`. The module enforces [`HOST_CSP`] on the embedding page.
+///
+/// ```js
+/// import { mountNapplet } from "./projection.js";
+/// const frame = mountNapplet(container, prepared.srcdoc, {
+///   onHello: () => bridge.bind(prepared.frameId),
+///   onMessage: message => bridge.dispatch(prepared.frameId, message),
+///   onClose: reason => bridge.retire(prepared.frameId, reason),
+/// });
+/// bridge.onReply(prepared.frameId, message => frame.send(message));
+/// // Call frame.destroy() when the host closes the window.
+/// ```
+pub const WEB_PROJECTION_JS: &str = include_str!("browser.js");
+
+/// Domains for which the bundled prelude supplies actual browser operations.
+///
+/// Membership here describes bindings only. The host still controls
+/// service availability, manifest compatibility and per-document grants.
+pub const SUPPORTED_DOMAINS: &[&str] = &[
+    "ble", "common", "config", "count", "cvm", "dm", "fs", "gamepad", "identity", "inc", "intent",
+    "keys", "link", "lists", "media", "notify", "outbox", "relay", "resource", "serial", "shell",
+    "storage", "theme", "upload", "webrtc",
+];
+
+/// A failure while preparing browser policy or a verified document.
+///
+/// Errors omit applet data, credentials and host-supplied origins.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum ProjectionError {
+    /// Only manifests carrying a single signed artifact hash can execute.
+    #[error("NIP-5D requires a current single-artifact manifest")]
+    LegacyManifest,
+    /// The prelude has no binding for a requested domain.
+    #[error("unsupported domain in browser projection")]
+    UnsupportedDomain,
+    /// A frame-like element could create a second browsing context.
+    #[error("napplet markup declares a nested browsing context")]
+    NestedContext,
+    /// A link relation could bypass the document's network policy.
+    #[error("napplet markup declares a dns-prefetch, preconnect or prerender link")]
+    ResourceHint,
+    /// An origin contains a path, wildcard, credential or invalid scheme.
+    #[error("browser permissions require an exact HTTP(S) or WebSocket origin")]
+    InvalidOrigin,
+    /// The host exceeded the per-launch source budget.
+    #[error("at most 128 remote sources can be requested per launch")]
+    TooManySources,
+    /// The supplied directive cannot be granted by this host policy.
+    #[error("unsupported CSP directive")]
+    UnsupportedDirective,
+    /// A policy source expression is malformed or permits JavaScript evaluation.
+    #[error("invalid CSP source list")]
+    InvalidSource,
+    /// The CSP would suppress the mandatory prelude.
+    #[error("CSP must permit the inline namespace bootstrap")]
+    BootstrapBlocked,
+    /// The connect-src override is wider than the explicit grants.
+    #[error("connection origin was not granted")]
+    UngrantedConnection,
+    /// A direct document lacks grants or a mediated document requests direct access.
+    #[error("remote sources require direct-network mode and vice versa")]
+    LaunchModeMismatch,
+}
+
+/// Render a self-contained, locked browser binding for exact host grants.
+///
+/// The script opens one private MessageChannel, then installs only the named
+/// operations. A duplicate grant has no effect and missing bindings fail closed.
+/// Use [`prepare_napplet_srcdoc`] for a loadable document.
+///
+/// ```
+/// use kehto_shell::render_napplet_namespace_prelude;
+/// let prelude = render_napplet_namespace_prelude(&["theme".into()])?;
+/// assert!(prelude.starts_with("<script data-kehto-nip5d-injection>"));
+/// # Ok::<(), kehto_shell::ProjectionError>(())
+/// ```
+pub fn render_napplet_namespace_prelude(domains: &[String]) -> Result<String, ProjectionError> {
+    let mut selected = Vec::new();
+    for domain in domains {
+        if !SUPPORTED_DOMAINS.contains(&domain.as_str()) {
+            return Err(ProjectionError::UnsupportedDomain);
+        }
+        if !selected.contains(&domain) {
+            selected.push(domain);
+        }
+    }
+    // Only the ASCII literals above reach this JSON array.
+    let encoded = serde_json::to_string(&selected).expect("domain names serialize as strings");
+    Ok(include_str!("vendor/prelude.html").replace(r#"["__KEHTO_DOMAINS__"]"#, &encoded))
+}
+
+fn project(
+    artifact: &VerifiedArtifact,
+    domains: &[String],
+    policy: &str,
+) -> Result<String, ProjectionError> {
+    if artifact.manifest().format != ManifestFormat::Current {
+        return Err(ProjectionError::LegacyManifest);
+    }
+    let html = artifact.index_html();
+    let scan = markup::inspect(html);
+    if scan.frame.get() {
+        return Err(ProjectionError::NestedContext);
+    }
+    if scan.hint.get() {
+        return Err(ProjectionError::ResourceHint);
+    }
+    let mut head = csp::meta(&format!("{policy}; {TRUSTED_TYPES_DIRECTIVES}"));
+    head.push_str(&render_napplet_namespace_prelude(domains)?);
+    Ok(markup::insert_head(html, &head))
+}
+
+/// Assemble the baseline CSP and prelude ahead of every authored script.
+///
+/// Pass the returned string directly to `mountNapplet` from [`WEB_PROJECTION_JS`].
+/// Grant decisions belong to the host. A manifest's R and O tags do not grant
+/// access to domains.
+pub fn prepare_napplet_srcdoc(
+    artifact: &VerifiedArtifact,
+    domains: &[String],
+) -> Result<String, ProjectionError> {
+    project(artifact, domains, NAPPLET_CSP)
+}
+
+/// Prepare an admitted document after the host has approved the exact
+/// requirements from [`classify_browser_remote_sources`]. Empty sources
+/// use the closed isolated policy.
+pub fn prepare_napplet_srcdoc_with_sources(
+    artifact: &VerifiedArtifact,
+    domains: &[String],
+    sources: &[BrowserRemoteSource],
+) -> Result<String, ProjectionError> {
+    let mode = if sources.is_empty() {
+        BrowserLaunchMode::Isolated
+    } else {
+        BrowserLaunchMode::DirectNetwork
+    };
+    project(
+        artifact,
+        domains,
+        &build_approved_napplet_csp(mode, sources)?,
+    )
+}

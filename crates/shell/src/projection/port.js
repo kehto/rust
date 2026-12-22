@@ -1,0 +1,69 @@
+  // Bind operations while this is still the only script in the realm.
+  // Never run application code on a real MessageEvent. Its target and the
+  // legacy window.event would otherwise expose the private MessagePort.
+  const channel = new target.MessageChannel();
+  const port = channel.port1;
+  const postToHost = port.postMessage.bind(port);
+  const defer = target.setTimeout.bind(target);
+  const readData = Function.prototype.call.bind(
+    Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get
+  );
+  const subscribers = new EventTarget();
+  const subscribe = subscribers.addEventListener.bind(subscribers);
+  const unsubscribe = subscribers.removeEventListener.bind(subscribers);
+  const dispatch = subscribers.dispatchEvent.bind(subscribers);
+  const LocalEvent = MessageEvent;
+  let delivering;
+  port.addEventListener("message", event => {
+    const data = readData(event);
+    defer(() => {
+      delivering = new LocalEvent("message", { data });
+      try {
+        dispatch(delivering);
+      } finally {
+        delivering = undefined;
+      }
+    }, 0);
+  });
+  port.start();
+  target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
+
+  // INC uses the common JSON value model that reaches both web and native
+  // recipients unchanged. Snapshot getters before measuring or delivering.
+  function checkValue(value, seen) {
+    if (value === null || typeof value === "boolean" || typeof value === "string"
+      || Number.isFinite(value)) return;
+    if (typeof value !== "object" || seen.has(value)) {
+      throw new TypeError("INC expects acyclic JSON data");
+    }
+    const keys = Object.keys(value);
+    if (Array.isArray(value) ? keys.length !== value.length
+      : Object.getPrototypeOf(value) !== Object.prototype) {
+      throw new TypeError("INC expects plain objects and dense arrays");
+    }
+    seen.add(value);
+    for (const key of keys) checkValue(value[key], seen);
+    seen.delete(value);
+  }
+
+  function post(message) {
+    const { type } = message;
+    if ((type === "inc.emit" || type === "inc.channel.emit" || type === "inc.channel.broadcast")
+      && Object.hasOwn(message, "payload")) {
+      message.payload = structuredClone(message.payload);
+      checkValue(message.payload, new Set());
+      if (type === "inc.emit" && new TextEncoder().encode(JSON.stringify(message.payload)).length > 1048576) {
+        throw new RangeError("INC topic payload exceeds 1 MiB");
+      }
+    }
+    postToHost(message);
+  }
+
+  function listen(listener) {
+    subscribe("message", listener);
+    return () => unsubscribe("message", listener);
+  }
+
+  function isShellMessage(event) {
+    return event === delivering;
+  }
