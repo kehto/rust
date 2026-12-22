@@ -35,6 +35,10 @@ fn repository_locations_use_git_and_nip34_syntax() {
         " ",
         "file:///home/dev/applet",
         "file:/home/dev/applet",
+        "nostr:npub1bad",
+        "javascript:alert(0)",
+        "data:text/html,test",
+        "https://cdn.example.com/repo\0name",
         "C:\\applet",
         "c:/applet",
         "nostr://",
@@ -98,6 +102,11 @@ fn source_repeat_or_malformation_only_hides_affected_fields() {
     );
     for (field, bad) in [
         (1, "http://cdn.example.com/archive"),
+        (1, "https:example.com/archive"),
+        (1, "https:///example.com/archive"),
+        (1, "https://@example.com/archive"),
+        (1, "https://example.com/archive\n"),
+        (1, "https://example.com/a b"),
         (1, "https://user:pw@example.com/archive"),
         (1, "https://example.com/archive#fragment"),
         (1, "not a URL"),

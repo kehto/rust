@@ -95,10 +95,17 @@ fn repository_location(value: &str) -> bool {
         }
 }
 
+fn invalid_location_text(value: &str) -> bool {
+    value.is_empty()
+        || value
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+}
+
 /// Recognize repository or archive URL syntax, including NIP-34 clone URLs
 /// and Git's scp-style SSH locations. This helper performs no network lookup.
 pub fn is_source_location(value: &str) -> bool {
-    if value.is_empty() || value.contains(char::is_whitespace) || value.contains('\\') {
+    if invalid_location_text(value) {
         return false;
     }
     if let Some(path) = value.strip_prefix("nostr://") {
@@ -112,9 +119,14 @@ pub fn is_source_location(value: &str) -> bool {
     let Some((user_host, path)) = value.split_once(':') else {
         return false;
     };
-    if user_host.contains('/')
+    // Scheme-only strings are ambiguous with a bare SSH hostname. Keep
+    // reserved URLs out of this fallback, even when their slashes are missing.
+    if user_host.contains(['/', '?', '#'])
         || path.is_empty()
-        || user_host.eq_ignore_ascii_case("file")
+        || matches!(
+            user_host.to_ascii_lowercase().as_str(),
+            "http" | "https" | "file" | "nostr" | "javascript" | "data" | "vbscript"
+        )
         || (user_host.len() == 1 && path.starts_with('/'))
     {
         return false;
@@ -132,9 +144,14 @@ fn parse_archive(tags: &[Vec<String>]) -> Option<SourceArchive> {
         return None;
     };
     let url = Url::parse(location).ok()?;
-    if url.scheme() != "https"
-        || !url.username().is_empty()
-        || url.password().is_some()
+    // URL parsers can repair an absent authority, strip tabs and drop empty
+    // userinfo. The signed value must itself be an absolute HTTPS URL.
+    let (scheme, rest) = location.split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if invalid_location_text(location)
+        || !scheme.eq_ignore_ascii_case("https")
+        || authority.is_empty()
+        || authority.contains('@')
         || url.fragment().is_some()
         || !lowercase_hex(hash, 64)
         || !mime_type(mime)
