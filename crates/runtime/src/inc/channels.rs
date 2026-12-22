@@ -123,10 +123,12 @@ impl Channels {
         for channel in self.links(request.window) {
             let (source, peer) = channel.ends(request.window);
             if source.owner == request.token && request.sessions.is_current(&peer.owner) {
-                entries.push(json!({"id":channel.id, "peer":peer.id}));
+                entries.push(json!({"id": channel.id, "peer": peer.id}));
             }
         }
-        request.reply(json!({"type":"inc.channel.list.result", "id":request.field("id"), "channels": entries}));
+        request.reply(json!({
+            "type": "inc.channel.list.result", "id": request.field("id"), "channels": entries
+        }));
     }
 
     pub fn close(&mut self, request: &mut Dispatch<'_>) {
@@ -156,7 +158,7 @@ impl Channels {
     }
 
     pub fn forward(&mut self, request: &mut Dispatch<'_>, broadcast: bool) {
-        let fits = request.payload_fits();
+        let mut fits = None;
         // A failed handoff closes only its own channel. Take a snapshot first
         // so removing a channel never skips a later broadcast recipient.
         for channel in self.links(request.window).to_vec() {
@@ -174,11 +176,11 @@ impl Channels {
             }
             let notices = if !request.sessions.is_current(&peer.owner) {
                 self.remove(&channel, Some(target), Some("peer destroyed"))
-            } else if !fits
+            } else if !*fits.get_or_insert_with(|| request.payload_fits())
                 || !request.send_event(
                     target,
                     json!({
-                        "type":"inc.channel.event", "channelId":channel.id, "sender":source.id
+                        "type": "inc.channel.event", "channelId": channel.id, "sender": source.id
                     }),
                 )
             {

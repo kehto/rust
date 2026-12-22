@@ -14,8 +14,10 @@ mod endpoints;
 use self::channels::{Channel, Channels};
 use self::endpoints::Endpoints;
 use crate::{SessionRegistry, SessionToken};
+use indexmap::IndexSet;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::fmt::{self, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// A destination window and the JSON envelope enqueued for it.
@@ -36,7 +38,7 @@ pub const KEHTO_INC_DTAG_TARGET_RETIRED: &str = "KEHTO_INC_DTAG_TARGET_RETIRED";
 /// A topic and channel router scoped to a single runtime session.
 pub struct IncRuntime {
     endpoints: Endpoints,
-    topics: HashMap<String, Vec<SessionToken>>,
+    topics: HashMap<String, IndexSet<SessionToken>>,
     channels: Channels,
     warned_d_tag: bool,
     warn: Box<dyn FnMut(&str) + Send>,
@@ -74,6 +76,17 @@ pub fn create_inc_runtime() -> IncRuntime {
     IncRuntime::default()
 }
 
+// Stream compact JSON into a byte counter. Reject oversize payloads before
+// allocating an encoded copy or cloning a value for any recipient.
+struct RemainingBytes(usize);
+
+impl Write for RemainingBytes {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        self.0 = self.0.checked_sub(text.len()).ok_or(fmt::Error)?;
+        Ok(())
+    }
+}
+
 struct Dispatch<'a> {
     window: &'a str,
     token: SessionToken,
@@ -106,7 +119,7 @@ impl<'a> Dispatch<'a> {
 
     fn payload_fits(&self) -> bool {
         self.message.get("payload").is_none_or(|payload| {
-            serde_json::to_vec(payload).is_ok_and(|bytes| bytes.len() <= INC_MAX_PAYLOAD_BYTES)
+            write!(RemainingBytes(INC_MAX_PAYLOAD_BYTES), "{payload}").is_ok()
         })
     }
 }
@@ -187,11 +200,13 @@ impl IncRuntime {
         };
         match request.field("type") {
             "inc.subscribe" => self.subscribe(&mut request),
-            "inc.unsubscribe" => self.unsubscribe(window_id, request.field("topic")),
+            "inc.unsubscribe" => self.unsubscribe(&request.token, request.field("topic")),
             "inc.emit" => self.emit(&mut request, eligible),
             "inc.channel.open" => {
                 if let Err(error) = self.open(&mut request, eligible) {
-                    request.reply(json!({"type":"inc.channel.open.result","id":request.field("id"),"error":error}));
+                    request.reply(json!({
+                        "type": "inc.channel.open.result", "id": request.field("id"), "error": error
+                    }));
                 }
             }
             "inc.channel.emit" => self.channels.forward(&mut request, false),
@@ -204,23 +219,23 @@ impl IncRuntime {
 
     fn subscribe(&mut self, request: &mut Dispatch<'_>) {
         let topic = request.field("topic");
-        let mut reply = json!({"type":"inc.subscribe.result","id":request.field("id")});
+        let mut reply = json!({"type": "inc.subscribe.result", "id": request.field("id")});
         if topic.is_empty() {
             reply["error"] = Value::from("missing topic");
         } else {
             // The binding owns independent listeners. One subscribed window
             // gets a single event and fans it out to its active listeners.
-            let members = self.topics.entry(topic.to_owned()).or_default();
-            if !members.contains(&request.token) {
-                members.push(request.token.clone());
-            }
+            self.topics
+                .entry(topic.to_owned())
+                .or_default()
+                .insert(request.token.clone());
         }
         request.reply(reply);
     }
 
-    fn unsubscribe(&mut self, window: &str, topic: &str) {
+    fn unsubscribe(&mut self, token: &SessionToken, topic: &str) {
         if let Some(members) = self.topics.get_mut(topic) {
-            members.retain(|member| member.window_id() != window);
+            members.shift_remove(token);
             if members.is_empty() {
                 self.topics.remove(topic);
             }
@@ -245,7 +260,7 @@ impl IncRuntime {
             {
                 request.send_event(
                     member.window_id(),
-                    json!({"type":"inc.event","topic":topic,"sender":sender.id}),
+                    json!({"type": "inc.event", "topic": topic, "sender": sender.id}),
                 );
             }
         }
