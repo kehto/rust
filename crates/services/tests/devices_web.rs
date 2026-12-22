@@ -355,3 +355,9 @@ fn the_runtime_requires_an_approval_adapter_before_any_native_operation() {
         "unavailable"
     );
 }
+
+#[path = "devices/approvals.rs"]
+mod approvals;
+
+#[path = "devices/pending.rs"]
+mod pending;

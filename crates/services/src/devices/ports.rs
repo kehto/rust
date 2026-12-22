@@ -11,10 +11,7 @@ use kehto_runtime::{ApprovalSignal, ServiceDescriptor, ServiceHandler, ServiceRu
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::Arc;
 
 /// Maximum bytes in one serial or GATT value, matching kehto/web.
 pub const MAX_DEVICE_BYTES: usize = 1024 * 1024;
@@ -66,7 +63,7 @@ pub struct DeviceContext {
 impl DeviceContext {
     /// Publish peripheral availability to the owner of the current session.
     pub fn emit_state(&self, state: DeviceState) -> bool {
-        self.events.emit(json!({"type":"state","state":state}))
+        self.active() && self.events.emit(json!({"type":"state","state":state}))
     }
 
     /// Mark a backend disconnect. The first call ends delivery permanently.
@@ -75,7 +72,7 @@ impl DeviceContext {
         if let Some(reason) = reason {
             event["reason"] = json!(reason);
         }
-        self.events.emit(event)
+        self.active() && self.events.emit(event)
     }
 
     /// Check cancellation before delayed host work.
@@ -103,14 +100,14 @@ impl DeviceContext {
 
 pub(super) struct Connection {
     pub context: DeviceContext,
-    pub subscriptions: BTreeMap<String, Arc<AtomicBool>>,
+    pub subscriptions: BTreeMap<String, ApprovalSignal>,
 }
 
 impl Connection {
     fn stop(&self) {
         self.context.events.close();
         for subscription in self.subscriptions.values() {
-            subscription.store(false, Ordering::Release);
+            subscription.cancel();
         }
     }
 }
@@ -231,7 +228,13 @@ fn open<H: Peripheral>(
         .open(&request, &ctx)
         .inspect_err(|_| ctx.events.close())?;
     let sessions = service.sessions.entry(window.into()).or_default();
-    sessions.retain(|_, entry| !entry.context.events.ended());
+    sessions.retain(|previous, entry| {
+        let ended = entry.context.events.ended();
+        if ended && *previous == id {
+            entry.stop();
+        }
+        !ended
+    });
     if id.is_empty() || sessions.contains_key(&id) || ctx.signal.aborted() {
         ctx.events.close();
         let _ = service.hooks.disconnect(&id, Some("policy denied"), &ctx);

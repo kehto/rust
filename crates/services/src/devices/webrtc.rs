@@ -177,7 +177,13 @@ impl WebrtcService {
         let session = open(&req, &ctx, &plan).inspect_err(|_| ctx.events.close())?;
         let id = &session.id;
         let entries = self.sessions.entry(window.into()).or_default();
-        entries.retain(|_, entry| !entry.context.events.ended());
+        entries.retain(|previous, entry| {
+            let ended = entry.context.events.ended();
+            if ended && previous == id {
+                entry.context.events.close();
+            }
+            !ended
+        });
         if id.is_empty() || entries.contains_key(id) || ctx.signal.aborted() {
             ctx.events.close();
             if let Some(close) = &mut self.options.close {

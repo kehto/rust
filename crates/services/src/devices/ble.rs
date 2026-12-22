@@ -8,10 +8,7 @@ use super::ports::{
 use super::session::{DeviceError, DeviceResult};
 use kehto_runtime::ServiceRuntimeContext;
 use serde_json::{Value, json};
-use std::sync::{
-    Arc, OnceLock,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::{Arc, OnceLock};
 use uuid::Uuid;
 
 /// Host context for a single approved GATT operation.
@@ -20,7 +17,6 @@ pub type BleServiceContext = DeviceContext;
 pub(super) struct Subscription {
     target: BleAttribute,
     resolved: OnceLock<(Uuid, Uuid)>,
-    active: Arc<AtomicBool>,
 }
 
 impl DeviceContext {
@@ -31,7 +27,6 @@ impl DeviceContext {
             return false;
         };
         if !self.active()
-            || !subscription.active.load(Ordering::Acquire)
             || !subscription.target.matches(service, characteristic)
             || data.len() > MAX_DEVICE_BYTES
             || *subscription
@@ -41,7 +36,8 @@ impl DeviceContext {
         {
             return false;
         }
-        self.events.emit(json!({"type":"notification","target":{ "service":service, "characteristic":characteristic },"data":data}))
+        let event = json!({"type":"notification","target":{ "service":service, "characteristic":characteristic },"data":data});
+        self.events.emit_with_signal(event, &self.signal)
     }
 }
 
@@ -114,20 +110,18 @@ fn set_notifications(
     subscribe: bool,
 ) -> DeviceResult<Value> {
     let scope = target.scope(&context.device_scope);
-    let active = Arc::new(AtomicBool::new(subscribe));
     if subscribe {
         context.subscription = Some(Arc::new(Subscription {
             target: target.clone(),
             resolved: OnceLock::new(),
-            active: active.clone(),
         }));
     }
-    hook(id, target, &context).inspect_err(|_| active.store(false, Ordering::Release))?;
+    hook(id, target, &context).inspect_err(|_| context.signal.cancel())?;
     if let Some(previous) = live.subscriptions.remove(&scope) {
-        previous.store(false, Ordering::Release);
+        previous.cancel();
     }
     if subscribe {
-        live.subscriptions.insert(scope, active);
+        live.subscriptions.insert(scope, context.signal);
     }
     Ok(json!({}))
 }

@@ -151,6 +151,10 @@ impl Events {
     }
 
     pub(super) fn emit(&self, event: Value) -> bool {
+        self.emit_with_signal(event, &self.signal)
+    }
+
+    pub(super) fn emit_with_signal(&self, event: Value, signal: &ApprovalSignal) -> bool {
         let mut state = self.state();
         if state.closed || self.signal.aborted() || !self.endpoint.is_current() {
             return false;
@@ -161,7 +165,11 @@ impl Events {
             return false;
         }
         if let Some(id) = &state.session_id {
-            return self.endpoint.push(self.envelope(id, event));
+            // The session or a narrower GATT subscription may close before
+            // the embedding event loop drains its outgoing queue.
+            return self
+                .endpoint
+                .push_with_signal(self.envelope(id, event), signal);
         }
         // While a backend opens, retain only bounded early events. Always
         // preserve the final disconnect after an accepted open.
