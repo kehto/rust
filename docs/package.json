@@ -1,0 +1,13 @@
+{
+  "name": "kehto-rust-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev .",
+    "build": "vitepress build . --outDir ../site",
+    "preview": "vitepress preview . --outDir ../site"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

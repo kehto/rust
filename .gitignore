@@ -6,3 +6,5 @@ coverage/
 *.profraw
 .DS_Store
 .aislop/history.jsonl
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/
