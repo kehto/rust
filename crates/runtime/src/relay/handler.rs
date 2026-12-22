@@ -12,8 +12,8 @@ use super::plan::{
 use super::publish::PendingPublish;
 use super::read::Reader;
 use super::{
-    EventBuffer, RelayEncryption, RelayOptions, SubscriptionEntry, is_shell_kind_query,
-    relay_plan_failure_reason,
+    EventBuffer, RelayEncryption, RelayOptions, RuntimeConfigProvider, SubscriptionEntry,
+    is_shell_kind_query, relay_plan_failure_reason,
 };
 use crate::permissions::{
     ApprovalSignal, OperationBinding, RuntimePermissions, snapshot_approval_envelope,
@@ -31,6 +31,7 @@ pub type RelayService<'a> = Option<&'a mut (dyn ServiceHandler + 'static)>;
 /// can both drive [`Self::poll`].
 pub struct RelayHandler {
     pub(super) options: RelayOptions,
+    pub(crate) get_config_overrides: Option<RuntimeConfigProvider>,
     pub(super) buffer: EventBuffer,
     pub(super) reads: BTreeMap<Key, Reader>,
     pub(super) publishes: BTreeMap<Key, PendingPublish>,
@@ -114,6 +115,7 @@ impl RelayHandler {
         Self {
             buffer: EventBuffer::new(options.ring_buffer_size),
             replay: ReplayDetector::new(options.replay_window_seconds),
+            get_config_overrides: None,
             options,
             reads: BTreeMap::new(),
             publishes: BTreeMap::new(),
@@ -150,6 +152,15 @@ impl RelayHandler {
         self.buffer.set_buffer_size(size);
     }
 
+    pub(super) fn refresh_buffer_size(&mut self) {
+        if let Some(read) = &mut self.get_config_overrides {
+            let size = read()
+                .ring_buffer_size
+                .unwrap_or(self.options.ring_buffer_size);
+            self.buffer.set_buffer_size(size);
+        }
+    }
+
     /// Inject an unsigned, local kind 29000 shell event and return authorized routes.
     /// No event is issued if the host cannot generate a fresh identifier.
     pub fn inject_event(&mut self, topic: &str, payload: Value) -> Vec<(String, Value)> {
@@ -161,6 +172,7 @@ impl RelayHandler {
             "pubkey":"0".repeat(64), "kind":29000, "created_at":(self.options.now)(),
             "tags":[["t",topic]], "content":payload.to_string(), "sig":"0".repeat(128)
         });
+        self.refresh_buffer_size();
         self.buffer.buffer_and_deliver(event, None, |sub, _| {
             self.reads
                 .get(&key(&sub.window_id, &sub.sub_id))

@@ -119,6 +119,12 @@ impl RelayHandler {
             return Err("encryption failed");
         }
         if !encrypted {
+            if let Some(read) = &mut self.get_config_overrides {
+                let seconds = read()
+                    .replay_window_seconds
+                    .unwrap_or(self.options.replay_window_seconds);
+                self.replay.set_window_seconds(seconds);
+            }
             self.replay.reserve(&signed, (self.options.now)())?;
         }
         Ok(signed)
@@ -254,6 +260,7 @@ impl RelayHandler {
     }
 
     fn local_echo(&mut self, sender: &str, signed: &Value) {
+        self.refresh_buffer_size();
         let deliveries =
             self.buffer
                 .buffer_and_deliver(signed.clone(), Some(sender), |sub, target| {

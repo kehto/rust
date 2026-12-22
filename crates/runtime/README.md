@@ -186,6 +186,13 @@ default. Set `max_query_events` and `max_recent_event_ids` independently.
 Revoking `relay:read` closes readers and affected INC channels. Revoking
 `relay:write` cancels pending publications.
 
+Set `RuntimeAdapter.get_config_overrides` to read live relay settings.
+`replay_window_seconds` applies at the next signed publication check.
+`ring_buffer_size` applies at the next local insertion, including an
+injected event. An unset field restores its `RelayOptions` value. Shrinking
+the ring immediately discards excess history, and zero keeps only live
+delivery. These settings leave query and transport budgets unchanged.
+
 For `inc.channel.open` use an opaque live endpoint from `inc.event` or
 `get_inc_endpoint_id`. A manifest name cannot address a window. The router
 limits each window to 32 channels and each JSON payload to 1 MiB. The runtime

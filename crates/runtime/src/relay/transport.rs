@@ -129,6 +129,21 @@ pub trait RelaySigner: Send {
     }
 }
 
+/// Live host settings sampled at each signed publication or local insertion.
+/// Leave a field unset to use its original [`RelayOptions`] value. These settings
+/// do not change destination approval, transport queues or query limits.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RuntimeConfigOverrides {
+    /// Oldest acceptable event age and retention window for committed IDs.
+    /// In-flight publications remain reserved until completion or cancellation.
+    pub replay_window_seconds: Option<u64>,
+    /// How many local events to retain. Zero disables replay, preserving live delivery.
+    pub ring_buffer_size: Option<usize>,
+}
+
+/// Read live, trusted host settings. Keep this callback local and nonblocking.
+pub type RuntimeConfigProvider = Box<dyn FnMut() -> RuntimeConfigOverrides + Send>;
+
 /// Options for [`super::RelayHandler`]. Network, cache, signing and sidecar resource
 /// access are absent until the host supplies them.
 pub struct RelayOptions {

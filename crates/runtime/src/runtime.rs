@@ -4,9 +4,9 @@ use crate::{
     AclPersistence, AclStateContainer, DefaultPolicy, Delivery, DeliveryWaker, EnforceResult,
     FirewallObserver, FocusContextProvider, Identity, IncRuntime, LegacyFirewallAdapter,
     ManifestCache, ManifestPersistence, PendingUpdate, PendingUpdateNotifier, PermissionAdmission,
-    PermissionPrincipal, RelayHandler, RuntimePermissions, ServiceHandler, ServiceRuntimeContext,
-    SessionEntry, SessionRegistry, SessionToken, StatePersistence, UnrecognizedTypeDiagnostic,
-    delivery::DeliveryLeases, legacy::LegacyGate,
+    PermissionPrincipal, RelayHandler, RuntimeConfigProvider, RuntimePermissions, ServiceHandler,
+    ServiceRuntimeContext, SessionEntry, SessionRegistry, SessionToken, StatePersistence,
+    UnrecognizedTypeDiagnostic, delivery::DeliveryLeases, legacy::LegacyGate,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -77,6 +77,9 @@ pub struct RuntimeAdapter {
     pub on_firewall_event: Option<FirewallObserver>,
     /// Relay pool, signing, cache, time and event delivery configuration.
     pub relay: RelayHandler,
+    /// Optional live host settings for the replay window and local event ring.
+    /// Read before reserving a signed event and before buffering a local event.
+    pub get_config_overrides: Option<RuntimeConfigProvider>,
     /// Endpoint generator and channel router.
     pub inc: IncRuntime,
     /// Public identity query hook when no identity service is registered.
@@ -171,6 +174,7 @@ impl Runtime {
         {
             policy.set_focus_provider(provider);
         }
+        adapter.relay.get_config_overrides = adapter.get_config_overrides;
         let mut runtime = Self {
             sessions,
             waker: adapter.on_deliveries_pending,
