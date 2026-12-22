@@ -50,6 +50,7 @@ fn a_service_observes_host_metadata_and_loses_it_on_unregistration() {
     assert!(c.drain().is_empty());
     assert!(c.resolve_d_tag("tab").is_none());
     assert!(!endpoint.is_current());
+    assert!(!endpoint.is_same_registration());
     assert!(!endpoint.push(changed()));
     assert_eq!(
         c.authorize_operation("tab", "theme.get", &[]),
@@ -74,8 +75,10 @@ fn grants_cannot_resurrect_a_revoked_endpoint_or_a_pending_message() {
     assert!(subscriber.push(changed()));
     c.update_window(&entry, &token, caps.clone(), theme.clone());
     assert!(subscriber.is_current());
+    c.retire_window("tab");
     c.update_window(&entry, &token, BTreeSet::new(), theme.clone());
     assert!(!subscriber.is_current());
+    assert!(subscriber.is_same_registration());
     assert!(!c.send_to_eligible_napplet("tab", changed()));
     assert!(c.drain().is_empty());
     c.update_window(&entry, &token, caps.clone(), theme);
@@ -97,6 +100,7 @@ fn a_new_document_cannot_inherit_deferred_replies() {
     let replacement = create_session_registry().register(other.clone());
     assert_ne!(replacement, token);
     c.update_window(&other, &replacement, BTreeSet::new(), None);
+    assert!(!old.is_same_registration());
     assert!(c.resolve_manifest_key("tab").is_none());
     assert!(c.drain().is_empty());
     assert!(!std::thread::spawn(move || old.reply(msg)).join().unwrap());
@@ -117,6 +121,7 @@ fn malformed_or_undeclared_pushes_and_queue_overflow_fail_closed() {
         json!(".get"),
         json!("theme."),
         json!("unlisted.event"),
+        json!("gamepad.state"),
     ] {
         assert!(!endpoint.push(json!({"type":kind})));
     }
@@ -176,6 +181,8 @@ fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
             .reply(json!({"type":"identity.getPublicKey.result"}))
     );
     assert_eq!(c.authorize_operation("tab", "theme.get", &read), Ok(()));
+    let active = c.authorize_with_signal("tab", "theme.get", &read).unwrap();
+    assert!(!active.aborted());
     assert_eq!(
         c.authorize_operation("tab", "identity.getPublicKey", &read),
         Err(ApprovalFailure::Denied)
@@ -189,7 +196,24 @@ fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
         c.authorize_operation("tab", "theme.get", &read),
         Err(ApprovalFailure::Cancelled)
     );
+    assert!(active.aborted());
     assert!(c.drain().is_empty());
+}
+
+#[test]
+fn losing_unrelated_grants_preserves_a_subscription_and_its_pending_events() {
+    let c = context();
+    let (entry, token) = active(&c);
+    let read = BTreeSet::from([CAP_THEME_READ.into()]);
+    let mut more = read.clone();
+    more.insert("storage:write".into());
+    c.update_window(&entry, &token, more, None);
+    let subscriber = c.endpoint("tab").unwrap();
+    assert!(subscriber.push(changed()));
+    c.update_window(&entry, &token, read, None);
+    assert!(!c.has_capability("tab", "storage:write"));
+    assert!(subscriber.is_current());
+    assert_eq!(c.drain(), [(token, changed())]);
 }
 
 struct Echo;

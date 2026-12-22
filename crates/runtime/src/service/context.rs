@@ -37,8 +37,10 @@ impl Target {
     }
 
     fn supersedes(&self, old: &Self) -> bool {
+        // Runtime::update_identity explicitly retires the services affected
+        // by a revoked capability. This snapshot includes every domain, so
+        // comparing it here would cancel unrelated work.
         self.token != old.token
-            || !old.capabilities.is_subset(&self.capabilities)
             || match (&self.domains, &old.domains) {
                 (Some(_), None) => true,
                 (Some(now), Some(previous)) => !previous.is_subset(now),
@@ -190,7 +192,7 @@ impl ServiceRuntimeContext {
         let target = state.targets.get(window_id)?;
         Some(ServiceEndpoint {
             context: self.clone(),
-            window_id: window_id.to_owned(),
+            token: target.token.clone(),
             lease: target.lease.clone(),
         })
     }
@@ -241,7 +243,7 @@ impl ServiceRuntimeContext {
             signal.cancel();
             return Err(ApprovalFailure::Cancelled);
         }
-        Ok(signal)
+        Ok(signal.bound_to(endpoint.lease))
     }
 
     fn allows_interface(&self, window_id: &str, domain: &str) -> bool {
@@ -259,7 +261,7 @@ impl ServiceRuntimeContext {
 #[derive(Clone)]
 pub struct ServiceEndpoint {
     context: ServiceRuntimeContext,
-    window_id: String,
+    token: SessionToken,
     lease: Arc<AtomicBool>,
 }
 
@@ -267,13 +269,26 @@ impl ServiceEndpoint {
     fn target<'a>(&self, state: &'a Attachment) -> Option<&'a Target> {
         state
             .targets
-            .get(&self.window_id)
+            .get(self.token.window_id())
             .filter(|target| Arc::ptr_eq(&target.lease, &self.lease))
     }
 
-    /// Check whether this exact service and window registration is still live.
+    /// Check the window registration and the service's current grant lease.
     pub fn is_current(&self) -> bool {
         self.target(&self.context.state()).is_some()
+    }
+
+    /// Check that the same document is still attached to this service.
+    ///
+    /// A worker may use this to distinguish grant changes from a new document.
+    /// This does not authorize delivery. Recheck the operation's permissions
+    /// before continuing it and use a current endpoint for replies.
+    pub fn is_same_registration(&self) -> bool {
+        self.context
+            .state()
+            .targets
+            .get(self.token.window_id())
+            .is_some_and(|target| target.token == self.token)
     }
 
     /// Queue a declared host push under current interface and recipient ACL checks.
@@ -294,9 +309,12 @@ impl ServiceEndpoint {
         let Some((domain, action)) = kind.split_once('.') else {
             return false;
         };
-        if domain.is_empty()
+        if domain != &*self.context.service_domain
+            || domain.is_empty()
             || action.is_empty()
-            || !self.context.allows_interface(&self.window_id, domain)
+            || !self
+                .context
+                .allows_interface(self.token.window_id(), domain)
         {
             return false;
         }
@@ -311,10 +329,7 @@ impl ServiceEndpoint {
         if extension && target.domains.is_none() {
             return false;
         }
-        if !push
-            && (domain != &*self.context.service_domain
-                || !extension && !crate::is_nap_response(kind))
-        {
+        if !push && !extension && !crate::is_nap_response(kind) {
             return false;
         }
         if push
