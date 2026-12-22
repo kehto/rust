@@ -7,9 +7,7 @@ export RUSTDOCFLAGS="${RUSTDOCFLAGS:-} -D warnings"
 node scripts/protocols.mjs --check
 node scripts/check-docs.mjs
 cargo test --locked --doc -p kehto-doc-tests
-cargo doc --locked --workspace --all-features --no-deps \
-  --exclude kehto-doc-tests --exclude kehto-parity \
-  --exclude kehto-host-shell --exclude kehto-browser-fixture
+scripts/rustdoc.sh
 npm --prefix docs run build
 mkdir -p site/api
 cp -R "${CARGO_TARGET_DIR:-target}/doc/." site/api/

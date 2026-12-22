@@ -26,6 +26,7 @@ with Ctrl+C.
 | Exercise the documentation and pin checks offline | `node --test scripts/ci-docs.test.mjs` |
 | Check protocol links against the local pins | `node scripts/protocols.mjs --check` |
 | Check pages, README links and navigation | `node scripts/check-docs.mjs` |
+| Build the public Rust API for the manual and Web comparison | `scripts/rustdoc.sh` |
 | Compile and run Rust examples from the manual | `cargo test --locked --doc -p kehto-doc-tests` |
 | Recheck an assembled artifact | `node scripts/check-docs.mjs --built` |
 

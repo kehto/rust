@@ -70,15 +70,17 @@ git clone --filter=blob:none --no-checkout https://github.com/kehto/web.git "$we
 git -C "$web" checkout --detach cce65053597a0145130761c2a3689e3a4649d55d
 pnpm --dir "$web" install --frozen-lockfile
 pnpm --dir "$web" build
-node scripts/parity.mjs check "$web"
-node crates/shell/src/projection/check-maintainers.mjs "$web"
-cargo test --locked -p kehto-parity
+scripts/ci-parity.sh "$web"
 ```
 
-The first Node command checks the revision and source files, captures the
-Web APIs and behavior, and compares package fixtures. The second regenerates
-the prelude and signed projection vectors in a temporary directory. It checks
-line, branch and function coverage of both generators.
+The parity script builds rustdoc and compares the public API. It records
+the Web snapshots in a temporary directory, then checks them against the
+committed fixtures. To repeat only the comparison, run
+`node scripts/parity.mjs check "$web"`.
+
+The script also regenerates the prelude and signed projection vectors and
+replays the Rust fixtures. The comparison and generator tests enforce 100%
+line, branch and function coverage.
 
 ## Exercise the browser boundary
 

@@ -120,12 +120,8 @@ jobs:
           package_json_file: web-reference/package.json
       - run: pnpm --dir web-reference install --frozen-lockfile
       - run: pnpm --dir web-reference build
-      - run: node scripts/parity.mjs check ../web-reference
-        working-directory: rust
-      - run: node crates/shell/src/projection/check-maintainers.mjs ../web-reference
-        working-directory: rust
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-      - run: cargo test --locked -p kehto-parity
+      - run: scripts/ci-parity.sh ../web-reference
         working-directory: rust
 
   browser:
