@@ -19,7 +19,7 @@
 //! The default `json` feature adds web-compatible persistence. Disable default
 //! features for a dependency-free core. The host owns storage and diagnostics.
 
-mod capabilities;
+pub mod capabilities;
 mod migration;
 #[cfg(feature = "json")]
 mod persistence;

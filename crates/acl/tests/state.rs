@@ -82,6 +82,13 @@ fn permissive_entries_start_with_the_ten_bit_web_acl_mask() {
     let empty = AclState::default();
     let blocked = block(&empty, &chat);
     assert_eq!(empty.default_policy, DefaultPolicy::Permissive);
+    // The fallback is a policy decision independent of the requested mask.
+    assert!(check(&empty, &chat, CAP_NONE));
+    assert!(!check(
+        &grant(&empty, &chat, CAP_RELAY_READ),
+        &chat,
+        CAP_NONE
+    ));
     assert!(check(&empty, &chat, cap_to_bit(CAP_MEDIA_CONTROL)));
     assert_eq!(blocked.entries["chat:ff00"].caps, CAP_ALL);
     assert!(check(&blocked, &notes, CAP_RELAY_READ));

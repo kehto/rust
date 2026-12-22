@@ -11,13 +11,19 @@ pub const CAP_CACHE_WRITE: u32 = 1 << 3;
 /// Forward host shortcuts.
 pub const CAP_HOTKEY_FORWARD: u32 = 1 << 4;
 /// Historical bit 5, now assigned to `identity:read`.
-#[deprecated(note = "Kehto has no applet signing endpoint. Use CAP_IDENTITY_READ for bit 5.")]
+#[deprecated(
+    note = "Kehto has no applet signing endpoint. Use cap_to_bit(CAP_IDENTITY_READ) for bit 5."
+)]
 pub const CAP_SIGN_EVENT: u32 = 1 << 5;
 /// Historical bit 6, now assigned to `keys:bind`.
-#[deprecated(note = "Kehto has no applet encryption endpoint. Use CAP_KEYS_BIND for bit 6.")]
+#[deprecated(
+    note = "Kehto has no applet encryption endpoint. Use cap_to_bit(CAP_KEYS_BIND) for bit 6."
+)]
 pub const CAP_SIGN_NIP04: u32 = 1 << 6;
 /// Historical bit 7, now assigned to `keys:forward`.
-#[deprecated(note = "Kehto has no applet encryption endpoint. Use CAP_KEYS_FORWARD for bit 7.")]
+#[deprecated(
+    note = "Kehto has no applet encryption endpoint. Use cap_to_bit(CAP_KEYS_FORWARD) for bit 7."
+)]
 pub const CAP_SIGN_NIP44: u32 = 1 << 7;
 /// Read applet-scoped storage.
 pub const CAP_STATE_READ: u32 = 1 << 8;

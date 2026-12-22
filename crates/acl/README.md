@@ -44,6 +44,9 @@ assert_eq!(unblock(&paused, &chat), active);
 | `serialize`, `deserialize` | `serialize`, `deserialize` | The default `json` feature supports web snapshots. Rust sorts the keys and uses unsigned integer masks and quotas. |
 | `migrateAclState` | `migrate_acl_state_with_report` | Imports publisher-prefixed entries and reports each migration to the host. |
 
+The web import `@kehto/acl/capabilities` maps to
+`kehto_acl::capabilities`. The crate root also re-exports those names.
+
 The host validates the message type, direction, session and exposed domain
 before applying ACL policy. A missing capability mapping grants no authority.
 Use `cap_to_bit` to convert a recognized name into a mask. Reject unknown names

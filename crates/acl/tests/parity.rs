@@ -13,7 +13,7 @@ fn public_order_and_storage_bits_match_web() {
     let grants = web["grants"].as_array().unwrap();
     assert_eq!(grants.len(), ALL_CAPABILITIES.len());
     let mut granted = CAP_NONE;
-    for (name, row) in ALL_CAPABILITIES.iter().zip(grants) {
+    for (name, row) in kehto_acl::capabilities::ALL_CAPABILITIES.iter().zip(grants) {
         assert_eq!(row[0], *name);
         let bit = cap_to_bit(name);
         assert_eq!(row[1], bit, "{name}");
