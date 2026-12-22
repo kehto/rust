@@ -12,3 +12,9 @@ Fix [issue 3](https://github.com/kehto/rust/issues/3). The signed `badutf.json` 
 3. Document the host choice, run crate and workspace gates, capture evidence and open a focused pull request.
 
 The protocol pins, message formats, grants, projection and release versions stay unchanged.
+
+## Follow-up for [issue 6](https://github.com/kehto/rust/issues/6)
+
+A comparison of signed current manifests identified differences in ECMAScript whitespace and line terminators. Keep the existing strict paths and their defaults. Extend the opt-in text policy to check description presence and named lineage using the pinned Web rules. Keep entry-only replacement available independently.
+
+Check the same signed fixtures through the pinned Web library, synchronous and asynchronous Rust resolution, including verification order and unchanged strings. Replay valid legacy aggregates and index aliases. Document the compatibility choice and rerun the gates.
