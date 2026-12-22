@@ -32,7 +32,15 @@ pub const SANDBOX: &str = "allow-scripts";
 /// The host chooses how callbacks cross its trusted native IPC boundary.
 /// Never expose that boundary to the sandbox. Configure the host's CSP
 /// to permit the frame's inline bootstrap and set Referrer-Policy to
-/// `no-referrer`. The module enforces [`HOST_CSP`] on the embedding page.
+/// `no-referrer` or emit [`render_napplet_referrer_policy_meta`]. Consider
+/// [`render_napplet_host_base`] to avoid sharing host query parameters.
+/// The module enforces [`HOST_CSP`] on the embedding page.
+///
+/// The module also exports `installNappletFramePolicy`,
+/// `assertNappletFramePolicy`, `hasNappletFramePolicy`,
+/// `denyNappletControllerAccess`, `denyNappletReferrer`,
+/// `hasNappletReferrerPolicy` and `hasNappletReferrerPolicyMeta` for hosts
+/// that prepare their page before the first mount.
 ///
 /// ```js
 /// import { mountNapplet } from "./projection.js";

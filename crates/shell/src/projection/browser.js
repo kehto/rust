@@ -2,21 +2,68 @@
 const claimed = new WeakSet();
 const protectedDocuments = new WeakSet();
 const maxWaiting = 1024;
+export const NAPPLET_FRAME_POLICY = "frame-src 'none'";
+export const NAPPLET_REFERRER_POLICY = "no-referrer";
+
+/** Inspect head metadata only. CSP response headers are invisible to the DOM. */
+export function hasNappletFramePolicy(doc = document) {
+  const selector = ':root > head > meta[http-equiv="Content-Security-Policy" i]';
+  return [...doc.querySelectorAll(selector)].some(meta => meta.content.split(",").some(policy => {
+    // Within a single policy the first occurrence of a directive wins.
+    for (const directive of policy.split(";")) {
+      const [name, ...sources] = directive.toLowerCase().split(/[\t\n\f\r ]+/).filter(Boolean);
+      if (name === "frame-src") return sources.length === 1 && sources[0] === "'none'";
+    }
+    return false;
+  }));
+}
+
+/** Require a navigation lock declaration and enforce it on live pages. */
+export function assertNappletFramePolicy(doc = document) {
+  if (!doc || !hasNappletFramePolicy(doc)) {
+    throw new Error("Missing frame-src lock. Call installNappletFramePolicy before creating a frame.");
+  }
+  if (doc.defaultView) installNappletFramePolicy(doc);
+}
+
+/** Preserve unrelated Permissions Policy entries in a host-owned iframe. */
+export function denyNappletControllerAccess(frame) {
+  const features = ["gamepad", "hid", "usb"];
+  const entries = (frame.getAttribute("allow") ?? "").split(";").map(entry => entry.trim());
+  const remaining = entries.filter(entry => entry && !features.includes(entry.split(/\s/)[0]));
+  frame.setAttribute("allow", remaining.concat(features.map(name => name + " 'none'")).join("; "));
+}
+
+/** Set before assigning srcdoc. Also set the host document's referrer policy. */
+export function denyNappletReferrer(frame) {
+  frame.setAttribute("referrerpolicy", NAPPLET_REFERRER_POLICY);
+}
+
+/** Whether the host-owned frame suppresses its referrer. */
+export function hasNappletReferrerPolicy(frame) {
+  return frame.getAttribute("referrerpolicy")?.trim().toLowerCase() === NAPPLET_REFERRER_POLICY;
+}
+
+/** Inspect the referrer meta only. Response headers are invisible to the DOM. */
+export function hasNappletReferrerPolicyMeta(doc = document) {
+  return [...doc.querySelectorAll('meta[name="referrer" i]')]
+    .some(meta => meta.content.trim().toLowerCase() === NAPPLET_REFERRER_POLICY);
+}
 
 /** Enforce the NIP-5D navigation policy on the whole embedding page. */
 export function installNappletFramePolicy(doc = document) {
   if (!doc.head || !doc.defaultView) {
     throw new Error("Kehto needs a live host document with a head");
   }
-  if (protectedDocuments.has(doc)) return;
+  if (protectedDocuments.has(doc) && hasNappletFramePolicy(doc)) return;
 
   // A pre-existing meta might have been edited after parsing. Browsers
   // ignore those edits, so append a fresh enforcing policy once.
   const meta = doc.createElement("meta");
   meta.httpEquiv = "Content-Security-Policy";
-  meta.content = "frame-src 'none'";
+  meta.content = NAPPLET_FRAME_POLICY;
   doc.head.append(meta);
-  if (!meta.isConnected || meta.parentNode !== doc.head) {
+  if (!meta.isConnected || meta.parentNode !== doc.head || !hasNappletFramePolicy(doc)) {
     throw new Error("Could not install the host frame policy");
   }
   protectedDocuments.add(doc);
@@ -64,8 +111,9 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
   installNappletFramePolicy(doc);
   const iframe = doc.createElement("iframe");
   iframe.setAttribute("sandbox", "allow-scripts");
-  iframe.setAttribute("allow", "gamepad 'none'; hid 'none'; usb 'none'; serial 'none'; bluetooth 'none'");
-  iframe.referrerPolicy = "no-referrer";
+  iframe.setAttribute("allow", "serial 'none'; bluetooth 'none'");
+  denyNappletControllerAccess(iframe);
+  denyNappletReferrer(iframe);
   iframe.title = "Napplet";
 
   let source;
