@@ -16,6 +16,7 @@ pub(crate) trait ServicePolicy: Send + Sync {
         window_id: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
+        lease: Arc<AtomicBool>,
     ) -> Result<ApprovalSignal, ApprovalFailure>;
     fn max_requirements(&self) -> usize;
     fn has_interface(&self, window_id: &str, domain: &str) -> bool;
@@ -273,7 +274,8 @@ impl ServiceRuntimeContext {
         let Some(permissions) = &self.permissions else {
             return Ok(ApprovalSignal::issued(endpoint.lease));
         };
-        let signal = permissions.authorize(window_id, operation, requirements)?;
+        let signal =
+            permissions.authorize(window_id, operation, requirements, endpoint.lease.clone())?;
         if signal.aborted() || !endpoint.is_current() {
             signal.cancel();
             return Err(ApprovalFailure::Cancelled);

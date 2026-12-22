@@ -209,9 +209,12 @@ impl ServicePolicy for Policy {
         window: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
+        lease: Arc<AtomicBool>,
     ) -> Result<ApprovalSignal, ApprovalFailure> {
+        assert!(!lease.load(Ordering::Acquire));
         if let Some(revoke) = self.revoke.lock().unwrap().take() {
             revoke.retire_window(window);
+            assert!(lease.load(Ordering::Acquire));
         }
         let signal = ApprovalSignal::default();
         if operation != "theme.get" {
