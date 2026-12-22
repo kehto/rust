@@ -76,15 +76,15 @@ pub(super) fn plan_async<T: Send + 'static>(
         if cancelled.load(Ordering::Acquire) {
             return;
         }
-        let plan = if expired(started, timeout) {
-            None
-        } else {
-            Some(plan(handler(state), &window, &message))
-        };
         let result = if expired(started, timeout) {
             Err(UNAVAILABLE.into())
         } else {
-            plan.unwrap_or_else(|| Err(UNAVAILABLE.into()))
+            let selected = plan(handler(state), &window, &message);
+            if expired(started, timeout) {
+                Err(UNAVAILABLE.into())
+            } else {
+                selected
+            }
         };
         // A cancelled poller closes the return channel. Recheck after sending
         // too, since its owner can retire the operation as the plan arrives.
