@@ -13,3 +13,7 @@ mod presets;
 pub use presets::*;
 mod response;
 pub use response::parse_llm_provider_response;
+mod blocks;
+mod stream;
+pub use blocks::{LlmBlockEvent, LlmDeltaBlock, LlmDeltaEvent};
+pub use stream::{LlmStreamAccumulator, create_llm_stream_accumulator};
