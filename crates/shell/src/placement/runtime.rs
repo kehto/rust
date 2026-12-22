@@ -8,10 +8,11 @@ use super::{
     ServiceWorkerOptions, ServiceWorkerStats, WorkerError, WorkerSetupContext,
     resolve_runtime_worker_policy, start_service_worker, worker_placed_services,
 };
-use crate::ShellRuntime;
+use crate::{AdmissionRuntime, ShellRuntime};
 use kehto_runtime::{
-    Delivery, Identity, PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal,
-    Runtime, SessionEntry, SessionToken,
+    AdmissionProgress, ApprovalAnswer, Delivery, DocumentAdmissionTicket, Identity,
+    PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal, Runtime, SessionEntry,
+    SessionToken,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -427,5 +428,44 @@ impl ShellRuntime for RuntimeWorker {
 impl Drop for RuntimeWorker {
     fn drop(&mut self) {
         self.terminate();
+    }
+}
+
+impl AdmissionRuntime for RuntimeWorker {
+    fn begin_document_admission(
+        &mut self,
+        window_id: &str,
+        identity: &Identity,
+        principal: PermissionPrincipal,
+        request: &PermissionAdmissionRequest,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        let id = window_id.to_owned();
+        let identity = identity.clone();
+        let request = request.clone();
+        self.request(move |s| {
+            s.runtime
+                .begin_document_admission(&id, &identity, principal, &request)
+        })
+        .ok()
+        .flatten()
+    }
+
+    fn poll_document_admission(
+        &mut self,
+        ticket: DocumentAdmissionTicket,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        self.request(move |s| s.runtime.poll_document_admission(ticket))
+            .ok()
+            .flatten()
+    }
+
+    fn answer_document_admission(
+        &mut self,
+        ticket: DocumentAdmissionTicket,
+        answer: ApprovalAnswer,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        self.request(move |s| s.runtime.answer_document_admission(ticket, answer))
+            .ok()
+            .flatten()
     }
 }

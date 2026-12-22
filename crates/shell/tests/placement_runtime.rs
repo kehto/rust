@@ -426,3 +426,45 @@ fn a_full_return_queue_cannot_leak_an_incomplete_batch() {
     until(|| !worker.is_available());
     assert!(worker.drain_deliveries().is_empty());
 }
+
+#[test]
+fn the_host_can_render_a_pending_prompt_without_blocking_the_worker() {
+    use kehto_runtime::AdmissionProgress::{Complete, Prompt};
+    use kehto_shell::AdmissionRuntime;
+
+    let runtime = Runtime::new(RuntimeAdapter {
+        permissions: Some(RuntimePermissions::new(PermissionAdapter::default()).unwrap()),
+        ..Default::default()
+    });
+    let mut worker = start_runtime_worker(runtime, Default::default()).unwrap();
+    let request = PermissionAdmissionRequest {
+        available: vec!["theme".into()],
+        required: vec!["theme".into()],
+        ..Default::default()
+    };
+    let launch = |worker: &mut RuntimeWorker| {
+        let Some(Prompt { ticket, prompt }) = worker.begin_document_admission(
+            "tab",
+            &entry().identity(),
+            entry().permission_principal.unwrap(),
+            &request,
+        ) else {
+            panic!("expected an approval prompt")
+        };
+        assert_eq!(prompt.missing[0].domain, "theme");
+        ticket
+    };
+    let stale = launch(&mut worker);
+    let next = launch(&mut worker);
+    let yes = ApprovalAnswer::Allow(PermissionLifetime::Session);
+    assert!(worker.answer_document_admission(stale, yes).is_none());
+    assert!(worker.list_services().is_empty());
+    let Some(Prompt { ticket, .. }) = worker.poll_document_admission(next) else {
+        panic!("live prompt was cancelled")
+    };
+    let Some(Complete(proof)) = worker.answer_document_admission(ticket, yes) else {
+        panic!("live prompt did not resolve")
+    };
+    let token = worker.register_admitted_session(entry(), &proof).unwrap();
+    assert!(worker.is_current(&token));
+}
