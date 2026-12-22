@@ -34,7 +34,10 @@ fn original_mutations_replay_after_delete_without_leaking_inputs() {
     fresh["request"]["operationKey"] = json!("new");
     assert_eq!(mock.dispatch("w", &fresh)[0]["error"]["code"], "not_found");
     assert_eq!(
-        mock.dispatch("w", &json!({"type":"nzb.status","jobId":"job-1"}))[0]["error"]["code"],
+        mock.dispatch(
+            "w",
+            &json!({"type":"nzb.status","id":"status","jobId":"job-1"})
+        )[0]["error"]["code"],
         "not_found"
     );
 }
@@ -57,6 +60,11 @@ fn replay_scope_cannot_be_forged_by_reusing_a_window_or_changing_a_field() {
     assert!(host.handle_bound_message(&original, &status).is_empty());
     assert_eq!(
         host.handle_bound_message(&other, &status)[0].message["error"]["code"],
+        "invalid_request"
+    );
+    let status = json!({"type":"nzb.status","id":"s","jobId":"job-1"});
+    assert_eq!(
+        host.handle_bound_message(&other, &status)[0].message["error"]["code"],
         "not_found"
     );
     let restored = host.register_session(app("new", "b"));
@@ -68,6 +76,54 @@ fn replay_scope_cannot_be_forged_by_reusing_a_window_or_changing_a_field() {
         host.handle_bound_message(&restored, &status)[0].message["result"]["jobId"],
         "job-1"
     );
+}
+
+#[test]
+fn pending_ids_are_unique_per_endpoint_until_delivery() {
+    let mock = create_mock_nzb_service(
+        MockOptions::default().with_override("nzb", json!({"latencyMs":20})),
+    );
+    let mut op = add(url());
+    assert!(mock.dispatch("one", &op).is_empty());
+    op["request"]["operationKey"] = json!("next");
+    assert!(mock.dispatch("one", &op).is_empty());
+    assert!(mock.dispatch("two", &op).is_empty());
+    let first = mock.mock.advance_by(20);
+    assert_eq!(first.len(), 2);
+    assert_eq!(first[0].window_id, "one");
+    assert_eq!(first[1].window_id, "two");
+    assert_eq!(first[1].message["result"]["job"]["jobId"], "job-2");
+    assert!(mock.dispatch("one", &op).is_empty());
+    assert_eq!(
+        mock.mock.advance_by(20)[0].message["result"]["job"]["jobId"],
+        "job-3"
+    );
+}
+
+#[test]
+fn wire_identifiers_and_counts_follow_the_draft() {
+    let mock = create_mock_nzb_service(MockOptions::default());
+    let mut missing = add(url());
+    missing["id"] = json!("");
+    assert!(mock.dispatch("one", &missing).is_empty());
+    assert_eq!(
+        mock.dispatch("one", &add(url()))[0]["result"]["job"]["jobId"],
+        "job-1"
+    );
+    mock.advance(7);
+    for msg in [
+        json!({"type":"nzb.status","id":"s"}),
+        json!({"type":"nzb.jobs","id":"a","request":{"downloaderId":0}}),
+        json!({"type":"nzb.jobs","id":"a","request":{"downloaderId":"native","limit":1u64<<53}}),
+        json!({"type":"nzb.read","id":"r","request":{"jobId":"job-1","fileId":"","offset":0,"length":1}}),
+        json!({"type":"nzb.read","id":"r","request":{"jobId":"job-1","fileId":"job-1.f1","offset":1u64<<53,"length":1}}),
+        json!({"type":"nzb.read","id":"r","request":{"jobId":"job-1","fileId":"job-1.f1","offset":0,"length":1u64<<53}}),
+    ] {
+        assert_eq!(
+            mock.dispatch("one", &msg)[0]["error"]["code"],
+            "invalid_request"
+        );
+    }
 }
 
 #[test]

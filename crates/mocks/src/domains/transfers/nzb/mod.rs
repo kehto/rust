@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 type Outcome = Result<Value, Value>;
+const MAX_COUNT: u64 = (1 << 53) - 1;
 
 fn error(code: &str, message: impl AsRef<str>) -> Value {
     json!({"code":code,"message":message.as_ref()})
@@ -42,6 +43,9 @@ fn request<'a>(c: &'a MockRouteContext<'_>, allowed: &[&str]) -> Result<&'a Valu
 }
 
 fn downloader(id: &Value) -> Result<&'static Value, Value> {
+    if text(id).is_empty() {
+        return Err(invalid("downloaderId must be nonempty text"));
+    }
     items(&FIXTURES["NZB_DOWNLOADERS"])
         .iter()
         .find(|row| &row["downloaderId"] == id)
@@ -57,6 +61,9 @@ fn visible(job: &Value, principal: &Value) -> bool {
 }
 
 fn owned<'a>(state: &'a Value, c: &MockRouteContext<'_>, id: &Value) -> Result<&'a Value, Value> {
+    if text(id).is_empty() {
+        return Err(invalid("jobId must be nonempty text"));
+    }
     let job = &state["jobs"][text(id)];
     if !visible(job, &owner(c)) {
         return Err(unknown_job());
@@ -311,7 +318,9 @@ fn observe(job: &Value, now: u64) -> Value {
 fn page(request: &Value, downloader: &Value, rows: Vec<Value>, field: &str, id: &str) -> Outcome {
     let max = uint(&downloader["maxPageSize"]);
     if request.get("after").is_some_and(|v| !v.is_string())
-        || request.get("limit").is_some_and(|v| uint(v) == 0)
+        || request
+            .get("limit")
+            .is_some_and(|v| !(1..=MAX_COUNT).contains(&uint(v)))
     {
         return Err(invalid("after must be text and limit positive"));
     }
@@ -348,8 +357,16 @@ fn jobs(c: &MockRouteContext<'_>, state: &Value) -> Outcome {
     page(request, downloader, rows, "jobs", "jobId")
 }
 
-pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
-    let result = match c.route {
+fn route(c: &MockRouteContext<'_>, state: &mut Value) -> Outcome {
+    let allowed: &[&str] = match c.route {
+        "nzb.downloaders" => &["type", "id"],
+        "nzb.status" => &["type", "id", "jobId"],
+        _ => &["type", "id", "request"],
+    };
+    if !only(c.message, allowed) {
+        return Err(invalid("unknown request field"));
+    }
+    match c.route {
         "nzb.downloaders" => Ok(json!({"downloaders":FIXTURES["NZB_DOWNLOADERS"]})),
         "nzb.add" => add(c, state),
         "nzb.jobs" => jobs(c, state),
@@ -357,8 +374,17 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
         "nzb.control" => control(c, state),
         "nzb.files" => files::list(c, state),
         _ => files::read(c, state),
-    };
-    match result {
+    }
+}
+
+pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
+    // Wire IDs guard outstanding replies. Only operationKey controls replay
+    // after delivery, so a client can then reuse the wire ID independently.
+    let id = text(&c.message["id"]);
+    if id.is_empty() || c.is_pending(id) {
+        return;
+    }
+    match route(c, state) {
         Ok(result) => c.reply(json!({"result":result})),
         Err(error) => c.reply(json!({"error":error})),
     }

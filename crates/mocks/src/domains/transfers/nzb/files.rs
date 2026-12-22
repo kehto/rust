@@ -1,4 +1,4 @@
-use super::{Outcome, adapter, error, invalid, owned, page, request, terminal, uint};
+use super::{MAX_COUNT, Outcome, adapter, error, invalid, owned, page, request, terminal, uint};
 use crate::{MockRouteContext, mock_image_bytes_base64, store::text};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -45,7 +45,13 @@ pub(super) fn read(c: &MockRouteContext<'_>, state: &Value) -> Outcome {
     let request = request(c, &["jobId", "fileId", "offset", "length"])?;
     let job = readable(c, state, &request["jobId"])?;
     let length = uint(&request["length"]);
-    let Some(offset) = request["offset"].as_u64().filter(|_| length > 0) else {
+    if text(&request["fileId"]).is_empty() {
+        return Err(invalid("fileId must be nonempty text"));
+    }
+    let Some(offset) = request["offset"]
+        .as_u64()
+        .filter(|n| *n <= MAX_COUNT && (1..=MAX_COUNT).contains(&length))
+    else {
         return Err(invalid(
             "offset must be a nonnegative integer and length positive",
         ));
