@@ -180,8 +180,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ApprovalProgress::Prompt(prompt) = manager.poll_approval(&second)? else {
         panic!("one-use approval cannot cover another request")
     };
+    let closed = prompt.signal.listen();
+    let worker = std::thread::spawn(move || {
+        closed.wait_timeout(std::time::Duration::from_secs(5))
+    });
     clock.store(5_000, Ordering::Release);
     manager.expire_pending();
+    worker.join().expect("dialog worker failed")?;
     assert!(prompt.signal.aborted());
     assert!(matches!(
         manager.answer_approval(&second, once),
@@ -195,6 +200,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 Run `runtime.with_permissions(RuntimePermissions::expire_pending)` from a host timer so idle prompts close on time. Every begin, poll and answer also checks the deadline. Close the dialog when `prompt.signal.aborted()` becomes true. To abandon a pending document, call `ticket.cancel()` and then `runtime.poll_document_admission(ticket)`. A late answer cannot install a grant.
+
+### Wake a worker on cancellation
+
+Call `signal.listen()` before handing a request to a worker. Each `ApprovalListener` receives one notification when the request is cancelled, its authority is withdrawn or its service detaches. A listener created after cancellation receives it immediately. Dropping the listener unsubscribes it. Other listeners and the operation continue independently.
+
+Use `wait()` or `wait_timeout(duration)` on a worker thread. Release locks the cancelling code might need before waiting. A timeout leaves the listener active. On an event loop, use `try_wait()` or have the worker post a message to the UI. The listener uses a channel, so it never calls your UI from the cancelling thread. The channel disconnects after delivery or when all cancellation sources disappear.
 
 For a mounted frame, `Runtime::is_live` lets the host keep the frame during brief policy contention. Require `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()` before sending a queued result. A later grant cannot revive a revoked result. If you encode the payload in advance, keep its `delivery.lease()` for this check.
 
