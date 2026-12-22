@@ -76,40 +76,50 @@ impl RuntimePermissions {
         if self.adapter.prompt_rate_limiter.is_none() && self.adapter.rate_limiter.is_none() {
             return Ok(());
         }
-        let now = (self.adapter.now)();
-        let observation = TemporalObservation {
-            subject: source.subject.clone(),
-            operation: operation.into(),
-            lifecycle: source.session_id.clone(),
-            elapsed_since_start_ms: now.saturating_sub(source.started) as f64,
-            focused: source.focused,
-            now: now as f64,
-        };
+        let subject = source.subject.clone();
+        let lifecycle = source.session_id.clone();
+        let started = source.started;
+        let fallback_focus = source.focused;
         let policy = if prompt {
             &mut self.adapter.prompt_rate_limiter
         } else {
             &mut self.adapter.rate_limiter
         };
-        if let Some(policy) = policy {
-            let result = catch_unwind(AssertUnwindSafe(|| policy.evaluate(&observation, mode)))
-                .ok()
-                .and_then(Result::ok)
-                .ok_or(ApprovalFailure::Unavailable)?;
-            if result.reason != RateLimitReason::WithinBudget
-                && let Some(report) = &mut self.adapter.on_rate_limit
-            {
-                super::observe(|| {
-                    report(PermissionRateEvent {
-                        window_id: window_id.into(),
-                        operation: operation.into(),
-                        action: result.action,
-                        reason: result.reason,
-                    })
-                });
-            }
-            if !result.allowed {
-                return Err(ApprovalFailure::Busy);
-            }
+        let Some(policy) = policy else {
+            return Ok(());
+        };
+        let focused = match &self.focus {
+            Some(provider) => catch_unwind(AssertUnwindSafe(|| provider(window_id).focused))
+                .map_err(|_| ApprovalFailure::Unavailable)?,
+            None => fallback_focus,
+        };
+        let now = (self.adapter.now)();
+        let observation = TemporalObservation {
+            subject,
+            operation: operation.into(),
+            lifecycle,
+            elapsed_since_start_ms: now.saturating_sub(started) as f64,
+            focused,
+            now: now as f64,
+        };
+        let result = catch_unwind(AssertUnwindSafe(|| policy.evaluate(&observation, mode)))
+            .ok()
+            .and_then(Result::ok)
+            .ok_or(ApprovalFailure::Unavailable)?;
+        if result.reason != RateLimitReason::WithinBudget
+            && let Some(report) = &mut self.adapter.on_rate_limit
+        {
+            super::observe(|| {
+                report(PermissionRateEvent {
+                    window_id: window_id.into(),
+                    operation: operation.into(),
+                    action: result.action,
+                    reason: result.reason,
+                })
+            });
+        }
+        if !result.allowed {
+            return Err(ApprovalFailure::Busy);
         }
         Ok(())
     }

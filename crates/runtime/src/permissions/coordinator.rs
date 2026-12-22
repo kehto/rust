@@ -7,7 +7,7 @@ use kehto_firewall::{
     create_permission_state, evaluate_permissions,
 };
 use std::collections::HashMap;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Weak};
 
 /// A local, non-serializable handle. Replaying a completed ticket cannot mint another approval.
@@ -89,6 +89,7 @@ impl RuntimePermissions {
             operation,
             requirements,
             PermissionPhase::Operation,
+            None,
         )
     }
 
@@ -98,6 +99,7 @@ impl RuntimePermissions {
         operation: &str,
         requirements: &[PermissionRequirement],
         phase: PermissionPhase,
+        lease: Option<Arc<AtomicBool>>,
     ) -> ApprovalOutcome<ApprovalTicket> {
         self.expire_pending();
         self.source(window_id)?;
@@ -138,7 +140,11 @@ impl RuntimePermissions {
         {
             lifetimes.push(PermissionLifetime::Persistent);
         }
-        let signal = ApprovalSignal::issued(source.generation.clone());
+        let mut signal = ApprovalSignal::issued(source.generation.clone());
+        if let Some(lease) = lease {
+            signal = signal.bound_to(lease);
+            signal.check()?;
+        }
         let owner = Arc::new(());
         self.pending.push(Pending {
             owner: Arc::downgrade(&owner),
@@ -215,13 +221,13 @@ impl RuntimePermissions {
     /// Poll the next decision. Repeated polls of the same visible prompt do not
     /// spend a second prompt token. Independent scopes can proceed concurrently.
     pub fn poll_approval(&mut self, ticket: &ApprovalTicket) -> ApprovalOutcome<ApprovalProgress> {
-        self.poll(ticket, true)
+        self.poll(ticket, Ok(()))
     }
 
-    fn poll(
+    pub(super) fn poll(
         &mut self,
         ticket: &ApprovalTicket,
-        can_prompt: bool,
+        can_prompt: ApprovalOutcome<()>,
     ) -> ApprovalOutcome<ApprovalProgress> {
         let index = self.pending_index(ticket)?;
         let entry = &self.pending[index];
@@ -241,9 +247,7 @@ impl RuntimePermissions {
                 .execute_approved(&entry)
                 .map(ApprovalProgress::Authorized);
         }
-        if !can_prompt {
-            return Err(ApprovalFailure::Unavailable);
-        }
+        can_prompt?;
         self.charge_prompt(&entry.window_id)?;
         let prompt = entry.prompt(&missing);
         entry.displayed = Some(missing);
@@ -264,35 +268,6 @@ impl RuntimePermissions {
         self.execute_approved(&entry)
     }
 
-    pub(super) fn authorize_phase(
-        &mut self,
-        window_id: &str,
-        operation: &str,
-        requirements: &[PermissionRequirement],
-        phase: PermissionPhase,
-    ) -> ApprovalOutcome<ApprovalSignal> {
-        let ticket = self.enqueue(window_id, operation, requirements, phase)?;
-        match self.poll(&ticket, self.adapter.prompt.is_some())? {
-            ApprovalProgress::Waiting => {
-                ticket.cancel();
-                Err(ApprovalFailure::Busy)
-            }
-            ApprovalProgress::Authorized(signal) => Ok(signal),
-            ApprovalProgress::Prompt(prompt) => {
-                let callback = self
-                    .adapter
-                    .prompt
-                    .as_mut()
-                    .expect("prompt availability checked by poll");
-                let Ok(answer) = catch_unwind(AssertUnwindSafe(|| callback(&prompt))) else {
-                    ticket.cancel();
-                    return Err(ApprovalFailure::Unavailable);
-                };
-                self.answer_approval(&ticket, answer)
-            }
-        }
-    }
-
     /// Synchronously approve an operation and consume its single-use grants.
     ///
     /// An operation that will complete later should retain the returned signal.
@@ -303,11 +278,12 @@ impl RuntimePermissions {
         operation: &str,
         requirements: &[PermissionRequirement],
     ) -> ApprovalOutcome<ApprovalSignal> {
-        self.authorize_phase(
+        super::shared::Access::Direct(self).authorize(
             window_id,
             operation,
             requirements,
             PermissionPhase::Operation,
+            None,
         )
     }
 

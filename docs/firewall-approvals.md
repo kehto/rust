@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Grant the [ACL capabilities](./how-tos/grant-capability.md) the host is prepared to support. Use `RuntimePermissions::set_focused` when host focus changes. The default clock measures elapsed milliseconds. Platforms without a native monotonic clock can supply `PermissionAdapter.now`.
+Grant the [ACL capabilities](./how-tos/grant-capability.md) the host is prepared to support. Supply `RuntimeAdapter.get_focus_context` to sample host focus at each budget check, including the first launch prompt and delayed service calls. Without a provider, use `RuntimePermissions::set_focused` when focus changes. A new registration starts focused. The default clock measures elapsed milliseconds. Platforms without a native monotonic clock can supply `PermissionAdapter.now`.
 
 The default queue holds 64 pending decisions. The default deadline is 60 seconds, including time spent waiting for an equivalent prompt. The example shortens both limits. A running operation leaves the queue and follows its domain's execution deadline.
 
@@ -65,7 +65,7 @@ For unsigned development builds use `PermissionPrincipal::Development { target, 
 
 Copy the manifest's `requires` into `PermissionAdmissionRequest.required`, include `optional` and pass the host's actual `available` list. Unsupported required domains fail immediately. Kehto asks about the required interfaces and any non-interface `launch_requirements` together, then considers each available optional interface separately. Refusing an optional interface leaves it out. Cancelling a prompt cancels the launch.
 
-For a synchronous host, supply `PermissionAdapter.prompt` and call `Runtime::prepare_admission_for`. A callback runs while the manager is in use. Keep it short and avoid calling back into the runtime. An uncovered synchronous request without a prompt callback returns `Unavailable`.
+For a synchronous host, supply `PermissionAdapter.prompt` and call `Runtime::prepare_admission_for`. The runtime releases its shared policy lock during the callback. Other windows can use existing decisions. A second request that needs the same synchronous dialog returns `Busy`. Keep the callback short because it still occupies the calling thread. An uncovered synchronous request without a prompt callback returns `Unavailable`.
 
 For a native dialog, start an admission and return control to the event loop. This example uses fixture values in place of a verified catalog record and simulates one user choice. It never loads an iframe.
 
@@ -123,7 +123,7 @@ Real dialogs must handle each step, including the first one.
 | `Some(AdmissionProgress::Complete(result))` | Proceed only if `result.is_admitted()`. Otherwise show the status and any `denied_required` domains. |
 | `None` | Stop. The runtime, identity or ticket could not authorize that launch. |
 
-Check `RuntimePermissions::is_admission_current` through `Runtime::with_permissions` immediately before injecting bytes after a delay. Keep the original result for `register_admitted_session`. Its private proof survives a Rust clone. Serialized output and an edited domain list cannot grant access. If preparation stops after approval, call `Runtime::cancel_admission` with that result.
+After a delay, call `Runtime::check_admission` immediately before injecting bytes. Proceed only on `Ok(true)`. Retry `Busy` after the current policy update finishes. Keep the original result for `register_admitted_session`. Its private proof survives a Rust clone. Serialized output and an edited domain list cannot grant access. If preparation stops after approval, call `Runtime::cancel_admission` with that result.
 
 The [browser bridge](./how-tos/webviews.md) uses synchronous preparation. Its optional `shell` environment can report readiness independently of app permissions. A `shell.ready` message never authenticates the document.
 
@@ -195,6 +195,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 Run `runtime.with_permissions(RuntimePermissions::expire_pending)` from a host timer so idle prompts close on time. Every begin, poll and answer also checks the deadline. Close the dialog when `prompt.signal.aborted()` becomes true. To abandon a pending document, call `ticket.cancel()` and then `runtime.poll_document_admission(ticket)`. A late answer cannot install a grant.
+
+For a mounted frame, `Runtime::is_live` lets the host keep the frame during brief policy contention. Use `Runtime::is_current` to check delivery. A live frame can still be ineligible for delivery.
 
 The synchronous convenience calls are `RuntimePermissions::authorize` and `run`. Standard service dispatch uses synchronous authorization. Starting a deferred operation yourself does not suspend or resume an unrelated service call. Release the manager lock before waiting on UI, a signer or a transport. Cancellation stops future work. It cannot undo bytes already sent.
 

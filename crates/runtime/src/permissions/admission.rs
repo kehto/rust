@@ -216,22 +216,9 @@ impl RuntimePermissions {
         window_id: &str,
         request: &PermissionAdmissionRequest,
     ) -> PermissionAdmission {
-        let mut plan = match self.plan_admission(window_id, request) {
-            Ok(plan) => plan,
-            Err(failure) => return failure,
-        };
-        while let Some(step) = plan.steps.front() {
-            let result = self.authorize_phase(
-                window_id,
-                "interface.admit",
-                &step.scopes,
-                PermissionPhase::Admission,
-            );
-            if let Err(failure) = plan.record(result.map(drop)) {
-                return failure;
-            }
-        }
-        self.finish_admission(plan)
+        super::shared::Access::Direct(self)
+            .admit(window_id, request)
+            .expect("an owned manager requires no lock")
     }
 
     pub(super) fn plan_admission(

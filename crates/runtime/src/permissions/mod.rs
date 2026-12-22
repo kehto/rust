@@ -41,6 +41,7 @@ mod deferred;
 mod launch;
 mod persistence;
 mod policy;
+mod shared;
 mod temporal;
 
 pub use admission::*;
@@ -60,8 +61,8 @@ use kehto_firewall::{
 use persistence::Health;
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 // Losing a diagnostic or cleanup hook must not alter an access decision.
 fn observe(callback: impl FnOnce()) {
@@ -80,6 +81,7 @@ struct Source {
     started: u64,
     focused: bool,
     generation: Arc<AtomicBool>,
+    lifetime: Arc<()>,
     revision: Arc<()>,
 }
 
@@ -96,6 +98,8 @@ impl Source {
 /// bookkeeping tokens, independent of any ID supplied on the applet wire.
 pub struct RuntimePermissions {
     adapter: PermissionAdapter,
+    focus: Option<crate::FocusContextProvider>,
+    prompt: Option<Arc<Mutex<PromptHandler>>>,
     state: PermissionState,
     health: Health,
     max_requirements: usize,
@@ -112,7 +116,7 @@ impl RuntimePermissions {
     ///
     /// An unreadable policy produces a closed manager, so a host can explicitly
     /// inspect [`Self::available`] and recover with [`Self::clear`].
-    pub fn new(adapter: PermissionAdapter) -> Result<Self, PermissionConfigError> {
+    pub fn new(mut adapter: PermissionAdapter) -> Result<Self, PermissionConfigError> {
         if adapter.max_pending == 0
             || (adapter.max_pending as u64) >= (1 << 53)
             || !(1..=2_147_483_647).contains(&adapter.timeout_ms)
@@ -121,6 +125,11 @@ impl RuntimePermissions {
         }
         let limits = permission_limits(&adapter.policy).map_err(PermissionConfigError::Policy)?;
         let mut permissions = Self {
+            focus: None,
+            prompt: adapter
+                .prompt
+                .take()
+                .map(|callback| Arc::new(Mutex::new(callback))),
             adapter,
             state: create_permission_state(),
             health: Health::Ready,
@@ -173,6 +182,7 @@ impl RuntimePermissions {
                 started: (self.adapter.now)(),
                 focused: true,
                 generation: Arc::default(),
+                lifetime: Arc::default(),
                 revision: Arc::default(),
             },
         );
@@ -189,6 +199,14 @@ impl RuntimePermissions {
             .ok_or(ApprovalFailure::Unavailable)
     }
 
+    /// Keep a direct session bound to the exact source initially registered.
+    /// Unlike the approval generation, this changes only on source replacement.
+    pub(crate) fn source_marker(&self, window_id: &str) -> Option<Arc<()>> {
+        self.sources
+            .get(window_id)
+            .map(|source| source.lifetime.clone())
+    }
+
     /// Whether this window still has a registered permission endpoint.
     pub fn is_source_active(&self, window_id: &str) -> bool {
         self.sources.contains_key(window_id)
@@ -202,7 +220,12 @@ impl RuntimePermissions {
             .collect()
     }
 
-    /// Update the host-attested focus used for subsequent budget decisions.
+    pub(crate) fn set_focus_provider(&mut self, provider: crate::FocusContextProvider) {
+        self.focus = Some(provider);
+    }
+
+    /// Update host-attested focus when no live provider is installed.
+    /// A runtime's configured focus provider takes precedence on each charge.
     pub fn set_focused(&mut self, window_id: &str, focused: bool) {
         if let Some(source) = self.sources.get_mut(window_id) {
             source.focused = focused;
