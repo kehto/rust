@@ -149,6 +149,19 @@ impl Desk {
         Ok(frame)
     }
 
+    // The loopback server completes this response before handling another
+    // command. Keep each delivery intact until this last check, including
+    // service pushes drained after a change in host policy.
+    fn messages_for(&self, frame: FrameId, deliveries: Vec<FrameDelivery>) -> Value {
+        Value::Array(
+            deliveries
+                .into_iter()
+                .filter(|reply| reply.frame_id == frame && self.shell.can_deliver(reply))
+                .map(|reply| reply.message)
+                .collect(),
+        )
+    }
+
     pub(crate) fn handle(&mut self, command: Command) -> Result<Value, u16> {
         match command {
             Command::Open { storage, palette } => self.open(storage, palette),
@@ -162,12 +175,13 @@ impl Desk {
             Command::Message { window, message } => {
                 let frame = self.bound_frame(&window)?;
                 let deliveries = self.shell.handle_message(frame, &message);
-                Ok(messages_for(frame, deliveries))
+                Ok(self.messages_for(frame, deliveries))
             }
             Command::Theme { window, palette } => {
                 let frame = self.bound_frame(&window)?;
                 self.theme.publish_theme(palette.theme());
-                Ok(messages_for(frame, self.shell.drain_deliveries()))
+                let deliveries = self.shell.drain_deliveries();
+                Ok(self.messages_for(frame, deliveries))
             }
             Command::Close { window } => {
                 self.frame(&window)?;
@@ -183,20 +197,61 @@ impl Desk {
     }
 }
 
-fn messages_for(frame: FrameId, deliveries: Vec<FrameDelivery>) -> Value {
-    Value::Array(
-        deliveries
-            .into_iter()
-            .filter(|reply| reply.frame_id == frame)
-            .map(|reply| reply.message)
-            .collect(),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{APPLET, MANIFEST};
+
+    #[test]
+    fn regrant_does_not_restore_held_replies_or_theme_pushes() {
+        let mut desk = Desk::new(MANIFEST, APPLET).unwrap();
+        desk.open(true, Palette::Pine).unwrap();
+        let frame = desk.active.as_ref().unwrap().frame;
+        assert!(desk.shell.accept_hello(frame));
+        let mut held = desk
+            .shell
+            .handle_message(frame, &json!({"type":"theme.get","id":"old"}));
+        desk.theme.publish_theme(Palette::Clay.theme());
+        held.extend(desk.shell.drain_deliveries());
+        assert_eq!(held[0].message["type"], "theme.get.result");
+        assert_eq!(held[1].message["type"], "theme.changed");
+        held.extend(desk.shell.handle_message(
+            frame,
+            &json!({"type":"storage.get","id":"read","key":"kit"}),
+        ));
+
+        desk.shell
+            .runtime_mut()
+            .revoke(&desk.identity, "theme:read");
+        desk.shell.runtime_mut().grant(&desk.identity, "theme:read");
+        assert!(desk.shell.is_bound(frame));
+        assert!(held[0].is_revoked());
+        assert!(held[1].is_revoked());
+        held.extend(
+            desk.shell
+                .handle_message(frame, &json!({"type":"theme.get","id":"fresh"})),
+        );
+        let encoded = desk.messages_for(frame, held);
+        assert_eq!(encoded.as_array().unwrap().len(), 2);
+        assert_eq!(encoded[0]["id"], "read");
+        assert_eq!(encoded[1]["id"], "fresh");
+    }
+
+    #[test]
+    fn a_held_shell_init_dies_with_its_frame() {
+        let mut desk = Desk::new(MANIFEST, APPLET).unwrap();
+        desk.open(false, Palette::Pine).unwrap();
+        let frame = desk.active.as_ref().unwrap().frame;
+        assert!(desk.shell.accept_hello(frame));
+        let held = desk
+            .shell
+            .handle_message(frame, &json!({"type":"shell.ready"}));
+        assert_eq!(held[0].message["type"], "shell.init");
+        desk.close();
+        // shell.init has no per-capability lease. Its registration must also match.
+        assert!(!held[0].is_revoked());
+        assert_eq!(desk.messages_for(frame, held), json!([]));
+    }
 
     #[test]
     fn failed_preparation_releases_the_workspace_and_grants() {

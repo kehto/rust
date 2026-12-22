@@ -37,6 +37,8 @@ If Field desk shows **Disconnected** after you open the bare address, paste the 
 
 The browser connection is local example code. To use a native webview, replace the parent’s `call` function and the HTTP adapter with a trusted host channel. Expose that channel only to the parent document. Keep the frame handle in Rust, allow only the projection's private port to carry applet messages and destroy the mount when its registration ends.
 
+Field desk checks each `FrameDelivery` with `ShellBridge::can_deliver` before encoding the HTTP response. The server sends that response before handling the next command. If your UI queues replies, keep the full delivery until the final send and check again there. Revoking a grant invalidates older replies even if the host later restores the grant.
+
 ## Verify or change the fixture
 
 Run `cargo test --locked -p kehto-host-shell` to exercise the actual binary, including origin rejection, duplicate handoff, remounts and storage isolation. The [browser tests](../../tests/browser/specs/example.spec.mjs) also cover a missing launch key, malformed saved data and a rejected write. Follow the [Playwright setup](../../tests/browser/README.md) to check JavaScript line coverage.
