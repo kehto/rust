@@ -4,7 +4,7 @@ use kehto_acl::CAP_THEME_READ;
 use serde_json::json;
 
 fn context() -> ServiceRuntimeContext {
-    ServiceRuntimeContext::new(None, MessageCapabilities::new())
+    ServiceRuntimeContext::new(None, MessageCapabilities::new(), "theme")
 }
 
 fn active(c: &ServiceRuntimeContext) -> (SessionEntry, SessionToken) {
@@ -44,7 +44,9 @@ fn a_service_observes_host_metadata_and_loses_it_on_unregistration() {
     c.authorize_operation("tab", "theme.get", &[]).unwrap();
     let endpoint = c.endpoint("tab").unwrap();
     assert!(endpoint.push(changed()));
+    let pending = c.authorize_with_signal("tab", "theme.get", &[]).unwrap();
     c.clone().detach();
+    assert!(pending.aborted());
     assert!(c.drain().is_empty());
     assert!(c.resolve_d_tag("tab").is_none());
     assert!(!endpoint.is_current());
@@ -60,10 +62,14 @@ fn grants_cannot_resurrect_a_revoked_endpoint_or_a_pending_message() {
     let c = context();
     let (entry, token) = active(&c);
     let caps = BTreeSet::from([CAP_THEME_READ.into()]);
+    let initial = c.authorize_with_signal("tab", "theme.get", &[]).unwrap();
+    c.update_window(&entry, &token, caps.clone(), None);
+    assert!(!initial.aborted());
     let old = c.endpoint("tab").unwrap();
     let theme = Some(BTreeSet::from(["theme".into()]));
     c.update_window(&entry, &token, caps.clone(), theme.clone());
     assert!(!old.is_current());
+    assert!(initial.aborted());
     let subscriber = c.endpoint("tab").unwrap();
     assert!(subscriber.push(changed()));
     c.update_window(&entry, &token, caps.clone(), theme.clone());
@@ -95,6 +101,7 @@ fn a_new_document_cannot_inherit_deferred_replies() {
     assert!(c.drain().is_empty());
     assert!(!std::thread::spawn(move || old.reply(msg)).join().unwrap());
     assert!(c.endpoint("tab").unwrap().is_current());
+    c.retire_window("tab");
     c.retire_window("tab");
     assert!(c.endpoint("tab").is_none());
 }
@@ -158,7 +165,7 @@ fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
     let policy = Arc::new(Policy {
         revoke: Mutex::default(),
     });
-    let c = ServiceRuntimeContext::new(Some(policy.clone()), MessageCapabilities::new());
+    let c = ServiceRuntimeContext::new(Some(policy.clone()), MessageCapabilities::new(), "theme");
     active(&c);
     let read = [PermissionRequirement::interface("theme")];
     assert_eq!(c.max_permission_requirements(), Some(4));
@@ -224,4 +231,33 @@ fn boxed_services_preserve_hook_defaults_and_callbacks() {
     assert_eq!(received, [msg.clone(), msg]);
     handler.on_window_destroyed("t");
     handler.on_unregistered();
+}
+
+#[test]
+fn extension_delivery_needs_the_explicit_domain_and_an_attached_service() {
+    let c =
+        ServiceRuntimeContext::new(None, BTreeMap::from([("clock.tick".into(), None)]), "clock");
+    let (entry, token) = active(&c);
+    let response = json!({"type":"clock.read.result","id":"a"});
+    let tick = json!({"type":"clock.tick"});
+    let before = c.endpoint("tab").unwrap();
+    assert!(!before.reply(response.clone()));
+    assert!(!before.push(tick.clone()));
+    c.update_window(
+        &entry,
+        &token,
+        BTreeSet::new(),
+        Some(BTreeSet::from(["clock".into(), "theme".into()])),
+    );
+    let recipient = c.endpoint("tab").unwrap();
+    assert!(!recipient.reply(changed()));
+    assert!(recipient.reply(response.clone()));
+    assert!(recipient.push(tick.clone()));
+    assert_eq!(c.drain(), [(token.clone(), response), (token, tick)]);
+
+    let theme = context();
+    active(&theme);
+    let theme_tab = theme.endpoint("tab").unwrap();
+    assert!(!theme_tab.reply(json!({"type":"theme.get"})));
+    assert!(!theme_tab.reply(json!({"type":"theme.nonexistent"})));
 }

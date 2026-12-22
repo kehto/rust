@@ -3,6 +3,7 @@ use crate::{ApprovalFailure, ApprovalSignal, SessionEntry, SessionToken};
 use kehto_firewall::{PermissionPrincipal, PermissionRequirement};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 // The consumer is a single host event loop. Producers must observe a failed
@@ -27,7 +28,7 @@ struct Target {
     artifact_hash: String,
     capabilities: BTreeSet<String>,
     domains: Option<BTreeSet<String>>,
-    lease: Arc<()>,
+    lease: Arc<AtomicBool>,
 }
 
 impl Target {
@@ -54,7 +55,9 @@ struct Attachment {
 
 impl Attachment {
     fn retire(&mut self, window_id: &str) {
-        self.targets.remove(window_id);
+        if let Some(target) = self.targets.remove(window_id) {
+            target.lease.store(true, Ordering::Release);
+        }
         self.pending
             .retain(|(token, _)| token.window_id() != window_id);
     }
@@ -70,17 +73,20 @@ pub struct ServiceRuntimeContext {
     attachment: Arc<Mutex<Attachment>>,
     permissions: Option<Arc<dyn ServicePolicy>>,
     push_capabilities: Arc<MessageCapabilities>,
+    service_domain: Arc<str>,
 }
 
 impl ServiceRuntimeContext {
     pub(crate) fn new(
         permissions: Option<Arc<dyn ServicePolicy>>,
         push_capabilities: MessageCapabilities,
+        service_domain: &str,
     ) -> Self {
         Self {
             attachment: Arc::default(),
             permissions,
             push_capabilities: Arc::new(push_capabilities),
+            service_domain: Arc::from(service_domain),
         }
     }
 
@@ -113,7 +119,7 @@ impl ServiceRuntimeContext {
             artifact_hash: entry.aggregate_hash.clone(),
             capabilities,
             domains,
-            lease: Arc::new(()),
+            lease: Arc::default(),
         };
         if let Some(old) = state.targets.get(id) {
             if target.supersedes(old) {
@@ -130,7 +136,11 @@ impl ServiceRuntimeContext {
     }
 
     pub(crate) fn detach(&self) {
-        *self.state() = Attachment::default();
+        let mut state = self.state();
+        for target in state.targets.values() {
+            target.lease.store(true, Ordering::Release);
+        }
+        *state = Attachment::default();
     }
 
     pub(crate) fn drain(&self) -> Vec<(SessionToken, Value)> {
@@ -224,7 +234,7 @@ impl ServiceRuntimeContext {
     ) -> Result<ApprovalSignal, ApprovalFailure> {
         let endpoint = self.endpoint(window_id).ok_or(ApprovalFailure::Cancelled)?;
         let Some(permissions) = &self.permissions else {
-            return Ok(ApprovalSignal::default());
+            return Ok(ApprovalSignal::issued(endpoint.lease));
         };
         let signal = permissions.authorize(window_id, operation, requirements)?;
         if signal.aborted() || !endpoint.is_current() {
@@ -250,7 +260,7 @@ impl ServiceRuntimeContext {
 pub struct ServiceEndpoint {
     context: ServiceRuntimeContext,
     window_id: String,
-    lease: Arc<()>,
+    lease: Arc<AtomicBool>,
 }
 
 impl ServiceEndpoint {
@@ -295,6 +305,16 @@ impl ServiceEndpoint {
             return false;
         };
         if !target.allows(domain) || state.pending.len() >= QUEUE_LIMIT {
+            return false;
+        }
+        let extension = crate::is_extension_domain(domain);
+        if extension && target.domains.is_none() {
+            return false;
+        }
+        if !push
+            && (domain != &*self.context.service_domain
+                || !extension && !crate::is_nap_response(kind))
+        {
             return false;
         }
         if push
