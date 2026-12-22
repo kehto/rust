@@ -330,6 +330,43 @@ fn withdrawing_a_delegated_grant_cancels_the_effect_without_retiring_the_caller(
 }
 
 #[test]
+fn service_effects_share_only_their_required_grants() {
+    let c = context();
+    let (entry, token) = active(&c);
+    let caps = BTreeSet::from([
+        "relay:read".into(),
+        "resource:fetch".into(),
+        CAP_THEME_READ.into(),
+    ]);
+    c.update_window(&entry, &token, caps, None);
+    let source = PermissionRequirement {
+        category: PermissionCategory::Network,
+        domain: "relay".into(),
+        operation: "relay.subscribe".into(),
+        scope: kehto_firewall::PermissionScope::exact("wss://relay.example.org"),
+    };
+    let fetch = [artwork()];
+    let combined = [artwork(), source.clone()];
+    let art = c.authorize_with_signal("tab", "theme.get", &fetch).unwrap();
+    c.authorize_operation("tab", "theme.get", &combined)
+        .unwrap();
+    let relay = c
+        .authorize_with_signal("tab", "theme.get", &[source])
+        .unwrap();
+    // The completed two-capability operation is no longer retained.
+    assert_eq!(c.state().targets["tab"].operations.len(), 2);
+    let both = c
+        .authorize_with_signal("tab", "theme.get", &combined)
+        .unwrap();
+    c.withdraw_capability("tab", "resource:fetch");
+    assert!(art.aborted());
+    assert!(both.aborted());
+    assert!(!relay.aborted());
+    c.retire_window("tab");
+    assert!(relay.aborted());
+}
+
+#[test]
 fn host_revocation_is_visible_before_the_service_can_resume_its_worker() {
     // The host invokes the service before its final window refresh. A worker
     // woken by that callback must already see that the fetch was cancelled.
