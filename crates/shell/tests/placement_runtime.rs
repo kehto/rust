@@ -114,7 +114,10 @@ fn admission_proofs_remain_owned_by_the_issuing_worker_and_document() {
             .unwrap()
     };
     let first = prepare(&mut worker);
+    let principal = entry().permission_principal.unwrap();
+    assert!(worker.is_admission_current("tab", &principal, &first));
     worker.cancel_admission("tab", &first);
+    assert!(!worker.is_admission_current("tab", &principal, &first));
     assert!(worker.register_admitted_session(entry(), &first).is_none());
     let second = prepare(&mut worker);
     worker.cancel_admission("tab", &first);

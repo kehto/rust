@@ -338,6 +338,21 @@ impl ShellRuntime for RuntimeWorker {
         .flatten()
     }
 
+    fn is_admission_current(
+        &mut self,
+        window_id: &str,
+        principal: &PermissionPrincipal,
+        admission: &PermissionAdmission,
+    ) -> bool {
+        let id = window_id.to_owned();
+        let principal = principal.clone();
+        let admission = admission.clone();
+        self.request(move |s| {
+            ShellRuntime::is_admission_current(&mut s.runtime, &id, &principal, &admission)
+        })
+        .unwrap_or(false)
+    }
+
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission) {
         let id = window_id.to_owned();
         let admission = admission.clone();
