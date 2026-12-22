@@ -21,3 +21,11 @@ pub use routing::*;
 
 mod service;
 pub use service::*;
+mod access;
+mod persistence;
+pub use access::*;
+pub use persistence::*;
+mod manifest;
+mod storage;
+pub use manifest::*;
+pub use storage::*;
