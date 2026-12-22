@@ -77,3 +77,22 @@ fn extension_pushes_require_exact_known_policy_entries() {
         assert!(!is_extension_domain(domain));
     }
 }
+
+#[test]
+fn native_async_events_recheck_their_owning_service_grants() {
+    for (kind, cap) in [
+        ("media.command", "media:control"),
+        ("media.session.ended", "media:control"),
+        ("keys.bindings", "keys:bind"),
+        ("keys.action", "keys:bind"),
+        ("notify.clicked", "notify:send"),
+        ("notify.dismissed", "notify:send"),
+    ] {
+        assert!(eligible_push(
+            kind,
+            &BTreeSet::from([cap.to_owned()]),
+            &BTreeMap::new()
+        ));
+        assert!(!eligible_push(kind, &BTreeSet::new(), &BTreeMap::new()));
+    }
+}

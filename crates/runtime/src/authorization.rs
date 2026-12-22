@@ -291,6 +291,7 @@ impl Runtime {
     fn revoke_routes(&mut self, window: &str, cap: Option<&str>) {
         let mut responses = Vec::new();
         if matches!(cap, None | Some("relay:read")) {
+            self.counts.retire(window);
             responses = self
                 .relay
                 .revoke_relay_subscriptions(window, relay_service(&mut self.services));

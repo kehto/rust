@@ -118,6 +118,7 @@ pub struct Runtime {
     pub manifest_cache: ManifestCache,
     pub(crate) storage: Box<dyn StatePersistence>,
     pub(crate) relay: RelayHandler,
+    pub(crate) counts: crate::count::CountQueries,
     pub(crate) inc: IncRuntime,
     pub(crate) outgoing: Vec<Delivery>,
     pub(crate) seen: BTreeMap<String, BTreeSet<(String, String)>>,
@@ -186,6 +187,7 @@ impl Runtime {
             manifest_cache: cache,
             storage: adapter.state_persistence,
             relay: adapter.relay,
+            counts: Default::default(),
             inc: adapter.inc,
             outgoing: Vec::new(),
             seen: BTreeMap::new(),
@@ -278,6 +280,7 @@ impl Runtime {
             policy_guard(manager).retire(window_id);
         }
         self.relay.destroy_window(window_id);
+        self.counts.retire(window_id);
         let terminal = self.inc.retire_endpoint(window_id);
         self.queue(terminal);
         notify_service_window_destroyed(&mut self.services, window_id);
@@ -332,10 +335,18 @@ impl Runtime {
         for entry in self.sessions.get_all_entries() {
             self.update_context(&context, entry);
         }
-        if let Some(handler) = self.services.get_mut(name) {
-            let _ = catch_unwind(AssertUnwindSafe(|| handler.on_registered(context.clone())));
-            self.contexts.insert(name.into(), context);
+        let attached = self.services.get_mut(name).is_some_and(|handler| {
+            catch_unwind(AssertUnwindSafe(|| handler.on_registered(context.clone()))).is_ok()
+        });
+        if !attached {
+            context.detach();
+            self.unregister_service(name);
+            (self.warn)(
+                "[KEHTO_SERVICE_ATTACH] Failed to initialize a service. Its registration was removed.",
+            );
+            return;
         }
+        self.contexts.insert(name.into(), context);
     }
 
     /// Retire an attachment and discard any pending replies from it.
@@ -353,14 +364,16 @@ impl Runtime {
     }
 
     fn deactivate(&mut self, name: &str) {
-        if let Some(context) = self.contexts.remove(name) {
+        if let Some(context) = self.contexts.remove(name)
+            && let Some(handler) = self.services.get_mut(name)
+        {
             context.detach();
             if wire_domain(name) == "relay" {
                 self.relay.reset_service();
+            } else if name == "count" {
+                self.counts = Default::default();
             }
-            if let Some(handler) = self.services.get_mut(name) {
-                let _ = catch_unwind(AssertUnwindSafe(|| handler.on_unregistered()));
-            }
+            let _ = catch_unwind(AssertUnwindSafe(|| handler.on_unregistered()));
         }
     }
 

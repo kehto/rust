@@ -316,3 +316,39 @@ fn data_access_enforces_budgets_but_cleanup_and_channel_lists_remain_available()
         "theme.get.result"
     );
 }
+
+#[test]
+fn an_extension_notice_without_an_id_is_not_treated_as_a_replayed_call() {
+    let mut runtime = scoped(allow());
+    runtime.register_session(source().with_domains(["probe"]));
+    runtime.register_service("probe", Fixture::default());
+    for _ in 0..2 {
+        assert_eq!(
+            runtime.handle_message("tab", &json!({"type":"probe.open"}))[0].message["type"],
+            "probe.opened"
+        );
+    }
+}
+
+#[test]
+fn scoped_inc_recipient_checks_and_queued_close_messages_follow_the_registration() {
+    let source = source().with_domains(["inc"]);
+    let target = SessionEntry::new("other", "reader", "a".repeat(64))
+        .with_domains(["inc"])
+        .with_manifest_key(format!("nip5d:15129:{}", "f".repeat(64)));
+    let mut runtime = scoped(allow());
+    let sender = runtime.register_session(source.clone());
+    let recipient = runtime.register_session(target.clone());
+    let address = runtime.get_inc_endpoint_id("other").unwrap();
+    let open = json!({"type":"inc.channel.open","id":"connect","target":address});
+    let result = runtime.handle_bound_message(&sender, &open);
+    assert_eq!(result.len(), 2);
+    assert_eq!(result[0].token, recipient);
+    runtime.revoke(&target.identity(), "relay:read");
+    runtime.destroy_bound_window(&recipient);
+    runtime.register_session(target);
+    let terminal = runtime.poll();
+    assert_eq!(terminal.len(), 1);
+    assert_eq!(terminal[0].token, sender);
+    assert_eq!(terminal[0].message["type"], "inc.channel.closed");
+}

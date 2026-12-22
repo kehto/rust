@@ -151,6 +151,7 @@ fn invalid_snapshots_fail_closed_and_never_appear_in_diagnostics() {
 fn catalog_round_trips_web_pairs_but_never_persists_verification_memos() {
     let store = Record::default();
     let mut cache = create_manifest_cache(store.backend());
+    create_manifest_cache(None).clear().unwrap();
     cache.load().unwrap();
     let publisher = "a".repeat(64);
     let hash = "b".repeat(64);

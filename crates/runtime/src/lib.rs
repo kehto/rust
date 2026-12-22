@@ -30,6 +30,8 @@ mod storage;
 pub use manifest::*;
 pub use storage::*;
 mod authorization;
+mod count;
+pub use count::is_valid_count_filter;
 mod dispatch;
 mod legacy;
 mod results;

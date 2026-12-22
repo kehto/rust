@@ -193,6 +193,11 @@ impl Runtime {
 
     fn dispatch(&mut self, id: &str, domain: &str, message: &Value, responses: &mut Vec<Value>) {
         match domain {
+            "count" => responses.extend(self.counts.dispatch(
+                id,
+                message,
+                self.services.get_mut("count").map(Box::as_mut),
+            )),
             "storage" => responses.extend(handle_storage_nap(
                 id,
                 message,
@@ -348,6 +353,10 @@ impl Runtime {
                 }
             } else if !valid_response(&domain, &message) {
                 continue;
+            } else if domain == "count" {
+                if let Some(result) = self.counts.receive(id, &message) {
+                    self.outgoing.push(Delivery::new(&token, result));
+                }
             } else if validated {
                 self.outgoing.push(Delivery::new(&token, message));
             } else if let Some(delivery) = self.send_to_eligible_napplet(id, &message) {

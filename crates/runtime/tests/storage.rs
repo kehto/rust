@@ -197,3 +197,36 @@ fn default_adapter_helpers_preserve_the_old_value_on_denial() {
     store.clear("a").unwrap();
     assert_eq!(store.keys("").unwrap(), ["b"]);
 }
+
+#[test]
+fn partial_backends_cannot_delete_a_foreign_namespace_during_cleanup() {
+    struct BroadScan(MemoryStorage);
+    impl StatePersistence for BroadScan {
+        fn keys(&self, _: &str) -> io::Result<Vec<String>> {
+            self.0.keys("")
+        }
+        fn get(&self, key: &str) -> io::Result<Option<String>> {
+            self.0.get(key)
+        }
+        fn set(&mut self, key: &str, value: &str) -> io::Result<()> {
+            self.0.set(key, value)
+        }
+        fn remove(&mut self, key: &str) -> io::Result<()> {
+            self.0.remove(key)
+        }
+    }
+    let mut store = BroadScan(MemoryStorage::default());
+    store.set("a:first", "own").unwrap();
+    store.set("b:other", "foreign").unwrap();
+    store.clear("a:").unwrap();
+    assert_eq!(store.keys("").unwrap(), ["b:other"]);
+}
+
+#[test]
+fn cleanup_rejects_an_unauthenticated_storage_owner() {
+    let source = SessionEntry::new("w", "name", "hash");
+    let mut storage = MemoryStorage::default();
+    storage.set("other", "unrelated").unwrap();
+    assert!(cleanup_napp_state(&source, &mut storage).is_err());
+    assert_eq!(storage.get("other").unwrap().as_deref(), Some("unrelated"));
+}

@@ -134,9 +134,6 @@ pub(crate) fn fallback(message: &Value) -> Option<Value> {
             "shell" => json!({"owner":"shell","error":"unsupported owner mode"}),
             _ => json!({"error":"missing owner"}),
         },
-        "count.query" => {
-            json!({"ok":false,"error":"count-unavailable","reason":"count service unavailable; refusing to emulate counts by fetching event payloads"})
-        }
         _ => return None,
     };
     Some(result(message, fields))

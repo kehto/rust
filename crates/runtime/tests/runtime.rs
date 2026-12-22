@@ -449,3 +449,50 @@ fn native_inc_and_relay_dispatch_apply_source_target_and_revocation_checks() {
     assert!(runtime.poll().is_empty());
     runtime.unregister_service("relay");
 }
+
+#[test]
+fn queued_pushes_are_filtered_at_the_last_delivery_boundary() {
+    let mut runtime = Runtime::default();
+    runtime.register_session(session("keys-only").with_domains(["keys"]));
+    runtime.register_session(session("sender").with_domains(["theme", "relay"]));
+    let handler = Recorder::default();
+    runtime.register_service("theme", handler.clone());
+    handler.enqueue("keys-only", json!({"type":"theme.changed"}));
+    handler.enqueue(
+        "sender",
+        json!({"type":"theme.get.result","id":"unsolicited"}),
+    );
+    let relay = Recorder::default();
+    runtime.register_service("relay", relay.clone());
+    relay.enqueue(
+        "sender",
+        json!({"type":"relay.publish.error","id":"unknown"}),
+    );
+    relay.enqueue("sender", json!({"type":"relay.forged"}));
+    assert!(runtime.poll().is_empty());
+}
+
+#[test]
+fn failed_service_setup_cannot_leave_an_attached_endpoint_or_dispatch_path() {
+    struct Broken(Recorder);
+    impl ServiceHandler for Broken {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("broken", "1")
+        }
+        fn on_registered(&mut self, context: ServiceRuntimeContext) {
+            self.0.on_registered(context);
+            panic!("attachment aborted")
+        }
+        fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {
+            panic!("failed service still reachable")
+        }
+    }
+    let mut runtime = Runtime::default();
+    runtime.register_session(session("tab"));
+    let witness = Recorder::default();
+    runtime.register_service("theme", Broken(witness.clone()));
+    assert!(!runtime.has_service("theme"));
+    assert!(witness.context().endpoint("tab").is_none());
+    let replies = runtime.handle_message("tab", &json!({"type":"theme.get","id":"read"}));
+    assert_eq!(replies[0].message["type"], "theme.get.result");
+}
