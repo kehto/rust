@@ -149,6 +149,28 @@ export async function hostTrace(web, services, artifacts) {
   return { host, storageScope: steps }
 }
 
+// Compare registration both during a chord collision and after the original
+// window closes. NAP-KEYS f3292a1 requires one owner even across windows.
+export async function shortcutTrace(web, services, artifacts) {
+  const keys = services.createKeysService()
+  const grants = { editor: ['keys'], reader: ['keys'] }
+  const { runtime, steps, register, dispatch } = harness(web, { keys }, artifacts, grants)
+  register('editor', 'named')
+  register('reader', 'root')
+  const assign = (windowId, id, defaultKey) => dispatch(windowId, {
+    type: 'keys.registerAction', id,
+    action: { id: windowId + '.save', label: 'Save', defaultKey },
+  })
+  await assign('editor', 'first', 'Ctrl+S')
+  await assign('reader', 'collision', 'control+s')
+  runtime.destroyWindow('editor')
+  steps.push({ unregister: 'editor' })
+  await assign('reader', 'released', 'Ctrl+S')
+  runtime.destroy()
+  keys.destroy()
+  return steps
+}
+
 // A public mutation is observable in other services. A private message has a
 // separate delivery policy, even when both services have the same owner.
 export async function socialTrace(web, mocks, artifacts) {

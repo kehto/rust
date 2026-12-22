@@ -2,8 +2,9 @@ use kehto_acl::Identity;
 use kehto_mocks::{MockOptions, MockService, create_mock_nap_environment};
 use kehto_runtime::{Delivery, Runtime, SessionEntry, SessionToken};
 use kehto_services::{
-    ConfigServiceOptions, IdentityServiceOptions, NotifyServiceOptions, Theme,
-    create_config_service, create_identity_service, create_notify_service, create_theme_service,
+    ConfigServiceOptions, IdentityServiceOptions, KeysServiceOptions, NotifyServiceOptions, Theme,
+    create_config_service, create_identity_service, create_keys_service, create_notify_service,
+    create_theme_service,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -72,7 +73,16 @@ fn envelopes(
         .collect()
 }
 
-fn replay(runtime: &mut Runtime, key: &str, inbox: Option<&MockService>) -> Vec<SessionToken> {
+fn same_deliveries(message: &Value, actual: &[Value], web: &[Value]) {
+    assert_eq!(actual, web, "dispatch of {message}");
+}
+
+fn replay(
+    runtime: &mut Runtime,
+    key: &str,
+    inbox: Option<&MockService>,
+    mut compare: impl FnMut(&Value, &[Value], &[Value]),
+) -> Vec<SessionToken> {
     let steps: Vec<Step> = trace(key);
     let mut tokens = BTreeMap::<String, SessionToken>::new();
     let mut retired = Vec::new();
@@ -131,10 +141,7 @@ fn replay(runtime: &mut Runtime, key: &str, inbox: Option<&MockService>) -> Vec<
                     None => runtime.handle_message(&window_id, &message),
                 };
                 let actual = envelopes(runtime, &tokens, deliveries);
-                assert_eq!(
-                    actual, sent,
-                    "{key} step {index} from {window_id} with {message}"
-                );
+                compare(&message, &actual, &sent);
             }
         }
     }
@@ -144,7 +151,7 @@ fn replay(runtime: &mut Runtime, key: &str, inbox: Option<&MockService>) -> Vec<
 #[test]
 fn signed_windows_dispatch_through_the_runtime_and_reference_services() {
     let mut runtime = host();
-    let retired = replay(&mut runtime, "host", None);
+    let retired = replay(&mut runtime, "host", None, same_deliveries);
 
     // Web binds this at the frame boundary. Rust transports retain a token
     // and can prove that a stale sender cannot address its replacement.
@@ -169,7 +176,7 @@ fn public_mutations_cross_services_and_private_subscriptions_expire_on_revocatio
     let mut runtime = Runtime::default();
     environment.register(&mut runtime);
     let inbox = environment.get("dm").unwrap();
-    let retired = replay(&mut runtime, "social", Some(inbox));
+    let retired = replay(&mut runtime, "social", Some(inbox), same_deliveries);
     assert_eq!(retired.len(), 1);
     let state = inbox.mock.state();
     let active = state["subscriptions"].as_object().unwrap();
@@ -177,4 +184,33 @@ fn public_mutations_cross_services_and_private_subscriptions_expire_on_revocatio
     assert!(active.values().all(|sub| sub["windowId"] == "writer"));
     runtime.destroy();
     assert_eq!(inbox.mock.state()["subscriptions"], json!({}));
+}
+
+#[test]
+fn shortcut_stays_with_its_owner_until_the_window_closes() {
+    let mut runtime = Runtime::default();
+    runtime.register_service("keys", create_keys_service(KeysServiceOptions::default()));
+    let mut requests = Vec::new();
+    let retired = replay(&mut runtime, "shortcuts", None, |message, actual, web| {
+        requests.push(message["id"].as_str().unwrap().to_owned());
+        if message["id"] != "collision" {
+            same_deliveries(message, actual, web);
+            return;
+        }
+
+        // NAP-KEYS draft PR 9, f3292a1. The web revision assigns the same
+        // chord twice. Rust registers the action without changing bindings.
+        assert_eq!(web.len(), 2);
+        assert_eq!(web[0]["message"]["binding"], "Ctrl+S");
+        assert_eq!(web[1]["message"]["bindings"][0]["key"], "Ctrl+S");
+        assert_eq!(
+            actual,
+            [json!({
+                "windowId":"reader",
+                "message":{"type":"keys.registerAction.result","id":"collision","actionId":"reader.save"}
+            })]
+        );
+    });
+    assert_eq!(requests, ["first", "collision", "released"]);
+    assert_eq!(retired[0].window_id(), "editor");
 }

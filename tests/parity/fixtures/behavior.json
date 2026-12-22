@@ -2205,6 +2205,130 @@
       ]
     }
   ],
+  "shortcuts": [
+    {
+      "register": "editor",
+      "artifact": "named",
+      "domains": [
+        "keys"
+      ]
+    },
+    {
+      "register": "reader",
+      "artifact": "root",
+      "domains": [
+        "keys"
+      ]
+    },
+    {
+      "windowId": "editor",
+      "message": {
+        "type": "keys.registerAction",
+        "id": "first",
+        "action": {
+          "id": "editor.save",
+          "label": "Save",
+          "defaultKey": "Ctrl+S"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "editor",
+          "message": {
+            "type": "keys.registerAction.result",
+            "id": "first",
+            "actionId": "editor.save",
+            "binding": "Ctrl+S"
+          }
+        },
+        {
+          "windowId": "editor",
+          "message": {
+            "type": "keys.bindings",
+            "bindings": [
+              {
+                "actionId": "editor.save",
+                "key": "Ctrl+S"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "keys.registerAction",
+        "id": "collision",
+        "action": {
+          "id": "reader.save",
+          "label": "Save",
+          "defaultKey": "control+s"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.registerAction.result",
+            "id": "collision",
+            "actionId": "reader.save",
+            "binding": "Ctrl+S"
+          }
+        },
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.bindings",
+            "bindings": [
+              {
+                "actionId": "reader.save",
+                "key": "Ctrl+S"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "unregister": "editor"
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "keys.registerAction",
+        "id": "released",
+        "action": {
+          "id": "reader.save",
+          "label": "Save",
+          "defaultKey": "Ctrl+S"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.registerAction.result",
+            "id": "released",
+            "actionId": "reader.save",
+            "binding": "Ctrl+S"
+          }
+        },
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.bindings",
+            "bindings": [
+              {
+                "actionId": "reader.save",
+                "key": "Ctrl+S"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "social": [
     {
       "register": "writer",

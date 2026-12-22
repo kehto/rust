@@ -11,7 +11,9 @@ cargo test --locked -p kehto-parity
 cargo test --locked --workspace --all-features
 ```
 
-The first command follows signed applets across crate boundaries. For example, the host trace sends 46 messages through an actual runtime with identity, configuration, theme and notification services. It checks which window receives each reply, the order and contents of those replies, and when the host stays silent. The trace revokes and restores storage access, unregisters a window and reopens it. Rust also checks that the original transport token cannot address the replacement.
+The first command follows signed applets across crate boundaries. The runtime tests verify the publications and assign domain grants explicitly. The shell tests cover how a host derives those grants.
+
+The host trace sends 46 messages through an actual runtime with identity, configuration, theme and notification services. It checks which window receives each reply, the order and contents of those replies, and when the host stays silent. The trace revokes and restores storage access, unregisters a window and reopens it. Rust also checks that the original transport token cannot address the replacement.
 
 A second trace uses the same signed publications with mock services. One window changes a follow list, mutes a public key and reacts to a note. Another window reads the updated identity and event count. Both subscribe to direct messages. Restoring a revoked grant leaves the old subscription closed, and reusing a window name never restores its previous subscription.
 
@@ -69,7 +71,7 @@ Review unmatched rows before migrating. A TypeScript callback may be a Rust fiel
 | `createNappKeyRegistry`, an alias of `createSessionRegistry` | Use `kehto_runtime::create_session_registry`. |
 | `isRelayPlanningServiceHandler` | The `ServiceHandler` methods `plan_relay_operation_async` and `plan_relay_operation` return `None` when the service offers no such planner. |
 | `MockDmService.receive` | Domain-specific mock controls share the `MockService` receiver. Call `receive_dm` on a direct-message mock. |
-| `isMockWorkerData` | `kehto_mocks::MockWorkerData` uses `serde_json::Value`. Its type already rules out functions and cycles. |
+| `isMockWorkerData` | Pass raw JSON bytes to `kehto_mocks::is_mock_worker_data`. The decoded `MockWorkerData` type already rules out functions and cycles. |
 | `dedicatedWorkerScope` | Start a worker with `kehto_shell::start_runtime_worker` or `kehto_shell::start_service_worker`. These use channels on native threads. |
 | `runKehtoCli` | Use `kehto_cli::run_kehto_cli` or run the `kehto` executable. The conformance argument parser belongs to `kehto-conformance`. |
 
@@ -78,7 +80,7 @@ Review unmatched rows before migrating. A TypeScript callback may be a Rust fiel
 The [protocol revisions](./reference/protocols.md) govern wire behavior. Some tests record a difference deliberately.
 
 - **Storage isolation.** The web revision lets a root publication and a snapshot with identical bytes and empty identifiers read the same value. Rust includes the verified manifest key in the storage scope. The regression test records the web read and requires the Rust read to return `null`.
-- **Key bindings.** When two actions request one chord, Rust follows NAP-KEYS at `f3292a1` and leaves the second action unbound. The pinned web implementation allows both bindings.
+- **Key bindings.** When two actions request one chord, Rust follows NAP-KEYS at `f3292a1` and leaves the second action unbound. The pinned web implementation allows both bindings. The shortcut trace checks that the second window can claim the chord once the first window closes.
 - **Publication metadata.** Rust accepts NIP-34 source coordinates for kind `30617`. The pinned web resolver also accepts other kinds.
 - **Mock identifiers.** The Rust COMMON mock rejects fields too long for a one-byte NIP-19 length. The web mock can truncate that length.
 - **Navigation history.** NAP-NAVIGATION at `9a4b179` makes payload presence significant and requires a finite timeout. The web mock treats an absent payload like `{}` and requires a manual timeout. The Rust mock distinguishes the two and expires pending revisits after 30 seconds on the mock clock. Set `revisitTimeoutMs` to change the delay or call `timeout_revisit` to end the wait early.

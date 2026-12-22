@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { hostTrace, socialTrace } from './host.mjs'
+import { hostTrace, shortcutTrace, socialTrace } from './host.mjs'
 import { aclTrace, replayTrace } from './policy.mjs'
 import { relayTrace } from './relay.mjs'
 
@@ -35,6 +35,7 @@ export async function capture(web) {
     replay: replayTrace(runtime, event),
     relay: relayTrace(runtime, event),
     ...await hostTrace(runtime, services, artifacts),
+    shortcuts: await shortcutTrace(runtime, services, artifacts),
     social: await socialTrace(runtime, mocks, artifacts),
   }
 }
