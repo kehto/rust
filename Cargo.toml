@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "tests/parity"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+repository = "https://github.com/kehto/rust"
+homepage = "https://kehto.github.io/rust/"
+readme = "README.md"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+sha2 = "0.10"
+hex = "0.4"
+url = "2"
+kehto-acl = { version = "0.1.0", path = "crates/acl" }
+kehto-cli = { version = "0.1.0", path = "crates/cli" }
+kehto-conformance = { version = "0.1.0", path = "crates/conformance" }
+kehto-firewall = { version = "0.1.0", path = "crates/firewall" }
+kehto-mocks = { version = "0.1.0", path = "crates/mocks" }
+kehto-nip = { version = "0.1.0", path = "crates/nip" }
+kehto-rate-limit = { version = "0.1.0", path = "crates/rate-limit" }
+kehto-runtime = { version = "0.1.0", path = "crates/runtime" }
+kehto-services = { version = "0.1.0", path = "crates/services" }
+kehto-shell = { version = "0.1.0", path = "crates/shell" }
+kehto-wm = { version = "0.1.0", path = "crates/wm" }
+
+[profile.dev]
+debug = 1
+
+[profile.test]
+debug = 1
