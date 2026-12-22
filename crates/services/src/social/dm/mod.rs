@@ -3,6 +3,8 @@
 //! The applet receives normalized messages. Credentials, authenticated relay
 //! events and private transport state remain with host-selected adapters.
 
+mod cordn;
+mod cordn_relay;
 mod ndr;
 mod ndr_transport;
 mod nip17;
@@ -11,6 +13,8 @@ mod store;
 mod transport;
 mod types;
 
+pub use cordn::*;
+pub use cordn_relay::*;
 pub use ndr::*;
 pub use ndr_transport::*;
 pub use nip17::*;

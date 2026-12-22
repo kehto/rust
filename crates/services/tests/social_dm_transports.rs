@@ -151,3 +151,205 @@ fn signed_ndr_relay_delivery_and_untrusted_inputs() {
             .is_empty()
     );
 }
+// The fixture codec binds the routing group to the encrypted payload and uses
+// the account's own NIP-44 key for a single-member test group.
+struct PrivateNotes;
+impl CordnMessageCodec for PrivateNotes {
+    fn encode_message(
+        &self,
+        req: &DmSendRequest,
+        gid: &str,
+        owner: &str,
+    ) -> DmResult<CordnCodecResult> {
+        let key = nostr::key::PublicKey::from_hex(owner).unwrap();
+        let body = json!({"gid":gid,"content":req.content}).to_string();
+        let msg_64 =
+            nostr::nips::nip44::encrypt(&secret(), &key, body, Default::default()).unwrap();
+        Ok(CordnCodecResult {
+            gid: gid.into(),
+            msg_64,
+        })
+    }
+    fn decode_message(&self, row: &CordnGroupMessage, owner: &str) -> DmResult<DmMessage> {
+        let key = nostr::key::PublicKey::from_hex(owner).unwrap();
+        let clear = nostr::nips::nip44::decrypt(&secret(), &key, &row.msg_64)
+            .map_err(|_| "invalid message")?;
+        let body: Value = serde_json::from_str(&clear).map_err(|_| "invalid message")?;
+        if body["gid"] != row.gid {
+            return Err("invalid message");
+        }
+        Ok(DmMessage {
+            id: format!("cordn:{}:{}", row.gid, row.cursor),
+            conversation_id: format!("group:{}", row.gid),
+            sender_pubkey: owner.into(),
+            created_at: row.at,
+            content: body["content"].as_str().unwrap().into(),
+            status: DmMessageStatus::Sent,
+        })
+    }
+}
+
+fn client(pool: &Arc<Pool>) -> CordnRelayCoordinatorClient {
+    create_cordn_relay_coordinator_client(CordnRelayCoordinatorOptions::new(pool.clone(), secret()))
+}
+
+fn group(pool: &Arc<Pool>) -> CordnDmAdapter {
+    create_cordn_dm_adapter(CordnDmAdapterOptions {
+        coordinator: Some(Box::new(client(pool))),
+        owner_pubkey: Some(OWNER.into()),
+        default_group_id: Some("journal".into()),
+        codec: Some(Arc::new(PrivateNotes)),
+        ..Default::default()
+    })
+    .unwrap()
+}
+
+fn entry(content: &str) -> DmSendRequest {
+    DmSendRequest {
+        content: content.into(),
+        recipients: vec![OWNER.into()],
+        conversation_id: None,
+        client_message_id: None,
+    }
+}
+
+#[test]
+fn encrypted_cordn_history_and_live_events_have_strict_group_and_cursor_boundaries() {
+    let pool = Arc::new(Pool::default());
+    let mut writer = group(&pool);
+    let status = writer.status().unwrap();
+    assert_eq!(
+        json!(status),
+        json!({"available":true,"ownerPubkey":OWNER,"implementations":["cordn"],"capabilities":["send","receive","subscribe","history","contextvm"]})
+    );
+    for text in ["first secret", "second secret"] {
+        let sent = writer.send(&entry(text)).unwrap();
+        assert_eq!(sent.message.content, text);
+        assert_eq!(sent.message.conversation_id, "group:journal");
+    }
+    let old = pool.events.lock().unwrap().clone();
+    assert_eq!(old.len(), 2);
+    assert_eq!(old[0].kind, 30383);
+    assert_eq!(old[0].tags, [["g", "journal"], ["p", OWNER]]);
+    assert!(!old[0].content.contains("first secret"));
+    let mut invalid = old[0].clone();
+    invalid.content = "forged".into();
+    pool.events
+        .lock()
+        .unwrap()
+        .extend([old[0].clone(), invalid]);
+    let other_opts =
+        CordnRelayCoordinatorOptions::new(pool.clone(), SecretKey::from_slice(&[2; 32]).unwrap());
+    let mut outside = create_cordn_relay_coordinator_client(other_opts);
+    let approved = vec![RELAY.into()];
+    let signal = kehto_runtime::ApprovalSignal::default();
+    let input = CordnCodecResult {
+        gid: "journal".into(),
+        msg_64: "bm90LXByb3RlY3RlZA==".into(),
+    };
+    outside
+        .post_group_message(&input, &approved, &signal)
+        .unwrap();
+    writer
+        .send(&DmSendRequest {
+            conversation_id: Some("group:other".into()),
+            ..entry("other group")
+        })
+        .unwrap();
+    let mut reader = group(&pool);
+    let query = DmMessageQuery {
+        conversation_id: "group:journal".into(),
+        ..Default::default()
+    };
+    let history = reader.messages(&query).unwrap();
+    assert_eq!(history.messages.len(), 2);
+    assert_eq!(
+        reader
+            .conversations(&Default::default())
+            .unwrap()
+            .conversations
+            .len(),
+        1
+    );
+    let (tx, rx) = mpsc::channel();
+    let sub = reader
+        .subscribe(&Default::default(), Arc::new(move |m| tx.send(m).unwrap()))
+        .unwrap();
+    assert_eq!(rx.try_recv().unwrap().content, "first secret");
+    assert_eq!(rx.try_recv().unwrap().content, "second secret");
+    assert!(rx.try_recv().is_err());
+    let next = reader.send(&entry("third secret")).unwrap().message;
+    assert_eq!(next.id, "cordn:journal:3");
+    assert_eq!(rx.try_recv().unwrap(), next);
+    let replay = pool.events.lock().unwrap().last().unwrap().clone();
+    pool.emit(&replay);
+    assert!(rx.try_recv().is_err());
+    assert!(reader.unsubscribe(&sub.subscription_id).unwrap().ok);
+    writer.send(&entry("late")).unwrap();
+    assert!(rx.try_recv().is_err());
+    reader.close();
+    assert!(!reader.status().unwrap().available);
+    assert_eq!(reader.send(&entry("closed")), Err("unavailable"));
+}
+
+#[test]
+fn coordinator_requires_authenticated_codec_and_valid_group_records() {
+    let pool = Arc::new(Pool::default());
+    assert!(matches!(
+        create_cordn_dm_adapter(Default::default()),
+        Err("exactly one client or coordinator is required")
+    ));
+    for (owner, error) in [
+        (None, "not signed in"),
+        (Some(OWNER.to_string()), "encrypted group codec required"),
+    ] {
+        let options = CordnDmAdapterOptions {
+            coordinator: Some(Box::new(client(&pool))),
+            owner_pubkey: owner,
+            ..Default::default()
+        };
+        assert!(matches!(create_cordn_dm_adapter(options),Err(actual) if actual==error));
+    }
+    let mut coordinator = client(&pool);
+    let signal = kehto_runtime::ApprovalSignal::default();
+    let urls = coordinator.plan_relays(DmRelayOperation::Send);
+    for (gid, body, error) in [
+        ("", "hello", "group id required"),
+        ("g", "%%%", "invalid message"),
+    ] {
+        let input = CordnCodecResult {
+            gid: gid.into(),
+            msg_64: body.into(),
+        };
+        assert_eq!(
+            coordinator.post_group_message(&input, &urls, &signal),
+            Err(error)
+        );
+    }
+    let input = CordnCodecResult {
+        gid: "journal".into(),
+        msg_64: "bm90LXByb3RlY3RlZA==".into(),
+    };
+    coordinator
+        .post_group_message(&input, &urls, &signal)
+        .unwrap();
+    let mut reader = group(&pool);
+    let history = reader
+        .messages(&DmMessageQuery {
+            conversation_id: "group:journal".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(history.messages.is_empty());
+    reader
+        .subscribe(
+            &Default::default(),
+            Arc::new(|_| panic!("unauthenticated payload")),
+        )
+        .unwrap();
+    signal.cancel();
+    assert_eq!(
+        coordinator.fetch_group_messages("journal", 0, &urls, &signal),
+        Err("cancelled")
+    );
+}
