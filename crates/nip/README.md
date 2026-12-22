@@ -100,10 +100,25 @@ to a decoder for the returned format. Keep fallback artwork if decoding fails.
 
 ## Reusing verified bytes
 
-Open a cache with `open_napplet_artifact_cache` and pass it to
-`options.with_cache(&mut cache)`. Use `MemoryCacheStorage` for the process
-lifetime or implement `CacheStorage` for persistence. Give each profile its
-own namespace and one cache owner. Storage calls are synchronous.
+Choose how much cache policy your host owns.
+
+| Host requirement | Rust API |
+| --- | --- |
+| Keep files in memory | Pass `MemoryCacheStorage::default()` to `OpenNappletArtifactCacheOptions::new` |
+| Keep files in a host database | Implement `CacheStorage` with `read`, `write`, `delete` and optional `estimate` |
+| Choose your own freshness and eviction rules | Implement the full `NappletArtifactCache` trait and pass it to `options.with_cache(&mut cache)` |
+
+For either storage backend, `open_napplet_artifact_cache(options)` constructs
+a `CacheStorageNappletArtifactCache`. It returns `None` if storage is unavailable.
+Give each profile its own namespace and one cache owner. Storage calls are
+synchronous. The `now` and `on_diagnostic` fields accept host callbacks.
+
+A shell can manage the cache through `&mut dyn NappletArtifactCache`. Use
+`write_coordinate` and `get_coordinate` for refresh hints. Call
+`touch_aggregate` on access, `mark_aggregate_active` on launch and
+`release_aggregate_active` on close. Call `prune` to apply the byte budget.
+The same trait exposes `read_blob`, `delete_blob` and
+`write_verified_resolution` to the resolver.
 
 The resolver checks the event before consulting the cache. It rehashes each
 hit, deletes corrupt bytes, and saves a complete resolution only after all

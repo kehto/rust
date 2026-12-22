@@ -13,8 +13,10 @@ use index::{aggregate_key, component};
 use serde_json::json;
 use std::{collections::BTreeSet, io};
 
-/// Minimum host cache boundary used by the resolver. Implementations should
-/// treat unavailable storage as a cache miss and handle write errors locally.
+/// Complete host cache contract. Use this trait to replace storage policy,
+/// or implement only [`CacheStorage`] to keep Kehto's coordinate, pin and
+/// eviction behavior. Unavailable blobs are cache misses. Read and write
+/// failures during resolution should never prevent a verified network load.
 pub trait NappletArtifactCache: Send {
     /// Recover untrusted bytes. The resolver always hashes them before use.
     fn read_blob(&mut self, sha256_hex: &str) -> Option<Vec<u8>>;
@@ -22,6 +24,26 @@ pub trait NappletArtifactCache: Send {
     fn delete_blob(&mut self, sha256_hex: &str);
     /// Persist only a complete verified resolution.
     fn write_verified_resolution(&mut self, artifact: &VerifiedArtifact);
+    /// Store the latest content identity for a coordinate.
+    fn write_coordinate(&mut self, coordinate: CachedCoordinate) -> io::Result<()>;
+    /// Look up a coordinate and check its foreground or background TTL.
+    /// Timestamps are Unix milliseconds. `None` uses the cache clock.
+    fn get_coordinate(
+        &self,
+        kind: u16,
+        pubkey: &str,
+        d_tag: &str,
+        now: Option<u64>,
+        background: bool,
+    ) -> Option<(&CachedCoordinate, bool)>;
+    /// Refresh the access timestamps of a record and its blobs.
+    fn touch_aggregate(&mut self, d_tag: &str, hash: &str, now: Option<u64>) -> io::Result<()>;
+    /// Keep a running applet's files through ordinary eviction.
+    fn mark_aggregate_active(&mut self, d_tag: &str, hash: &str);
+    /// Return a running applet's files to ordinary eviction.
+    fn release_aggregate_active(&mut self, d_tag: &str, hash: &str);
+    /// Reclaim storage under the cache's budget policy.
+    fn prune(&mut self, now: Option<u64>);
 }
 
 /// A cache with per-coordinate freshness, shared blob storage, active pins
@@ -311,15 +333,17 @@ impl CacheStorageNappletArtifactCache {
     }
 }
 
-impl NappletArtifactCache for CacheStorageNappletArtifactCache {
-    fn read_blob(&mut self, hash: &str) -> Option<Vec<u8>> {
+impl CacheStorageNappletArtifactCache {
+    /// Read candidate bytes and record use. The caller still verifies the hash.
+    pub fn read_blob(&mut self, hash: &str) -> Option<Vec<u8>> {
         self.load(hash).unwrap_or_else(|_| {
             self.options.diagnostic(Diagnostic::CacheReadFailed);
             None
         })
     }
 
-    fn delete_blob(&mut self, hash: &str) {
+    /// Remove invalid bytes and their index entry.
+    pub fn delete_blob(&mut self, hash: &str) {
         if self
             .remove_blob(hash)
             .and_then(|_| self.save_index((self.options.now)()))
@@ -329,7 +353,8 @@ impl NappletArtifactCache for CacheStorageNappletArtifactCache {
         }
     }
 
-    fn write_verified_resolution(&mut self, artifact: &VerifiedArtifact) {
+    /// Store a complete verified resolution, pruning before a single retry.
+    pub fn write_verified_resolution(&mut self, artifact: &VerifiedArtifact) {
         let now = (self.options.now)();
         if self.store(artifact, now).is_err() {
             self.prune(Some(now));
@@ -337,5 +362,52 @@ impl NappletArtifactCache for CacheStorageNappletArtifactCache {
                 self.options.diagnostic(Diagnostic::CacheWriteFailed);
             }
         }
+    }
+}
+
+// Retain direct methods on the concrete cache so callers do not need a
+// trait import to use the standard backend. Dynamic caches share that policy.
+impl NappletArtifactCache for CacheStorageNappletArtifactCache {
+    fn read_blob(&mut self, hash: &str) -> Option<Vec<u8>> {
+        self.read_blob(hash)
+    }
+
+    fn delete_blob(&mut self, hash: &str) {
+        self.delete_blob(hash);
+    }
+
+    fn write_verified_resolution(&mut self, artifact: &VerifiedArtifact) {
+        self.write_verified_resolution(artifact);
+    }
+
+    fn write_coordinate(&mut self, coordinate: CachedCoordinate) -> io::Result<()> {
+        self.write_coordinate(coordinate)
+    }
+
+    fn get_coordinate(
+        &self,
+        kind: u16,
+        pubkey: &str,
+        d_tag: &str,
+        now: Option<u64>,
+        background: bool,
+    ) -> Option<(&CachedCoordinate, bool)> {
+        self.get_coordinate(kind, pubkey, d_tag, now, background)
+    }
+
+    fn touch_aggregate(&mut self, d_tag: &str, hash: &str, now: Option<u64>) -> io::Result<()> {
+        self.touch_aggregate(d_tag, hash, now)
+    }
+
+    fn mark_aggregate_active(&mut self, d_tag: &str, hash: &str) {
+        self.mark_aggregate_active(d_tag, hash);
+    }
+
+    fn release_aggregate_active(&mut self, d_tag: &str, hash: &str) {
+        self.release_aggregate_active(d_tag, hash);
+    }
+
+    fn prune(&mut self, now: Option<u64>) {
+        self.prune(now);
     }
 }

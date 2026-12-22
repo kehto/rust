@@ -392,3 +392,45 @@ fn interrupted_eviction_remains_recoverable_across_both_orphan_passes() {
     backend.state().fail_reads = true;
     assert!(open(options).is_none());
 }
+
+#[test]
+fn portable_cache_contract_reaches_the_host_backend_and_respects_pins() {
+    let storage = Backend::default();
+    storage.estimate_quota(5000, None);
+    let mut native = open(storage.options()).unwrap();
+    let proof = named();
+    let (hash, d_tag, kind, author) = (
+        proof.artifact_hash(),
+        proof.d_tag(),
+        proof.event().kind,
+        proof.pubkey(),
+    );
+    let cache: &mut dyn NappletArtifactCache = &mut native;
+    cache.mark_aggregate_active(d_tag, hash);
+    cache.write_verified_resolution(&proof);
+    cache.touch_aggregate(d_tag, hash, Some(NOW + 1)).unwrap();
+    assert_eq!(native.snapshot_index().blobs[hash].last_accessed, NOW + 1);
+    let cache: &mut dyn NappletArtifactCache = &mut native;
+    let mut hint = CachedCoordinate::new(kind, author, d_tag, hash, NOW);
+    hint.foreground_ttl_ms = 0;
+    cache.write_coordinate(hint.clone()).unwrap();
+    assert_eq!(
+        cache.get_coordinate(kind, author, d_tag, Some(NOW + 1), false),
+        Some((&hint, false))
+    );
+    assert_eq!(
+        cache.get_coordinate(kind, author, d_tag, Some(NOW + 1), true),
+        Some((&hint, true))
+    );
+    cache.prune(None);
+    assert_eq!(cache.read_blob(hash).unwrap(), HTML);
+    cache.release_aggregate_active(d_tag, hash);
+    cache.prune(None);
+    assert!(cache.read_blob(hash).is_none());
+    assert_eq!(native.snapshot_index().cached_size(), 0);
+    let reopened = open(storage.options()).unwrap();
+    assert_eq!(
+        reopened.get_coordinate(kind, author, d_tag, None, false),
+        Some((&hint, true))
+    );
+}

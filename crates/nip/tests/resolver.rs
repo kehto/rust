@@ -1,11 +1,16 @@
 //! Trust and life cycle tests for the verified artifact boundary.
 
 use kehto_nip::{
-    ManifestFormat, NappletArtifactCache, NappletResolutionError,
-    NappletResolutionErrorCode as Code, NostrEvent, ResolveNappletOptions, VerifiedArtifact,
-    fetch_blob, resolve_napplet, verify_artifact,
+    CacheStorage, CacheStorageNappletArtifactCache, ManifestFormat, MemoryCacheStorage,
+    NappletResolutionError, NappletResolutionErrorCode as Code, NostrEvent,
+    OpenNappletArtifactCacheOptions, ResolveNappletOptions, fetch_blob,
+    open_napplet_artifact_cache, resolve_napplet, verify_artifact,
 };
-use std::process::Command;
+use std::{
+    io,
+    process::Command,
+    sync::{Arc, Mutex},
+};
 
 const HTML: &[u8] = include_bytes!("fixtures/named.html");
 const CURRENT: &str = include_str!("fixtures/named.json");
@@ -15,25 +20,54 @@ fn event(input: &str) -> NostrEvent {
     serde_json::from_str(input).unwrap()
 }
 
+// Host storage records only blob operations so the resolver's verification
+// order is independent of index reads and cache maintenance.
 #[derive(Default)]
-struct Cache {
-    data: Option<Vec<u8>>,
-    history: Vec<&'static str>,
+struct ObservedStorage {
+    data: MemoryCacheStorage,
+    history: Arc<Mutex<Vec<&'static str>>>,
 }
 
-impl NappletArtifactCache for Cache {
-    fn read_blob(&mut self, _: &str) -> Option<Vec<u8>> {
-        self.history.push("read");
-        self.data.clone()
+impl CacheStorage for ObservedStorage {
+    fn read(&mut self, key: &str) -> io::Result<Option<Vec<u8>>> {
+        if key.contains("/blob/") {
+            self.history.lock().unwrap().push("read");
+        }
+        self.data.read(key)
     }
-    fn delete_blob(&mut self, _: &str) {
-        self.history.push("delete");
-        self.data = None;
+    fn delete(&mut self, key: &str) -> io::Result<()> {
+        if key.contains("/blob/") {
+            self.history.lock().unwrap().push("delete");
+        }
+        self.data.delete(key)
     }
-    fn write_verified_resolution(&mut self, artifact: &VerifiedArtifact) {
-        self.history.push("write");
-        self.data = Some(artifact.bytes().to_owned());
+    fn write(&mut self, key: &str, bytes: &[u8]) -> io::Result<()> {
+        if key.contains("/blob/") {
+            self.history.lock().unwrap().push("write");
+        }
+        self.data.write(key, bytes)
     }
+}
+
+fn observed_cache(
+    initial: Option<&[u8]>,
+) -> (
+    CacheStorageNappletArtifactCache,
+    Arc<Mutex<Vec<&'static str>>>,
+) {
+    let mut storage = ObservedStorage::default();
+    let history = storage.history.clone();
+    if let Some(bytes) = initial {
+        let hash = verify_artifact(&event(CURRENT), HTML).unwrap();
+        let key = format!(
+            "{}/blob/{}",
+            kehto_nip::NAPPLET_ARTIFACT_CACHE_NAME,
+            hash.artifact_hash()
+        );
+        storage.data.write(&key, bytes).unwrap();
+    }
+    let cache = open_napplet_artifact_cache(OpenNappletArtifactCacheOptions::new(storage)).unwrap();
+    (cache, history)
 }
 
 #[test]
@@ -93,14 +127,11 @@ fn check_signature_and_aggregate_before_cache_or_network() {
             Code::InvalidManifest,
         ),
     ] {
-        let mut cache = Cache {
-            data: Some(HTML.to_owned()),
-            ..Default::default()
-        };
+        let (mut cache, history) = observed_cache(Some(HTML));
         let request = ResolveNappletOptions::new(&input, |_, _| panic!("premature fetch"))
             .with_cache(&mut cache);
         assert_eq!(resolve_napplet(request).unwrap_err().code, code);
-        assert!(cache.history.is_empty());
+        assert!(history.lock().unwrap().is_empty());
     }
     assert_eq!(
         verify_artifact(&event(LEGACY), HTML).unwrap_err().code,
@@ -117,10 +148,7 @@ fn check_signature_and_aggregate_before_cache_or_network() {
 
 #[test]
 fn corrupt_cache_is_removed_and_gateway_is_reverified() {
-    let mut cache = Cache {
-        data: Some(b"lie".to_vec()),
-        ..Default::default()
-    };
+    let (mut cache, history) = observed_cache(Some(b"lie"));
     let signed = event(CURRENT);
     let request =
         ResolveNappletOptions::new(&signed, |_, _| Ok(b"lie".to_vec())).with_cache(&mut cache);
@@ -128,7 +156,7 @@ fn corrupt_cache_is_removed_and_gateway_is_reverified() {
         resolve_napplet(request).unwrap_err().code,
         Code::BlobHashMismatch
     );
-    assert_eq!(cache.history, ["read", "delete"]);
+    assert_eq!(*history.lock().unwrap(), ["read", "delete"]);
     let request =
         ResolveNappletOptions::new(&signed, |_, _| Ok(HTML.to_vec())).with_cache(&mut cache);
     resolve_napplet(request).unwrap();
@@ -137,7 +165,7 @@ fn corrupt_cache_is_removed_and_gateway_is_reverified() {
     let proof = resolve_napplet(request).unwrap();
     assert_eq!(proof.bytes(), HTML);
     assert_eq!(
-        cache.history,
+        *history.lock().unwrap(),
         ["read", "delete", "read", "write", "read", "write"]
     );
 }
@@ -199,14 +227,14 @@ fn aggregate_files_and_index_aliases_are_checked_individually() {
     assert_ne!(result.artifact_hash(), legacy.tags[1][2]);
     assert_eq!(resolve(&alias).unwrap().bytes(), HTML);
     assert_eq!(resolve(&missing).unwrap_err().code, Code::MissingIndex);
-    let mut cache = Cache::default();
+    let (mut cache, history) = observed_cache(None);
     let poisoned =
         ResolveNappletOptions::new(&legacy, |_, _| Ok(HTML.to_vec())).with_cache(&mut cache);
     assert_eq!(
         resolve_napplet(poisoned).unwrap_err().code,
         Code::BlobHashMismatch
     );
-    assert_eq!(cache.history, ["read", "read"]);
+    assert_eq!(*history.lock().unwrap(), ["read", "read"]);
 }
 
 #[test]
