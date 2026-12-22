@@ -73,6 +73,31 @@ for (const domain of ['fs', 'blossom', 'git', 'hashtree']) {
 }
 save('src/fixtures/state', state)
 
+// Host-only utilities have no registry route. Keep them separate from the
+// wire corpus so they cannot accidentally advertise any protocol.
+const origins = ['wss://events.example.org', 'https://files.example.org:2443', 'ws://[::1]:8080']
+const loopback = web.createMockLoopbackNetwork(origins)
+const connections = [
+  'invalid', 'https://other.example.org/path', 'wss://EVENTS.example.org:443/feed',
+  'https://files.example.org:2443/path', 'https://files.example.org', 'ws://[::1]:8080',
+  'ws://events.example.org:443', 'data:text/plain,hello'
+].map(url => {
+  const result = loopback.open(url)
+  if (!result.ok) return { url, error: result.error, origin: result.origin }
+  const { socket } = result
+  const frames = ['first', '猫', 'discard']
+  for (const frame of frames) socket.send(frame)
+  const received = [socket.receive(), socket.receive()]
+  socket.close()
+  socket.close()
+  return { url, frames, received, sent: socket.sent, after: socket.send('late'),
+    queued: socket.receive() ?? null, open: socket.isOpen }
+})
+const workerInputs = ['null', 'true', '25.7', '"猫"', '1e500', '[2, {"nested":[1,true]}]']
+save('tests/web/host', {
+  origins, connections, sockets: loopback.sockets.map(s => s.url),
+  worker: workerInputs.map(input => ({ input, valid: web.isMockWorkerData(JSON.parse(input)) }))
+})
 const rng = web.createSeededRng(7)
 save('tests/web/core', {
   int: rng.int(37), fraction: rng.next(), hex: rng.hex(15), uuid: rng.uuid(),

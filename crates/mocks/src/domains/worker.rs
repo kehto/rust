@@ -12,6 +12,20 @@ use serde_json::{Value, json};
 /// excludes functions, non-finite numbers, cycles and arbitrary prototypes.
 pub type MockWorkerData = Value;
 
+/// Check a raw worker payload before decoding it at the host boundary.
+/// Every `serde_json::Value` is already valid [`MockWorkerData`]. This check
+/// rejects malformed JSON, non-finite numbers and invalid UTF-8 before conversion.
+/// Use the worker service to enforce per-endpoint size and queue limits.
+///
+/// ```
+/// use kehto_mocks::is_mock_worker_data;
+/// assert!(is_mock_worker_data(r#"{"task":"sum","values":[2,3]}"#));
+/// assert!(!is_mock_worker_data("[NaN]"));
+/// ```
+pub fn is_mock_worker_data(input: impl AsRef<[u8]>) -> bool {
+    serde_json::from_slice::<MockWorkerData>(input.as_ref()).is_ok()
+}
+
 /// Run the deterministic worker transform over JSON data.
 pub fn run_mock_worker_program(data: &MockWorkerData) -> MockWorkerData {
     match text(&data["task"]) {

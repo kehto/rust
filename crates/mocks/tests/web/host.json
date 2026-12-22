@@ -1,0 +1,124 @@
+{
+  "origins": [
+    "wss://events.example.org",
+    "https://files.example.org:2443",
+    "ws://[::1]:8080"
+  ],
+  "connections": [
+    {
+      "url": "invalid",
+      "error": "invalid-url"
+    },
+    {
+      "url": "https://other.example.org/path",
+      "error": "blocked-by-csp",
+      "origin": "https://other.example.org"
+    },
+    {
+      "url": "wss://EVENTS.example.org:443/feed",
+      "frames": [
+        "first",
+        "猫",
+        "discard"
+      ],
+      "received": [
+        "first",
+        "猫"
+      ],
+      "sent": [
+        "first",
+        "猫",
+        "discard"
+      ],
+      "after": false,
+      "queued": null,
+      "open": false
+    },
+    {
+      "url": "https://files.example.org:2443/path",
+      "frames": [
+        "first",
+        "猫",
+        "discard"
+      ],
+      "received": [
+        "first",
+        "猫"
+      ],
+      "sent": [
+        "first",
+        "猫",
+        "discard"
+      ],
+      "after": false,
+      "queued": null,
+      "open": false
+    },
+    {
+      "url": "https://files.example.org",
+      "error": "blocked-by-csp",
+      "origin": "https://files.example.org"
+    },
+    {
+      "url": "ws://[::1]:8080",
+      "frames": [
+        "first",
+        "猫",
+        "discard"
+      ],
+      "received": [
+        "first",
+        "猫"
+      ],
+      "sent": [
+        "first",
+        "猫",
+        "discard"
+      ],
+      "after": false,
+      "queued": null,
+      "open": false
+    },
+    {
+      "url": "ws://events.example.org:443",
+      "error": "blocked-by-csp",
+      "origin": "ws://events.example.org:443"
+    },
+    {
+      "url": "data:text/plain,hello",
+      "error": "blocked-by-csp",
+      "origin": "data://"
+    }
+  ],
+  "sockets": [
+    "wss://EVENTS.example.org:443/feed",
+    "https://files.example.org:2443/path",
+    "ws://[::1]:8080"
+  ],
+  "worker": [
+    {
+      "input": "null",
+      "valid": true
+    },
+    {
+      "input": "true",
+      "valid": true
+    },
+    {
+      "input": "25.7",
+      "valid": true
+    },
+    {
+      "input": "\"猫\"",
+      "valid": true
+    },
+    {
+      "input": "1e500",
+      "valid": false
+    },
+    {
+      "input": "[2, {\"nested\":[1,true]}]",
+      "valid": true
+    }
+  ]
+}

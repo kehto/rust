@@ -108,6 +108,17 @@ count, identity, common and lists. Its `reset_all()` clears its storage adapter
 and restores the store it created. A store supplied by the caller survives
 reset. Use `define_mock_service` for your own request handlers.
 
+## Host helpers
+
+Use `create_mock_loopback_network` to test text frames with an explicit
+list of allowed URL origins. Each successful `open` creates an independent
+echo queue. Closing a socket clears unread frames and preserves send history.
+All traffic stays in memory. This helper never grants applet network access.
+
+`is_mock_worker_data` validates raw JSON text or bytes at a host boundary.
+Rust callers with a `serde_json::Value` already hold valid `MockWorkerData`.
+The worker service checks size and queue limits.
+
 ## Domains
 
 The registry tracks 38 service factories and 226 inbound routes. It also
