@@ -54,3 +54,16 @@ Rust has no legacy wire handler that could emit `FW-NOTIFICATION-LEGACY-001`.
 Both names refer to the same trait, so no runtime call can distinguish them.
 [Cache tests](tests/host/cache.rs) exercise the shared backend. Both names
 remain supported.
+
+## Protocol decisions in the Rust port
+
+The following cases have one accepted behavior. They need no compatibility
+switch or legacy warning. The reference for the comparison is
+[Kehto Web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/services).
+
+| Contract | What a host migrating from Web should expect | Tests |
+| --- | --- | --- |
+| [NAP-KEYS #9](https://github.com/napplet/naps/pull/9) at `f3292a1` | A shortcut already assigned in another window stays with its first owner. The new action has no binding. | [Shortcuts](tests/host/keys.rs) |
+| [NAP-CONFIG #14](https://github.com/napplet/naps/pull/14) at `bed9cb5` | An explicit value wins over the property's own default, which wins over an ancestor's default. An object default cannot supply a secret. A version change retires older settings dialogs in the same scope. | [Settings](tests/host/config.rs) |
+| [NAP-MEDIA #10](https://github.com/napplet/naps/pull/10) at `7806f43` and [NAP-RESOURCE #80](https://github.com/napplet/naps/pull/80) at `ae5b9c6` | Shell playback turns a bare `blossomHash` into a BUD-10 URI with a generic `.bin` extension. The resolver classifies the bytes. A native host can schedule resource reads on its own executor without changing playback messages. | [Playback](tests/host/media_browser.rs), [workers](tests/host/media_workers.rs) |
+| [NAP-DM #74](https://github.com/napplet/naps/pull/74) at `2c4e442` | Cordn needs a host-supplied authenticated codec or client. NDR rejects a send addressed to multiple recipients so the caller can choose another transport. | [Cordn](tests/social_dm_cordn.rs), [NDR](tests/social_dm_ndr.rs) |
