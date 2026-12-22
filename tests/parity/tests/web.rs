@@ -4,6 +4,8 @@ use kehto_nip::{NostrEvent, VerifiedArtifact, verify_artifact};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+#[path = "traces/host.rs"]
+mod host;
 #[path = "traces/policy.rs"]
 mod policy;
 #[path = "traces/relay.rs"]
