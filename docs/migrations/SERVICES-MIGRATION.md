@@ -152,10 +152,13 @@ coordinated handler bypasses unscoped cache reads and tier selection in
 that case. For ordinary subscriptions it merges cached and live events,
 deduplicates event IDs and emits one end-of-stored-events marker.
 
-A custom planner ports `planRelayOperation` to `plan_relay_operation`.
-The asynchronous form `plan_relay_operation_async` returns an optional
-`RelayPlanPoller`. Execute the approved destinations in
-`execute_relay_operation`. Recomputing a relay tier after approval can send
+A custom service implements [`RelayPlanningServiceHandler`](/api/kehto_runtime/trait.RelayPlanningServiceHandler.html).
+Return `Some(self)` from `ServiceHandler::relay_planner` so the runtime can
+check for a planner and executor before it asks for approval or signs a publish.
+Port `planRelayOperation` to `plan_relay_operation`. The asynchronous form
+`plan_relay_operation_async` returns an optional `RelayPlanPoller`.
+Use the approved destinations in `execute_relay_operation` and check the
+supplied signal before each effect. Recomputing a relay tier after approval can send
 a publish to a different server. Test a change of tier between planning and
 execution, and verify a failed publish leaves the cache unchanged.
 

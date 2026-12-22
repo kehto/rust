@@ -35,6 +35,8 @@ Send diagnostics to a host log. Keep the stable identifier and migration advice.
 
 `crates/runtime/src/legacy.rs` reports each condition once per runtime. `crates/rate-limit/src/legacy/` stays pure. Both crates have `tests/legacy.rs`. The shell forwards consent through `crates/shell/src/bridge/consent.rs`. Its `tests/bridge/consent.rs` covers both runtime placements and the warning. The old gate remains through the next minor release at minimum. Migrate stored settings, budgets and observers before scheduling removal.
 
+The conformance target installs an isolated adapter in `TargetSession::open_legacy_firewall` in `crates/conformance/src/kehto/policy.rs`. It exercises `FW-RUNTIME-LEGACY-GATE-001` once per variant that tests the old gate. `crates/conformance/tests/hooks.rs` checks that the denial stays within that session, including for endpoints with the same manifest. Retire this probe with the runtime adapter.
+
 ## Relay integration
 
 **Owner** · `kehto-runtime`. Older host adapters can send a different carrier or lack a planner. The relay handler reports each identifier once per handler. Paths below are relative to `crates/runtime/`. Follow [NAP-RELAY and NAP-RESOURCE](./reference/protocols.md) for wire fields.
@@ -42,7 +44,7 @@ Send diagnostics to a host log. Keep the stable identifier and migration advice.
 | Diagnostic | Old path and migration | Source and regression |
 | --- | --- | --- |
 | `FW-RELAY-NETWORK-LEGACY-001` | A host chooses unhinted destinations without scoped approval. Configure `RuntimeAdapter.permissions` and approve the resolved set. | `src/relay/plan.rs` · `tests/relay_plans.rs` |
-| `FW-RELAY-SERVICE-LEGACY-001` | The runtime refuses a handler missing a required plan or a network executor. Implement `plan_relay_operation` and `execute_relay_operation`. Only local work with no destinations can use the default executor. | `src/service.rs` · `src/relay/{handler,plan,read,publish}.rs` · `tests/{relay_plans,providers}.rs` |
+| `FW-RELAY-SERVICE-LEGACY-001` | The runtime refuses a handler missing a required planner or executor. Implement both operations on `RelayPlanningServiceHandler` and expose it through `ServiceHandler::relay_planner`. Only local work with no destinations can use `execute_local_relay_operation`. | `src/service.rs` · `src/relay/{handler,plan,read,publish}.rs` · `tests/{relay_plans,providers}.rs` |
 | `KEHTO_COMPAT_RELAY_QUERY_HINT` | An approved `relay.query.relay` is a Kehto extension. Subscribe with `options.relay` and collect through EOSE. | `src/relay/plan.rs` · `tests/relay_plans.rs` |
 | `KEHTO_COMPAT_RELAY_EVENT_CARRIER` | A host puts `event`, `relay` or `resources` at the top level. Return `result.event` with `result.sidecar`. The live intake can report the old shape. Pure conversion has no sink. | `src/relay/read.rs` · `tests/relay_delivery.rs` |
 | `KEHTO_COMPAT_RELAY_PUBLISH_RESULT` | A service returns `accepted`, `message` or `relay.publish.error`. Return `relay.publish.result` with `ok` and any `error`. | `src/relay/publish.rs` · `tests/relay_publish.rs` |

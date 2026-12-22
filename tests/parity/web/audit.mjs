@@ -17,8 +17,8 @@ function findMethod(name, methods) {
   const prop = members.pop()
   const method = prop === 'constructor' ? 'new' : snake(prop)
   const owner = members.join('.')
-  // The WM uses borrowing views. Optional relay planning belongs to the
-  // ServiceHandler trait in Rust and to a derived web interface.
+  // The WM uses borrowing views. RelayPlanningServiceHandler inherits the
+  // basic service methods in both languages.
   const receiver = {
     'WmService.window': 'Windows',
     'WmService.workspace': 'Workspaces',
@@ -26,7 +26,7 @@ function findMethod(name, methods) {
     RelayPlanningServiceHandler: 'ServiceHandler',
   }
   const member = owner === 'WmService.window' && method === 'move' ? 'move_to' : method
-  const exact = methods.get((receiver[owner] ?? owner) + '.' + member)
+  const exact = methods.get(owner + '.' + member) ?? methods.get(receiver[owner] + '.' + member)
   if (exact) return exact
   if (owner === 'ConfigService' && methods.has('ConfigService.handle')) {
     return methods.get('ConfigHandle.' + member)

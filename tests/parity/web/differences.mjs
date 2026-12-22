@@ -5,8 +5,6 @@ const groups = [
     'Node detects its entry script by filename. Rust separates the kehto executable from the importable run_kehto_cli function. See crates/cli/tests/cli.rs.'],
   ['runtime', ['createNappKeyRegistry'],
     'Deprecated web alias for createSessionRegistry. Use kehto_runtime::create_session_registry.'],
-  ['runtime', ['isRelayPlanningServiceHandler'],
-    'The web guard tests methods at runtime. ServiceHandler returns an optional plan or poller from plan_relay_operation or plan_relay_operation_async.'],
   ['shell', ['dedicatedWorkerScope'],
     'The web function returns a worker global. Native hosts use start_runtime_worker and start_service_worker with channels. See tests/parity/tests/placement_services.rs.'],
   ['shell', ['resolveNappletRealmLocks'],

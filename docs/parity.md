@@ -73,7 +73,7 @@ The report groups unmatched functions under **Functions without a direct match**
 | Web | Rust |
 | --- | --- |
 | `createNappKeyRegistry`, an alias of `createSessionRegistry` | Use `kehto_runtime::create_session_registry`. |
-| `isRelayPlanningServiceHandler` | The `ServiceHandler` methods `plan_relay_operation_async` and `plan_relay_operation` return `None` when the service offers no such planner. |
+| `isRelayPlanningServiceHandler` | Use `is_relay_planning_service_handler` to check whether the provider exposes both planning and execution through `ServiceHandler::relay_planner`. |
 | `MockDmService.receive` | Domain-specific mock controls share the `MockService` receiver. Call `receive_dm` on a direct-message mock. |
 | `ConfigService.publishValues` | Retain the service's `ConfigHandle` with `service.handle()` before registering the service. Call `handle.publish_values` on the retained handle. |
 | `isMockWorkerData` | Pass raw JSON bytes to `kehto_mocks::is_mock_worker_data`. The decoded `MockWorkerData` type already rules out functions and cycles. |
