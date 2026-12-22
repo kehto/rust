@@ -7,9 +7,9 @@ use std::{
 
 use indexmap::IndexSet;
 use kehto_runtime::{
-    ApprovalSignal, DeliveryWaker, RelayItem, RelayOperationPlan, RelayPoolAdapter,
-    RelaySubscriptionHandle, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
-    create_relay_event_result_with_hints, matches_any_filter,
+    ApprovalSignal, DeliveryWaker, RelayItem, RelayOperationPlan, RelayPlanningServiceHandler,
+    RelayPoolAdapter, RelaySubscriptionHandle, ServiceDescriptor, ServiceHandler,
+    ServiceRuntimeContext, create_relay_event_result_with_hints, matches_any_filter,
 };
 use serde_json::{Value, json};
 
@@ -282,39 +282,6 @@ fn hint(message: &Value) -> Option<&str> {
 }
 
 impl RelayPoolService {
-    fn plan(&mut self, message: &Value) -> Result<RelayOperationPlan, String> {
-        let operation = match message["type"].as_str() {
-            Some("relay.query") => "query",
-            Some("relay.publish") => "publish",
-            Some("relay.publishEncrypted") => "publishEncrypted",
-            _ => "subscribe",
-        };
-        let selected = if matches!(operation, "publish" | "publishEncrypted") {
-            self.pool.select_publish_relay_tier()
-        } else if let Some(url) = hint(message) {
-            // The runtime diagnoses Kehto's relay.query.relay compatibility path.
-            if parse_relay_url(url).is_none() || !self.pool.is_relay_allowed(url) {
-                return Err(INVALID_DESTINATION.into());
-            }
-            vec![url.to_owned()]
-        } else {
-            self.pool.select_relay_tier(filters(message))
-        };
-        let mut urls = IndexSet::new();
-        for url in &selected {
-            let url = url.trim();
-            if !url.is_empty() {
-                parse_relay_url(url).ok_or(INVALID_DESTINATION)?;
-                urls.insert(url.to_owned());
-            }
-        }
-        Ok(RelayOperationPlan {
-            operation: operation.into(),
-            local_only: urls.is_empty(),
-            relay_urls: urls.into_iter().collect(),
-        })
-    }
-
     fn subscribe(
         &mut self,
         window_id: &str,
@@ -427,26 +394,42 @@ impl RelayPoolService {
     }
 }
 
-impl ServiceHandler for RelayPoolService {
-    fn descriptor(&self) -> ServiceDescriptor {
-        let name = if self.cache.is_some() {
-            "relay"
-        } else {
-            "relay-pool"
-        };
-        ServiceDescriptor::new(name, "1.0.0")
-    }
-
-    fn on_registered(&mut self, context: ServiceRuntimeContext) {
-        self.waker = context.delivery_waker();
-    }
-
+impl RelayPlanningServiceHandler for RelayPoolService {
     fn plan_relay_operation(
         &mut self,
         _: &str,
         message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        Some(self.plan(message))
+    ) -> Result<RelayOperationPlan, String> {
+        let operation = match message["type"].as_str() {
+            Some("relay.query") => "query",
+            Some("relay.publish") => "publish",
+            Some("relay.publishEncrypted") => "publishEncrypted",
+            _ => "subscribe",
+        };
+        let selected = if matches!(operation, "publish" | "publishEncrypted") {
+            self.pool.select_publish_relay_tier()
+        } else if let Some(url) = hint(message) {
+            // The runtime diagnoses Kehto's relay.query.relay compatibility path.
+            if parse_relay_url(url).is_none() || !self.pool.is_relay_allowed(url) {
+                return Err(INVALID_DESTINATION.into());
+            }
+            vec![url.to_owned()]
+        } else {
+            self.pool.select_relay_tier(filters(message))
+        };
+        let mut urls = IndexSet::new();
+        for url in &selected {
+            let url = url.trim();
+            if !url.is_empty() {
+                parse_relay_url(url).ok_or(INVALID_DESTINATION)?;
+                urls.insert(url.to_owned());
+            }
+        }
+        Ok(RelayOperationPlan {
+            operation: operation.into(),
+            local_only: urls.is_empty(),
+            relay_urls: urls.into_iter().collect(),
+        })
     }
 
     fn execute_relay_operation(
@@ -474,12 +457,31 @@ impl ServiceHandler for RelayPoolService {
             _ => {}
         }
     }
+}
+
+impl ServiceHandler for RelayPoolService {
+    fn descriptor(&self) -> ServiceDescriptor {
+        let name = if self.cache.is_some() {
+            "relay"
+        } else {
+            "relay-pool"
+        };
+        ServiceDescriptor::new(name, "1.0.0")
+    }
+
+    fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.waker = context.delivery_waker();
+    }
+
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        Some(self)
+    }
 
     fn handle_message(&mut self, window_id: &str, message: &Value, send: &mut dyn FnMut(Value)) {
         match message["type"].as_str() {
             Some("relay.close") => self.close(window_id, message),
             Some("relay.subscribe" | "relay.publish" | "relay.publishEncrypted") => {
-                match self.plan(message) {
+                match self.plan_relay_operation(window_id, message) {
                     Ok(plan) => self.execute_relay_operation(
                         window_id,
                         message,

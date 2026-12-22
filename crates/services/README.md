@@ -99,6 +99,13 @@ relay hint targets that relay. A cached event from another relay cannot
 satisfy it. Use `create_relay_pool_outbox_router` to plan destinations
 before asking for approval.
 
+Register `create_relay_pool_service` or `create_coordinated_relay` under
+`relay`. Both expose `RelayPlanningServiceHandler` through
+`ServiceHandler::relay_planner`. If you wrap a handler, forward that method
+so the runtime can verify it has both a planner and an executor before
+signing a publish. The executor receives the approved destinations and an
+`ApprovalSignal`. Keep that signal with every pending subscription.
+
 For direct messages, select NIP-17, NDR or Cordn in the host. NDR accepts
 one recipient per send. Cordn requires an authenticated client or a host
 message codec. For ContextVM, `create_nostr_cvm_transport` accepts a host

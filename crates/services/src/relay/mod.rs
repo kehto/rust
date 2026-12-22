@@ -18,10 +18,13 @@
 //!
 //! ## Planning and callbacks
 //!
-//! With scoped permissions enabled, the service resolves an immutable relay
-//! plan before requesting network access. Resolve metadata from a shell-owned
-//! index. A planning hook must never open an applet-selected URL. Transports
-//! still check DNS and the connected address before sending a request.
+//! Both relay factories expose planning and execution together through
+//! [`kehto_runtime::ServiceHandler::relay_planner`]. A wrapper must forward
+//! this method to keep both operations available. Planning uses a shell-owned index and
+//! must never open an applet-selected URL. The runtime checks the resulting
+//! destinations before it signs a publish or starts a subscription.
+//! Execute only the approved plan and carry its cancellation signal through
+//! each callback. Transports still check DNS and the connected address.
 //!
 //! Provider callbacks can run on a worker. Release provider locks before
 //! calling them. A configured [`kehto_runtime::RuntimeAdapter::on_deliveries_pending`]

@@ -3,8 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use kehto_runtime::{
-    ApprovalSignal, RelayItem, RelayPoolAdapter, RelayReceiver, RelaySubscriptionHandle,
-    ServiceHandler,
+    ApprovalSignal, RelayItem, RelayPlanningServiceHandler, RelayPoolAdapter, RelayReceiver,
+    RelaySubscriptionHandle, ServiceHandler,
 };
 use kehto_services::{
     CacheServiceOptions, CoordinatedRelayOptions, RelayCallback, RelayDelivery,
@@ -319,13 +319,59 @@ fn invalid_scoped_replacement_and_queue_overflow_fail_closed() {
 }
 
 #[test]
+fn a_boxed_reference_handler_executes_the_same_plan_without_selecting_twice() {
+    for cached in [false, true] {
+        let host = Host::default();
+        let mut service: Box<dyn ServiceHandler> = if cached {
+            Box::new(create_coordinated_relay(CoordinatedRelayOptions::new(
+                host.clone(),
+                host.clone(),
+            )))
+        } else {
+            Box::new(create_relay_pool_service(host.clone()))
+        };
+        assert!(kehto_runtime::is_relay_planning_service_handler(
+            &mut service
+        ));
+        let message = subscribe("notes");
+        let planner = service.relay_planner().unwrap();
+        assert!(planner.plan_relay_operation_async("w", &message).is_none());
+        let plan = planner.plan_relay_operation("w", &message).unwrap();
+        assert_eq!(plan.relay_urls, ["wss://selected.test"]);
+        {
+            let mut state = host.0.lock().unwrap();
+            assert!(state.subscriptions.is_empty());
+            assert_eq!(state.reads, 0);
+            // Host discovery changed while the original plan awaited approval.
+            state.invalid_tier = true;
+        }
+        let signal = ApprovalSignal::default();
+        planner.execute_relay_operation("w", &message, &plan, &signal, &mut |_| {
+            panic!("the pool has no immediate events")
+        });
+        {
+            let state = host.0.lock().unwrap();
+            assert_eq!(state.selections.len(), 1);
+            assert_eq!(state.subscriptions, [(plan.relay_urls, false)]);
+            assert_eq!(state.reads, usize::from(cached));
+        }
+        assert!(host.emit(0, RelayDelivery::Eose));
+        assert_eq!(drain(&mut service)[0].1["subId"], "notes");
+        signal.cancel();
+        assert!(!host.emit(0, RelayDelivery::Eose));
+        assert!(drain(&mut service).is_empty());
+        assert_eq!(host.0.lock().unwrap().cancelled, [0]);
+    }
+}
+
+#[test]
 fn publish_executes_frozen_tier_and_only_caches_after_success() {
     let host = Host::default();
     let mut service =
         create_coordinated_relay(CoordinatedRelayOptions::new(host.clone(), host.clone()));
     let m =
         json!({"type":"relay.publish","id":"p","event":event("ev"),"relay":"wss://untrusted.test"});
-    let plan = service.plan_relay_operation("w", &m).unwrap().unwrap();
+    let plan = service.plan_relay_operation("w", &m).unwrap();
     assert_eq!(plan.operation, "publish");
     assert_eq!(plan.relay_urls, ["wss://selected.test"]);
     assert!(!plan.local_only);
@@ -360,11 +406,7 @@ fn publish_executes_frozen_tier_and_only_caches_after_success() {
     let encrypted = json!({"type":"relay.publishEncrypted","id":"e","event":event("ciphertext")});
     let query = json!({"type":"relay.query","id":"q","filters":[{}]});
     assert_eq!(
-        service
-            .plan_relay_operation("w", &query)
-            .unwrap()
-            .unwrap()
-            .operation,
+        service.plan_relay_operation("w", &query).unwrap().operation,
         "query"
     );
     host.0.lock().unwrap().publish_failure = Some("relay refused".into());
@@ -480,7 +522,10 @@ fn native_pool_can_also_serve_planned_outbox_reads_and_publishes() {
 }
 
 fn execute(service: &mut dyn ServiceHandler, m: &Value, signal: &ApprovalSignal) -> Vec<Value> {
-    let plan = service.plan_relay_operation("w", m).unwrap().unwrap();
+    let service = service
+        .relay_planner()
+        .expect("paired relay planning and execution");
+    let plan = service.plan_relay_operation("w", m).unwrap();
     let mut replies = Vec::new();
     service.execute_relay_operation("w", m, &plan, signal, &mut |m| replies.push(m));
     replies
@@ -523,7 +568,7 @@ fn cancelling_a_cache_replay_stops_further_events_and_transport_start() {
     let mut service =
         create_coordinated_relay(CoordinatedRelayOptions::new(host.clone(), host.clone()));
     let m = subscribe("s");
-    let plan = service.plan_relay_operation("w", &m).unwrap().unwrap();
+    let plan = service.plan_relay_operation("w", &m).unwrap();
     let signal = ApprovalSignal::default();
     let mut replies = Vec::new();
     service.execute_relay_operation("w", &m, &plan, &signal, &mut |m| {
@@ -611,7 +656,7 @@ fn explicit_execution_closes_only_the_requested_reader_while_signal_is_active() 
     let m = subscribe("s");
     handle(&mut service, "other", m.clone());
     handle(&mut service, "w", m.clone());
-    let plan = service.plan_relay_operation("w", &m).unwrap().unwrap();
+    let plan = service.plan_relay_operation("w", &m).unwrap();
     let close = json!({"type":"relay.close","id":"c","subId":"s"});
     let cancelled = ApprovalSignal::default();
     cancelled.cancel();

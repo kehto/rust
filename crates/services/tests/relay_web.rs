@@ -1,6 +1,8 @@
 //! Golden replies from the built kehto/web modules. Regenerate with relay_web.mjs.
 
-use kehto_runtime::{RelaySubscriptionHandle, ServiceHandler};
+use kehto_runtime::{
+    ApprovalSignal, RelaySubscriptionHandle, ServiceHandler, is_relay_planning_service_handler,
+};
 use kehto_services::{
     CacheServiceOptions, CoordinatedRelayOptions, CountRequest, RelayCallback, RelayDelivery,
     RelayPoolServiceOptions, create_coordinated_relay, create_count_service,
@@ -54,17 +56,50 @@ impl CacheServiceOptions for Offline {
 fn replay_direct(mut service: impl ServiceHandler, vectors: &Value) {
     for case in vectors.as_array().unwrap() {
         let request = &case["request"];
-        if let Some(expected) = case.get("plan") {
-            let plan = service
-                .plan_relay_operation("feed", request)
-                .unwrap()
-                .unwrap();
-            assert_eq!(json!(plan), *expected, "{}", request["type"]);
-        }
         let mut replies = vec![];
         service.handle_message("feed", request, &mut |v| replies.push(v));
         assert_eq!(json!(replies), case["replies"], "{}", request["type"]);
     }
+}
+
+fn replay_approved(mut service: impl ServiceHandler, vectors: &Value) {
+    assert!(is_relay_planning_service_handler(&mut service));
+    for case in vectors.as_array().unwrap() {
+        let request = &case["request"];
+        let mut replies = vec![];
+        let mut send = |v| replies.push(v);
+        if let Some(expected) = case.get("plan") {
+            let planner = service
+                .relay_planner()
+                .expect("web fixture includes a relay plan");
+            let plan = planner.plan_relay_operation("feed", request).unwrap();
+            assert_eq!(json!(plan), *expected, "{}", request["type"]);
+            planner.execute_relay_operation(
+                "feed",
+                request,
+                &plan,
+                &ApprovalSignal::default(),
+                &mut send,
+            );
+        } else {
+            assert_eq!(request["type"], "relay.close");
+            service.handle_message("feed", request, &mut send);
+        }
+        assert_eq!(json!(replies), case["replies"], "{}", request["type"]);
+    }
+}
+
+#[test]
+fn approved_relay_execution_matches_web_handlers_without_replanning() {
+    let tape: Value = serde_json::from_str(include_str!("relay_web.json")).unwrap();
+    replay_approved(
+        create_relay_pool_service(Pool(tape.clone())),
+        &tape["relay"],
+    );
+    replay_approved(
+        create_coordinated_relay(CoordinatedRelayOptions::new(Pool(tape.clone()), Offline)),
+        &tape["coordinated"],
+    );
 }
 
 #[test]
@@ -78,10 +113,10 @@ fn web_plans_hints_eose_publish_and_count_match() {
         create_coordinated_relay(CoordinatedRelayOptions::new(Pool(tape.clone()), Offline)),
         &tape["coordinated"],
     );
-    replay_direct(
-        create_count_service(|r: &CountRequest<'_>| Ok((r.filters.len() as u64).into())),
-        &tape["count"],
-    );
+    let mut count =
+        create_count_service(|r: &CountRequest<'_>| Ok((r.filters.len() as u64).into()));
+    assert!(!is_relay_planning_service_handler(&mut count));
+    replay_direct(count, &tape["count"]);
 }
 
 impl kehto_services::OutboxRelayPool for Pool {
