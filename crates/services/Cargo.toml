@@ -15,6 +15,7 @@ workspace = true
 [dependencies]
 base64 = "0.22"
 bech32 = "0.12"
+emojis = "0.8"
 hex.workspace = true
 indexmap = { version = "2", features = ["serde"] }
 kehto-firewall.workspace = true
