@@ -1,11 +1,87 @@
 # kehto-conformance
 
-Use `kehto-conformance` to evaluate a Nostr applet host and render the evidence.
-The result follows schema 1 of `@kehto/conformance`. The same run drives the
-terminal, JSON and JUnit reporters. A skipped check or specification gap never
-counts as a pass.
+Check how a Nostr applet host verifies a publication, binds a private port,
+routes requests and releases a closed endpoint. Each scenario runs against
+fresh endpoints with the optional shell domain present and absent. The
+terminal, JSON and JUnit reporters share one result model.
 
-## Read a saved report
+## Run a host
+
+From a Rust project, add the crate from a local checkout.
+
+```sh
+cargo add --path /path/to/kehto-rust/crates/conformance
+```
+
+```rust
+use kehto_conformance::{RunOptions, create_kehto_target, format_pretty, run_conformance};
+
+let mut host = create_kehto_target();
+let run = run_conformance(&mut host, RunOptions::default()).expect("boot Kehto");
+println!("{}", format_pretty(&run));
+assert_eq!(run.variants.len(), 2);
+```
+
+The `full` profile installs deterministic services. `minimal` exercises the
+built-in identity, storage, INC and theme domains. The first-party target
+uses verified HTML and signed fixture manifests. Relay publication uses an
+ephemeral in-memory account. Mock service replies can include simulated
+events. No test publishes to a public relay or needs a user account.
+
+Use `RunOptions.domains` to narrow the operation catalog. Core and shell checks
+still run. To replace a service before the host advertises its domains, pass
+a setup function to `KehtoTarget::with_runtime`.
+
+## Attach another host
+
+Implement `ConformanceTarget` to boot a fresh `TargetSession` for each variant.
+A session admits signed probes, prepares requests with host-assigned values,
+returns actual deliveries and retires endpoints. Keep `control` and `trigger`
+on the trusted host side. They let a test drive events such as a disconnection
+without granting an applet administrative access.
+
+Use `run_conformance_with` for an explicit list of scenarios and a callback
+after each check. Disable the default `kehto` feature to use the engine,
+fixtures and reporters independently of the first-party runtime.
+
+## Include the browser
+
+Browser-only checks are skipped on a native run. Use `KehtoTarget::with_browser`
+or the `kehto` command to observe the sandbox, prelude, receiver order and
+retained environment in Chromium. The CLI bundles the driver. It needs Node.js
+22 or later, Playwright and its Chromium installation.
+
+```sh
+npm install --save-dev playwright@1.66.1
+npx playwright install chromium
+kehto conformance --browser --reporter json --out report.json
+kehto conformance --ui --browser --no-open
+```
+
+The driver passes each signed document through the Rust bridge. It records
+the actual private-port traffic and receiver counts. Native domain probes
+exercise the same runtime without requiring a browser adapter.
+
+## Read the evidence
+
+Schema 1 follows `@kehto/conformance`. The transcript orders requests, replies
+and pushes across both variants. Each check records its status, severity,
+authority and detail. `run.ok` is false when an error-severity check fails.
+Review warnings, skips and specification gaps separately.
+
+- **Wire coverage** checks the response type, correlation and lifecycle.
+- **NAP assertions** check specific rules against a pinned revision. For
+  example, the Rust target also checks that adding and removing a public key
+  preserves unrelated mute-list tags under [NAP-LISTS PR 68](https://github.com/napplet/naps/blob/7cf00cdb7bca6bb59dc5ef082e9fe8ac9278fa46/naps/NAP-LISTS.md).
+- **Specification gaps** preserve contradictions between the wire table and
+  prose for `identity.getProfile.result` and `upload.upload.result`. Successful
+  native replies must still include their data. See the [identity amendment](https://github.com/napplet/naps/pull/155)
+  and [upload draft](https://github.com/napplet/naps/blob/f5cc981e527e2cc1572793a7a6e5082e5271ac49/naps/NAP-UPLOAD.md).
+- **Package comparisons** retain the [reported field differences](https://github.com/napplet/web/issues/383)
+  for `@napplet/nap@0.45.1`. The Rust suite fails a successful upload query that
+  omits `info` or `status`.
+
+Read saved JSON and render a new report without rerunning the host.
 
 ```rust
 use kehto_conformance::{ConformanceRun, ReporterName, format_report};
@@ -16,27 +92,38 @@ fn render(json_source: &str) -> serde_json::Result<String> {
 }
 ```
 
-Set `default-features = false` to use the result model and reporters without
-linking the Kehto host crates.
-
-## Reproduce the comparison
+## Reproduce the web comparison
 
 The fixtures come from [kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/conformance).
-After installing the web workspace and running `pnpm build` there, use Node 22.23.5
-or later to run the comparison from the Rust workspace.
+After installing the web workspace and running `pnpm build` there, use
+Node 22.23.5 or later to compare the fixtures from the Rust workspace.
 
 ```sh
 node crates/conformance/scripts/sync-web.mjs /path/to/kehto-web --check
 cargo test -p kehto-conformance --no-default-features
+cargo test -p kehto-conformance
 ```
 
-Omit `--check` to update the fixtures. The script runs the web reporters and CLI parser, then captures the wire
-requests, check definitions and operation inventory. It fixes the clock to the
-reference publisher's timestamp so fixture updates can be reviewed. The Rust
-tests read web JSON, compare terminal and JUnit output byte for byte and check
-the JSON structure independently of key order.
+Omit `--check` to refresh the fixtures. The script runs the web reporters and
+CLI parser and captures the signed publications, request cases, check
+definitions, negative controls and operation inventory. Rust tests compare
+terminal and JUnit output byte for byte and JSON independently of key order.
 
 The authority map records NIP-5D PR 2303 at `c56ab13` and merged NAPs at
 `005a70f`. Draft references are pinned individually. NAP-KEYS follows PR 9 at
-`f3292a1`, which retains the recorded wire table. The web catalog's LLM extension
-is outside this port's tracked contract set.
+`f3292a1`, which retains the recorded wire table. The web catalog's LLM
+extension is outside this port's tracked contract set.
+
+## Check the suite itself
+
+`create_mutation` selects one of 14 named faults. Apply it with
+`KehtoTarget::with_mutation` and inspect `Mutation::applied`. Each control
+must produce exactly the failure set recorded by the web suite. Run all 14,
+including the six Chromium controls, from the workspace root.
+
+```sh
+npm ci --prefix tests/browser
+(cd tests/browser && npx playwright install chromium)
+KEHTO_TEST_CHROMIUM=1 cargo test -p kehto-conformance --test mutations
+```
+
