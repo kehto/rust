@@ -523,5 +523,487 @@
       "wss://x.example",
       "wss://dup.example"
     ]
+  },
+  "nip66": {
+    "inputs": [
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "n",
+            "clearnet"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://relay-indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "N",
+            "66"
+          ],
+          [
+            "T",
+            "RelayIndexer"
+          ],
+          [
+            "k",
+            "30166"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "T",
+            "Indexer"
+          ],
+          [
+            "k",
+            "10002"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://search.relay"
+          ],
+          [
+            "x-kehto-role",
+            "profile-search"
+          ],
+          [
+            "n",
+            "77"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://prefix.example"
+          ],
+          [
+            "N",
+            "  +77notes"
+          ],
+          [
+            "N",
+            "-3"
+          ],
+          [
+            "N",
+            "invalid"
+          ],
+          [
+            "N",
+            ""
+          ],
+          [
+            ""
+          ],
+          [],
+          [
+            "",
+            "x"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://relay-indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "t",
+            "relay_indexer"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "T",
+            "INDEXER"
+          ],
+          [
+            "k",
+            "10002"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            ""
+          ],
+          [
+            "d",
+            "wss://ignored.example"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "N",
+            "77"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      }
+    ],
+    "reports": [
+      {
+        "url": "wss://indexer.relay",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "T",
+            "INDEXER"
+          ],
+          [
+            "k",
+            "10002"
+          ]
+        ],
+        "supportedNips": [
+          65
+        ],
+        "values": {
+          "d": [
+            "wss://indexer.relay"
+          ],
+          "T": [
+            "INDEXER"
+          ],
+          "k": [
+            "10002"
+          ]
+        }
+      },
+      {
+        "url": "wss://relay-indexer.relay",
+        "tags": [
+          [
+            "d",
+            "wss://relay-indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "t",
+            "relay_indexer"
+          ]
+        ],
+        "supportedNips": [
+          65
+        ],
+        "values": {
+          "d": [
+            "wss://relay-indexer.relay"
+          ],
+          "N": [
+            "65"
+          ],
+          "t": [
+            "relay_indexer"
+          ]
+        }
+      },
+      {
+        "url": "wss://search.relay",
+        "tags": [
+          [
+            "d",
+            "wss://search.relay"
+          ],
+          [
+            "x-kehto-role",
+            "profile-search"
+          ],
+          [
+            "n",
+            "77"
+          ]
+        ],
+        "supportedNips": [],
+        "values": {
+          "d": [
+            "wss://search.relay"
+          ],
+          "x-kehto-role": [
+            "profile-search"
+          ],
+          "n": [
+            "77"
+          ]
+        }
+      },
+      {
+        "url": "wss://prefix.example",
+        "tags": [
+          [
+            "d",
+            "wss://prefix.example"
+          ],
+          [
+            "N",
+            "  +77notes"
+          ],
+          [
+            "N",
+            "-3"
+          ],
+          [
+            "N",
+            "invalid"
+          ],
+          [
+            "N",
+            ""
+          ],
+          [
+            ""
+          ],
+          [],
+          [
+            "",
+            "x"
+          ]
+        ],
+        "supportedNips": [
+          77,
+          -3
+        ],
+        "values": {
+          "d": [
+            "wss://prefix.example"
+          ],
+          "N": [
+            "  +77notes",
+            "-3",
+            "invalid",
+            ""
+          ]
+        }
+      }
+    ],
+    "support": [
+      {
+        "nip": 65,
+        "relays": [
+          "wss://relay-indexer.relay",
+          "wss://indexer.relay"
+        ]
+      },
+      {
+        "nip": 66,
+        "relays": []
+      },
+      {
+        "nip": 77,
+        "relays": [
+          "wss://prefix.example"
+        ]
+      },
+      {
+        "nip": -3,
+        "relays": [
+          "wss://prefix.example"
+        ]
+      }
+    ],
+    "groups": {
+      "Indexer": [
+        "wss://indexer.relay"
+      ],
+      "RelayIndexer": [
+        "wss://relay-indexer.relay"
+      ]
+    },
+    "roles": [
+      "wss://search.relay"
+    ],
+    "stopped": [
+      "wss://indexer.relay",
+      "wss://relay-indexer.relay",
+      "wss://search.relay",
+      "wss://prefix.example"
+    ],
+    "reset": [],
+    "subscriptions": [
+      {
+        "relays": [
+          "wss://monitor.example.com"
+        ],
+        "filter": {
+          "kinds": [
+            30166
+          ],
+          "#n": [
+            "clearnet",
+            "tor"
+          ]
+        }
+      },
+      {
+        "relays": [
+          "wss://monitor.example.com"
+        ],
+        "filter": {
+          "kinds": [
+            30166
+          ],
+          "#n": [
+            "clearnet",
+            "tor"
+          ]
+        }
+      }
+    ],
+    "closed": 2,
+    "defaults": {
+      "Indexer": [
+        {
+          "tag": "T",
+          "values": [
+            "Indexer",
+            "indexer"
+          ]
+        },
+        {
+          "tag": "t",
+          "values": [
+            "Indexer",
+            "indexer"
+          ]
+        },
+        {
+          "tag": "k",
+          "values": [
+            "10002"
+          ]
+        }
+      ],
+      "RelayIndexer": [
+        {
+          "tag": "T",
+          "values": [
+            "RelayIndexer",
+            "relay-indexer",
+            "relay_indexer"
+          ]
+        },
+        {
+          "tag": "t",
+          "values": [
+            "RelayIndexer",
+            "relay-indexer",
+            "relay_indexer"
+          ]
+        },
+        {
+          "tag": "k",
+          "values": [
+            "30166",
+            "10166"
+          ]
+        }
+      ]
+    }
   }
 }

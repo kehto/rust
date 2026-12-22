@@ -7,7 +7,7 @@ const web = process.argv[2]
 if (!web) throw new Error('Pass the path to a built kehto/web checkout')
 const nip = await import(pathToFileURL(resolve(web, 'packages/nip/dist/index.js')))
 
-// These parser fixtures follow packages/nip/src/{51,65}/index.test.ts. Their
+// These parser fixtures follow packages/nip/src/{51,65,66}/index.test.ts. Their
 // signatures are intentionally empty. Signature verification has its own tests.
 function event(kind, pubkey, tags, content = '') {
   return { kind, pubkey, tags, content, created_at: 0, sig: '', id: '' }
@@ -50,6 +50,57 @@ const parsedRelays = relayLists.map(input => {
 })
 const authors = ['alice', 'nobody', 'bob', 'alice']
 
+function monitorVectors() {
+  const inputs = [
+    [['d', 'wss://indexer.relay'], ['n', 'clearnet']],
+    [['d', 'wss://relay-indexer.relay'], ['N', '65'], ['N', '66'], ['T', 'RelayIndexer'], ['k', '30166']],
+    [['d', 'wss://indexer.relay'], ['N', '65'], ['N', '65'], ['T', 'Indexer'], ['k', '10002']],
+    [['d', 'wss://search.relay'], ['x-kehto-role', 'profile-search'], ['n', '77']],
+    [['d', 'wss://prefix.example'], ['N', '  +77notes'], ['N', '-3'], ['N', 'invalid'], ['N', ''], [''], [], ['', 'x']],
+    [['d', 'wss://relay-indexer.relay'], ['N', '65'], ['t', 'relay_indexer']],
+    [['d', 'wss://indexer.relay'], ['T', 'INDEXER'], ['k', '10002']],
+    [['d', ''], ['d', 'wss://ignored.example']],
+    [['N', '77']],
+  ].map(tags => event(30166, 'monitor-pubkey-001', tags))
+  const subscriptions = []
+  let dispatch
+  let closed = 0
+  const pool = {
+    subscribe(relays, filter, onEvent) {
+      subscriptions.push({ relays, filter })
+      dispatch = onEvent
+      return () => { closed += 1 }
+    },
+  }
+  const aggregator = nip.createNip66Aggregator({
+    pool, bootstrap: ['wss://monitor.example.com'], networks: ['clearnet', 'tor'],
+  })
+  aggregator.start()
+  aggregator.start()
+  for (const input of inputs) dispatch(input)
+  const reports = [...aggregator.getRelaySet()].map(url => {
+    const { tags, values, supportedNips } = aggregator.getRelayAttributes(url)
+    return {
+      url, tags, supportedNips: [...supportedNips],
+      values: Object.fromEntries([...values].map(([key, set]) => [key, [...set]])),
+    }
+  })
+  const support = [65, 66, 77, -3].map(nip => ({ nip, relays: aggregator.getRelaysSupportingNip(nip) }))
+  const groups = Object.fromEntries(Object.keys(nip.DEFAULT_RELAY_ATTRIBUTE_GROUPS)
+    .map(name => [name, aggregator.getRelaysForAttributeGroup(name)]))
+  const roles = aggregator.getRelaysMatchingAttributes([{ tag: 'x-kehto-role' }])
+  aggregator.stop()
+  aggregator.stop()
+  const stopped = [...aggregator.getRelaySet()]
+  aggregator.resync()
+  const reset = [...aggregator.getRelaySet()]
+  aggregator.stop()
+  return {
+    inputs, reports, support, groups, roles, stopped, reset, subscriptions, closed,
+    defaults: nip.DEFAULT_RELAY_ATTRIBUTE_GROUPS,
+  }
+}
+
 const fixtures = {
   nip51: {
     lists: nip.LIST_KINDS, sets: nip.SET_KINDS, itemTags: nip.ITEM_TAGS,
@@ -59,5 +110,6 @@ const fixtures = {
     cases: parsedRelays, authors, read: registry.resolveReadRelays(authors),
     write: registry.resolveOutboxRelays(authors),
   },
+  nip66: monitorVectors(),
 }
 process.stdout.write(JSON.stringify(fixtures, null, 2) + '\n')
