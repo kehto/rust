@@ -2,6 +2,8 @@
 //! Each verified document gets its own slot. Keeping retired slots lets us check
 //! that even a late callback cannot reach a replacement under the same window ID.
 
+mod approval;
+
 use kehto_mocks::{MockOptions, create_mock_nap_environment};
 use kehto_nip::{NostrEvent, verify_artifact};
 use kehto_runtime::Runtime;
@@ -9,7 +11,9 @@ use kehto_services::{
     UploadRequest, UploadResult, UploadServiceOptions, Uploader, UploaderContext,
     create_upload_service,
 };
-use kehto_shell::{FrameDelivery, FrameId, ShellBridge, WEB_PROJECTION_JS, create_shell_bridge};
+use kehto_shell::{
+    FrameDelivery, FrameId, ShellBridge, WEB_APPROVAL_JS, WEB_PROJECTION_JS, create_shell_bridge,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
@@ -20,6 +24,10 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[serde(tag = "op", rename_all = "camelCase")]
 enum Command {
     Script,
+    ApprovalScript,
+    Approval {
+        request: Value,
+    },
     Prepare {
         window: String,
         event: NostrEvent,
@@ -59,6 +67,7 @@ impl Uploader for MemoryStore {
 struct Host {
     bridge: ShellBridge<Runtime>,
     slots: Vec<FrameId>,
+    approvals: approval::Approvals,
 }
 
 impl Host {
@@ -76,6 +85,7 @@ impl Host {
         Self {
             bridge: create_shell_bridge(runtime),
             slots: Vec::new(),
+            approvals: approval::Approvals::default(),
         }
     }
 
@@ -86,6 +96,9 @@ impl Host {
     fn route(&self, deliveries: Vec<FrameDelivery>) -> Result<Value> {
         let mut replies = Vec::new();
         for delivery in deliveries {
+            if !self.bridge.can_deliver(&delivery) {
+                continue;
+            }
             let slot = self
                 .slots
                 .iter()
@@ -99,6 +112,8 @@ impl Host {
     fn execute(&mut self, line: &str) -> Result<Value> {
         match serde_json::from_str(line)? {
             Command::Script => Ok(json!(WEB_PROJECTION_JS)),
+            Command::ApprovalScript => Ok(json!(WEB_APPROVAL_JS)),
+            Command::Approval { request } => self.approvals.command(request),
             Command::Prepare {
                 window,
                 event,
@@ -150,14 +165,31 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn invalid_commands_leave_the_slot_available_for_verified_bytes() {
-        let mut host = Host::new();
-        let event: Value = serde_json::from_str(include_str!(
+    fn signed_artifact() -> (Value, &'static str) {
+        // The web-generated fixture requires relay, although its HTML names keys.
+        let event = serde_json::from_str(include_str!(
             "../../../../crates/nip/tests/fixtures/named.json"
         ))
         .unwrap();
         let html = include_str!("../../../../crates/nip/tests/fixtures/named.html");
+        (event, html)
+    }
+
+    #[test]
+    fn management_commands_are_independent_of_napplet_registrations() {
+        let mut host = Host::new();
+        let request = json!({"kind":"manage","command":{"action":"refresh"}});
+        let command = json!({"op":"approval","request":request});
+        let response = host.execute(&command.to_string()).unwrap();
+        assert_eq!(response["available"], true);
+        assert_eq!(response["grants"], json!([]));
+        assert!(host.slots.is_empty());
+    }
+
+    #[test]
+    fn invalid_commands_leave_the_slot_available_for_verified_bytes() {
+        let mut host = Host::new();
+        let (event, html) = signed_artifact();
         let prepare = |source: &str, grants: &[&str]| {
             json!({"op":"prepare","window":"w","event":event,"html":source,"domains":grants})
                 .to_string()
@@ -185,14 +217,30 @@ mod tests {
     }
 
     #[test]
+    fn a_held_reply_cannot_reach_a_replacement_document() {
+        let mut host = Host::new();
+        let (event, html) = signed_artifact();
+        let command = json!({
+            "op":"prepare","window":"w","event":event,"html":html,"domains":["relay","storage"]
+        })
+        .to_string();
+        host.execute(&command).unwrap();
+        assert!(host.bridge.accept_hello(host.slots[0]));
+        let held = host.bridge.handle_message(
+            host.slots[0],
+            &json!({"type":"storage.keys","id":"original"}),
+        );
+        assert_eq!(held.len(), 1);
+        assert!(host.bridge.can_deliver(&held[0]));
+        assert!(host.bridge.close_frame(host.slots[0]));
+        host.execute(&command).unwrap();
+        assert!(host.bridge.accept_hello(host.slots[1]));
+        assert_eq!(host.route(held).unwrap(), json!([]));
+    }
+
+    #[test]
     fn replies_follow_the_original_registration_until_close() {
-        // Reuse the web-generated signed vector from kehto-nip. The signed
-        // manifest requires relay, even though the markup declares keys.
-        let event: Value = serde_json::from_str(include_str!(
-            "../../../../crates/nip/tests/fixtures/named.json"
-        ))
-        .unwrap();
-        let html = include_str!("../../../../crates/nip/tests/fixtures/named.html");
+        let (event, html) = signed_artifact();
         let commands = [
             json!({"op":"hello","slot":0}),
             json!({"op":"prepare","window":"w","event":event,"html":html,"domains":["relay","upload"]}),
