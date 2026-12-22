@@ -9,9 +9,26 @@ import { randomBytes } from 'node:crypto'
 
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
 const [first] = await once(input, 'line')
-const { executable, options, html } = JSON.parse(first)
+const { executable, options, html, debounceMs } = JSON.parse(first)
 const token = randomBytes(24).toString('hex')
-const clients = new Set()
+const clients = new Map()
+let nextClient = 0
+const notify = data => process.stdout.write(JSON.stringify(data) + '\n')
+const log = line => notify({ event: 'log', line })
+function diagnostic(line) {
+  log(line)
+  console.error(line)
+}
+
+// The trusted Rust owner may address an existing stream through the private
+// command pipe. HTTP clients cannot choose a stream id or write an event.
+input.on('line', line => {
+  const { client, chunk, end } = JSON.parse(line)
+  const stream = clients.get(client)
+  if (!stream) return
+  if (end) stream.response.end()
+  else if (typeof chunk === 'string') stream.response.write(chunk)
+})
 let active
 let watcher
 let timer
@@ -21,7 +38,7 @@ function openBrowser(url) {
   const { platform } = process
   const command = platform === 'darwin' ? 'open' : platform === 'win32' ? 'explorer.exe' : 'xdg-open'
   const child = spawn(command, [url], { stdio: 'ignore' })
-  child.on('error', error => console.error('Open the printed URL in a browser.', error.message))
+  child.on('error', error => diagnostic('Open the printed URL in a browser. ' + error.message))
   child.unref()
 }
 
@@ -76,11 +93,16 @@ const server = createServer((request, response) => {
     }).end(html.replaceAll('__TOKEN__', token).replaceAll('__TARGET__', options.browser ? 'Rust + Chromium' : 'Rust native'))
     return
   }
-  if (request.method === 'GET' && url.pathname === '/changes') {
+  if (request.method === 'GET' && ['/changes', '/events'].includes(url.pathname)) {
     response.writeHead(200, { 'Content-Type': 'text/event-stream' })
     response.write(': connected\n\n')
-    clients.add(response)
-    response.on('close', () => clients.delete(response))
+    const client = ++nextClient
+    clients.set(client, { response, named: url.pathname === '/events' })
+    notify({ event: 'connected', client })
+    response.on('close', () => {
+      clients.delete(client)
+      notify({ event: 'closed', client })
+    })
     return
   }
   if (request.method === 'POST' && url.pathname === '/run' && request.headers['x-kehto-token'] === token) {
@@ -104,7 +126,7 @@ function shutdown() {
   closing = true
   clearTimeout(timer)
   unwatchFile(executable)
-  for (const client of clients) client.end()
+  for (const { response } of clients.values()) response.end()
   server.close()
   server.closeAllConnections()
   stop(active)
@@ -119,22 +141,27 @@ try {
   for (const domain of options.domains) query.append('domain', domain)
   const url = 'http://127.0.0.1:' + server.address().port + '/?' + query
   process.stdout.write('ready ' + url + '\n')
+  log('Kehto conformance UI listening at ' + url)
   if (options.exec) {
     watcher = spawn(options.exec, {
       shell: true, detached: process.platform !== 'win32',
       stdio: ['ignore', process.stderr, process.stderr]
     })
-    watcher.on('error', error => console.error(error.message))
+    log('Started the companion command')
+    watcher.on('error', error => diagnostic(error.message))
     watcher.on('exit', code => {
-      if (!closing && code) console.error('Companion command exited with code', code)
+      if (!closing && code) diagnostic('Companion command exited with code ' + code)
     })
   }
   watchFile(executable, { interval: 300 }, (now, before) => {
     if (!now.isFile() || now.mtimeMs === before.mtimeMs) return
     clearTimeout(timer)
     timer = setTimeout(() => {
-      for (const client of clients) client.write('data: rebuild\n\n')
-    }, 180)
+      notify({ event: 'rerun' })
+      for (const { response, named } of clients.values()) {
+        response.write(named ? 'event: rerun\ndata: {}\n\n' : 'data: rebuild\n\n')
+      }
+    }, debounceMs ?? 300)
   })
   input.on('close', shutdown)
   process.on('SIGINT', shutdown)

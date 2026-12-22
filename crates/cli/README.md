@@ -70,6 +70,8 @@ choose a local port. By default the OS assigns one.
 
 The page reruns checks when the executable changes. `--exec` accepts a trusted
 local shell command to run alongside the UI. Press Ctrl+C to stop both.
+Embedding hosts can use `kehto_conformance::cli::start_live_ui_with` for
+custom logging, per-client event streams and a rebuild counter.
 
 Run `kehto conformance --help` for all options. To run the same checks
 against your own host, implement the target interface in

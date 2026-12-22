@@ -79,6 +79,19 @@ An unregistered sibling attempts its own handoff and requests. A passing
 browser result requires evidence of the unknown source, a completed probe,
 no replies and no dispatch. The sibling has no Rust registration or grants.
 
+## Embed the live report
+
+`cli::start_live_ui_with` accepts an installed `kehto` path, CLI options and
+`LiveUiOptions`. Set `log` to receive lifecycle notices and `events` to
+observe each server-sent event stream. The callback receives an `EventClient`
+with `write` and `end` methods. Return a cleanup callback to release client
+state on disconnect or shutdown. The UI counts debounced rebuild notices in
+`LiveUi::reruns()` once per rebuild, regardless of listener count.
+
+The built-in page listens on `/changes`. Custom clients can subscribe to
+named `rerun` events on `/events`. Both streams stay on loopback. Keep
+callbacks brief so the event reader can continue serving other listeners.
+
 ## Read the evidence
 
 Schema 1 follows `@kehto/conformance`. The transcript orders requests, replies
