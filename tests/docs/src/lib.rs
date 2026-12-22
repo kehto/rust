@@ -13,11 +13,23 @@ pub mod crates_conformance {}
 #[doc = include_str!("../../../crates/firewall/README.md")]
 pub mod crates_firewall {}
 
+#[doc = include_str!("../../../crates/mocks/README.md")]
+pub mod crates_mocks {}
+
 #[doc = include_str!("../../../crates/nip/README.md")]
 pub mod crates_nip {}
 
 #[doc = include_str!("../../../crates/rate-limit/README.md")]
 pub mod crates_rate_limit {}
+
+#[doc = include_str!("../../../crates/runtime/README.md")]
+pub mod crates_runtime {}
+
+#[doc = include_str!("../../../crates/services/README.md")]
+pub mod crates_services {}
+
+#[doc = include_str!("../../../crates/shell/README.md")]
+pub mod crates_shell {}
 
 #[doc = include_str!("../../../crates/wm/README.md")]
 pub mod crates_wm {}
@@ -49,6 +61,12 @@ pub mod docs_how_tos_verify_gateway_artifact {}
 #[doc = include_str!("../../../docs/how-tos/worker-placement.md")]
 pub mod docs_how_tos_worker_placement {}
 
+#[doc = include_str!("../../../docs/llm.md")]
+pub mod docs_llm {}
+
+#[doc = include_str!("../../../docs/media.md")]
+pub mod docs_media {}
+
 #[doc = include_str!("../../../docs/migrations/ACL-MIGRATION.md")]
 pub mod docs_migrations_acl_migration {}
 
@@ -57,6 +75,21 @@ pub mod docs_migrations_runtime_migration {}
 
 #[doc = include_str!("../../../docs/migrations/SERVICES-MIGRATION.md")]
 pub mod docs_migrations_services_migration {}
+
+#[doc = include_str!("../../../docs/migrations/SHELL-MIGRATION.md")]
+pub mod docs_migrations_shell_migration {}
+
+#[doc = include_str!("../../../docs/packages/acl.md")]
+pub mod docs_packages_acl {}
+
+#[doc = include_str!("../../../docs/packages/conformance.md")]
+pub mod docs_packages_conformance {}
+
+#[doc = include_str!("../../../docs/packages/mocks.md")]
+pub mod docs_packages_mocks {}
+
+#[doc = include_str!("../../../docs/packages/wm.md")]
+pub mod docs_packages_wm {}
 
 #[doc = include_str!("../../../docs/tutorials/minimal-host-shell.md")]
 pub mod docs_tutorials_minimal_host_shell {}

@@ -31,6 +31,7 @@ export const navigation = [
     ['Choose a task', '/how-tos/'],
     ['Use your own webview', '/how-tos/webviews'],
     ['Grant a capability', '/how-tos/grant-capability'],
+    ['Browser approval UI', '/how-tos/browser-approvals'],
     ['Register a service', '/how-tos/register-service'],
     ['Add a reference service', '/how-tos/add-reference-service'],
     ['Handle missing domains', '/how-tos/unsupported-requires'],

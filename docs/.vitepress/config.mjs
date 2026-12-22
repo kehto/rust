@@ -3,6 +3,7 @@ import { navigation } from './navigation.mjs'
 
 export default defineConfig({
   base: '/rust/',
+  outDir: '../site',
   title: 'Kehto Rust',
   description: 'Build a Nostr applet host in Rust. Verify publications, grant capabilities and mount a sandbox in your own webview.',
   cleanUrls: false,

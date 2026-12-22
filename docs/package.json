@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vitepress dev .",
-    "build": "vitepress build . --outDir ../site",
-    "preview": "vitepress preview . --outDir ../site"
+    "build": "vitepress build .",
+    "preview": "vitepress preview ."
   },
   "devDependencies": {
     "vitepress": "1.6.4"
