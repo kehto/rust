@@ -53,6 +53,7 @@ fn invalid_requests_cannot_allocate_work() {
     for req in [
         json!({"type":"soulseek.browse","id":"x","username":"peer","extra":true}),
         json!({"type":"soulseek.results","id":"y","queryId":null}),
+        json!({"type":"soulseek.status","id":"missing"}),
         json!({"type":"soulseek.release","id":"bad","kind":"transfer","handle":null}),
         json!({"type":"soulseek.search","id":"z","request":{"text":"é".repeat(513)}}),
         json!({"type":"soulseek.search","id":"nul","request":{"text":"No\0"}}),
@@ -70,4 +71,49 @@ fn invalid_requests_cannot_allocate_work() {
         .is_empty()
     );
     assert_eq!(mock.mock.state()["nextQuery"], 1);
+}
+
+#[test]
+fn delayed_soulseek_responses_respect_disclosure_endpoint_and_account_revocation() {
+    let mut mock = create_mock_soulseek_service(
+        MockOptions::default()
+            .with_override("soulseek", json!({"latencyMs":20,"readsAuthorized":true})),
+    );
+    let search = json!({"type":"soulseek.search","id":"search","request":{"text":"debian"}});
+    mock.dispatch("one", &search);
+    mock.advance(1);
+    mock.dispatch(
+        "one",
+        &json!({"type":"soulseek.download","id":"admit","fileId":"f1"}),
+    );
+    mock.advance(4);
+    assert_eq!(
+        mock.mock.advance_by(20)[1].message["value"]["transferId"],
+        "t1"
+    );
+    mock.dispatch(
+        "one",
+        &json!({"type":"soulseek.read","id":"file","transferId":"t1","offset":"0","length":1}),
+    );
+    mock.dispatch(
+        "one",
+        &json!({"type":"soulseek.status","id":"state","transferId":"t1"}),
+    );
+    mock.dispatch("two", &search);
+    mock.set_read_authorization(false);
+    let replies = mock.mock.sent();
+    assert_eq!(replies.len(), 3);
+    assert_eq!(replies[2].message["id"], "file");
+    assert_eq!(replies[2].message["error"]["code"], "revoked");
+    assert!(replies[2].message.get("value").is_none());
+    mock.on_permission_revoked("one");
+    let replies = mock.mock.sent();
+    assert_eq!(replies.len(), 4);
+    assert_eq!(replies[3].message["id"], "state");
+    assert_eq!(replies[3].message["error"]["code"], "revoked");
+    assert!(mock.set_account_state("unconfigured"));
+    let replies = mock.mock.sent();
+    assert_eq!(replies[4].window_id, "two");
+    assert_eq!(replies[4].message["error"]["code"], "revoked");
+    assert!(mock.mock.advance_by(20).is_empty());
 }

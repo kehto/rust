@@ -17,6 +17,34 @@ fn read(job: &str) -> Value {
 }
 
 #[test]
+fn revocation_replaces_delayed_torrent_results_and_leaves_other_windows_untouched() {
+    let mut mock = create_mock_torrent_service(
+        MockOptions::default().with_override("torrent", json!({"latencyMs":20})),
+    );
+    mock.dispatch("a", &add("image", json!({})));
+    mock.advance(2);
+    mock.dispatch("a", &read("image"));
+    let jobs = json!({"type":"torrent.jobs","id":"jobs"});
+    mock.dispatch("a", &jobs);
+    mock.dispatch("b", &jobs);
+    let start = mock.mock.sent().len();
+    mock.on_permission_revoked("a");
+    let sent = mock.mock.sent();
+    let revoked = &sent[start..];
+    assert_eq!(revoked.len(), 3);
+    assert_eq!(revoked[0].message["ack"]["error"], "permission-revoked");
+    assert_eq!(
+        revoked[1].message,
+        json!({"type":"torrent.read.result","id":"same","result":{"ok":false,"error":"permission-revoked"}})
+    );
+    assert_eq!(revoked[2].message["error"], "permission-revoked");
+    let remaining = mock.mock.advance_by(20);
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].window_id, "b");
+    assert_eq!(remaining[0].message["jobs"], json!([]));
+}
+
+#[test]
 fn same_request_id_in_two_windows_has_two_independent_terminal_outcomes() {
     let mut mock = create_mock_torrent_service(MockOptions::default());
     for window in ["a", "b"] {

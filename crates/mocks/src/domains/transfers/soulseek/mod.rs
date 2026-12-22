@@ -58,15 +58,19 @@ fn validate(c: &MockRouteContext<'_>) -> Result<(), Value> {
         "soulseek.release" => &["handle", "kind"],
         _ => &["transferId"],
     };
-    for (field, v) in c.message.as_object().expect("routed message") {
-        match field.as_str() {
-            "type" | "id" => continue,
-            key if !allowed.contains(&key) => return Err(invalid("unknown request field")),
-            "queryId" | "fileId" | "transferId" | "handle" if !valid_text(v) => {
-                return Err(invalid("Handle must be nonempty text"));
-            }
-            _ => {}
-        }
+    if c.message
+        .as_object()
+        .expect("routed message")
+        .keys()
+        .any(|key| !matches!(key.as_str(), "type" | "id") && !allowed.contains(&key.as_str()))
+    {
+        return Err(invalid("unknown request field"));
+    }
+    if allowed.iter().any(|key| {
+        matches!(*key, "queryId" | "fileId" | "transferId" | "handle")
+            && !valid_text(&c.message[*key])
+    }) {
+        return Err(invalid("Handle must be nonempty text"));
     }
     Ok(())
 }
@@ -335,11 +339,24 @@ pub(super) fn advance(engine: &mut Engine, steps: u32) {
     }
 }
 
+pub(super) fn revoke_pending(engine: &mut Engine, affected: impl Fn(&str, &Value) -> bool) {
+    super::revoke_replies(engine, |target, message| {
+        affected(target, message)
+            .then(|| json!({"error":error("revoked","Soulseek authorization was revoked")}))
+    });
+}
+
 impl MockService {
     /// Toggle permission to read completed Soulseek transfers.
     pub fn set_read_authorization(&self, allowed: bool) {
         if self.domain() == "soulseek" {
-            self.mock.lock().data["readsAuthorized"] = json!(allowed);
+            let mut engine = self.mock.lock();
+            engine.data["readsAuthorized"] = json!(allowed);
+            if !allowed {
+                revoke_pending(&mut engine, |_, message| {
+                    message["type"] == "soulseek.read.result" && message.get("value").is_some()
+                });
+            }
         }
     }
 
@@ -351,6 +368,7 @@ impl MockService {
         }
         let mut engine = self.mock.lock();
         if state == "unconfigured" {
+            revoke_pending(&mut engine, |_, _| true);
             for key in ["queries", "transfers", "handles"] {
                 engine.data[key] = json!({});
             }

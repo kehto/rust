@@ -126,6 +126,21 @@ fn web_traces_exercise_each_advertised_request_and_push() {
 }
 
 #[test]
+fn revoking_pow_clears_queued_replies_for_that_window_only() {
+    let mut mock = create_mock_pow_service(
+        MockOptions::default().with_override("pow", json!({"latencyMs":10})),
+    );
+    let queue = json!({"type":"pow.queue","id":"queue"});
+    mock.dispatch("a", &queue);
+    mock.dispatch("b", &queue);
+    mock.on_permission_revoked("a");
+    let sent = mock.mock.advance_by(10);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].window_id, "b");
+    assert_eq!(sent[0].message["jobs"], json!([]));
+}
+
+#[test]
 fn control_methods_leave_other_domains_untouched() {
     let pow = create_mock_pow_service(MockOptions::default());
     let before = pow.mock.state();

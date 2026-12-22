@@ -168,10 +168,27 @@ pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
     arm(domain, state, c.options, c.now_ms);
 }
 
+// A virtual transport delay must never deliver bytes after revocation. End
+// each affected request once, retaining its original channel and wire ID.
+fn revoke_replies(engine: &mut Engine, replace: impl Fn(&str, &Value) -> Option<Value>) {
+    engine.pending.retain_mut(|pending| {
+        let Some(mut failure) = replace(pending.window_id(), &pending.message) else {
+            return true;
+        };
+        failure["type"] = pending.message["type"].take();
+        failure["id"] = pending.message["id"].take();
+        pending.message = failure;
+        pending.deliver_reply();
+        false
+    });
+}
+
 pub(crate) fn revoke(domain: &str, engine: &mut Engine, window: &str) {
     if domain == "pow" {
+        engine.cancel_pending(window);
         pow::destroy(engine, window);
     } else if domain == "soulseek" {
+        soulseek::revoke_pending(engine, |target, _| target == window);
         soulseek::destroy(&mut engine.data, window, false);
     } else {
         torrent::revoke(engine, window);

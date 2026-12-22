@@ -245,6 +245,19 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
 }
 
 pub(super) fn revoke(engine: &mut Engine, window: &str) {
+    super::revoke_replies(engine, |target, message| {
+        if target != window {
+            return None;
+        }
+        let failure = if message.get("result").is_some() {
+            json!({"result":error("permission-revoked")})
+        } else if message.get("ack").is_some() {
+            json!({"ack":error("permission-revoked")})
+        } else {
+            json!({"error":"permission-revoked"})
+        };
+        Some(failure)
+    });
     let state = &mut engine.data;
     reads::end(
         &engine.mailbox,
