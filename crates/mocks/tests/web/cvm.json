@@ -1,0 +1,3435 @@
+{
+  "options": {
+    "maxTimeoutMs": 120000,
+    "serverRequestTimeoutMs": 1000,
+    "deniedServers": [
+      "220cabc2806cf7ec7ed66b96eedf599753e315a23a9fd5b2882a29cdd0a1a296"
+    ]
+  },
+  "steps": [
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m0"
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m0",
+            "servers": [
+              {
+                "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                "relays": [
+                  "wss://relay-a.example.org"
+                ],
+                "name": "EchoVM",
+                "description": "Echoes tool arguments back as text",
+                "capabilities": [
+                  "tools"
+                ],
+                "paymentRequired": false
+              },
+              {
+                "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                "relays": [
+                  "wss://relay-b.example.net",
+                  "wss://discovery.example.org"
+                ],
+                "name": "DistroVM",
+                "description": "Linux distribution catalog exposed through MCP over Nostr",
+                "capabilities": [
+                  "tools",
+                  "resources"
+                ],
+                "paymentRequired": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m1",
+          "query": {
+            "search": "CATaLog"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m1",
+            "servers": [
+              {
+                "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                "relays": [
+                  "wss://relay-b.example.net",
+                  "wss://discovery.example.org"
+                ],
+                "name": "DistroVM",
+                "description": "Linux distribution catalog exposed through MCP over Nostr",
+                "capabilities": [
+                  "tools",
+                  "resources"
+                ],
+                "paymentRequired": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m2",
+          "query": {
+            "kinds": []
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m2",
+            "servers": []
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m3",
+          "query": {
+            "kinds": [
+              11317
+            ]
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m3",
+            "servers": [
+              {
+                "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                "relays": [
+                  "wss://relay-a.example.org"
+                ],
+                "name": "EchoVM",
+                "description": "Echoes tool arguments back as text",
+                "capabilities": [
+                  "tools"
+                ],
+                "paymentRequired": false
+              },
+              {
+                "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                "relays": [
+                  "wss://relay-b.example.net",
+                  "wss://discovery.example.org"
+                ],
+                "name": "DistroVM",
+                "description": "Linux distribution catalog exposed through MCP over Nostr",
+                "capabilities": [
+                  "tools",
+                  "resources"
+                ],
+                "paymentRequired": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m4",
+          "query": {
+            "kinds": [
+              11318
+            ]
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m4",
+            "servers": [
+              {
+                "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                "relays": [
+                  "wss://relay-b.example.net",
+                  "wss://discovery.example.org"
+                ],
+                "name": "DistroVM",
+                "description": "Linux distribution catalog exposed through MCP over Nostr",
+                "capabilities": [
+                  "tools",
+                  "resources"
+                ],
+                "paymentRequired": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m5",
+          "query": {
+            "kinds": [
+              1
+            ]
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m5",
+            "error": "unsupported kind"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m6",
+          "query": {
+            "limit": 1,
+            "relays": [
+              "wss://mirror.example"
+            ]
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m6",
+            "servers": [
+              {
+                "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                "relays": [
+                  "wss://relay-a.example.org"
+                ],
+                "name": "EchoVM",
+                "description": "Echoes tool arguments back as text",
+                "capabilities": [
+                  "tools"
+                ],
+                "paymentRequired": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m7",
+          "query": {
+            "limit": 0
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m7",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m8",
+          "query": {
+            "search": 3
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m8",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m9",
+          "query": {
+            "kinds": [
+              -1
+            ]
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m9",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m10",
+          "query": {
+            "relays": [
+              1
+            ]
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m10",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m11",
+          "query": {
+            "kinds": 1
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m11",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.discover",
+          "id": "m12",
+          "query": []
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.discover.result",
+            "id": "m12",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitNotification",
+      "args": [
+        "one",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "notifications/tools/list_changed"
+      ],
+      "value": false,
+      "sent": []
+    },
+    {
+      "action": "emitServerRequest",
+      "args": [
+        "one",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "ping"
+      ],
+      "sent": []
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m15",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m15"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m16",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m16",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m17",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m17",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m18",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "1",
+            "method": "tools/list"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m18",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": "1",
+              "result": {
+                "tools": [
+                  {
+                    "name": "echo",
+                    "description": "Return the supplied text unchanged",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m19",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "echo",
+            "method": "tools/call",
+            "params": {
+              "name": "echo",
+              "arguments": {
+                "text": "hey"
+              }
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m19",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": "echo",
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hey"
+                  }
+                ],
+                "isError": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m20",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+              "name": "echo"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m20",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "echo requires a text argument"
+                  }
+                ],
+                "isError": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m21",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+              "name": "nope"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m21",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "error": {
+                "code": -32602,
+                "message": "Unknown tool: nope"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m22",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "resources/list"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m22",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "error": {
+                "code": -32601,
+                "message": "Method not found"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m23",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "unsupported"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m23",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "error": {
+                "code": -32601,
+                "message": "Method not found"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m24",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "method": "notifications/cancelled",
+            "params": {
+              "requestId": 1
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m24"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m25",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "method": "notifications/cancelled",
+            "params": {
+              "requestId": 9
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m25",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "two",
+        {
+          "type": "cvm.request",
+          "id": "m26",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "two",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m26",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitNotification",
+      "args": [
+        "one",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "notifications/tools/list_changed",
+        {}
+      ],
+      "value": true,
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "method": "notifications/tools/list_changed",
+              "params": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitServerRequest",
+      "args": [
+        "one",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "ping"
+      ],
+      "value": "srv-1",
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "id": "srv-1",
+              "method": "ping"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "two",
+        {
+          "type": "cvm.request",
+          "id": "m29",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "srv-1",
+            "result": {}
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "two",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m29",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m30",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "srv-1",
+            "result": {}
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m30"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m31",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "srv-1",
+            "result": {}
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m31",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitServerRequest",
+      "args": [
+        "one",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "ping",
+        {
+          "echo": "test"
+        }
+      ],
+      "value": "srv-2",
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "id": "srv-2",
+              "method": "ping",
+              "params": {
+                "echo": "test"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "advance",
+      "args": [
+        999
+      ],
+      "sent": []
+    },
+    {
+      "action": "advance",
+      "args": [
+        1
+      ],
+      "sent": []
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m35",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "srv-2",
+            "result": {}
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m35",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitServerRequest",
+      "args": [
+        "two",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "ping"
+      ],
+      "value": "srv-3",
+      "sent": [
+        {
+          "windowId": "two",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "id": "srv-3",
+              "method": "ping"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "two",
+        {
+          "type": "cvm.request",
+          "id": "m37",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": "srv-3",
+            "error": {
+              "code": -32601,
+              "message": "Method not found"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "two",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m37"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m38",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize"
+          },
+          "options": {
+            "timeoutMs": 120000,
+            "initialize": true
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m38",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {
+                  "tools": {},
+                  "resources": {}
+                },
+                "serverInfo": {
+                  "name": "DistroVM",
+                  "version": "1.0.0"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m39",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m39",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "tools": [
+                  {
+                    "name": "distro.lookup",
+                    "description": "Search the image catalog by distro, version or file name",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "query"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "distro.checksum",
+                    "description": "Return the SHA-256 of one catalog image",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m40",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "resources/list"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m40",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "resources": [
+                  {
+                    "uri": "mock://distros/debian-12-netinst",
+                    "name": "debian-12-netinst",
+                    "title": "Debian 12.7.0",
+                    "description": "debian-12.7.0-amd64-netinst.iso",
+                    "mimeType": "application/json",
+                    "size": 366
+                  },
+                  {
+                    "uri": "mock://distros/ubuntu-24-04-desktop",
+                    "name": "ubuntu-24-04-desktop",
+                    "title": "Ubuntu 24.04.1",
+                    "description": "ubuntu-24.04.1-desktop-amd64.iso",
+                    "mimeType": "application/json",
+                    "size": 374
+                  },
+                  {
+                    "uri": "mock://distros/fedora-41-workstation",
+                    "name": "fedora-41-workstation",
+                    "title": "Fedora 41",
+                    "description": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                    "mimeType": "application/json",
+                    "size": 397
+                  },
+                  {
+                    "uri": "mock://distros/arch-2024-11",
+                    "name": "arch-2024-11",
+                    "title": "Arch Linux 2024.11.01",
+                    "description": "archlinux-2024.11.01-x86_64.iso",
+                    "mimeType": "application/json",
+                    "size": 378
+                  },
+                  {
+                    "uri": "mock://distros/alpine-3-20-standard",
+                    "name": "alpine-3-20-standard",
+                    "title": "Alpine 3.20.3",
+                    "description": "alpine-standard-3.20.3-x86_64.iso",
+                    "mimeType": "application/json",
+                    "size": 375
+                  },
+                  {
+                    "uri": "mock://distros/nixos-24-05-gnome",
+                    "name": "nixos-24-05-gnome",
+                    "title": "NixOS 24.05",
+                    "description": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+                    "mimeType": "application/json",
+                    "size": 387
+                  },
+                  {
+                    "uri": "mock://distros/opensuse-tumbleweed",
+                    "name": "opensuse-tumbleweed",
+                    "title": "openSUSE Tumbleweed",
+                    "description": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                    "mimeType": "application/json",
+                    "size": 412
+                  },
+                  {
+                    "uri": "mock://distros/linuxmint-22-cinnamon",
+                    "name": "linuxmint-22-cinnamon",
+                    "title": "Linux Mint 22",
+                    "description": "linuxmint-22-cinnamon-64bit.iso",
+                    "mimeType": "application/json",
+                    "size": 379
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m41",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "resources/read",
+            "params": {
+              "uri": "mock://distros/debian-12-netinst"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m41",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "result": {
+                "contents": [
+                  {
+                    "uri": "mock://distros/debian-12-netinst",
+                    "mimeType": "application/json",
+                    "text": "{\"id\":\"debian-12-netinst\",\"distro\":\"Debian\",\"version\":\"12.7.0\",\"fileName\":\"debian-12.7.0-amd64-netinst.iso\",\"sizeBytes\":661651456,\"sha256\":\"8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488\",\"mirrors\":[\"https://mirror-a.example.org/iso/debian/debian-12.7.0-amd64-netinst.iso\",\"https://mirror-b.example.net/iso/debian/debian-12.7.0-amd64-netinst.iso\"]}"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m42",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "resources/read",
+            "params": {
+              "uri": "mock://missing"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m42",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "error": {
+                "code": -32002,
+                "message": "Resource not found: mock://missing"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m43",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+              "name": "distro.lookup",
+              "arguments": {
+                "query": "Debian"
+              },
+              "_meta": {
+                "progressToken": "p"
+              }
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "method": "notifications/progress",
+              "params": {
+                "progressToken": "p",
+                "progress": 100,
+                "total": 100
+              }
+            }
+          }
+        },
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m43",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "[{\"id\":\"debian-12-netinst\",\"distro\":\"Debian\",\"version\":\"12.7.0\",\"fileName\":\"debian-12.7.0-amd64-netinst.iso\",\"sizeBytes\":661651456,\"sha256\":\"8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488\"}]"
+                  }
+                ],
+                "isError": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m44",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {
+              "name": "distro.lookup"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m44",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 7,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "distro.lookup requires a query argument"
+                  }
+                ],
+                "isError": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m45",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {
+              "name": "distro.checksum",
+              "arguments": {
+                "id": "arch-2024-11"
+              }
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m45",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 8,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687"
+                  }
+                ],
+                "isError": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m46",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {
+              "name": "distro.checksum",
+              "arguments": {
+                "id": "missing"
+              }
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m46",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 9,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "unknown image id"
+                  }
+                ],
+                "isError": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m47"
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m47",
+            "entries": [
+              {
+                "family": "echo",
+                "description": "Round-trip text through a ContextVM server",
+                "schemaHashes": [
+                  "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                ],
+                "selected": {
+                  "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                  "relays": [
+                    "wss://relay-a.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                    "relays": [
+                      "wss://relay-a.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "echo",
+                    "description": "Return the supplied text unchanged",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ]
+                    },
+                    "schemaHash": "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                  }
+                ]
+              },
+              {
+                "family": "distro",
+                "description": "Look up Linux distribution images and their checksums",
+                "schemaHashes": [
+                  "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf",
+                  "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+                ],
+                "selected": {
+                  "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                  "relays": [
+                    "wss://relay-b.example.net",
+                    "wss://discovery.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                    "relays": [
+                      "wss://relay-b.example.net",
+                      "wss://discovery.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "distro.lookup",
+                    "description": "Search the image catalog by distro, version or file name",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "query"
+                      ]
+                    },
+                    "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+                  },
+                  {
+                    "name": "distro.checksum",
+                    "description": "Return the SHA-256 of one catalog image",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    },
+                    "schemaHash": "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m48",
+          "query": {
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m48",
+            "entries": [
+              {
+                "family": "distro",
+                "description": "Search the image catalog by distro, version or file name",
+                "schemaHashes": [
+                  "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+                ],
+                "selected": {
+                  "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                  "relays": [
+                    "wss://relay-b.example.net",
+                    "wss://discovery.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                    "relays": [
+                      "wss://relay-b.example.net",
+                      "wss://discovery.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "distro.lookup",
+                    "description": "Search the image catalog by distro, version or file name",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "query"
+                      ]
+                    },
+                    "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m49",
+          "query": {
+            "schemaHash": "nothex"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m49",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m50",
+          "query": {
+            "search": "echo",
+            "limit": 1
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m50",
+            "entries": [
+              {
+                "family": "echo",
+                "description": "Round-trip text through a ContextVM server",
+                "schemaHashes": [
+                  "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                ],
+                "selected": {
+                  "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                  "relays": [
+                    "wss://relay-a.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                    "relays": [
+                      "wss://relay-a.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "echo",
+                    "description": "Return the supplied text unchanged",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ]
+                    },
+                    "schemaHash": "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m51",
+          "query": {
+            "family": "distro"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m51",
+            "entries": [
+              {
+                "family": "distro",
+                "description": "Look up Linux distribution images and their checksums",
+                "schemaHashes": [
+                  "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf",
+                  "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+                ],
+                "selected": {
+                  "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                  "relays": [
+                    "wss://relay-b.example.net",
+                    "wss://discovery.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                    "relays": [
+                      "wss://relay-b.example.net",
+                      "wss://discovery.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "distro.lookup",
+                    "description": "Search the image catalog by distro, version or file name",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "query"
+                      ]
+                    },
+                    "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+                  },
+                  {
+                    "name": "distro.checksum",
+                    "description": "Return the SHA-256 of one catalog image",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    },
+                    "schemaHash": "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m52",
+          "query": {
+            "family": ""
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m52",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m53",
+          "query": {
+            "category": false
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m53",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m54",
+          "query": {
+            "category": "development"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m54",
+            "entries": [
+              {
+                "family": "echo",
+                "description": "Round-trip text through a ContextVM server",
+                "schemaHashes": [
+                  "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                ],
+                "selected": {
+                  "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                  "relays": [
+                    "wss://relay-a.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                    "relays": [
+                      "wss://relay-a.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "echo",
+                    "description": "Return the supplied text unchanged",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ]
+                    },
+                    "schemaHash": "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                  }
+                ]
+              },
+              {
+                "family": "distro",
+                "description": "Look up Linux distribution images and their checksums",
+                "schemaHashes": [
+                  "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf",
+                  "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+                ],
+                "selected": {
+                  "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                  "relays": [
+                    "wss://relay-b.example.net",
+                    "wss://discovery.example.org"
+                  ]
+                },
+                "providers": [
+                  {
+                    "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                    "relays": [
+                      "wss://relay-b.example.net",
+                      "wss://discovery.example.org"
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "distro.lookup",
+                    "description": "Search the image catalog by distro, version or file name",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "query"
+                      ]
+                    },
+                    "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+                  },
+                  {
+                    "name": "distro.checksum",
+                    "description": "Return the SHA-256 of one catalog image",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    },
+                    "schemaHash": "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.list",
+          "id": "m55",
+          "query": {
+            "limit": 0
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.list.result",
+            "id": "m55",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.has",
+          "id": "m56",
+          "selector": {}
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.has.result",
+            "id": "m56",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m57",
+          "selector": {}
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m57",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.has",
+          "id": "m58",
+          "selector": {
+            "family": "echo"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.has.result",
+            "id": "m58",
+            "has": true
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m59",
+          "selector": {
+            "family": "echo"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m59",
+            "entry": {
+              "family": "echo",
+              "description": "Round-trip text through a ContextVM server",
+              "schemaHashes": [
+                "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+              ],
+              "selected": {
+                "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                "relays": [
+                  "wss://relay-a.example.org"
+                ]
+              },
+              "providers": [
+                {
+                  "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+                  "relays": [
+                    "wss://relay-a.example.org"
+                  ]
+                }
+              ],
+              "tools": [
+                {
+                  "name": "echo",
+                  "description": "Return the supplied text unchanged",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ]
+                  },
+                  "schemaHash": "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.has",
+          "id": "m60",
+          "selector": {
+            "family": "missing"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.has.result",
+            "id": "m60",
+            "has": false
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m61",
+          "selector": {
+            "family": "missing"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m61",
+            "error": "family not found"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.has",
+          "id": "m62",
+          "selector": {
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.has.result",
+            "id": "m62",
+            "has": false
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m63",
+          "selector": {
+            "schemaHash": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m63",
+            "error": "schema mismatch"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.has",
+          "id": "m64",
+          "selector": {
+            "family": "other",
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.has.result",
+            "id": "m64",
+            "has": true
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m65",
+          "selector": {
+            "family": "other",
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m65",
+            "entry": {
+              "family": "distro",
+              "description": "Search the image catalog by distro, version or file name",
+              "schemaHashes": [
+                "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+              ],
+              "selected": {
+                "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                "relays": [
+                  "wss://relay-b.example.net",
+                  "wss://discovery.example.org"
+                ]
+              },
+              "providers": [
+                {
+                  "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+                  "relays": [
+                    "wss://relay-b.example.net",
+                    "wss://discovery.example.org"
+                  ]
+                }
+              ],
+              "tools": [
+                {
+                  "name": "distro.lookup",
+                  "description": "Search the image catalog by distro, version or file name",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "query": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "query"
+                    ]
+                  },
+                  "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.has",
+          "id": "m66",
+          "selector": {
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          },
+          "options": {
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.has.result",
+            "id": "m66",
+            "has": false
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m67",
+          "selector": {
+            "family": "distro"
+          },
+          "options": {
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m67",
+            "error": "provider unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.describe",
+          "id": "m68",
+          "selector": {
+            "family": "distro"
+          },
+          "options": []
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.describe.result",
+            "id": "m68",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.call",
+          "id": "m69",
+          "selector": {
+            "family": "echo"
+          },
+          "tool": "echo",
+          "args": {
+            "text": "x"
+          },
+          "options": {
+            "cache": "no-store",
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.call.result",
+            "id": "m69",
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "x"
+                }
+              ],
+              "isError": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.call",
+          "id": "m70",
+          "selector": {
+            "family": "echo"
+          },
+          "tool": "echo",
+          "args": []
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.call.result",
+            "id": "m70",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.call",
+          "id": "m71",
+          "selector": {
+            "family": "echo"
+          },
+          "tool": ""
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.call.result",
+            "id": "m71",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.call",
+          "id": "m72",
+          "selector": {
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          },
+          "tool": "distro.lookup",
+          "args": {
+            "query": "arch"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.call.result",
+            "id": "m72",
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "[{\"id\":\"arch-2024-11\",\"distro\":\"Arch Linux\",\"version\":\"2024.11.01\",\"fileName\":\"archlinux-2024.11.01-x86_64.iso\",\"sizeBytes\":1237319680,\"sha256\":\"350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687\"}]"
+                }
+              ],
+              "isError": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.call",
+          "id": "m73",
+          "selector": {
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          },
+          "tool": "distro.checksum"
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.call.result",
+            "id": "m73",
+            "error": "schema mismatch"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.registry.call",
+          "id": "m74",
+          "selector": {
+            "family": "other"
+          },
+          "tool": "missing"
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.registry.call.result",
+            "id": "m74",
+            "error": "family not found"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m75",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": []
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m75",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m76",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "timeoutMs": 0
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m76",
+            "error": "invalid timeout"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m77",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "timeoutMs": 300001
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m77",
+            "error": "invalid timeout"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m78",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "timeoutMs": 120001
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m78",
+            "error": "timeout out of policy"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m79",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "initialize": "yes"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m79",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m80",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "payment": "maybe"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m80",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m81",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "cache": "bad"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m81",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m82",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "ping"
+          },
+          "options": {
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+              "relays": false
+            }
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m82",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m83",
+          "server": {
+            "pubkey": "220cabc2806cf7ec7ed66b96eedf599753e315a23a9fd5b2882a29cdd0a1a296"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m83",
+            "error": "policy denied"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m84",
+          "server": {
+            "pubkey": "short"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m84",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m85",
+          "server": {
+            "pubkey": "65c7a951d36a316b2233134ade1435b1d0d0992f4232b5944d2399b7035c55c5"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m85",
+            "error": "server not found"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m86",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m86",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m87",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": []
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m87",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m88",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "1.0"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m88",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m89",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": null,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m89",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m90",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping",
+            "params": false
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m90",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m91",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {},
+            "error": {}
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m91",
+            "error": "invalid message"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.close",
+          "id": "m92",
+          "server": {
+            "pubkey": "invalid"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.close.result",
+            "id": "m92",
+            "error": "invalid request"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.close",
+          "id": "m93",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.close.result",
+            "id": "m93"
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.close",
+          "id": "m94",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.close.result",
+            "id": "m94"
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitNotification",
+      "args": [
+        "one",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "notifications/tools/list_changed"
+      ],
+      "value": false,
+      "sent": []
+    },
+    {
+      "action": "emitNotification",
+      "args": [
+        "two",
+        "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+        "notifications/tools/list_changed"
+      ],
+      "value": true,
+      "sent": [
+        {
+          "windowId": "two",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "method": "notifications/tools/list_changed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m97",
+          "server": {
+            "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "ping"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m97",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "onWindowDestroyed",
+      "args": [
+        "one"
+      ],
+      "sent": []
+    },
+    {
+      "action": "onCapabilityRevoked",
+      "args": [
+        "two",
+        "cvm:call"
+      ],
+      "sent": []
+    },
+    {
+      "action": "message",
+      "args": [
+        "one",
+        {
+          "type": "cvm.request",
+          "id": "m100",
+          "server": {
+            "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+          },
+          "message": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize"
+          }
+        }
+      ],
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.request.result",
+            "id": "m100",
+            "message": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {
+                  "tools": {},
+                  "resources": {}
+                },
+                "serverInfo": {
+                  "name": "DistroVM",
+                  "version": "1.0.0"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "action": "emitServerRequest",
+      "args": [
+        "one",
+        "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+        "ping"
+      ],
+      "value": "srv-4",
+      "sent": [
+        {
+          "windowId": "one",
+          "message": {
+            "type": "cvm.event",
+            "server": {
+              "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80"
+            },
+            "message": {
+              "jsonrpc": "2.0",
+              "id": "srv-4",
+              "method": "ping"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "sessions": {
+    "one:a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80": {
+      "windowId": "one",
+      "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+      "usedRequestIds": [
+        "number:1"
+      ],
+      "outstandingServerRequests": [
+        "string:srv-4"
+      ],
+      "initialized": true
+    }
+  },
+  "serverRequests": 4
+}
