@@ -229,6 +229,22 @@ fn partial_backends_cannot_delete_a_foreign_namespace_during_cleanup() {
 }
 
 #[test]
+fn snapshots_capture_owned_values_and_restore_shared_clones_in_order() {
+    let store = MemoryStorage::default();
+    let mut clone = store.clone();
+    let seed = vec![("b".into(), "dark".into()), ("a".into(), "blue".into())];
+    store.replace(seed.clone());
+    let saved = clone.snapshot();
+    assert_eq!(saved, seed);
+    clone.set("b", "light").unwrap();
+    assert_ne!(saved, store.snapshot());
+    store.replace(saved);
+    assert_eq!(clone.snapshot(), seed);
+    clone.replace([]);
+    assert!(store.snapshot().is_empty());
+}
+
+#[test]
 fn cleanup_rejects_an_unauthenticated_storage_owner() {
     let source = SessionEntry::new("w", "name", "hash");
     let mut storage = MemoryStorage::default();

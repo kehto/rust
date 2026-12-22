@@ -81,6 +81,22 @@ pub struct MemoryStorage {
 }
 
 impl MemoryStorage {
+    /// Copy all scoped keys and values in insertion order. This host-only
+    /// snapshot may include several applets and must stay off the NAP port.
+    pub fn snapshot(&self) -> Vec<(String, String)> {
+        self.lock()
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect()
+    }
+
+    /// Atomically replace the complete store for every clone, for example to
+    /// restore a trusted fixture. This bypasses per-request quota checks.
+    pub fn replace(&self, entries: impl IntoIterator<Item = (String, String)>) {
+        let next = entries.into_iter().collect();
+        *self.lock() = next;
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, IndexMap<String, String>> {
         self.data
             .lock()
