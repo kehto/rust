@@ -39,6 +39,7 @@ function packageCaptures(web) {
     ['nip/tests/manifests.mjs'],
     ['rate-limit/tests/web.mjs', 'web.json'],
     ['runtime/tests/inc-web.mjs', 'inc-web.json'],
+    ['services/tests/devices-web.mjs', 'devices-web.json'],
     ['services/tests/files-web.mjs', 'files-web.json'],
     ['shell/tests/placement-web.mjs', 'placement-vectors.json'],
     ['wm/tests/web.mjs', 'web.json', '--experimental-strip-types'],
