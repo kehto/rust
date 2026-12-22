@@ -125,5 +125,11 @@ including the six Chromium controls, from the workspace root.
 npm ci --prefix tests/browser
 (cd tests/browser && npx playwright install chromium)
 KEHTO_TEST_CHROMIUM=1 cargo test -p kehto-conformance --test mutations
+node crates/conformance/scripts/coverage.mjs
 ```
+
+The coverage command builds the CLI with the locked dependencies, exercises
+the browser driver and UI in Chromium and writes
+`target/conformance-coverage.json`. It checks V8 line counters for the driver,
+the early observer, the UI server and the inline report controls.
 
