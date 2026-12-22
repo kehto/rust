@@ -1,7 +1,7 @@
 ---
 phase: 02-integration-and-release-checks
 plan: 02
-requirements-completed: [DOC-01, TEST-01]
+requirements-completed: [DOC-01, TEST-01, SHIP-01]
 ---
 
 # Verify the host and prepare delivery
@@ -19,7 +19,7 @@ The integrated workspace packages eleven crates. Field desk composes the same na
 
 ## Evidence
 
-The first fully covered integration run measured 46,052 Rust lines and 5,910 functions. The gate compares exact counts, runs against all publishable crates and includes the host example. The final counts and checks belong in the verification report. Rust coverage, browser coverage, API candidate counts and protocol behavior measure different things.
+The [verification report](./02-VERIFICATION.md) records the final counts and checks. The gate compares exact counts, runs against all publishable crates and includes the host example. Rust coverage, browser coverage, API candidate counts and protocol behavior measure different things.
 
 The native and Chromium conformance targets retain two upstream findings, one per shell variant. The [conformance guide](../../../docs/packages/conformance.md) explains their scope. The [protocol table](../../../docs/reference/protocols.md) pins every source. The [parity guide](../../../docs/parity.md) records deliberate differences and migration advice.
 
