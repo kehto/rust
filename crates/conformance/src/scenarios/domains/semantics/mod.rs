@@ -4,7 +4,10 @@
 mod cvm;
 mod devices;
 mod files;
+mod lists;
 mod social;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeMap;
 
@@ -34,7 +37,12 @@ fn settings(theme: &str) -> Value {
     json!({"theme":theme, "refresh":15})
 }
 
-pub(super) fn operation(case: &OperationCase, request: &Value, response: &Value) -> bool {
+pub(super) fn operation(
+    case: &OperationCase,
+    request: &Value,
+    response: &Value,
+    replies: &BTreeMap<String, Value>,
+) -> bool {
     let name = case.id.as_str();
     let result = |code: &str| response["ok"] == false && response["code"] == code;
     match name {
@@ -49,6 +57,10 @@ pub(super) fn operation(case: &OperationCase, request: &Value, response: &Value)
         "identity/getList" => response["entries"].is_array(),
         "identity/getZaps" => response["zaps"].is_array(),
         "identity/getBadges" => response["badges"].is_array(),
+        "lists/supported" => lists::supported(response),
+        "lists/add" | "lists/remove" => {
+            lists::mutation(request, response, replies.get("lists/add"))
+        }
         "storage/get" => response["value"] == "v1",
         "storage/keys" => response["keys"]
             .as_array()

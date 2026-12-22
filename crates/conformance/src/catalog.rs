@@ -67,6 +67,20 @@ impl OperationCase {
             .expect("typed fixture request")
     }
 
+    /// Effective semantic assertion. The Rust host extends the pinned
+    /// request vectors with NAP-LISTS PR 68 checks on supported types,
+    /// ordered additions and removals that preserve unrelated tags.
+    pub fn semantic_rule(&self) -> Option<&str> {
+        self.rule.as_deref().or(match self.id.as_str() {
+            "lists/supported" => {
+                Some("ListSupport declares a non-addressable mute list for pubkeys")
+            }
+            "lists/add" => Some("Adding by kind appends the requested public key exactly once"),
+            "lists/remove" => Some("Removing by type preserves unrelated tags and content"),
+            _ => None,
+        })
+    }
+
     /// Construct a new request without modifying the saved case.
     pub fn request(&self, replies: &BTreeMap<String, Value>) -> Value {
         let mut envelope = self.envelope.clone();

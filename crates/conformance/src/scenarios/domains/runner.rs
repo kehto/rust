@@ -94,16 +94,17 @@ impl DomainRun {
         if let Some(record) = reply {
             self.replies.insert(item.id.clone(), record.clone());
         }
-        if let Some(rule) = &item.rule {
-            self.rules.push(rule.clone());
-            valid &= reply.is_some_and(|reply| semantics::operation(item, &request, reply));
+        if let Some(rule) = item.semantic_rule() {
+            self.rules.push(rule.to_owned());
+            valid &= reply
+                .is_some_and(|reply| semantics::operation(item, &request, reply, &self.replies));
             if !valid {
                 self.semantic
                     .push(json!({"case":item.id,"rule":rule,"observed":reply}));
             }
         }
         self.outcomes
-            .insert(item.id.clone(), (valid, item.rule.is_some()));
+            .insert(item.id.clone(), (valid, item.semantic_rule().is_some()));
         messages
     }
 

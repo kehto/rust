@@ -221,6 +221,7 @@ fn the_complete_suite_exercises_native_denials_and_preserves_known_drift() {
     assert!(run.ok, "{}", failures.join("\n"));
     assert_eq!(run.summary.total, 214);
     for id in [
+        "lists/semantics",
         "catalog/acl-denial",
         "catalog/firewall-denial",
         "catalog/broadcast-to-loaded",
