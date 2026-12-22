@@ -73,6 +73,22 @@ test('signature, exact signed bytes and declared child contexts are checked befo
   await mount.bound();
 });
 
+test('a UTF-8 byte order mark participates in verification before text decoding', async ({ host }) => {
+  // Kehto Web's TextDecoder strips the leading mark only after verifying the
+  // artifact hash. A decoded equivalent must still fail as a byte substitute.
+  const signed = signedDocument({ html: '\uFEFF' + probe });
+  await expect(host.prepare({ signed: { ...signed, html: probe } })).rejects.toThrow();
+  const doc = await host.prepare({ signed });
+  expect(doc.artifactHash).toBe(signed.hash);
+  expect(doc.srcdoc.startsWith('<!doctype html>')).toBe(true);
+  const mounted = await host.mount(doc);
+  const frame = await mounted.frame();
+  await mounted.bound();
+  expect(await frame.evaluate(() => [document.compatMode, window.classic.domains]))
+    .toEqual(['CSS1Compat', ['storage']]);
+  await expect(frame.locator('body')).toHaveText('Kehto · käynnistys');
+});
+
 for (const timing of ['before', 'after']) {
   test('the embedding document blocks a network navigation ' + timing + ' first load', async ({ host, page }) => {
     const target = 'https://kehto.test/blocked-navigation';
