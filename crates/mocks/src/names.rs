@@ -66,6 +66,13 @@ entries! {
     "worker" => WORKER_MOCK_ENTRY, WORKER_SPEC_REF;
 }
 
+/// The optional torrent selector is pinned separately from the base MEDIA contract.
+pub static MEDIA_TORRENT_SPEC_REF: LazyLock<NapSpecRef> = LazyLock::new(|| NapSpecRef {
+    pr: Some(133),
+    sha: "8ea49c337cf3c36c3fb5d8cd0819dc21b4f688b2".into(),
+    ..(**MEDIA_SPEC_REF).clone()
+});
+
 fn strings(value: &'static Value) -> Vec<&'static str> {
     crate::store::strings(value).collect()
 }

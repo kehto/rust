@@ -1,4 +1,12 @@
 {
+  "mediaTorrentSpec": {
+    "nap": "NAP-MEDIA",
+    "status": "draft",
+    "source": "pr",
+    "pr": 133,
+    "sha": "8ea49c337cf3",
+    "path": "naps/NAP-MEDIA.md"
+  },
   "int": 0,
   "fraction": 0.06195825757458806,
   "hex": "fb86738b42c8354",

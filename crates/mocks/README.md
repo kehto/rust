@@ -79,6 +79,12 @@ Use a verified manifest key and artifact hash for storage tests. A production
 host also verifies the message source and enforces its own permission policy.
 Standalone `dispatch` bypasses runtime authorization.
 
+`create_mock_state_persistence()` returns an empty adapter. Pass existing
+scoped host records to `MockStatePersistence::new` for a seeded test.
+`storage.mock.state()` returns a snapshot for assertions and
+`storage.mock.reset()` restores the seed across all clones. Keep snapshots
+on the host because one backing store may hold several applets' data.
+
 ## Controls
 
 | Member | What it returns or changes |

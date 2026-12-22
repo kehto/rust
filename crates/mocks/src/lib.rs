@@ -10,6 +10,7 @@ mod handler;
 mod loopback;
 mod names;
 mod rng;
+mod storage;
 mod store;
 
 pub use domains::*;
@@ -19,4 +20,5 @@ pub use handler::*;
 pub use loopback::*;
 pub use names::*;
 pub use rng::*;
+pub use storage::*;
 pub use store::*;

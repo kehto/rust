@@ -1,0 +1,34 @@
+{
+  "seed": [
+    [
+      "scope:two",
+      "猫"
+    ],
+    [
+      "scope:one",
+      "first"
+    ],
+    [
+      "other:one",
+      "unrelated"
+    ]
+  ],
+  "keys": [
+    "scope:two",
+    "scope:one"
+  ],
+  "bytes": 12,
+  "added": {
+    "scope:two": "猫",
+    "other:one": "unrelated",
+    "scope:three": "third"
+  },
+  "cleared": {
+    "other:one": "unrelated"
+  },
+  "reset": {
+    "scope:two": "猫",
+    "scope:one": "first",
+    "other:one": "unrelated"
+  }
+}

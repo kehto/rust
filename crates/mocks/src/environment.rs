@@ -1,13 +1,7 @@
-use kehto_runtime::{MemoryStorage, StatePersistence};
-
-/// Allocate isolated in-memory storage. The runtime scopes every key before calling it.
-pub fn create_mock_state_persistence() -> MemoryStorage {
-    MemoryStorage::default()
-}
-
 use crate::{
     MOCK_EPOCH_SECONDS, MOCK_NAP_REGISTRY, MOCK_STORE_EVENTS, MockDomainEntry, MockNostrStore,
-    MockService, domains, handler, mock_shell_environment_domains,
+    MockService, MockStatePersistence, create_mock_state_persistence, domains, handler,
+    mock_shell_environment_domains,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -93,7 +87,7 @@ pub struct MockNapEnvironment {
     /// Store shared by the social mocks.
     pub store: MockNostrStore,
     /// Clone this adapter into the runtime to share storage across reloads.
-    pub state_persistence: MemoryStorage,
+    pub state_persistence: MockStatePersistence,
     owns_store: bool,
     now_ms: u64,
 }
@@ -111,10 +105,7 @@ impl MockNapEnvironment {
     /// Cancel pending work and restore all locally owned state.
     pub fn reset_all(&self) {
         reset_services(&self.services);
-        self.state_persistence
-            .clone()
-            .clear("")
-            .expect("in-memory storage");
+        self.state_persistence.mock.reset();
         if self.owns_store {
             self.store.reset();
             self.store.set_time(self.now_ms);

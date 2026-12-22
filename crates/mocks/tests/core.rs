@@ -6,6 +6,14 @@ use serde_json::{Value, json};
 #[test]
 fn web_reference_vectors() {
     let web: Value = serde_json::from_str(include_str!("web/core.json")).unwrap();
+    let reference = &web["mediaTorrentSpec"];
+    assert_eq!(json!(MEDIA_TORRENT_SPEC_REF.pr), reference["pr"]);
+    assert_eq!(MEDIA_TORRENT_SPEC_REF.path, reference["path"]);
+    assert!(
+        MEDIA_TORRENT_SPEC_REF
+            .sha
+            .starts_with(reference["sha"].as_str().unwrap())
+    );
     let mut rng = create_seeded_rng(7);
     assert_eq!(json!(rng.int(37)), web["int"]);
     assert_eq!(json!(rng.next_fraction()), web["fraction"]);

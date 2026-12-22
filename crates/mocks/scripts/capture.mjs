@@ -110,6 +110,18 @@ save('tests/web/host', {
   origins, connections, sockets: loopback.sockets.map(s => s.url),
   worker: workerInputs.map(input => ({ input, valid: web.isMockWorkerData(JSON.parse(input)) }))
 })
+const seed = { 'scope:two': '猫', 'scope:one': 'first', 'other:one': 'unrelated' }
+const storage = web.createMockStatePersistence({ seed })
+const prefix = 'scope:'
+const keys = storage.keys(prefix)
+const bytes = storage.calculateBytes(prefix, 'scope:one')
+storage.remove('scope:one')
+storage.set('scope:three', 'third')
+const added = Object.fromEntries(storage.mock.state())
+storage.clear(prefix)
+const cleared = Object.fromEntries(storage.mock.state())
+storage.mock.reset()
+save('tests/web/storage', { seed: Object.entries(seed), keys, bytes, added, cleared, reset: Object.fromEntries(storage.mock.state()) })
 const custom = web.defineMockService({
   domain: 'echo', version: '1.0.0', kind: 'extension', description: 'Echo a probe',
   initialState: (rng, options) => ({ initial: rng.hex(8), seed: options.seed }),
@@ -143,6 +155,7 @@ snapshotCustom()
 save('tests/web/custom', { states: customStates, direct, sent, descriptor: custom.descriptor })
 const rng = web.createSeededRng(7)
 save('tests/web/core', {
+  mediaTorrentSpec: web.MEDIA_TORRENT_SPEC_REF,
   int: rng.int(37), fraction: rng.next(), hex: rng.hex(15), uuid: rng.uuid(),
   pick: rng.pick(['one', 'two', 'three']), hash: web.hashLabel('😺猫'),
   sha256: web.sha256Hex('😺猫'), byteLength: web.utf8ByteLength('😺猫'),
