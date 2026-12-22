@@ -34,8 +34,11 @@ function snapshot(name, data) {
 function packageCaptures(web) {
   const scripts = [
     ['acl/tests/capture-web.mjs'],
+    ['conformance/scripts/sync-web.mjs'],
     ['firewall/tests/web-vectors.mjs', 'web-vectors.json'],
     ['mocks/scripts/capture.mjs'],
+    ['mocks/scripts/files.mjs'],
+    ['mocks/scripts/sensors-web.mjs', '../tests/web/sensors.json'],
     ['nip/tests/auxiliary.mjs', 'auxiliary.json'],
     ['nip/tests/manifests.mjs'],
     ['rate-limit/tests/web.mjs', 'web.json'],

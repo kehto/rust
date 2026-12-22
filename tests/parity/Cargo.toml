@@ -14,5 +14,7 @@ workspace = true
 kehto-acl.workspace = true
 kehto-nip.workspace = true
 kehto-runtime.workspace = true
+kehto-services.workspace = true
+kehto-shell.workspace = true
 serde.workspace = true
 serde_json.workspace = true
