@@ -232,6 +232,14 @@ when the host revokes access during a delayed handoff.
 The host receives an ordered, in-memory queue. A standalone router that must
 observe transport failures can use `IncRuntime::handle_message_with_delivery`.
 
+For projection-owned values, use `IncRuntime::handle_projected_message` with
+the bound `SessionToken`, a payload-free envelope and a borrowed snapshot.
+The host measures the value and supplies the delivery callback. Use one
+router for all INC operations on those ports. Call `revoke_window` on loss
+of authority and `retire_endpoint` before replacing a registration.
+The [typed Web adapter](https://github.com/kehto/rust/blob/main/docs/how-tos/webviews.md#typed-arrays-in-inc)
+keeps typed arrays out of JSON.
+
 ## Web parity and API reference
 
 The Rust functions follow the web names in snake case. Use

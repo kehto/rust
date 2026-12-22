@@ -104,6 +104,10 @@ The old notification registry remains a host utility. The wire rejects `notify.c
 
 Migrate consumers for each row and coordinate the corresponding Web binding change before removing a path. Regenerate the prelude, verify the upstream digest and add negative tests for the retired signature. The INC listener bridge is local to the frame. Intent deliveries retain their own wire type.
 
+### Web INC value models
+
+**Owners** · `kehto-shell` and `kehto-runtime`. The default JSON model remains supported for native transports. [Typed INC](./how-tos/webviews.md#typed-arrays-in-inc) is an explicit host choice for peers that require typed views. Select it only with a compatible delivery adapter. Neither path is deprecated, so neither emits a migration warning. The binding comparison, `inc_projected.rs` and `typed-inc.spec.mjs` exercise the two models. Revisit the option if a tracked projection defines a common richer value model and every supported transport can preserve it.
+
 ### Imported approval records
 
 **`DEFAULT_RULE_GRANTS`** · The optional `kehto-shell` approval panel can display and revoke old Web grants whose IDs start with `rule:`. New hosts should connect `ui.default_decision()` to `PermissionAdapter.default_decision` so policy is evaluated live. The browser adapter in `src/approval/` warns once per mounted panel that encounters an imported record. `tests/browser/specs/approval.spec.mjs` exercises both paths. Retire this support after older Web stores have been migrated and their generated records cleared.
