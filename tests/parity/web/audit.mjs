@@ -53,8 +53,6 @@ function inspectRustdoc(target, pkg) {
   const crate = 'kehto_' + pkg.replaceAll('-', '_')
   const base = join(target, 'doc', crate)
   const result = { functions: new Map(), methods: new Map(), types: new Map(), values: new Map() }
-  // The CLI is an executable with no corresponding import path.
-  if (pkg === 'cli') return result
   const listing = readFileSync(join(base, 'all.html'), 'utf8')
   for (const [, path, kind, name] of listing.matchAll(
     /<a href="((?:\w+\/)*(fn|type|struct|enum|trait|constant|static)\.(\w+)\.html)">/g,
@@ -143,7 +141,7 @@ export function audit(root, api) {
     'The member search inspects inherent methods and trait declarations. Trait implementations',
     'on a specific type and callbacks represented by Rust fields may appear unmatched.',
     'A missing match may indicate a renamed operation, host responsibility or missing feature.',
-    'The CLI ships as a binary. Browser assets and metadata lack typed entry points.', '',
+    'The CLI ships as a library and the kehto executable. Browser assets and metadata lack typed entry points.', '',
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',
     ...summary, '', ...details,
   ].join('\n'))

@@ -4,6 +4,6 @@ This private workspace package tests how Kehto crates work together. Run `cargo 
 
 - `fixtures/behavior.json` records observations from a pinned build of kehto/web. The scenarios in `web/` use the signed artifacts in `crates/nip/tests/fixtures`.
 - `tests/web.rs` verifies the signatures and replays the traces through the Rust APIs. The storage test records the difference between the two manifest scopes explicitly.
-- `fixtures/api.json` records exported web declarations. Run `cargo doc --workspace --no-deps` followed by `node scripts/parity.mjs audit` to compare them with rustdoc.
+- `fixtures/api.json` records exported web declarations. Run `cargo doc --locked --workspace --no-deps --all-features` followed by `node scripts/parity.mjs audit` to compare them with rustdoc.
 
 See [Web and Rust parity](../../docs/parity.md) for reproduction commands, package comparisons and intentional differences.
