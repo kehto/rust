@@ -75,7 +75,7 @@
       font-size: 21px; font-weight: 350; color: var(--muted);
     }
     .remove:hover { background: var(--tint); color: var(--accent) }
-    form { display: flex; margin-top: 20px; gap: 10px }
+    .entry { display: flex; margin-top: 20px; gap: 10px }
     input[type=text] {
       flex: 1; min-width: 0; padding: 10px 13px; border: 1px solid var(--line);
       border-radius: 8px; background: transparent; font-size: 15px;
@@ -127,10 +127,10 @@
   </header>
   <main>
     <ul id="items" aria-label="Packing list"></ul>
-    <form>
-      <input id="name" type="text" aria-label="New item" placeholder="Add an item" maxlength="64" required autocomplete="off">
+    <div class="entry" role="group" aria-label="Add an item">
+      <input id="name" type="text" aria-label="New item" placeholder="Add an item" maxlength="64" autocomplete="off">
       <button id="add" disabled>+ Add</button>
-    </form>
+    </div>
     <footer>
       <span id="save-state" role="status">Opening…</span>
       <button id="reset" disabled>Reset list</button>
@@ -168,12 +168,11 @@
       const snapshot = JSON.stringify(list)
       state.textContent = 'Saving…'
       const write = writes.then(() => storage.setItem(key, snapshot))
-      writes = write.catch(() => {})
-      const latest = writes
-      write.then(
+      const latest = write.then(
         () => { if (writes === latest) state.textContent = 'Saved' },
         () => { if (writes === latest) state.textContent = 'Save failed' }
       )
+      writes = latest
     }
     function progress() {
       const completed = list.filter(item => item.packed).length
@@ -214,13 +213,18 @@
       reset.disabled = false
       progress()
     }
-    document.querySelector('form').addEventListener('submit', event => {
-      event.preventDefault()
+    // The sandbox excludes form submission. Add items entirely in memory.
+    function addItem() {
       if (add.disabled || !nameInput.value.trim()) return
       list.push({ name: nameInput.value.trim(), packed: false })
       nameInput.value = ''
       render()
       save()
+      nameInput.focus()
+    }
+    add.addEventListener('click', addItem)
+    nameInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) addItem()
     })
     reset.addEventListener('click', () => { list = defaults(); render(); save() })
     async function openList() {
