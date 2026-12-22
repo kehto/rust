@@ -1,0 +1,60 @@
+{
+  "first": {
+    "event": {
+      "id": "9792e579dc4010fabf534c5aeca15ba24888a2ed5eb7404d9e4e2628717c4b25",
+      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+      "created_at": 1767229660,
+      "kind": 1,
+      "tags": [
+        [
+          "t",
+          "linux"
+        ]
+      ],
+      "content": "Who else runs Tumbleweed on a laptop? (#6)",
+      "sig": "f1b9038831b18b0589b7eedd16e9b907fe3a61fcb51d296638dd380415e1b3ad6279e1ebee5fccd6eefc781ec2f560aa9a9ecd360232e8d4028045f0a83b9afa"
+    },
+    "sidecar": {
+      "relayHints": [
+        "wss://relay-b.example.net"
+      ]
+    }
+  },
+  "signed": {
+    "id": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225600,
+    "kind": 1,
+    "tags": [],
+    "content": "hello",
+    "sig": "00fc93f0d1f0336894c362572f74d1fe0f7b597c717dbab587eac9cd65cf4fe7a3b51eef6f66d7046ccff0b453ad50bb45f4a7d824f3833ddd71d3d99defc270"
+  },
+  "latest": {
+    "id": "be3bbb42dd202acd0d5a270241f7f7407d78ca3f1230b1bcab6525e40805ece3",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225904,
+    "kind": 30000,
+    "tags": [
+      [
+        "d",
+        "distro-maintainers"
+      ],
+      [
+        "title",
+        "Distro maintainers"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net"
+      ]
+    ],
+    "content": "",
+    "sig": "4859e2931f1455ed6a3fd6394a202236bb08d6e26b97253b5ac58141c0a5c93cffcbe10922107a53fdb5e200766277c1e2e24f9772c79d7cbb481edda6328672"
+  }
+}

@@ -8,3 +8,5 @@ mod rng;
 
 pub use fixtures::*;
 pub use rng::*;
+mod store;
+pub use store::*;

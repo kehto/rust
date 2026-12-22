@@ -73,3 +73,10 @@ save('tests/web/core', {
   catalog: web.searchLinuxDistros('debian 12').map(item => item.id),
   mock: web.buildMockEvent('example', { kind: 1, pubkey: web.mockPubkey('alice') })
 })
+const store = web.createMockNostrStore({ clock })
+const events = store.query([{ kinds: [1], authors: ['3952'], '#t': ['linux'], limit: 1 }])
+save('tests/web/store', {
+  first: store.toResult(events[0]),
+  signed: store.publish({ kind: 1, content: 'hello' }, web.mockPubkey('alice')),
+  latest: store.latest(30000, web.mockPubkey('alice'), 'distro-maintainers')
+})
