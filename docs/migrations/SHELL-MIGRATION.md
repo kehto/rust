@@ -6,8 +6,9 @@ work on the UI thread. `kehto-shell` supplies both sides of the iframe boundary.
 
 - In Rust, `ShellBridge` prepares verified HTML, fixes the domains for that
   document, and binds its runtime registration to a fresh `FrameId`.
-- In the parent, `mountNapplet` from `WEB_PROJECTION_JS` creates the sandbox,
-  checks the first port handoff and owns the iframe and its port.
+- In the parent, `mountNapplet` from `WEB_PROJECTION_JS` creates an iframe
+  with `sandbox="allow-scripts"`, checks the first port handoff and owns
+  the iframe and its port. Keep `allow-same-origin` out of this sandbox.
 - In the applet, the injected prelude installs `window.napplet` before any
   authored script runs. The applet continues to use the web binding.
 
@@ -142,7 +143,8 @@ Probe `window.napplet.theme` locally. If the host also exposes `shell`, its
 binding installs the receiver before sending `shell.ready` and keeps the first
 `shell.init` for that document. This optional exchange describes the
 environment. The private channel already established the document’s identity.
-Leave signing permissions and keys with the host.
+Remove any old `window.nostr` injection. Keep signing permissions and keys
+with the host.
 
 Run `cargo test -p kehto-shell --test bridge --test projection`. In each
 supported webview, repeat the theme request with `shell` absent, attempt a

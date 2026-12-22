@@ -30,7 +30,7 @@ return results through a captured endpoint.
 Here is a read handler for a host with a fixed palette. It echoes the request
 ID, supplies all three required theme colors and ignores other messages.
 The direct test exercises only the handler. Use `create_theme_service` when
-the palette can change and subscribers need updates.
+the palette can change and applets with theme access need updates.
 
 ```rust
 use kehto_runtime::{ServiceDescriptor, ServiceHandler};
