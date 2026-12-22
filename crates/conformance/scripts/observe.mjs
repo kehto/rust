@@ -34,4 +34,3 @@ chromium.launch = async (...options) => {
   }
   return browser
 }
-

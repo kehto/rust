@@ -70,4 +70,3 @@ local shell command to run alongside the UI. Press Ctrl+C to stop both.
 Run `kehto conformance --help` for all options. To run the same checks
 against your own host, implement the target interface in
 [kehto-conformance](https://kehto.github.io/rust/).
-

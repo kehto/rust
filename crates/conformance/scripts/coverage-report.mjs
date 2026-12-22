@@ -106,4 +106,3 @@ export async function report(directory, destination) {
   }
   writeFileSync(destination, JSON.stringify(summary, null, 2) + '\n')
 }
-

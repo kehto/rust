@@ -233,4 +233,3 @@ function rulesOnlyLoosened(previous, next) {
   }
   return true;
 }
-

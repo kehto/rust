@@ -67,7 +67,7 @@ script = script.replace("grantList.render(permissions.grants);", "warnRuleGrants
 script = script.replace("() => !!options.rules, options.openOriginLimit", "options.rules ? () => true : undefined, options.openOriginLimit");
 const split = script.indexOf("// packages/shell/src/browser-approval-dom.ts");
 assert.ok(split > 0);
-const rules = "// Adapted from kehto/web " + revision + " (MIT, see vendor/LICENSE)\n" + script.slice(0, split);
+const rules = "// Adapted from kehto/web " + revision + " (MIT, see vendor/LICENSE)\n" + script.slice(0, split).trimEnd() + "\n";
 const styles = shell.BROWSER_APPROVAL_UI_STYLES;
 const ui = script.slice(split) + "export const BROWSER_APPROVAL_UI_STYLES = " + JSON.stringify(styles) + ";\n";
 const combined = rules + "\n" + ui;

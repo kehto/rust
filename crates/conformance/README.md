@@ -132,4 +132,3 @@ The coverage command builds the CLI with the locked dependencies, exercises
 the browser driver and UI in Chromium and writes
 `target/conformance-coverage.json`. It checks V8 line counters for the driver,
 the early observer, the UI server and the inline report controls.
-

@@ -46,4 +46,3 @@ switch (mode) {
   default: await exercise()
 }
 reader.close()
-
