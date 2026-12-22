@@ -1,0 +1,489 @@
+{
+  "sessions": [
+    [
+      "a",
+      "same-name",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    [
+      "b",
+      "same-name",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    [
+      "c",
+      "",
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    ]
+  ],
+  "steps": [
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.subscribe",
+        "id": "s1",
+        "topic": "napplet:profile/open"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.subscribe.result",
+            "id": "s1"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.subscribe",
+        "id": "s2",
+        "topic": "napplet:profile/open"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.subscribe.result",
+            "id": "s2"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.subscribe",
+        "id": "s3",
+        "topic": "napplet:profile/open"
+      },
+      "deliveries": [
+        [
+          "b",
+          {
+            "type": "inc.subscribe.result",
+            "id": "s3"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "c",
+      "message": {
+        "type": "inc.subscribe",
+        "id": "s4",
+        "topic": ""
+      },
+      "deliveries": [
+        [
+          "c",
+          {
+            "type": "inc.subscribe.result",
+            "id": "s4",
+            "error": "missing topic"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.emit",
+        "topic": "napplet:profile/open?pubkey=raw"
+      },
+      "deliveries": []
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.emit",
+        "topic": "napplet:profile/open",
+        "sender": "forged",
+        "payload": {
+          "pubkey": "a b",
+          "plus": "a+b"
+        }
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.event",
+            "topic": "napplet:profile/open",
+            "sender": "00000000000000000000000000000001",
+            "payload": {
+              "pubkey": "a b",
+              "plus": "a+b"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "window": "c",
+      "message": {
+        "type": "inc.emit",
+        "topic": "napplet:profile/open",
+        "payload": null
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.event",
+            "topic": "napplet:profile/open",
+            "sender": "00000000000000000000000000000002",
+            "payload": null
+          }
+        ],
+        [
+          "b",
+          {
+            "type": "inc.event",
+            "topic": "napplet:profile/open",
+            "sender": "00000000000000000000000000000002",
+            "payload": null
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.unsubscribe",
+        "topic": "napplet:profile/open"
+      },
+      "deliveries": []
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.emit",
+        "topic": "napplet:profile/open"
+      },
+      "deliveries": []
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.open",
+        "id": "missing",
+        "target": "unknown"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.channel.open.result",
+            "id": "missing",
+            "error": "target not found"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.open",
+        "id": "ab",
+        "target": "00000000000000000000000000000001",
+        "peer": "forged"
+      },
+      "deliveries": [
+        [
+          "b",
+          {
+            "type": "inc.channel.opened",
+            "channelId": "00000000000000000000000000000004",
+            "peer": "00000000000000000000000000000003"
+          }
+        ],
+        [
+          "a",
+          {
+            "type": "inc.channel.open.result",
+            "id": "ab",
+            "channelId": "00000000000000000000000000000004",
+            "peer": "00000000000000000000000000000001"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.open",
+        "id": "ac",
+        "target": "00000000000000000000000000000002"
+      },
+      "deliveries": [
+        [
+          "c",
+          {
+            "type": "inc.channel.opened",
+            "channelId": "00000000000000000000000000000005",
+            "peer": "00000000000000000000000000000003"
+          }
+        ],
+        [
+          "a",
+          {
+            "type": "inc.channel.open.result",
+            "id": "ac",
+            "channelId": "00000000000000000000000000000005",
+            "peer": "00000000000000000000000000000002"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.list",
+        "id": "all"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.channel.list.result",
+            "id": "all",
+            "channels": [
+              {
+                "id": "00000000000000000000000000000004",
+                "peer": "00000000000000000000000000000001"
+              },
+              {
+                "id": "00000000000000000000000000000005",
+                "peer": "00000000000000000000000000000002"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.channel.list",
+        "id": "inbound"
+      },
+      "deliveries": [
+        [
+          "b",
+          {
+            "type": "inc.channel.list.result",
+            "id": "inbound",
+            "channels": [
+              {
+                "id": "00000000000000000000000000000004",
+                "peer": "00000000000000000000000000000003"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "window": "c",
+      "message": {
+        "type": "inc.channel.emit",
+        "channelId": "00000000000000000000000000000004",
+        "payload": "forged"
+      },
+      "deliveries": []
+    },
+    {
+      "window": "c",
+      "message": {
+        "type": "inc.channel.close",
+        "channelId": "00000000000000000000000000000004"
+      },
+      "deliveries": []
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.channel.emit",
+        "channelId": "00000000000000000000000000000004",
+        "sender": "forged"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.channel.event",
+            "channelId": "00000000000000000000000000000004",
+            "sender": "00000000000000000000000000000001"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.broadcast",
+        "payload": [
+          null,
+          true,
+          {
+            "count": 7
+          }
+        ]
+      },
+      "deliveries": [
+        [
+          "b",
+          {
+            "type": "inc.channel.event",
+            "channelId": "00000000000000000000000000000004",
+            "sender": "00000000000000000000000000000003",
+            "payload": [
+              null,
+              true,
+              {
+                "count": 7
+              }
+            ]
+          }
+        ],
+        [
+          "c",
+          {
+            "type": "inc.channel.event",
+            "channelId": "00000000000000000000000000000005",
+            "sender": "00000000000000000000000000000003",
+            "payload": [
+              null,
+              true,
+              {
+                "count": 7
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "window": "c",
+      "message": {
+        "type": "inc.channel.close",
+        "channelId": "00000000000000000000000000000005"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.channel.closed",
+            "channelId": "00000000000000000000000000000005"
+          }
+        ],
+        [
+          "c",
+          {
+            "type": "inc.channel.closed",
+            "channelId": "00000000000000000000000000000005"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.channel.close",
+        "channelId": "00000000000000000000000000000004"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.channel.closed",
+            "channelId": "00000000000000000000000000000004"
+          }
+        ],
+        [
+          "b",
+          {
+            "type": "inc.channel.closed",
+            "channelId": "00000000000000000000000000000004"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.close",
+        "channelId": "00000000000000000000000000000004"
+      },
+      "deliveries": []
+    },
+    {
+      "window": "a",
+      "message": {
+        "type": "inc.channel.list",
+        "id": "none"
+      },
+      "deliveries": [
+        [
+          "a",
+          {
+            "type": "inc.channel.list.result",
+            "id": "none",
+            "channels": []
+          }
+        ]
+      ]
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.channel.open",
+        "id": "loop",
+        "target": "00000000000000000000000000000001"
+      },
+      "deliveries": [
+        [
+          "b",
+          {
+            "type": "inc.channel.opened",
+            "channelId": "00000000000000000000000000000006",
+            "peer": "00000000000000000000000000000001"
+          }
+        ],
+        [
+          "b",
+          {
+            "type": "inc.channel.open.result",
+            "id": "loop",
+            "channelId": "00000000000000000000000000000006",
+            "peer": "00000000000000000000000000000001"
+          }
+        ]
+      ]
+    },
+    {
+      "window": "b",
+      "message": {
+        "type": "inc.channel.list",
+        "id": "loop-list"
+      },
+      "deliveries": [
+        [
+          "b",
+          {
+            "type": "inc.channel.list.result",
+            "id": "loop-list",
+            "channels": [
+              {
+                "id": "00000000000000000000000000000006",
+                "peer": "00000000000000000000000000000001"
+              }
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}
