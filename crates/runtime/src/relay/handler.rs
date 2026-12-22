@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, Weak};
 use serde_json::{Value, json};
 
 use super::buffer::{Key, key};
+use super::deferred::{Deferred, PlanKey};
 use super::failure::INVALID_DESTINATION;
 use super::plan::{NO_PUBLISH_PLAN, SERVICE_WARNING, UNPLANNED, filters};
 use super::publish::PendingPublish;
@@ -32,7 +33,8 @@ pub struct RelayHandler {
     pub(super) warned: BTreeSet<&'static str>,
     pub(super) pubkeys: BTreeMap<String, String>,
     pub(super) outbox: Vec<(String, ApprovalSignal, Value)>,
-    pending: BTreeMap<(String, &'static str, String), Weak<()>>,
+    pub(super) pending: BTreeMap<PlanKey, Weak<()>>,
+    pub(super) deferred: BTreeMap<PlanKey, Deferred>,
 }
 
 /// An immutable request snapshot, tied to the source that started planning.
@@ -57,7 +59,7 @@ impl PendingRelayPlan {
         &self.window_id
     }
 
-    fn key(&self) -> (String, &'static str, String) {
+    pub(super) fn key(&self) -> PlanKey {
         let field = if self.operation == "subscribe" {
             "subId"
         } else {
@@ -112,6 +114,7 @@ impl RelayHandler {
             pubkeys: BTreeMap::new(),
             outbox: Vec::new(),
             pending: BTreeMap::new(),
+            deferred: BTreeMap::new(),
         }
     }
 
@@ -136,6 +139,7 @@ impl RelayHandler {
 
     /// Update the ring limit without replacing live readers.
     pub fn set_buffer_size(&mut self, size: usize) {
+        self.options.ring_buffer_size = size;
         self.buffer.set_buffer_size(size);
     }
 
@@ -184,8 +188,9 @@ impl RelayHandler {
         if message["type"] == "relay.close" {
             let sub_id = text(message, "subId");
             if !sub_id.is_empty() && !self.is_query(window_id, sub_id) {
-                self.pending
-                    .remove(&(window_id.into(), "subscribe", sub_id.into()));
+                let pending_key = (window_id.into(), "subscribe", sub_id.into());
+                self.pending.remove(&pending_key);
+                self.deferred.remove(&pending_key);
                 self.close_read(&key(window_id, sub_id), service);
                 send(json!({"type":"relay.closed","subId":sub_id,"message":""}));
             }
@@ -199,7 +204,15 @@ impl RelayHandler {
             service = None;
         }
         let plan = match service.as_deref_mut() {
-            Some(handler) => self.service_plan(&request, handler),
+            Some(handler) => {
+                if let Some(poller) =
+                    handler.plan_relay_operation_async(window_id, request.message())
+                {
+                    self.defer(request, poller, permissions.is_some());
+                    return;
+                }
+                self.service_plan(&request, handler)
+            }
             None => self.fallback_plan(&request.message, operation),
         };
         self.finish_plan(request, plan, service, permissions, send);
@@ -237,6 +250,7 @@ impl RelayHandler {
             token: Arc::new(()),
         };
         self.pending.retain(|_, token| token.strong_count() > 0);
+        self.deferred.remove(&request.key());
         self.pending
             .insert(request.key(), Arc::downgrade(&request.token));
         Some(request)
@@ -349,12 +363,15 @@ impl RelayHandler {
     /// Invalidate outstanding plans after a source is replaced or access changes.
     pub(super) fn cancel_plans(&mut self, window_id: &str) {
         self.pending.retain(|(window, _, _), _| window != window_id);
+        self.deferred
+            .retain(|(window, _, _), _| window != window_id);
     }
 
     /// Drop every registration, adapter handle, reservation and pending plan.
     /// The host unregisters its services separately.
     pub fn clear(&mut self) {
         self.pending.clear();
+        self.deferred.clear();
         self.reads.clear();
         self.publishes.clear();
         self.replay.clear();

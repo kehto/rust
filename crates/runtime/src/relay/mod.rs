@@ -6,6 +6,7 @@
 //! deliveries, authorization cancellation and end-of-stored-events deadlines.
 
 mod buffer;
+mod deferred;
 mod failure;
 mod handler;
 mod lifecycle;

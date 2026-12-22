@@ -1,3 +1,6 @@
+use std::sync::Mutex;
+
+use crate::RuntimePermissions;
 use serde_json::{Value, json};
 
 use super::buffer::{Key, key};
@@ -46,7 +49,17 @@ impl RelayHandler {
     ///
     /// Call on the host's event loop and recheck each destination against live
     /// source/domain/ACL policy before forwarding the returned envelope.
-    pub fn poll(&mut self, mut service: RelayService<'_>) -> Vec<(String, Value)> {
+    pub fn poll(&mut self, service: RelayService<'_>) -> Vec<(String, Value)> {
+        self.poll_with_permissions(service, None)
+    }
+
+    /// Drive deferred planners and deliveries with the same authority as dispatch.
+    /// If that authority is missing, a pending scoped operation fails closed.
+    pub fn poll_with_permissions(
+        &mut self,
+        mut service: RelayService<'_>,
+        permissions: Option<&Mutex<RuntimePermissions>>,
+    ) -> Vec<(String, Value)> {
         let now = (self.options.now)();
         let mut outgoing: Vec<_> = self
             .outbox
@@ -54,6 +67,7 @@ impl RelayHandler {
             .filter(|(_, signal, _)| !signal.aborted())
             .map(|(window, _, message)| (window, message))
             .collect();
+        self.poll_plans(service.as_deref_mut(), permissions, now, &mut outgoing);
         let reads: Vec<_> = self.reads.keys().cloned().collect();
         for target in reads {
             let mut send = |response| outgoing.push((target.0.clone(), response));
@@ -105,16 +119,39 @@ impl RelayHandler {
             .collect()
     }
 
+    /// Detach the registered service without forgetting committed event IDs,
+    /// buffered events or subscriptions owned by the independent relay pool.
+    pub fn reset_service(&mut self) {
+        self.pending.clear();
+        self.deferred.clear();
+        let attached: Vec<_> = self
+            .reads
+            .iter()
+            .filter(|(_, r)| r.service)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in attached {
+            self.close_read(&key, None);
+        }
+        // An adapter publication settles synchronously. Only service-owned
+        // publications can remain pending when a service is detached.
+        self.cancel_publishes(|_| true);
+    }
+
     /// Retire the document and its in-flight work without delivering to a replacement.
     /// The runtime also calls the registered service's window teardown hook.
     pub fn destroy_window(&mut self, window_id: &str) {
         self.revoke_relay_subscriptions(window_id, None);
         self.pubkeys.remove(window_id);
         self.outbox.retain(|(window, _, _)| window != window_id);
+        self.cancel_publishes(|window| window == window_id);
+    }
+
+    fn cancel_publishes(&mut self, matches: impl Fn(&str) -> bool) {
         let pending: Vec<_> = self
             .publishes
             .keys()
-            .filter(|(window, _)| window == window_id)
+            .filter(|(window, _)| matches(window))
             .cloned()
             .collect();
         for target in pending {
