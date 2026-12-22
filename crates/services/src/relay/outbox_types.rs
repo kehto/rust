@@ -15,6 +15,17 @@ pub struct RelayListEntry {
     pub write: Vec<String>,
 }
 
+impl RelayListEntry {
+    /// Build a router entry from a verified kind-10002 event's parsed tags.
+    /// See [`kehto_nip::parse_nip65_relay_list`].
+    pub fn from_nip65(entries: &[kehto_nip::RelayEntry]) -> Self {
+        Self {
+            read: kehto_nip::select_read_relays(entries),
+            write: kehto_nip::select_write_relays(entries),
+        }
+    }
+}
+
 /// Which NIP-65 list entries are relevant to the caller.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OutboxDirection {
@@ -238,6 +249,10 @@ impl OutboxPublishResult {
 }
 
 /// Relay transport used by the concrete NIP-65 router.
+///
+/// Use a boxed [`super::RelayPoolServiceOptions`] to reuse a transport that
+/// accepts explicit destinations and reports success for the whole batch.
+/// Implement this trait directly for per-relay status or author routing metadata.
 pub trait OutboxRelayPool: Send {
     /// Open exactly these URLs on behalf of these routing authors. Return promptly.
     fn subscribe(
@@ -258,6 +273,37 @@ pub trait OutboxRelayPool: Send {
 
     /// Whether this transport can currently accept work.
     fn is_available(&self) -> bool;
+}
+
+impl OutboxRelayPool for Box<dyn super::RelayPoolServiceOptions> {
+    fn subscribe(
+        &mut self,
+        filters: &[Value],
+        relay_urls: &[String],
+        callback: RelayCallback,
+        origin: OutboxRelayOrigin,
+        _authors: &[String],
+    ) -> Result<RelaySubscriptionHandle, String> {
+        self.as_mut().subscribe(
+            filters,
+            callback,
+            relay_urls,
+            origin == OutboxRelayOrigin::Hint,
+        )
+    }
+
+    fn publish(
+        &mut self,
+        event: &Value,
+        relay_urls: &[String],
+    ) -> Result<Option<BTreeMap<String, bool>>, String> {
+        self.as_mut().publish_to_relays(relay_urls, event)?;
+        Ok(None)
+    }
+
+    fn is_available(&self) -> bool {
+        self.as_ref().is_available()
+    }
 }
 
 /// Synchronous lookup of NIP-65 lists from a host-owned index.

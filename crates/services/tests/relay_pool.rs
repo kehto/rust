@@ -434,3 +434,30 @@ fn external_delivery_wakes_once_per_burst_and_retired_callbacks_go_quiet() {
     assert!(!callback(RelayDelivery::Eose));
     assert!(woken.try_recv().is_err());
 }
+
+#[test]
+fn native_pool_can_also_serve_planned_outbox_reads_and_publishes() {
+    use kehto_services::{
+        OutboxRouter, RelayPoolOutboxRouterOptions, create_relay_pool_outbox_router,
+    };
+    let native: Box<dyn RelayPoolServiceOptions> = Box::new(Adapter);
+    let mut options = RelayPoolOutboxRouterOptions::new(
+        native,
+        |_| Ok(Default::default()),
+        vec!["wss://relay.example".into()],
+    );
+    options.verify_event = Arc::new(|event| event["id"] == "a");
+    options.get_signer_pubkey = Some(Box::new(|| Ok("author".into())));
+    options.sign_event = Some(Box::new(|_| Ok(json!({"pubkey":"author","id":"a"}))));
+    let mut router = create_relay_pool_outbox_router(options);
+    let query = router
+        .query(&[json!({"kinds":[1]})], &Default::default())
+        .unwrap();
+    assert_eq!(query.events[0]["event"], event("a"));
+    let plan = router.plan_publish(&Default::default()).unwrap();
+    let result = router
+        .publish_with_plan(&json!({"kind":1}), &plan, &Default::default())
+        .unwrap();
+    assert!(result.ok);
+    assert!(result.relays["wss://relay.example"]);
+}

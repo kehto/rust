@@ -105,4 +105,30 @@ const outbox = await capture(createOutboxService({ router }), [
     options: { toInboxes: [event.pubkey], relays: [urls.hint, urls.relay] } },
 ]);
 
-process.stdout.write(JSON.stringify({ event, urls, relay, coordinated, count, outbox }, null, 2) + '\n');
+// A seed EOSE cannot finish a trusted read while the author index is pending.
+const routes = [];
+const arrivals = [];
+let provideLists;
+const pendingLists = new Promise(resolve => { provideLists = resolve; });
+const delayedRouter = createRelayPoolOutboxRouter({
+  relayPool: {
+    subscribe(_filters, [url], callback, origin, authors) {
+      routes.push({ url, origin, authors });
+      callback(event);
+      callback('EOSE');
+      return { unsubscribe() {} };
+    },
+    isAvailable: () => true,
+  },
+  loadRelayLists: () => pendingLists,
+  fallbackRelays: [urls.fallback],
+  verifyEvent,
+});
+const stream = delayedRouter.queryStream(filters, { authors: [event.pubkey] }, {
+  event: result => arrivals.push(result),
+});
+await new Promise(resolve => setImmediate(resolve));
+provideLists(new Map([[event.pubkey, { read: [urls.inbox], write: [urls.relay] }]]));
+const discovery = { routes, arrivals, result: await stream.result };
+
+process.stdout.write(JSON.stringify({ event, urls, relay, coordinated, count, outbox, discovery }, null, 2) + '\n');

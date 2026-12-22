@@ -355,3 +355,67 @@ fn runtime_wakes_for_outbox_metadata_and_external_transport_events() {
     assert_eq!(delivered[0].message["type"], "outbox.event");
     assert_eq!(delivered[0].message["result"]["event"]["id"], "note");
 }
+
+#[test]
+fn web_deferred_discovery_matches_routes_stream_and_final_signed_result() {
+    let tape: Value = serde_json::from_str(include_str!("relay_web.json")).unwrap();
+    let expected = &tape["discovery"];
+    let event = &tape["event"];
+    let key = event["pubkey"].as_str().unwrap().to_owned();
+    let pool = Pool::default();
+    let (queue, lookups) = mpsc::channel();
+    let mut options = RelayPoolOutboxRouterOptions::new(
+        pool.clone(),
+        |_| Ok(Lists::new()),
+        vec![FALLBACK.into()],
+    );
+    options.load_relay_lists_async = Some(Arc::new(move |_, reply| queue.send(reply).unwrap()));
+    let mut router = create_relay_pool_outbox_router(options);
+    let read = OutboxQueryOptions {
+        authors: vec![key.clone()],
+        ..Default::default()
+    };
+    let mut stream = router.query_stream(&[json!({"kinds":[1]})], &read).unwrap();
+    pool.emit(0, RelayDelivery::event(event.clone()));
+    pool.emit(0, RelayDelivery::Eose);
+    let mut arrivals = vec![];
+    assert!(stream.poll(&mut |v| arrivals.push(v)).is_none());
+    let lists = RelayListEntry::from_nip65(&[
+        kehto_nip::RelayEntry {
+            url: "wss://inbox.example".into(),
+            read: true,
+            write: false,
+        },
+        kehto_nip::RelayEntry {
+            url: NOTES.into(),
+            read: false,
+            write: true,
+        },
+    ]);
+    lookups
+        .try_recv()
+        .unwrap()
+        .send(Ok([(key, lists)].into()))
+        .unwrap();
+    assert!(stream.poll(&mut |v| arrivals.push(v)).is_none());
+    pool.emit(1, RelayDelivery::event(event.clone()));
+    pool.emit(1, RelayDelivery::Eose);
+    let result = stream.poll(&mut |v| arrivals.push(v)).unwrap();
+    let routes: Vec<_> = pool
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|link| {
+            let origin = match link.origin {
+                OutboxRelayOrigin::Fallback => "fallback",
+                OutboxRelayOrigin::Hint => "hint",
+                OutboxRelayOrigin::Nip65 => "nip65",
+            };
+            json!({"url":link.source,"origin":origin,"authors":link.authors})
+        })
+        .collect();
+    assert_eq!(json!(routes), expected["routes"]);
+    assert_eq!(json!(arrivals), expected["arrivals"]);
+    assert_eq!(json!(result), expected["result"]);
+}

@@ -554,5 +554,62 @@
         }
       ]
     }
-  ]
+  ],
+  "discovery": {
+    "routes": [
+      {
+        "url": "wss://fallback.example",
+        "origin": "fallback",
+        "authors": [
+          "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+        ]
+      },
+      {
+        "url": "wss://notes.example",
+        "origin": "nip65",
+        "authors": [
+          "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+        ]
+      }
+    ],
+    "arrivals": [
+      {
+        "event": {
+          "kind": 1,
+          "content": "kehto relay parity",
+          "created_at": 1700000000,
+          "tags": [],
+          "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+          "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+        },
+        "sidecar": {
+          "relayHints": [
+            "wss://fallback.example"
+          ]
+        }
+      }
+    ],
+    "result": {
+      "events": [
+        {
+          "event": {
+            "kind": 1,
+            "content": "kehto relay parity",
+            "created_at": 1700000000,
+            "tags": [],
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+            "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+          },
+          "sidecar": {
+            "relayHints": [
+              "wss://fallback.example",
+              "wss://notes.example"
+            ]
+          }
+        }
+      ]
+    }
+  }
 }
