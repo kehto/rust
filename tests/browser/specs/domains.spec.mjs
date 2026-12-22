@@ -57,6 +57,13 @@ test('INC subscriptions stay independent, normalize URI fields and identify the 
   expect(await receiver.evaluate(() => window.napplet.inc.channel.list())).toEqual([
     { id: greeting.id, peer: events[0].sender },
   ]);
+  await receiver.evaluate(() => {
+    window.broadcast = new Promise(resolve => window.channel.on(resolve));
+  });
+  await sender.evaluate(() => window.napplet.inc.channel.broadcast({ greeting: 2 }));
+  expect(await receiver.evaluate(() => window.broadcast)).toEqual({
+    channelId: greeting.id, sender: events[0].sender, payload: { greeting: 2 },
+  });
   await sender.evaluate(() => window.channel.close());
   await expect.poll(async () => (await sink.inspect()).replies.at(-1)?.type).toBe('inc.channel.closed');
   const terminal = await receiver.evaluate(() => new Promise(resolve => window.channel.onClosed(resolve)));
@@ -130,4 +137,89 @@ test('upload carries a Blob and ArrayBuffer intact to the native IPC boundary', 
     });
   }
   expect(new Set(results.map(result => result.uploadId)).size).toBe(3);
+  const status = await frame.evaluate(async id => {
+    const { upload } = window.napplet;
+    window.progress = [];
+    window.listener = upload.onStatus(event => window.progress.push(event));
+    const info = await upload.info();
+    const status = await upload.status(id);
+    return { info, status };
+  }, results[0].uploadId);
+  expect(Array.isArray(status.info.rails)).toBe(true);
+  expect(status.status).toMatchObject({ uploadId: results[0].uploadId, status: 'complete' });
+  await mount.send({ type: 'upload.status.changed', status: status.status });
+  await frame.waitForFunction(() => window.progress.length);
+  expect(await frame.evaluate(() => {
+    window.listener.close();
+    return window.progress;
+  })).toEqual([status.status]);
+});
+
+test('late INC observers retain a bounded queue and one terminal record', async ({ host, page }) => {
+  const mount = await host.open({ domains: ['inc'], manual: true });
+  const frame = await mount.frame();
+  await mount.bound();
+  // Include delivery before an open acknowledgement to exercise the receiver
+  // independently of the runtime's usual ordering guarantee.
+  await page.evaluate(slot => {
+    const { frame } = window.harness.mounts.get(slot);
+    for (const channelId of ['before', 'after']) {
+      const open = { type: 'inc.channel.opened', channelId, peer: 'writer' };
+      if (channelId === 'after') frame.send(open);
+      for (let payload = 0; payload < 33; payload++) {
+        frame.send({ type: 'inc.channel.event', channelId, sender: 'writer', payload });
+      }
+      frame.send({ type: 'inc.channel.closed', channelId, reason: 'host' });
+      if (channelId === 'before') frame.send(open);
+    }
+  }, mount.slot);
+  await expect.poll(async () => (await mount.inspect()).messages).toEqual([
+    { type: 'inc.channel.close', channelId: 'before' },
+    { type: 'inc.channel.close', channelId: 'after' },
+  ]);
+  const results = await frame.evaluate(() => {
+    const results = [];
+    const subscriptions = window.napplet.inc.channel.onOpened(channel => {
+      const events = [], terminal = [];
+      channel.on(event => events.push(event.payload));
+      channel.onClosed(event => terminal.push(event.reason));
+      channel.emit('late');
+      channel.close();
+      results.push({ id: channel.id, events, terminal });
+    });
+    subscriptions.close();
+    return results;
+  });
+  expect(results).toEqual([
+    { id: 'before', events: [], terminal: ['buffer overflow'] },
+    { id: 'after', events: Array.from({ length: 32 }, (_, i) => i), terminal: ['buffer overflow'] },
+  ]);
+});
+
+test('a rejected INC subscription can retry and an incomplete channel identity is refused', async ({ host }) => {
+  const mount = await host.open({ domains: ['inc'], manual: true });
+  const frame = await mount.frame();
+  await frame.evaluate(() => {
+    const { inc } = window.napplet;
+    window.logs = [];
+    window.first = inc.on('updates', () => window.logs.push('rejected'));
+    window.opened = inc.channel.open('writer').catch(error => error.message);
+  });
+  await expect.poll(async () => (await mount.inspect()).messages.length).toBe(2);
+  const [initial, open] = (await mount.inspect()).messages;
+  await mount.send({ type: 'inc.subscribe.result', id: initial.id, error: 'topic rejected by ACL' });
+  await mount.send({ type: 'inc.channel.open.result', id: open.id });
+  expect(await frame.evaluate(() => window.opened)).toContain('missing channel identity');
+  await frame.evaluate(() => {
+    window.first.close();
+    window.napplet.inc.on('updates', () => window.logs.push('accepted'));
+  });
+  await expect.poll(async () => (await mount.inspect()).messages.length).toBe(3);
+  const retry = (await mount.inspect()).messages[2];
+  expect(retry.type).toBe('inc.subscribe');
+  expect(retry.id).not.toBe(initial.id);
+  await mount.send({ type: 'inc.subscribe.result', id: retry.id });
+  await mount.send({ type: 'inc.event', topic: 'updates', sender: 'writer' });
+  await frame.waitForFunction(() => window.logs.length);
+  expect(await frame.evaluate(() => window.logs)).toEqual(['accepted']);
 });

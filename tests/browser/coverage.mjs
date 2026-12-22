@@ -33,12 +33,10 @@ for (const [file, lines] of Object.entries(totals)) {
   if (!total) throw new Error('No executable lines recorded for ' + file);
   const missed = Object.keys(lines).filter(line => lines[line] === 0);
   const covered = total - missed.length;
-  const informational = file === 'vendor/prelude.html';
-  summary[file] = { covered, total, missed, informational };
+  summary[file] = { covered, total, missed };
   const percentage = (100 * covered / total).toFixed(2);
-  const note = informational ? ' (upstream, informational)' : '';
-  process.stdout.write(`${file} ${covered}/${total} ${percentage}%${note}\n`);
-  if (!informational && missed.length) {
+  process.stdout.write(`${file} ${covered}/${total} ${percentage}%\n`);
+  if (missed.length) {
     process.stderr.write(`${file} uncovered lines ${missed.join(', ')}\n`);
     process.exitCode = 1;
   }

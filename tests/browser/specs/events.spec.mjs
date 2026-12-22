@@ -1,3 +1,5 @@
+import { v2 as nip44 } from 'nostr-tools/nip44';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { expect, test } from '../lib/host.mjs';
 
 test('shell playback retains current state and terminal events for late observers', async ({ host, page }) => {
@@ -152,4 +154,90 @@ test('relay and outbox subscriptions correlate events and preserve explicit rela
   })).toEqual(['finished']);
   await expect.poll(async () => (await mount.inspect()).messages.filter(message => message.type.endsWith('.close'))
     .map(message => message.subId)).toEqual(subscriptions.map(message => message.subId));
+});
+
+test('publish replies stay correlated when returned out of order and closed subscriptions stay closed', async ({ host }) => {
+  const mount = await host.open({ domains: ['relay', 'notify', 'resource'], manual: true });
+  const frame = await mount.frame();
+  const signer = generateSecretKey();
+  const recipient = getPublicKey(generateSecretKey());
+  const note = { kind: 1, tags: [], created_at: 1767225600, content: 'public' };
+  const privateNote = { ...note, kind: 14, tags: [['p', recipient]], content: 'test message' };
+  await frame.evaluate(({ note, privateNote, recipient }) => {
+    const { relay, notify, resource } = window.napplet;
+    window.events = [];
+    relay.subscribe({ kinds: [1] }, event => window.events.push(event), () => window.events.push('eose'));
+    window.results = Promise.all([
+      relay.publish(note), relay.publishEncrypted(privateNote, recipient),
+      notify.send({ title: 'Update' }).catch(error => error.message),
+    ]);
+    resource.hydrateResourceCache();
+  }, { note, privateNote, recipient });
+  await expect.poll(async () => (await mount.inspect()).messages.length).toBe(4);
+  const [sub, plain, sealed, notify] = (await mount.inspect()).messages;
+  expect(plain).toEqual({ type: 'relay.publish', id: expect.any(String), event: note });
+  expect(sealed).toEqual({
+    type: 'relay.publishEncrypted', id: expect.any(String), event: privateNote, encryption: 'nip44', recipient,
+  });
+  // Structured clone removes the signer's local verification marker.
+  const signed = structuredClone(finalizeEvent(note, signer));
+  const key = nip44.utils.getConversationKey(signer, recipient);
+  const encrypted = structuredClone(finalizeEvent({ ...privateNote, content: nip44.encrypt(privateNote.content, key) }, signer));
+  await mount.send({ type: 'relay.closed', subId: sub.subId, reason: 'finished' });
+  await mount.send({ type: 'relay.event', subId: sub.subId, result: { event: signed } });
+  await mount.send({ type: 'relay.publishEncrypted.result', id: sealed.id, ok: true, event: encrypted });
+  await mount.send({ type: 'relay.publish.result', id: plain.id, ok: true, event: signed });
+  await mount.send({ type: 'notify.send.result', id: notify.id });
+  expect(await frame.evaluate(() => window.results)).toEqual([
+    signed, encrypted, 'notify.send.result missing notificationId',
+  ]);
+  expect(await frame.evaluate(() => window.events)).toEqual([]);
+});
+
+test('host changes reach the exact identity, intent, key and ContextVM subscriptions', async ({ host }) => {
+  const mount = await host.open({ domains: ['keys', 'identity', 'cvm', 'intent'] });
+  const frame = await mount.frame();
+  const server = await frame.evaluate(async () => {
+    const { keys, identity, cvm, intent } = window.napplet;
+    const [{ pubkey }] = await cvm.discover();
+    await cvm.listTools({ pubkey });
+    await keys.registerAction({ id: 'editor.open', label: 'Open' });
+    window.events = [];
+    window.subscriptions = [
+      identity.onChanged(key => window.events.push(['identity', key])),
+      cvm.onEvent((server, message) => window.events.push(['cvm', server, message])),
+      intent.onChanged(availability => window.events.push(['intent', availability])),
+      keys.onAction('editor.open', () => window.events.push(['keys'])),
+    ];
+    return { pubkey };
+  });
+  const pubkey = getPublicKey(generateSecretKey());
+  const message = { jsonrpc: '2.0', method: 'notifications/tools/list_changed' };
+  const availability = { archetype: 'profile', available: false, candidates: [] };
+  await mount.send({ type: 'identity.changed', pubkey });
+  await mount.send({ type: 'cvm.event', server, message });
+  await mount.send({ type: 'intent.changed', availability });
+  await mount.send({ type: 'keys.bindings', bindings: [
+    { actionId: 'invalid', key: 'Unexpected+X' },
+    { actionId: 'editor.open', key: 'Alt+Shift+Meta+O' },
+  ] });
+  await mount.send({ type: 'keys.action', actionId: 'editor.open' });
+  await frame.waitForFunction(() => window.events.length === 4);
+  const events = await frame.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'o', altKey: true, shiftKey: true, metaKey: true,
+    }));
+    // Application components sometimes shadow standard DOM methods. A
+    // throwing closest() must not break keyboard delivery for this element.
+    const element = document.body.appendChild(document.createElement('button'));
+    element.closest = () => { throw new Error('component method'); };
+    element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+    window.subscriptions.forEach(subscription => subscription.close());
+    return window.events;
+  });
+  expect(events).toEqual([
+    ['identity', pubkey], ['cvm', server, message], ['intent', availability], ['keys'], ['keys'],
+  ]);
+  await expect.poll(async () => (await mount.inspect()).messages.at(-1))
+    .toMatchObject({ type: 'keys.forward', key: 'Escape' });
 });

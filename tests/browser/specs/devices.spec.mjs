@@ -13,15 +13,21 @@ test('mock serial and BLE expose scoped handles and reject writes after close', 
     const serialError = await serial.write(port.id, [1]).catch(error => error.message);
     serialHandler.close();
 
-    const { session: tag } = await ble.open({ filters: [{ services: ['battery_service'] }] });
+    const bleEvents = [];
+    const bleListener = ble.onEvent(event => bleEvents.push(event));
+    const { session: tag } = await ble.open({ acceptAllDevices: true });
     const target = { service: 'battery_service', characteristic: 'battery_level' };
     const services = await ble.services(tag.id);
     const battery = await ble.read(tag.id, target);
+    const writable = services.find(service => service.characteristics.some(item => item.properties.write));
+    const characteristic = writable.characteristics.find(item => item.properties.write);
+    await ble.write(tag.id, { service: writable.uuid, characteristic: characteristic.uuid }, [1, 2]);
     await ble.subscribe(tag.id, target);
     await ble.unsubscribe(tag.id, target);
     await ble.close(tag.id, 'finished');
     const bleError = await ble.write(tag.id, target, [1]).catch(error => error.message);
-    return { port, events, serialError, tag, services, battery, bleError };
+    bleListener.close();
+    return { port, events, serialError, tag, services, battery, bleError, bleEvents };
   });
   expect(result.port).toMatchObject({ state: 'open', info: { usbVendorId: 9025 } });
   expect(result.events).toContainEqual({ type: 'data', sessionId: result.port.id, data: [0, 1, 200, 255] });
@@ -30,6 +36,7 @@ test('mock serial and BLE expose scoped handles and reject writes after close', 
   expect(result.battery).toEqual([87]);
   expect(result.serialError).toBe('session not found');
   expect(result.bleError).toBe('session not found');
+  expect(result.bleEvents).toContainEqual(expect.objectContaining({ sessionId: result.tag.id, type: 'closed' }));
 });
 
 test('two mock WebRTC endpoints exchange JSON and canonical bytes through the private port', async ({ host }) => {

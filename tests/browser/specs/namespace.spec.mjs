@@ -144,3 +144,35 @@ test('canonical intent delivery takes priority and legacy fallback warns once wi
   expect(warnings[0]).toMatch(/window\.napplet\.intent\.onDelivery.*once per iframe/);
   expect(warnings[0]).not.toContain('private');
 });
+
+test('an unsupported name grants no operation, port or native registration', async ({ host, page }) => {
+  const unknown = 'unrecognized';
+  const signed = signedDocument({ required: [unknown], optional: [] });
+  await expect(host.prepare({ signed, domains: [unknown] })).rejects.toThrow(/required domains unavailable/);
+  await expect(page.locator('iframe')).toHaveCount(0);
+
+  // The verifier prevents this unsupported name from reaching the renderer.
+  // Exercise the standalone upstream fallback in an unregistered fault frame.
+  const path = new URL('../../../crates/shell/src/projection/vendor/prelude.html', import.meta.url);
+  const template = readFileSync(path, 'utf8');
+  const prelude = template.replace('["__KEHTO_DOMAINS__"]', JSON.stringify([unknown]));
+  const marker = 'unregistered binding ';
+  const report = page.waitForEvent('console', message => message.text().startsWith(marker));
+  const attempt = await host.fault(prelude + `<script>
+    console.info('unregistered binding ' + JSON.stringify({
+      names: Object.keys(window.napplet),
+      properties: Reflect.ownKeys(window.napplet.unrecognized),
+      port: Object.values(Object.getOwnPropertyDescriptors(window)).some(item => item.value instanceof MessagePort),
+      driver: typeof window.harness
+    }));
+  </script>`);
+  expect(JSON.parse((await report).text().slice(marker.length))).toEqual({
+    names: [unknown], properties: [], port: false, driver: 'undefined',
+  });
+  await expect(attempt.element).toHaveCount(0);
+  expect(await attempt.inspect()).toMatchObject({
+    hellos: 1, accepted: false, messages: [], closed: ['host-error'],
+    windowMessages: [{ data: { type: 'napplet.hello' }, ports: 1, closed: 1 }],
+  });
+  await expect(host.command({ op: 'hello', slot: 0 })).rejects.toThrow(/unknown slot/);
+});

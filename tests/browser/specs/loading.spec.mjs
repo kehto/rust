@@ -195,7 +195,11 @@ test('dynamic markup guards reject nested documents and network hints but preser
     const html = 'http://www.w3.org/1999/xhtml';
     const parser = new DOMParser();
     const link = document.createElement('link');
+    const rel = document.createAttribute('rel');
+    rel.value = 'alternate';
+    link.setAttributeNode(rel);
     link.rel = 'alternate';
+    link.relList.value = 'alternate';
     link.relList.add('stylesheet');
     const attr = link.getAttributeNode('rel');
     const cases = {
@@ -206,6 +210,7 @@ test('dynamic markup guards reject nested documents and network hints but preser
       hint: () => parser.parseFromString('<template><link rel="preconnect"></template>', 'text/html'),
       property: () => { link.rel = 'dns-prefetch'; },
       token: () => link.relList.add('preconnect'),
+      tokenValue: () => { link.relList.value = 'preconnect'; },
       attribute: () => link.setAttribute('rel', 'alternate PRERENDER'),
       namespacedAttribute: () => link.setAttributeNS(null, 'rel', 'dns-prefetch'),
       value: () => { attr.value = 'preconnect'; },
@@ -216,6 +221,17 @@ test('dynamic markup guards reject nested documents and network hints but preser
     if (policy) {
       cases.trustedFrame = () => policy.createHTML('<iframe></iframe>');
       cases.trustedHint = () => policy.createHTML('<template><link rel="preconnect"></template>');
+      cases.defaultPolicy = () => window.trustedTypes.createPolicy('default', {});
+      const formatter = window.trustedTypes.createPolicy('formatter', {
+        createHTML: input => input.trim(),
+      });
+      cases.absentCallback = () => formatter.createScript('unused');
+      if (!Object.isFrozen(formatter) || formatter.createHTML(' text ') !== 'text') {
+        throw new Error('Named policy did not preserve the formatter');
+      }
+      if (String(policy.createScript('42')) !== '42' || String(policy.createScriptURL('#local')) !== '#local') {
+        throw new Error('Policy changed a script value');
+      }
       const template = document.createElement('template');
       template.innerHTML = policy.createHTML('<strong>Allowed</strong>');
     }

@@ -30,6 +30,11 @@ Playwright saves a trace for each failure. Open one with `npx playwright show-tr
 | [Transport](specs/transport.spec.mjs) | One child-created private channel per document, source checks, malformed handoffs, delayed admission and teardown |
 | [Bindings](specs/bindings.spec.mjs) | Optional shell readiness, grants, private ports and storage isolation |
 | [Namespace](specs/namespace.spec.mjs) | All projected domains, nested method names and argument counts against the [web vectors](../../crates/shell/tests/projection-vectors.json) |
+| [Events](specs/events.spec.mjs) | Host changes, media sessions, subscriptions, published events and out-of-order replies |
+| [Devices](specs/devices.spec.mjs) | Focused controller snapshots, local keyboard actions, mock serial, BLE and WebRTC sessions |
+| [Services](specs/services.spec.mjs) | Direct messages, lists and ContextVM requests against the shared mock store |
+| [Resources](specs/resources.spec.mjs) | Byte decoding, cancellation and writes to the mock filesystem |
+| [Intent](specs/intent.spec.mjs) and [INC](specs/domains.spec.mjs) | URI normalization, independent subscriptions, retained channel events and upload correlation |
 | [Field desk](specs/example.spec.mjs) | Startup, checklist changes, live theme, storage grants, reload, remount and shutdown |
 
 The [driver](lib/host.mjs) signs the exact HTML bytes with a temporary publisher key. The [Rust host](fixture/src/main.rs) verifies them, prepares the document and keeps each frame identity in Rust. Playwright intercepts requests to `https://kehto.test` and only lets the parent forward messages to that host over standard input. The example uses its own loopback server.
@@ -40,6 +45,8 @@ The host uses the real runtime, [mock services](../../crates/mocks/README.md) an
 
 `npm run coverage` collects Chromium V8 counters from the scripts that actually ran. It writes `test-results/projection-coverage.json`. The gate requires every executable line in the parent module, private channel and both example scripts. It also checks each local edit recorded by the [prelude generator](../../crates/shell/src/projection/sync-prelude.mjs). For an edit inside a multiline expression, the counter belongs to its innermost enclosing statement.
 
-The report lists unchanged upstream prelude lines separately for information. The gate measures line execution. It does not measure branch coverage or platform-specific native integrations.
+The same 100% gate applies to the unchanged upstream prelude. The report lists it separately so you can distinguish an upstream gap from a local edit. One fault test passes an unsupported domain directly to the pristine prelude template without a Rust registration. It verifies the empty fallback and the closed port. The production path rejects that required domain before rendering.
+
+These numbers measure executable lines. Branch coverage and platform-specific native integrations are outside this suite.
 
 See the [protocol revisions](../../docs/reference/protocols.md) for the exact Kehto web commit and NAP contracts. The transport follows [NIP-5D draft 2303 at c56ab13d](https://github.com/dskvr/nips/blob/c56ab13d448b9995db58885813e9901569a96218/5D.md). The first valid handoff binds the verified document. Optional `shell.ready` only requests its environment.

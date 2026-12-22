@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
+    "@scure/base": "2.0.0",
     "acorn": "8.19.2",
     "ast-v8-to-istanbul": "1.1.1",
     "istanbul-lib-coverage": "3.2.2",

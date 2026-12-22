@@ -166,3 +166,60 @@ test('a signed optional domain still requires an independent host grant', async 
   const storage = await enabled.frame();
   expect(await storage.evaluate(() => window.napplet.storage.getItem('name'))).toBeNull();
 });
+
+test('reassigning the namespace cannot add grants or replace protected adapters', async ({ host }) => {
+  const mount = await host.open({ domains: ['shell', 'inc', 'storage', 'identity', 'theme'] });
+  const frame = await mount.frame();
+  const result = await frame.evaluate(async () => {
+    const { shell, identity, theme, inc } = window.napplet;
+    const forged = { getPublicKey: () => 'forged' };
+    const configurable = { configurable: true, enumerable: true, writable: true };
+    window.napplet.authority = forged;
+    window.napplet.identity = forged;
+    Object.defineProperty(window.napplet, 'theme', { value: forged, ...configurable });
+    Object.defineProperty(window.napplet, 'storage', { value: forged, ...configurable });
+    delete window.napplet.shell;
+    delete window.napplet.storage;
+    const afterDelete = Object.keys(window.napplet).sort();
+    window.napplet = { authority: forged, identity: forged, inc: { emit: 'forged', extension: 1 } };
+    const current = window.napplet;
+    return {
+      afterDelete, restored: Object.keys(current).sort(),
+      preserved: current.shell === shell && current.identity === identity && current.theme === theme,
+      method: current.inc.emit === inc.emit, extension: current.inc.extension,
+      unavailable: !current.shell.supports('authority'),
+      pubkey: await current.identity.getPublicKey(),
+    };
+  });
+  expect(result).toEqual({
+    afterDelete: ['identity', 'inc', 'shell', 'theme'],
+    restored: ['identity', 'inc', 'shell', 'storage', 'theme'],
+    preserved: true, method: true, extension: 1, unavailable: true,
+    pubkey: expect.stringMatching(/^[0-9a-f]{64}$/),
+  });
+  expect((await mount.inspect()).messages.map(message => message.type)).toEqual(['shell.ready', 'identity.getPublicKey']);
+});
+
+test('a timed-out request rejects and its late reply cannot resolve a later call', async ({ host, page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    if (window !== window.top) Object.defineProperty(window.crypto, 'randomUUID', { value: undefined });
+  });
+  const mount = await host.open({ domains: ['theme'], manual: true });
+  const frame = await mount.frame();
+  await frame.evaluate(() => {
+    window.first = window.napplet.theme.get().catch(error => error.message);
+  });
+  await expect.poll(async () => (await mount.inspect()).messages.length).toBe(1);
+  await page.clock.fastForward(30_001);
+  expect(await frame.evaluate(() => window.first)).toMatch(/theme\.get timed out/);
+  await frame.evaluate(() => { window.next = window.napplet.theme.get(); });
+  await expect.poll(async () => (await mount.inspect()).messages.length).toBe(2);
+  const [first, next] = (await mount.inspect()).messages;
+  expect(first.id).toMatch(/^napplet-/);
+  expect(first.id).not.toBe(next.id);
+  const colors = { background: '#ffffff', text: '#333333', primary: '#0066cc' };
+  await mount.send({ type: 'theme.get.result', id: first.id, theme: { name: 'Old', colors } });
+  await mount.send({ type: 'theme.get.result', id: next.id, theme: { name: 'New', colors } });
+  expect(await frame.evaluate(() => window.next)).toEqual({ name: 'New', colors });
+});
