@@ -22,16 +22,15 @@ linking the Kehto host crates.
 ## Reproduce the comparison
 
 The fixtures come from [kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/conformance).
-After installing the web workspace and running `pnpm build` there, use Node 24
+After installing the web workspace and running `pnpm build` there, use Node 22.23.5
 or later to run the comparison from the Rust workspace.
 
 ```sh
-node crates/conformance/scripts/sync-web.mjs /path/to/kehto-web
+node crates/conformance/scripts/sync-web.mjs /path/to/kehto-web --check
 cargo test -p kehto-conformance --no-default-features
-git diff -- crates/conformance/fixtures crates/conformance/tests/web crates/cli/tests/web-args.json
 ```
 
-The script runs the web reporters and CLI parser, then captures the wire
+Omit `--check` to update the fixtures. The script runs the web reporters and CLI parser, then captures the wire
 requests, check definitions and operation inventory. It fixes the clock to the
 reference publisher's timestamp so fixture updates can be reviewed. The Rust
 tests read web JSON, compare terminal and JUnit output byte for byte and check

@@ -130,7 +130,7 @@ const args = inputs.map(args => {
   try { return { args, parsed: cli.parseConformanceArgs(args) } }
   catch (error) { return { args, error: error.message } }
 })
-write('../cli/tests/web-args.json', JSON.stringify(args, null, 2))
+write('tests/web/args.json', JSON.stringify(args, null, 2))
 
 // Use web's actual publication and verification path, with its documented
 // public test identities. Fixed auxiliary randomness stabilizes the fixture.
