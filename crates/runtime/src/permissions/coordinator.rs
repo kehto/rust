@@ -13,7 +13,7 @@ use std::sync::{Arc, Weak};
 /// A local, non-serializable handle. Replaying a completed ticket cannot mint another approval.
 #[derive(Clone, Debug)]
 pub struct ApprovalTicket {
-    _owner: Arc<()>,
+    pub(super) owner: Arc<()>,
     signal: ApprovalSignal,
 }
 
@@ -41,7 +41,7 @@ pub enum ApprovalProgress {
 }
 
 pub(super) struct Pending {
-    owner: Weak<()>,
+    pub owner: Weak<()>,
     pub window_id: String,
     pub request: PermissionRequest,
     pub signal: ApprovalSignal,
@@ -150,10 +150,7 @@ impl RuntimePermissions {
             displayed: None,
             deadline: (self.adapter.now)().saturating_add(self.adapter.timeout_ms),
         });
-        Ok(ApprovalTicket {
-            signal,
-            _owner: owner,
-        })
+        Ok(ApprovalTicket { signal, owner })
     }
 
     fn request_id(&mut self) -> ApprovalOutcome<String> {
@@ -325,6 +322,9 @@ impl RuntimePermissions {
         let signal = self.authorize(window_id, operation, requirements)?;
         signal.check()?;
         let value = execute(&signal);
+        if !signal.aborted() && !self.allowed(window_id, requirements, PermissionPhase::Operation) {
+            signal.cancel();
+        }
         signal.check()?;
         Ok(value)
     }

@@ -4,6 +4,7 @@ use kehto_firewall::{
     deserialize_permissions, revoke_permission_grant, serialize_permissions,
 };
 use serde::{Deserialize, Serialize};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// Failure classes supplied to the host without exposing the stored policy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -60,18 +61,20 @@ impl RuntimePermissions {
         let Some(backend) = &mut self.adapter.persistence else {
             return;
         };
-        let result = backend.load().and_then(|document| {
-            let Some(text) = document.filter(|s| !s.is_empty()) else {
-                return Ok(create_permission_state());
-            };
-            deserialize_permissions(&text, &self.adapter.policy).map_err(|error| {
-                if error == PermissionError::UnsupportedVersion {
-                    PermissionStorageFailure::UnsupportedVersion
-                } else {
-                    PermissionStorageFailure::InvalidState
-                }
-            })
-        });
+        let result = catch_unwind(AssertUnwindSafe(|| backend.load()))
+            .unwrap_or(Err(PermissionStorageFailure::LoadFailed))
+            .and_then(|document| {
+                let Some(text) = document.filter(|s| !s.is_empty()) else {
+                    return Ok(create_permission_state());
+                };
+                deserialize_permissions(&text, &self.adapter.policy).map_err(|error| {
+                    if error == PermissionError::UnsupportedVersion {
+                        PermissionStorageFailure::UnsupportedVersion
+                    } else {
+                        PermissionStorageFailure::InvalidState
+                    }
+                })
+            });
         match result {
             Ok(validated) => self.state = validated,
             Err(error) => {
@@ -89,7 +92,8 @@ impl RuntimePermissions {
             .ok_or(PermissionStorageFailure::StorageUnavailable)?;
         let document =
             serialize_permissions(state).map_err(|_| PermissionStorageFailure::SaveFailed)?;
-        storage.persist(&document)
+        catch_unwind(AssertUnwindSafe(|| storage.persist(&document)))
+            .unwrap_or(Err(PermissionStorageFailure::SaveFailed))
     }
 
     pub(super) fn commit(&mut self, next: PermissionState, durable: bool) -> ApprovalOutcome<()> {

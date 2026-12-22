@@ -145,3 +145,143 @@ fn persistent_denial_requires_verified_identity_and_a_successful_durable_write()
         assert!(permissions.grants().is_empty());
     }
 }
+
+#[test]
+fn the_host_gate_is_checked_again_after_execution() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let allowed = Arc::new(AtomicBool::new(true));
+    let access = allowed.clone();
+    let mut permissions = manager(
+        PermissionAdapter {
+            default_decision: Some(Box::new(|_, _| PermissionRuleAction::Allow)),
+            allowed: Some(Box::new(move |_, _, _| access.load(Ordering::Acquire))),
+            ..Default::default()
+        },
+        false,
+    );
+    for (live, expected) in [
+        (true, Ok("reply")),
+        (false, Err(ApprovalFailure::Cancelled)),
+    ] {
+        let mut work = None;
+        let operation = permissions.run("a", "theme.get", &[theme()], |signal| {
+            work = Some(signal.clone());
+            allowed.store(live, Ordering::Release);
+            "reply"
+        });
+        assert_eq!(operation, expected);
+        assert_eq!(work.unwrap().aborted(), !live);
+    }
+}
+
+#[test]
+fn a_failed_host_gate_cannot_reach_the_prompt() {
+    let mut permissions = manager(
+        PermissionAdapter {
+            allowed: Some(Box::new(|_, _, _| panic!("ACL service offline"))),
+            prompt: Some(Box::new(|_| {
+                ApprovalAnswer::Allow(PermissionLifetime::Session)
+            })),
+            ..Default::default()
+        },
+        false,
+    );
+    assert_eq!(
+        permissions
+            .authorize("a", "theme.get", &[theme()])
+            .unwrap_err(),
+        ApprovalFailure::Denied
+    );
+    assert!(permissions.grants().is_empty());
+}
+
+#[test]
+fn budget_errors_and_panics_fail_closed_without_poisoning_the_runtime() {
+    use kehto_rate_limit::RateLimitError;
+    use kehto_runtime::{RateLimitMode, TemporalDecision, TemporalObservation, TemporalPolicy};
+    struct Budget(bool);
+    impl TemporalPolicy for Budget {
+        fn evaluate(
+            &mut self,
+            _: &TemporalObservation,
+            _: RateLimitMode,
+        ) -> Result<TemporalDecision, RateLimitError> {
+            if self.0 {
+                panic!("budget interrupted")
+            }
+            Err(RateLimitError::InvalidObservation)
+        }
+        fn retire(&mut self, _: &str, _: &str) {}
+    }
+    for panic in [false, true] {
+        let mut permissions = manager(
+            PermissionAdapter {
+                prompt_rate_limiter: Some(Box::new(Budget(panic))),
+                prompt: Some(Box::new(|_| {
+                    ApprovalAnswer::Allow(PermissionLifetime::Session)
+                })),
+                ..Default::default()
+            },
+            false,
+        );
+        assert_eq!(
+            permissions
+                .authorize("a", "theme.get", &[theme()])
+                .unwrap_err(),
+            ApprovalFailure::Unavailable
+        );
+        assert!(permissions.available());
+        assert_eq!(permissions.pending_count(), 0);
+        assert!(permissions.grants().is_empty());
+    }
+}
+
+#[test]
+fn a_panicking_backend_cannot_publish_grants_or_reopen_unreadable_storage() {
+    use kehto_runtime::{PermissionPersistence, PermissionStorageFailure};
+    struct Disk(bool);
+    impl PermissionPersistence for Disk {
+        fn load(&mut self) -> Result<Option<String>, PermissionStorageFailure> {
+            if self.0 {
+                panic!("read failed")
+            }
+            Ok(None)
+        }
+        fn persist(&mut self, _: &str) -> Result<(), PermissionStorageFailure> {
+            panic!("write failed")
+        }
+    }
+    for load_fails in [false, true] {
+        let failures = Arc::new(Mutex::new(Vec::new()));
+        let reports = failures.clone();
+        let mut permissions = manager(
+            PermissionAdapter {
+                persistence: Some(Box::new(Disk(load_fails))),
+                on_storage_error: Some(Box::new(move |failure| {
+                    reports.lock().unwrap().push(failure)
+                })),
+                prompt: Some(Box::new(|_| {
+                    ApprovalAnswer::Allow(PermissionLifetime::Persistent)
+                })),
+                ..Default::default()
+            },
+            false,
+        );
+        assert_eq!(
+            permissions
+                .authorize("a", "theme.get", &[theme()])
+                .unwrap_err(),
+            ApprovalFailure::Unavailable
+        );
+        assert!(permissions.grants().is_empty());
+        assert_eq!(permissions.available(), !load_fails);
+        assert_eq!(
+            *failures.lock().unwrap(),
+            [if load_fails {
+                PermissionStorageFailure::LoadFailed
+            } else {
+                PermissionStorageFailure::SaveFailed
+            }]
+        );
+    }
+}

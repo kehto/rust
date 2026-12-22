@@ -215,10 +215,10 @@ impl RuntimePermissions {
         requirements: &[PermissionRequirement],
         phase: PermissionPhase,
     ) -> bool {
-        self.adapter
-            .allowed
-            .as_ref()
-            .is_none_or(|check| check(window_id, requirements, phase))
+        self.adapter.allowed.as_ref().is_none_or(|check| {
+            catch_unwind(AssertUnwindSafe(|| check(window_id, requirements, phase)))
+                .unwrap_or(false)
+        })
     }
 
     /// Dismiss this window's prompts and queued decisions after an ACL change.

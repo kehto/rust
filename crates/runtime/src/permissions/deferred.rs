@@ -3,6 +3,7 @@ use super::{
     ApprovalAnswer, ApprovalProgress, ApprovalPrompt, ApprovalTicket, PermissionAdmission,
     PermissionAdmissionRequest, PermissionPhase, RuntimePermissions,
 };
+use std::sync::{Arc, Weak};
 
 /// An outstanding launch decision. Keep this on the host side while the UI is open.
 ///
@@ -14,6 +15,10 @@ pub struct AdmissionTicket {
 }
 
 impl AdmissionTicket {
+    pub(super) fn owner(&self) -> Weak<()> {
+        Arc::downgrade(&self.approval.owner)
+    }
+
     /// Which provisional window this decision belongs to.
     pub fn window_id(&self) -> &str {
         &self.plan.window_id

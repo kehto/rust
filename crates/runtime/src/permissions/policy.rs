@@ -113,9 +113,12 @@ impl RuntimePermissions {
         // A standing rule can cover part of the request. The pure evaluator
         // leaves single-use grants untouched on Ask, so retire this request's
         // tokens in that case as well. A token must never outlive its request.
-        self.state = consumed
-            .state
-            .retain(|grant| grant.request_id.as_ref() != Some(&request.request_id));
+        self.state = consumed.state;
+        let spent =
+            |grant: &PermissionGrant| grant.request_id.as_ref() == Some(&request.request_id);
+        if entry.displayed.is_some() && self.grants().iter().any(spent) {
+            self.state = self.state.retain(|grant| !spent(grant));
+        }
         if !self.missing(request, consumed.decision)?.is_empty()
             || entry.signal.aborted()
             || !self.allowed(&entry.window_id, &request.requirements, entry.phase)

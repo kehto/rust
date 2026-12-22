@@ -206,3 +206,32 @@ fn optional_interface_waits_for_an_equivalent_prompt_without_holding_a_lock() {
     let token = runtime.register_admitted_session(document, &ready).unwrap();
     assert!(runtime.is_current(&token));
 }
+
+#[test]
+fn an_unrelated_queued_request_cannot_keep_an_expired_launch_alive() {
+    let clock = Arc::new(AtomicU64::new(0));
+    let now = clock.clone();
+    let mut runtime = setup(PermissionAdapter {
+        now: Box::new(move || now.load(Ordering::Acquire)),
+        timeout_ms: 10,
+        ..Default::default()
+    });
+    let (ticket, prompt) = prompt(begin(&mut runtime, &entry("reader")));
+    clock.store(5, Ordering::Release);
+    let sibling = runtime
+        .with_permissions(|p| {
+            p.begin_approval(
+                "reader",
+                "link.open",
+                &[PermissionRequirement::interface("link")],
+            )
+        })
+        .unwrap()
+        .unwrap();
+    clock.store(10, Ordering::Release);
+    runtime.with_permissions(RuntimePermissions::expire_pending);
+    assert!(prompt.signal.aborted());
+    assert!(sibling.aborted());
+    assert_eq!(runtime.with_permissions(|p| p.principals().len()), Some(0));
+    assert!(runtime.answer_document_admission(ticket, SESSION).is_none());
+}

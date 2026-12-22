@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{Identity, PermissionPrincipal, Runtime};
 use std::collections::BTreeMap;
-use std::sync::{Arc, Weak};
+use std::sync::Weak;
 
 pub(super) struct Preparation {
     pub identity: Identity,
@@ -21,7 +21,6 @@ pub(super) struct Preparation {
 /// source at the next queue sweep, including [timer sweeps](RuntimePermissions::expire_pending).
 pub struct DocumentAdmissionTicket {
     ticket: AdmissionTicket,
-    owner: Arc<()>,
 }
 
 impl DocumentAdmissionTicket {
@@ -68,10 +67,10 @@ impl RuntimePermissions {
         let abandoned: Vec<_> = self
             .preparations
             .iter()
-            .filter(|(window, pending)| {
+            .filter(|(_, pending)| {
                 pending.owner.as_ref().is_some_and(|owner| {
                     owner.strong_count() == 0
-                        || !self.pending.iter().any(|entry| entry.window_id == **window)
+                        || !self.pending.iter().any(|entry| entry.owner.ptr_eq(owner))
                 })
             })
             .map(|(window, _)| window.clone())
@@ -82,12 +81,12 @@ impl RuntimePermissions {
     }
 
     fn issue_document_ticket(&mut self, ticket: AdmissionTicket) -> DocumentAdmissionTicket {
-        let owner = Arc::new(());
+        let owner = ticket.owner();
         self.preparations
             .get_mut(ticket.window_id())
             .expect("pinned launch")
-            .owner = Some(Arc::downgrade(&owner));
-        DocumentAdmissionTicket { ticket, owner }
+            .owner = Some(owner);
+        DocumentAdmissionTicket { ticket }
     }
 
     fn document_progress(
@@ -192,20 +191,17 @@ impl Runtime {
         ticket: DocumentAdmissionTicket,
         answer: Option<ApprovalAnswer>,
     ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        let DocumentAdmissionTicket { ticket } = ticket;
         let window_id = ticket.window_id().to_owned();
         let mut policy = self.permissions.as_ref()?.lock().ok()?;
         let preparation = policy.preparations.get_mut(&window_id)?;
-        if !preparation
-            .owner
-            .as_ref()?
-            .ptr_eq(&Arc::downgrade(&ticket.owner))
-        {
+        if !preparation.owner.as_ref()?.ptr_eq(&ticket.owner()) {
             return None;
         }
         preparation.owner = None;
         let progress = match answer {
-            Some(choice) => policy.answer_admission(ticket.ticket, choice),
-            None => policy.poll_admission(ticket.ticket),
+            Some(choice) => policy.answer_admission(ticket, choice),
+            None => policy.poll_admission(ticket),
         };
         Some(policy.document_progress(&mut self.pending, &window_id, progress))
     }

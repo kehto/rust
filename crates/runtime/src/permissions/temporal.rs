@@ -1,5 +1,6 @@
 use super::{ApprovalFailure, ApprovalOutcome, RuntimePermissions};
 use kehto_rate_limit::{RateLimitAction, RateLimitError, RateLimitReason, RateLimiter};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 pub use kehto_rate_limit::{
     RateLimitDecision as TemporalDecision, RateLimitMode,
@@ -72,6 +73,9 @@ impl RuntimePermissions {
         prompt: bool,
     ) -> ApprovalOutcome<()> {
         let source = self.source(window_id)?;
+        if self.adapter.prompt_rate_limiter.is_none() && self.adapter.rate_limiter.is_none() {
+            return Ok(());
+        }
         let now = (self.adapter.now)();
         let observation = TemporalObservation {
             subject: source.subject.clone(),
@@ -87,9 +91,10 @@ impl RuntimePermissions {
             &mut self.adapter.rate_limiter
         };
         if let Some(policy) = policy {
-            let result = policy
-                .evaluate(&observation, mode)
-                .map_err(|_| ApprovalFailure::Unavailable)?;
+            let result = catch_unwind(AssertUnwindSafe(|| policy.evaluate(&observation, mode)))
+                .ok()
+                .and_then(Result::ok)
+                .ok_or(ApprovalFailure::Unavailable)?;
             if result.reason != RateLimitReason::WithinBudget
                 && let Some(report) = &mut self.adapter.on_rate_limit
             {
