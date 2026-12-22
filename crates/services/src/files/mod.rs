@@ -1,0 +1,13 @@
+//! Host-mediated filesystem, resource and upload services.
+//!
+//! The service owns message correlation and request lifetimes. Adapters resolve
+//! the authenticated window to the host's current principal and apply local
+//! policy. Nothing in an applet-supplied payload can identify another session.
+
+mod fs;
+mod fs_backend;
+mod fs_types;
+
+pub use fs::*;
+pub use fs_backend::*;
+pub use fs_types::*;
