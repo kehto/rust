@@ -68,15 +68,15 @@ pub(super) fn plan_async<T: Send + 'static>(
         } else {
             handler(state).plan_relay_operation(&window, &message)
         };
-        if !cancelled.load(Ordering::Acquire) {
-            let result = if expired(started, timeout) {
-                Err(UNAVAILABLE.into())
-            } else {
-                plan.unwrap_or_else(|| Err(UNAVAILABLE.into()))
-            };
-            if reply.send(result).is_ok() {
-                notifier.notify();
-            }
+        let result = if expired(started, timeout) {
+            Err(UNAVAILABLE.into())
+        } else {
+            plan.unwrap_or_else(|| Err(UNAVAILABLE.into()))
+        };
+        // A cancelled poller closes the return channel. Recheck after sending
+        // too, since its owner can retire the operation as the plan arrives.
+        if reply.send(result).is_ok() && !cancelled.load(Ordering::Acquire) {
+            notifier.notify();
         }
     });
     Box::new(move || {

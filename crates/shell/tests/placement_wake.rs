@@ -91,7 +91,9 @@ fn service_notifies_after_releasing_locks_and_rearms_after_drain() {
     });
     let (wake, hints) = mpsc::channel();
     options.on_deliveries_pending = Some(Arc::new(move || {
-        wake.send(lock.try_lock().is_ok()).unwrap();
+        // Release the probe guard before handing control to the receiver.
+        let unlocked = lock.try_lock().is_ok();
+        wake.send(unlocked).unwrap();
     }));
     let mut service = start_service_worker("theme", options, Default::default()).unwrap();
     for index in 0..2 {
@@ -105,6 +107,43 @@ fn service_notifies_after_releasing_locks_and_rearms_after_drain() {
     assert!(hints.recv_timeout(LIMIT).unwrap());
     service.fail();
     assert!(hints.try_recv().is_err());
+}
+
+#[test]
+fn service_wake_overrides_only_its_worker_queue() {
+    let (wake, hints) = mpsc::channel();
+    let adapter = wake.clone();
+    let worker_queue = wake.clone();
+    let runtime = Runtime::new(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || adapter.send("context").unwrap())),
+        ..Default::default()
+    });
+    let (busy, started) = mpsc::channel();
+    let (release, resume) = mpsc::channel();
+    let mut service = ServiceWorkerOptions::new(LockedService {
+        lock: Arc::default(),
+        busy: Some(busy),
+        resume: Some(resume),
+    });
+    service.on_deliveries_pending = Some(Arc::new(move || wake.send("service").unwrap()));
+    let options = RuntimeWorkerOptions {
+        on_deliveries_pending: Some(Arc::new(move || worker_queue.send("runtime").unwrap())),
+        ..Default::default()
+    };
+    let mut worker = start_runtime_worker(runtime, options.with_service("theme", service)).unwrap();
+    let token = worker.register_session(entry()).unwrap();
+    assert!(worker.handle_bound_message(&token, &get("read")).is_empty());
+    started.recv_timeout(LIMIT).unwrap();
+    release.send(()).unwrap();
+    assert_eq!(hints.recv_timeout(LIMIT).unwrap(), "service");
+    let delivered = worker.drain_deliveries();
+    assert_eq!(delivered[0].message["id"], "read");
+    // Delivery through the original service endpoint uses the adapter's
+    // notification even when queue-specific callbacks are present.
+    let observed: Vec<_> = hints.try_iter().collect();
+    assert!(observed.contains(&"context"));
+    assert!(!observed.contains(&"runtime"));
+    worker.destroy();
 }
 
 #[test]
