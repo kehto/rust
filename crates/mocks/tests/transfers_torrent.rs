@@ -4,7 +4,7 @@ use kehto_mocks::{
     MockOptions, binary_length, create_mock_torrent_service, linux_distros, mock_metainfo,
     parse_torrent_source, torrent_status,
 };
-use kehto_runtime::{Runtime, SessionEntry};
+use kehto_runtime::{Runtime, ServiceHandler, SessionEntry};
 use serde_json::{Value, json};
 
 fn add(id: &str, options: Value) -> Value {
@@ -18,7 +18,7 @@ fn read(job: &str) -> Value {
 
 #[test]
 fn same_request_id_in_two_windows_has_two_independent_terminal_outcomes() {
-    let mock = create_mock_torrent_service(MockOptions::default());
+    let mut mock = create_mock_torrent_service(MockOptions::default());
     for window in ["a", "b"] {
         assert_eq!(
             mock.dispatch(window, &add(window, json!({})))[0]["ack"]["ok"],
@@ -29,6 +29,11 @@ fn same_request_id_in_two_windows_has_two_independent_terminal_outcomes() {
     for window in ["a", "b", "a"] {
         assert!(mock.dispatch(window, &read(window)).is_empty());
     }
+    mock.on_capability_revoked("unrelated", Some("torrent"));
+    let state = mock.mock.state();
+    assert_eq!(state["pendingReads"].as_object().unwrap().len(), 2);
+    assert!(state.get("jobOrder").is_none());
+    assert!(state["jobs"]["a"].get("owner").is_none());
     let cancel = json!({"type":"torrent.cancel","id":"stop","requestId":"same"});
     let responses = mock.dispatch("a", &cancel);
     assert_eq!(responses[0]["id"], "same");

@@ -53,6 +53,7 @@ fn invalid_requests_cannot_allocate_work() {
     for req in [
         json!({"type":"soulseek.browse","id":"x","username":"peer","extra":true}),
         json!({"type":"soulseek.results","id":"y","queryId":null}),
+        json!({"type":"soulseek.release","id":"bad","kind":"transfer","handle":null}),
         json!({"type":"soulseek.search","id":"z","request":{"text":"é".repeat(513)}}),
         json!({"type":"soulseek.search","id":"nul","request":{"text":"No\0"}}),
     ] {

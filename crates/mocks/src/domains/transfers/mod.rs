@@ -123,6 +123,39 @@ pub(crate) fn initial(domain: &str, state: &mut Value, options: &MockOptions) {
     }
 }
 
+// Keep the internal scheduling and ownership data out of public snapshots.
+// The web interface indexes pending reads by request ID. Two independent
+// callers can use the same ID, so retain composite keys for that case.
+pub(crate) fn transfer_snapshot(domain: &str, fields: &mut serde_json::Map<String, Value>) {
+    for key in ["requests", "tick", "retired", "jobOrder", "nextRead"] {
+        fields.remove(key);
+    }
+    if matches!(domain, "torrent" | "nzb") {
+        for job in fields["jobs"]
+            .as_object_mut()
+            .expect("transfer jobs")
+            .values_mut()
+        {
+            job.as_object_mut().expect("job record").remove("owner");
+        }
+    }
+    if domain == "torrent" {
+        let pending = fields["pendingReads"]
+            .as_object_mut()
+            .expect("pending reads");
+        let mut by_id = serde_json::Map::new();
+        for item in pending.values_mut() {
+            item.as_object_mut()
+                .expect("pending read")
+                .remove("sequence");
+            by_id.insert(text(&item["requestId"]).to_owned(), item.clone());
+        }
+        if by_id.len() == pending.len() {
+            *pending = by_id;
+        }
+    }
+}
+
 pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
     let domain = c.route.split('.').next().expect("mock domain");
     match domain {
