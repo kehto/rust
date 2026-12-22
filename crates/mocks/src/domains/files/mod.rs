@@ -1,6 +1,7 @@
 //! Deterministic file fixtures. No operation reaches a host file, signer or network.
 
 mod bytes;
+mod fs;
 
 pub use bytes::*;
 
@@ -27,12 +28,18 @@ fn payload(value: &Value) -> Option<Vec<u8>> {
 }
 
 pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
-    upload::handle(c, state);
+    if c.route.starts_with("fs.") {
+        fs::handle(c, state);
+    } else {
+        upload::handle(c, state);
+    }
 }
 
 pub(crate) fn destroy(domain: &str, state: &mut Value, window: &str) {
     if domain == "upload" {
         upload::destroy(state, window);
+    } else if domain == "fs" {
+        fs::destroy(state, window);
     }
 }
 
