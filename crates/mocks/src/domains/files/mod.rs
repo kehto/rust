@@ -1,5 +1,6 @@
 //! Deterministic file fixtures. No operation reaches a host file, signer or network.
 
+mod blossom;
 mod bytes;
 mod fs;
 mod resource;
@@ -40,13 +41,18 @@ fn blob_hash(path: &str) -> Option<&str> {
     crate::is_hex(hash, 64).then_some(hash)
 }
 
+pub(crate) fn initial(domain: &str, state: &mut Value, options: &MockOptions) {
+    if domain == "blossom" {
+        blossom::initial(state, options);
+    }
+}
+
 pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
-    if c.route.starts_with("fs.") {
-        fs::handle(c, state);
-    } else if c.route.starts_with("resource.") {
-        resource::handle(c, state);
-    } else {
-        upload::handle(c, state);
+    match c.route.split_once('.').expect("file domain route").0 {
+        "fs" => fs::handle(c, state),
+        "resource" => resource::handle(c, state),
+        "blossom" => blossom::handle(c, state),
+        _ => upload::handle(c, state),
     }
 }
 

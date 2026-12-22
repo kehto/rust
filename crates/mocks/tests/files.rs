@@ -93,3 +93,8 @@ fn web_fs_replies_and_ordered_watch_events() {
 fn web_resource_replies() {
     replay("resource");
 }
+
+#[test]
+fn web_blossom_requests() {
+    replay("blossom");
+}
