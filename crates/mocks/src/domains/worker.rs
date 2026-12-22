@@ -142,14 +142,18 @@ fn failure(c: &mut MockRouteContext<'_>, worker: &mut Value, code: &str, message
 }
 
 pub(super) fn handle(c: &mut MockRouteContext<'_>, s: &mut Value) {
-    if c.route != "worker.send" && text(&c.message["id"]).is_empty() {
-        return;
+    if c.route != "worker.send" {
+        let request_id = text(&c.message["id"]);
+        // Only the first outstanding request owns this correlation ID.
+        if request_id.is_empty() || c.is_pending(request_id) {
+            return;
+        }
     }
-    if c.route == "worker.info" {
-        return c.reply(json!({"ok":true,"limits":s["limits"]}));
-    }
-    if c.route == "worker.create" {
-        return create(c, s);
+    match c.route {
+        "worker.info" => return c.reply(json!({"ok":true,"limits":s["limits"]})),
+        "worker.create" => return create(c, s),
+        "worker.send" | "worker.post" | "worker.terminate" => {}
+        _ => return,
     }
     let Some(id) = c.message["workerId"].as_str() else {
         return reject(c, "INVALID_REQUEST", "workerId must be text.");
@@ -247,33 +251,48 @@ pub(super) fn revoke(e: &mut Engine, window: &str) {
     }
 }
 
+fn terminate_with_error(e: &mut Engine, id: &str, code: &str, message: &str, reason: &str) -> bool {
+    let worker = &mut e.data["workers"][id];
+    let window = text(&worker["windowId"]).to_owned();
+    close(worker, reason);
+    e.mailbox.push(&window, error(id, code, message));
+    e.mailbox.push(&window, closed(id, reason))
+}
+
 impl MockService {
-    /// Simulate an output event from a live mock worker.
+    /// Simulate an output event from a live mock worker. Oversized output
+    /// terminates the worker and returns false, as required by NAP-WORKER.
     pub fn emit_message(&self, id: &str, data: &Value) -> bool {
-        let e = self.mock.lock();
-        let w = &e.data["workers"][id];
-        w["state"] == "live"
-            && data.to_string().len() as u64
-                <= e.data["limits"]["maxMessageBytes"]
-                    .as_u64()
-                    .expect("worker payload limit")
-            && e.mailbox.push(
-                text(&w["windowId"]),
-                json!({"type":"worker.message","workerId":id,"data":data}),
-            )
+        let mut e = self.mock.lock();
+        if self.domain() != "worker" || e.data["workers"][id]["state"] != "live" {
+            return false;
+        }
+        let max = e.data["limits"]["maxMessageBytes"]
+            .as_u64()
+            .expect("worker payload limit");
+        if data.to_string().len() as u64 > max {
+            terminate_with_error(
+                &mut e,
+                id,
+                "LIMIT_EXCEEDED",
+                "Worker output exceeds maxMessageBytes.",
+                "limitExceeded",
+            );
+            return false;
+        }
+        e.mailbox.push(
+            text(&e.data["workers"][id]["windowId"]),
+            json!({"type":"worker.message","workerId":id,"data":data}),
+        )
     }
+
     /// Emit one ordered error/closed pair for a live worker.
     pub fn crash(&self, id: &str, message: &str) -> bool {
         let mut e = self.mock.lock();
-        if e.data["workers"][id]["state"] != "live" {
+        if self.domain() != "worker" || e.data["workers"][id]["state"] != "live" {
             return false;
         }
-        let w = &mut e.data["workers"][id];
-        let window = text(&w["windowId"]).to_owned();
-        close(w, "failed");
-        e.mailbox
-            .push(&window, error(id, "EXECUTION_FAILED", message));
-        e.mailbox.push(&window, closed(id, "failed"))
+        terminate_with_error(&mut e, id, "EXECUTION_FAILED", message, "failed")
     }
 }
 

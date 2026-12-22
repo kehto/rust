@@ -92,6 +92,7 @@ on the host because one backing store may hold several applets' data.
 | `mock.state()` | A snapshot of the current service state. |
 | `mock.routes()` | Exact inbound message names. |
 | `mock.sent()` | Accepted replies and pushes in delivery order, including each recipient. |
+| `mock.now()` | Current virtual time in milliseconds. |
 | `mock.advance_by(ms)` | Advances this service's virtual clock and returns newly delivered messages. |
 | `mock.reset()` | Cancels timers and subscriptions, clears deliveries and restores the original seed. |
 | `mock.runtime()` | The runtime context while the handler is registered. |
@@ -145,7 +146,9 @@ All traffic stays in memory. This helper never grants applet network access.
 
 `is_mock_worker_data` validates raw JSON text or bytes at a host boundary.
 Rust callers with a `serde_json::Value` already hold valid `MockWorkerData`.
-The worker service checks size and queue limits.
+The worker checks limits in UTF-8 bytes and reserves request IDs until
+delivery. Oversized output emits one error and one terminal event. Policy
+revocation closes live workers and retains their IDs until the window closes.
 
 ## Domains
 

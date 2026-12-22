@@ -338,7 +338,7 @@ impl MockService {
             return None;
         }
         let mut e = self.mock.lock();
-        let schema = e.data["schemas"].get(window)?.get("schema")?;
+        let schema = e.data["schemas"][window].get("schema")?;
         let resolved = resolve(schema, values, &Value::Null);
         let mut explicit = values.clone();
         retain_explicit(schema, &mut explicit);

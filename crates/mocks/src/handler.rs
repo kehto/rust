@@ -365,7 +365,10 @@ impl ServiceHandler for MockService {
         }
     }
     fn on_permission_revoked(&mut self, window_id: &str) {
-        if matches!(self.domain(), "webrtc" | "pow" | "torrent" | "soulseek") {
+        if matches!(
+            self.domain(),
+            "webrtc" | "pow" | "torrent" | "soulseek" | "worker"
+        ) {
             self.on_capability_revoked(window_id, None);
         } else {
             self.on_window_destroyed(window_id);
