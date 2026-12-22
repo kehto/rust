@@ -60,7 +60,7 @@ node scripts/parity.mjs audit
 
 Open `target/parity-report.md` or download it from the `quality-and-parity` artifact in CI. The report lists 23 typed import paths across 11 packages. It includes 396 function signatures and 1,024 callable members, counting re-exports at each import path. The four untyped paths cover browser assets and package metadata.
 
-Each fraction shows how many web declarations have a candidate in rustdoc. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
+Each fraction shows how many web declarations have a candidate in rustdoc. The detail tables display the Rust path and signature beside each web declaration. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
 
 Review unmatched rows before migrating. A TypeScript callback may be a Rust field, and a trait implementation can supply a method absent from a type's inherent methods. These mappings cover common cases.
 

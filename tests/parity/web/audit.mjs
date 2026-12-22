@@ -1,6 +1,6 @@
 // Treat public names as discovery aids. The fixture runner checks behavior.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import * as projection from '../../../crates/shell/src/projection/browser.js'
 
 const code = text => '`' + text.replaceAll('|', '\\|') + '`'
@@ -37,14 +37,14 @@ function declaration(html) {
     .replaceAll('&gt;', '>').replaceAll('&#39;', "'").replace(/\s+/g, ' ').trim()
 }
 
-function methods(page, key, kind, output) {
+function methods(page, key, owner, kind, output) {
   const service = page.split('id="trait-implementations"')[0]
   for (const [, name, header] of service.matchAll(
     /<section id="(?:ty)?method\.([\w#]+)"[^>]*>.*?<h4 class="code-header">(.*?)<\/h4>/gs,
   )) {
     const signature = declaration(header)
     if (kind === 'trait' || signature.startsWith('pub ')) {
-      output.methods.set(key + '.' + name, signature)
+      output.methods.set(key + '.' + name, { path: owner + '::' + name, signature })
     }
   }
 }
@@ -58,16 +58,16 @@ function inspectRustdoc(target, pkg) {
     /<a href="((?:\w+\/)*(fn|type|struct|enum|trait|constant|static)\.(\w+)\.html)">/g,
   )) {
     const page = readFileSync(join(base, path), 'utf8')
-    const full = path.split('/').slice(0, -1).concat(name).join('::')
+    const full = [crate, ...path.split('/').slice(0, -1), name].join('::')
     if (kind === 'fn') {
       const match = page.match(/<pre class="rust item-decl"><code>(.*?)<\/code>/s)
       if (!match) throw new Error('Cannot read ' + path + ' from rustdoc')
-      result.functions.set(name, declaration(match[1]))
+      result.functions.set(name, { path: full, signature: declaration(match[1]) })
     } else if (kind === 'constant' || kind === 'static') {
-      result.values.set(name, full)
+      result.values.set(name, { path: full })
     } else {
-      result.types.set(name, full)
-      if (kind !== 'type') methods(page, name, kind, result)
+      result.types.set(name, { path: full })
+      if (kind !== 'type') methods(page, name, full, kind, result)
     }
   }
   if (!result.functions.size && !result.types.size) {
@@ -99,19 +99,20 @@ function compare(entry, web, rust) {
   const projectionOnly = rows.filter(row => row.binding && !row.candidate).length
   const counts = [group('Function'), group('Member'), group('Type'), group('Value'), projectionOnly]
   const detail = rows.map(({kind, declaration, candidate, binding}) => {
-    const location = candidate ? code(candidate) : binding ? code(binding) : 'Unmatched'
-    return '| ' + kind + ' | ' + code(declaration) + ' | ' + location + ' |'
+    const path = candidate?.path ?? binding
+    const location = path ? code(path) : 'Unmatched'
+    const signature = candidate?.signature ? code(candidate.signature) : '—'
+    return '| ' + kind + ' | ' + code(declaration) + ' | ' + location + ' | ' + signature + ' |'
   })
   return {
     summary: '| ' + code('@kehto/' + entry) + ' | ' + counts.join(' | ') + ' |',
     detail: ['## ' + code('@kehto/' + entry), '',
-      '| Kind | Web declaration | Rust or browser candidate |', '| --- | --- | --- |',
+      '| Kind | Web declaration | Rust or browser candidate | Rust signature |', '| --- | --- | --- | --- |',
       ...detail, ''],
   }
 }
 
-export function audit(root, api) {
-  const target = resolve(root, process.env.CARGO_TARGET_DIR ?? 'target')
+export function audit(target, api) {
   const crates = new Map()
   const summary = [
     '| Entry point | Functions | Members | Types | Values | Browser only |',
@@ -145,6 +146,5 @@ export function audit(root, api) {
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',
     ...summary, '', ...details,
   ].join('\n'))
-  console.log(summary.join('\n'))
-  console.log('API report written to', path)
+  return { path, summary: summary.join('\n') }
 }

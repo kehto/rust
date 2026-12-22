@@ -88,7 +88,10 @@ function packageCaptures(web) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (mode === 'audit') {
     const { audit } = await import('../tests/parity/web/audit.mjs')
-    audit(root, readJson(join(fixtures, 'api.json')))
+    const target = resolve(root, process.env.CARGO_TARGET_DIR ?? 'target')
+    const report = audit(target, readJson(join(fixtures, 'api.json')))
+    console.log(report.summary)
+    console.log('API report written to', report.path)
   } else if (['check', 'record'].includes(mode) && checkout) {
     const web = resolve(checkout)
     verifySource(web)

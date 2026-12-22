@@ -4,7 +4,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { audit } from '../tests/parity/web/audit.mjs'
 import { verifySource } from './parity.mjs'
+
+const read = name => JSON.parse(readFileSync(
+  new URL('../tests/parity/fixtures/' + name + '.json', import.meta.url), 'utf8',
+))
 
 test('the comparison rejects a different release and edits inside nested package sources', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'kehto-reference-'))
@@ -31,9 +37,6 @@ test('the comparison rejects a different release and edits inside nested package
 })
 
 test('the pinned inventory retains optional types, aliases, callable fields and nested methods', () => {
-  const read = name => JSON.parse(readFileSync(
-    new URL('../tests/parity/fixtures/' + name + '.json', import.meta.url), 'utf8',
-  ))
   const { entries, revision } = read('api')
   assert.equal(revision, read('behavior').revision)
   assert.equal(entries.acl.functions.createState, '(policy?: "permissive" | "restrictive"): AclState')
@@ -43,4 +46,26 @@ test('the pinned inventory retains optional types, aliases, callable fields and 
     '(fromName: string, text: string, conversationId?: string): DmMessage | undefined')
   assert.equal(entries.wm.methods['WmService.window.move'], '(id: WindowId, toWorkspace: WorkspaceId): void')
   assert.ok(entries['acl/capabilities'].values.includes('CAP_DM_READ'))
+})
+
+test('the audit identifies paths and signatures in real Rust documentation', t => {
+  const target = mkdtempSync(join(tmpdir(), 'kehto-api-'))
+  t.after(() => rmSync(target, { recursive: true }))
+  // Both crates can build directly with rustdoc. Disabling ACL's optional JSON
+  // adapter also proves the report distinguishes missing functions.
+  for (const name of ['acl', 'wm']) {
+    const file = new URL('../crates/' + name + '/src/lib.rs', import.meta.url)
+    execFileSync('rustdoc', [
+      '--edition', '2024', '--crate-name', 'kehto_' + name,
+      '--output', join(target, 'doc'), fileURLToPath(file),
+    ])
+  }
+  const api = read('api')
+  const { acl, wm } = api.entries
+  const { path } = audit(target, { ...api, entries: { acl, wm } })
+  const report = readFileSync(path, 'utf8')
+  assert.match(report, /createState\(.*kehto_acl::create_state.*pub fn create_state\(/)
+  assert.match(report, /\bserialize\(.*Unmatched/)
+  assert.match(report, /WmService\.window\.move\(.*kehto_wm::Windows::move_to.*pub fn move_to\(/)
+  assert.match(report, /WmHostHooks\.selectLayout\(.*kehto_wm::WmHostHooks::select_layout/)
 })
