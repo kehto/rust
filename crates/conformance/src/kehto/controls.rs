@@ -24,6 +24,14 @@ impl KehtoSession {
         let identity = origin.identity();
         let endpoint = registry.get_window_id(frame)?;
         match name {
+            "frame.identity" => {
+                let entry = self
+                    .bridge
+                    .runtime()
+                    .session_registry()
+                    .get_entry_by_window_id(endpoint)?;
+                return Some(json!({"dTag":entry.d_tag, "artifactHash":entry.aggregate_hash}));
+            }
             "acl.capability" => {
                 return Some(json!(
                     kehto_runtime::resolve_capabilities_nap(payload["type"].as_str()?).sender_cap

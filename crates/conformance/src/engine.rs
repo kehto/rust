@@ -66,6 +66,11 @@ pub struct CollectContext<'a> {
 }
 
 impl CollectContext<'_> {
+    /// Pick a non-shell domain independently of the requested catalog filter.
+    pub fn anchor(&self) -> Option<crate::AnchorDomain> {
+        crate::pick_anchor(&self.advertised.domains)
+    }
+
     /// Is this domain available and selected by the user?
     pub fn selected(&self, domain: &str) -> bool {
         self.advertised.domains.iter().any(|name| name == domain)

@@ -40,6 +40,12 @@ returns actual deliveries and retires endpoints. Keep `control` and `trigger`
 on the trusted host side. They let a test drive events such as a disconnection
 without granting an applet administrative access.
 
+Use `CollectContext::anchor` to select a correlated request for a liveness
+check. `pick_anchor` prefers storage, then theme, then identity, regardless of
+the operation filter. The wire scenario skips hosts that expose none of these.
+The built-in target records the identity from the runtime session registry
+through its trusted `frame.identity` control.
+
 Use `run_conformance_with` for an explicit list of scenarios and a callback
 after each check. Disable the default `kehto` feature to use the engine,
 fixtures and reporters independently of the first-party runtime.

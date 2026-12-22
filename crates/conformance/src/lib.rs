@@ -11,9 +11,11 @@ pub use authority::*;
 pub use model::*;
 pub use reporters::*;
 
+mod anchor;
 mod engine;
 mod target;
 
+pub use anchor::*;
 pub use engine::*;
 pub use target::*;
 

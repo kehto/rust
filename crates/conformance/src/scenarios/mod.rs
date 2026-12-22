@@ -8,6 +8,7 @@ use crate::{
 };
 
 mod core;
+mod wire;
 
 #[derive(Deserialize)]
 struct CheckRow {
@@ -62,7 +63,7 @@ pub fn nip5d_load_scenario() -> Scenario {
 
 /// Identity binding, silence on malformed traffic and independent domain access.
 pub fn nip5d_wire_scenario() -> Scenario {
-    scenario("nip5d-wire", core::wire)
+    scenario("nip5d-wire", wire::collect)
 }
 
 /// Presence, readiness, local support queries and environment scoping.
