@@ -172,21 +172,7 @@ impl ResourceService {
         url: &str,
         signal: ApprovalSignal,
     ) -> Result<ResourceStream, ResourceServiceError> {
-        let job = ResourceJob {
-            caller: ResourceCaller::new(
-                window,
-                self.runtime.as_ref(),
-                self.warning.clone(),
-                signal.clone(),
-            ),
-            info: self.options.resource_info.clone(),
-            fetch: self.options.fetch.clone(),
-        };
-        let (response, init) = job.open(url, &job.limits()?)?;
-        Ok(
-            ResourceStream::new(response.mime, std::io::Cursor::new(response.bytes), signal)
-                .with_authorization(init),
-        )
+        self.playback_reader(window, url, signal, false)()
     }
 
     /// Open a classified stream for a host media adapter. Keep the supplied
@@ -197,21 +183,53 @@ impl ResourceService {
         url: &str,
         signal: ApprovalSignal,
     ) -> Result<ResourceStream, ResourceServiceError> {
-        validate_url(url)?;
-        let stream = self.options.stream.as_ref().ok_or_else(|| {
-            ResourceServiceError::new(
-                ResourceErrorCode::UnsupportedScheme,
-                "live media unavailable",
-            )
-        })?;
-        let caller =
-            ResourceCaller::new(window, self.runtime.as_ref(), self.warning.clone(), signal);
-        let mut init = caller.begin(url)?;
-        let playback = stream(url, &mut init)?;
-        if init.cancelled() {
-            return Err(ResourceAuthorizationError::Denied.into());
+        self.playback_reader(window, url, signal, true)()
+    }
+
+    // Capture the original caller before dispatch. A worker that runs after
+    // a window reload must never look up a replacement by window name.
+    pub(crate) fn playback_reader(
+        &self,
+        window: &str,
+        url: &str,
+        signal: ApprovalSignal,
+        stream: bool,
+    ) -> impl FnOnce() -> Result<ResourceStream, ResourceServiceError> + Send + 'static + use<>
+    {
+        let job = ResourceJob {
+            caller: ResourceCaller::new(
+                window,
+                self.runtime.as_ref(),
+                self.warning.clone(),
+                signal.clone(),
+            ),
+            info: self.options.resource_info.clone(),
+            fetch: self.options.fetch.clone(),
+        };
+        let url = url.to_owned();
+        let resolver = self.options.stream.clone();
+        move || {
+            if !stream {
+                let (response, init) = job.open(&url, &job.limits()?)?;
+                let bytes = std::io::Cursor::new(response.bytes);
+                return Ok(
+                    ResourceStream::new(response.mime, bytes, signal).with_authorization(init)
+                );
+            }
+            validate_url(&url)?;
+            let resolve = resolver.ok_or_else(|| {
+                ResourceServiceError::new(
+                    ResourceErrorCode::UnsupportedScheme,
+                    "live media unavailable",
+                )
+            })?;
+            let mut init = job.caller.begin(&url)?;
+            let playback = resolve(&url, &mut init)?;
+            if init.cancelled() {
+                return Err(ResourceAuthorizationError::Denied.into());
+            }
+            Ok(playback.with_authorization(init))
         }
-        Ok(playback.with_authorization(init))
     }
 }
 
