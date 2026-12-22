@@ -173,3 +173,18 @@ fn apply(service: &mut MockService, name: &str, data: &Value) -> Option<()> {
     }
     Some(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mismatched_host_control_cannot_mutate_another_domain() {
+        let mut service = kehto_mocks::create_mock_identity_service(Default::default());
+        let initial = service.mock.state();
+        let payload = json!({"endpoint":"test"});
+        assert_eq!(apply(&mut service, "theme.publish", &payload), None);
+        assert_eq!(apply(&mut service, "identity.future", &payload), None);
+        assert_eq!(service.mock.state(), initial);
+    }
+}

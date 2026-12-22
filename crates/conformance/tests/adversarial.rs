@@ -39,6 +39,13 @@ impl TargetSession for PartialSession {
     }
 
     fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String> {
+        if self.shell == ShellMode::ShellAbsent {
+            match spec.label.as_str() {
+                "required" => return Err("unavailable preflight".into()),
+                "secondary" => return Ok(ProbeEndpoint::Rejected("no secondary publisher".into())),
+                _ => {}
+            }
+        }
         if spec.label == "domain-serial" {
             return Ok(ProbeEndpoint::Rejected("device unavailable".into()));
         }
@@ -147,7 +154,9 @@ fn incomplete_targets_keep_each_failure_and_its_wire_evidence() {
     assert!(
         run.checks
             .iter()
-            .filter(|row| row.definition.id == "nip5d/port-binding")
+            .filter(
+                |row| row.definition.id == "nip5d/port-binding" && row.variant.ends_with("present")
+            )
             .all(|row| row.outcome.status == CheckStatus::Skip)
     );
     assert!(

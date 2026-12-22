@@ -200,3 +200,57 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
     catalog.finish(&mut evidence);
     Ok(evidence)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{CheckStatus, InventoryOperation, OperationCoverage};
+
+    #[test]
+    fn future_operations_and_optional_fields_stay_visible() {
+        let mut inventory = INVENTORY
+            .iter()
+            .find(|row| row.domain == "theme")
+            .unwrap()
+            .clone();
+        inventory.operations.push(InventoryOperation {
+            message_type: "theme.future".into(),
+            sources: vec!["spec".into()],
+        });
+        inventory.findings.push(json!({"type":"theme.get.result","field":"future","spec":"optional","package":"required"}));
+        let mut run = DomainRun::default();
+        let coverage = run.coverage(&inventory);
+        assert!(
+            coverage
+                .drift
+                .iter()
+                .any(|message| message.contains("theme.future"))
+        );
+        let future = coverage.operations.last().unwrap();
+        assert_eq!(future.status, CheckStatus::Skip);
+        assert_eq!(future.coverage, OperationCoverage::Uncovered);
+        let mut catalog = Catalog::default();
+        catalog.inspect(&inventory, &run);
+        assert_eq!(catalog.comparisons.len(), 1);
+        assert!(catalog.required.is_empty());
+
+        let upload = INVENTORY.iter().find(|row| row.domain == "upload").unwrap();
+        run.wire
+            .push(json!({"case":"upload/info","problem":"Missing correlated reply"}));
+        catalog.inspect(upload, &run);
+        assert_eq!(catalog.unserved, ["upload"]);
+        assert!(
+            catalog
+                .required
+                .iter()
+                .any(|issue| issue.contains("requires info"))
+        );
+        assert!(
+            catalog
+                .required
+                .iter()
+                .any(|issue| issue.contains("requires status"))
+        );
+        assert_eq!(catalog.fields().status, CheckStatus::Fail);
+    }
+}

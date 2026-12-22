@@ -139,8 +139,7 @@ mod tests {
     #[test]
     fn child_failure_after_startup_is_a_harness_error() {
         let options = ConformanceCliOptions::default();
-        let process = Command::new("node");
-        let mut command = process;
+        let mut command = Command::new("node");
         command.args([
             "--eval",
             r#"require('node:readline').createInterface({input:process.stdin}).once('line',()=>{
@@ -157,5 +156,15 @@ mod tests {
         };
         let error = runner.wait_for_ui(ui, &mut io).unwrap_err();
         assert!(error.to_string().contains("UI exited with"));
+        let mut healthy = Command::new("node");
+        healthy.args([
+            "--eval",
+            r#"require('node:readline').createInterface({input:process.stdin}).once('line',()=>{
+            process.stdout.write('ready local-test\n')
+            process.stdin.destroy()
+        })"#,
+        ]);
+        let ui = start_harness_server(&mut healthy, Path::new("kehto"), &options).unwrap();
+        runner.wait_for_ui(ui, &mut io).unwrap();
     }
 }

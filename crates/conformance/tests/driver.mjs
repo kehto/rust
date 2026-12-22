@@ -1,6 +1,7 @@
 // Trusted process fixture. This checks Rust's request protocol and cleanup.
 // Chromium exercises the bundled projection in the browser integration job.
 import assert from 'node:assert/strict'
+import { closeSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 
 const output = data => process.stdout.write(JSON.stringify(data) + '\n')
@@ -41,6 +42,7 @@ switch (mode) {
   case 'malformed': process.stdout.write('{\n'); break
   case 'binary': process.stdout.write(Buffer.from([0xff, 10])); break
   case 'silent': break
+  case 'disconnect': closeSync(0); output({ op: 'hello' }); break
   default: await exercise()
 }
 reader.close()

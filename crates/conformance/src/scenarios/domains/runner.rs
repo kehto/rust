@@ -243,3 +243,23 @@ impl DomainRun {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::INVENTORY;
+
+    #[test]
+    fn one_failed_case_marks_the_entire_operation_failed() {
+        let inventory = INVENTORY.iter().find(|row| row.domain == "theme").unwrap();
+        let mut run = DomainRun::default();
+        run.outcomes.insert("theme/get".into(), (true, true));
+        run.outcomes
+            .insert("theme/get-after-change".into(), (false, false));
+        let coverage = run.coverage(inventory);
+        assert_eq!(coverage.operations[0].status, CheckStatus::Fail);
+        assert_eq!(coverage.operations[0].cases.len(), 2);
+        assert_eq!(coverage.authority_class, OperationCoverage::NapSpec);
+        assert!(!coverage.tested);
+    }
+}
