@@ -4,6 +4,26 @@ use kehto_services::llm::*;
 use serde_json::{Value, json};
 
 #[test]
+fn host_image_budgets_and_json_checks_follow_the_web_provider_helpers() {
+    let mut checked = 0;
+    for line in include_str!("llm/web.jsonl").lines() {
+        let row: Value = serde_json::from_str(line).unwrap();
+        let actual = match row["kind"].as_str() {
+            Some("images") => {
+                let turns: Vec<LlmMessage> =
+                    serde_json::from_value(row["messages"].clone()).unwrap();
+                json!(count_llm_images(&turns))
+            }
+            Some("object") => json!(is_json_object_text(row["value"].as_str().unwrap())),
+            _ => continue,
+        };
+        assert_eq!(actual, row["expected"]);
+        checked += 1;
+    }
+    assert_eq!(checked, 9);
+}
+
+#[test]
 fn web_provider_requests_match_the_same_credentials_parts_histories_and_options() {
     let mut count = 0;
     for line in include_str!("llm/web.jsonl").lines() {

@@ -5,7 +5,10 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const path = resolve(process.argv[2], 'packages/services/dist/index.js')
-const { buildLlmProviderRequest, parseLlmProviderResponse, createLlmStreamAccumulator, LLM_PROVIDER_PRESETS } = await import(pathToFileURL(path))
+const {
+  buildLlmProviderRequest, parseLlmProviderResponse, createLlmStreamAccumulator,
+  countLlmImages, isJsonObjectText, LLM_PROVIDER_PRESETS,
+} = await import(pathToFileURL(path))
 const cases = []
 const text = (value) => ({ type: 'text', text: value })
 const user = { role: 'user', content: [text('What is the weather in Berlin?')] }
@@ -94,6 +97,12 @@ stream(responses, [
   { type: 'response.completed', response: { usage: responseUsage } },
 ])
 stream(responses, [{ type: 'response.completed', response: completion }])
+for (const messages of [[system, user], [inputs.messages[1], assistant, { ...result, content: [image, image] }]]) {
+  cases.push({ kind: 'images', messages, expected: countLlmImages(messages) })
+}
+for (const value of [' {"nested":[1,2]}\n', '{}', '[]', '1', 'null', '"one"', '{"partial":']) {
+  cases.push({ kind: 'object', value, expected: isJsonObjectText(value) })
+}
 function capture(relative, data) {
   const file = new URL(relative, import.meta.url)
   if (process.argv.includes('--check')) {

@@ -85,6 +85,11 @@ reject unexpected redirects, limit response size and enforce timeouts.
 Avoid logging headers or prompts. The conversion helpers do not put those
 policies in place for you.
 
+Use `count_llm_images(&request.messages)` before sending a turn to check your
+image budget. It includes images from tool results. For a JSON turn, collect
+the answer's text parts in order and call `is_json_object_text`. The host
+still checks the fields it expects in the resulting object.
+
 ## Display a stream
 
 Set `HttpLlmProviderOptions.stream` to `true` and pass a callback as the

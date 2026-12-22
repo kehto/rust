@@ -224,6 +224,21 @@ impl LlmMessage {
     }
 }
 
+/// Count inline images across all turns, including images returned by tools.
+pub fn count_llm_images(messages: &[LlmMessage]) -> usize {
+    messages
+        .iter()
+        .flat_map(|message| &message.content)
+        .filter(|part| matches!(part, LlmPart::Image { .. }))
+        .count()
+}
+
+/// Check whether the complete text from a JSON turn parses as an object.
+/// Validate the object's shape against your application schema separately.
+pub fn is_json_object_text(text: &str) -> bool {
+    serde_json::from_str::<Value>(text).is_ok_and(|value| value.is_object())
+}
+
 /// Declaration offered to a model.
 #[derive(Debug, Clone, Eq, PartialEq, Deserialize)]
 pub struct LlmTool {
