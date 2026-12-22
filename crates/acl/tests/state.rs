@@ -150,6 +150,7 @@ fn explicit_import_merges_grants_blocks_and_quotas_and_warns_once() {
     assert!(old.entries.contains_key("pk1:chat:ff00"));
     assert!(!new.entries.contains_key("pk1:chat:ff00"));
     assert_eq!(migrate_acl_state(&old), new);
+    assert_eq!(migrate_acl_state(&new), new);
     assert_eq!(
         migrate_acl_state_with_report(&new, |message| warnings.push(message)),
         new
