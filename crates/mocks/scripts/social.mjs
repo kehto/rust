@@ -145,6 +145,7 @@ scenario('lists', {}, (send, call) => {
     }))
     send('add', { list, items, options: { create: true } })
   }
+  send('add', { list, items: [{ itemType: 5, value: 'bad' }] })
 })
 
 scenario('dm', { owner: 'bob', available: false, pageSize: 2 }, (send, call) => {

@@ -5319,6 +5319,35 @@
             }
           }
         ]
+      },
+      {
+        "message": {
+          "type": "lists.add",
+          "id": "58",
+          "list": {
+            "type": "follow-sets",
+            "identifier": "friends"
+          },
+          "items": [
+            {
+              "itemType": 5,
+              "value": "bad"
+            }
+          ]
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "lists.add.result",
+              "id": "58",
+              "ok": false,
+              "error": "unsupported-item",
+              "reason": "follow-sets does not accept itemType 5"
+            }
+          }
+        ]
       }
     ],
     "state": {
