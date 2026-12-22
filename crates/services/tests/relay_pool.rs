@@ -3,7 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use kehto_runtime::{
-    RelayItem, RelayPoolAdapter, RelayReceiver, RelaySubscriptionHandle, ServiceHandler,
+    ApprovalSignal, RelayItem, RelayPoolAdapter, RelayReceiver, RelaySubscriptionHandle,
+    ServiceHandler,
 };
 use kehto_services::{
     CacheServiceOptions, CoordinatedRelayOptions, RelayCallback, RelayDelivery,
@@ -23,6 +24,9 @@ struct Record {
     invalid_tier: bool,
     connect_failure: bool,
     publish_failure: Option<String>,
+    cancel_on_availability: Option<ApprovalSignal>,
+    cancel_on_publish: Option<ApprovalSignal>,
+    cancel_on_store: Option<ApprovalSignal>,
     cached: Vec<Value>,
     reads: usize,
     cache_offline: bool,
@@ -66,6 +70,9 @@ impl RelayPoolServiceOptions for Host {
     fn publish_to_relays(&mut self, urls: &[String], event: &Value) -> Result<(), String> {
         let mut state = self.0.lock().unwrap();
         state.publishes.push((urls.to_vec(), event.clone()));
+        if let Some(signal) = state.cancel_on_publish.take() {
+            signal.cancel();
+        }
         state.publish_failure.clone().map_or(Ok(()), Err)
     }
 
@@ -83,7 +90,11 @@ impl RelayPoolServiceOptions for Host {
     }
 
     fn is_available(&self) -> bool {
-        !self.0.lock().unwrap().offline
+        let mut state = self.0.lock().unwrap();
+        if let Some(signal) = state.cancel_on_availability.take() {
+            signal.cancel();
+        }
+        !state.offline
     }
 }
 
@@ -102,6 +113,9 @@ impl CacheServiceOptions for Host {
             return Err("quota".into());
         }
         state.cached.push(event.clone());
+        if let Some(signal) = state.cancel_on_store.take() {
+            signal.cancel();
+        }
         Ok(())
     }
     fn is_available(&self) -> bool {
@@ -318,11 +332,14 @@ fn publish_executes_frozen_tier_and_only_caches_after_success() {
     assert_eq!(host.0.lock().unwrap().selections, [Vec::<Value>::new()]);
     host.0.lock().unwrap().invalid_tier = true;
     let mut replies = vec![];
-    service.execute_relay_operation("w", &m, &plan, &mut |m| replies.push(m));
+    service.execute_relay_operation("w", &m, &plan, &ApprovalSignal::default(), &mut |m| {
+        replies.push(m)
+    });
     service.execute_relay_operation(
         "w",
         &json!({"type":"relay.unrecognized"}),
         &plan,
+        &ApprovalSignal::default(),
         &mut |m| replies.push(m),
     );
     assert_eq!(
@@ -460,4 +477,156 @@ fn native_pool_can_also_serve_planned_outbox_reads_and_publishes() {
         .unwrap();
     assert!(result.ok);
     assert!(result.relays["wss://relay.example"]);
+}
+
+fn execute(service: &mut dyn ServiceHandler, m: &Value, signal: &ApprovalSignal) -> Vec<Value> {
+    let plan = service.plan_relay_operation("w", m).unwrap().unwrap();
+    let mut replies = Vec::new();
+    service.execute_relay_operation("w", m, &plan, signal, &mut |m| replies.push(m));
+    replies
+}
+
+#[test]
+fn cancelled_replacement_never_closes_a_live_reader_or_touches_the_cache() {
+    let host = Host::default();
+    let mut service =
+        create_coordinated_relay(CoordinatedRelayOptions::new(host.clone(), host.clone()));
+    let m = subscribe("s");
+    handle(&mut service, "w", m.clone());
+    let signal = ApprovalSignal::default();
+    signal.cancel();
+    assert!(execute(&mut service, &m, &signal).is_empty());
+    assert!(
+        execute(
+            &mut service,
+            &json!({"type":"relay.publish","event":event("e")}),
+            &signal
+        )
+        .is_empty()
+    );
+    assert!(host.emit(0, RelayDelivery::Eose));
+    assert_eq!(
+        drain(&mut service),
+        [("w".into(), json!({"type":"relay.eose","subId":"s"}))]
+    );
+    let state = host.0.lock().unwrap();
+    assert_eq!(state.reads, 1);
+    assert_eq!(state.subscriptions.len(), 1);
+    assert!(state.cancelled.is_empty());
+    assert!(state.publishes.is_empty());
+}
+
+#[test]
+fn cancelling_a_cache_replay_stops_further_events_and_transport_start() {
+    let host = Host::default();
+    host.0.lock().unwrap().cached = vec![event("one"), event("two")];
+    let mut service =
+        create_coordinated_relay(CoordinatedRelayOptions::new(host.clone(), host.clone()));
+    let m = subscribe("s");
+    let plan = service.plan_relay_operation("w", &m).unwrap().unwrap();
+    let signal = ApprovalSignal::default();
+    let mut replies = Vec::new();
+    service.execute_relay_operation("w", &m, &plan, &signal, &mut |m| {
+        replies.push(m);
+        signal.cancel();
+    });
+    assert_eq!(
+        replies,
+        [json!({"type":"relay.event","subId":"s","result":{"event":event("one")}})]
+    );
+    assert!(host.0.lock().unwrap().subscriptions.is_empty());
+}
+
+#[test]
+fn cancellation_during_availability_check_prevents_network_calls() {
+    let host = Host::default();
+    let mut service = create_relay_pool_service(host.clone());
+    for m in [
+        subscribe("s"),
+        json!({"type":"relay.publish","event":event("e")}),
+    ] {
+        let signal = ApprovalSignal::default();
+        host.0.lock().unwrap().cancel_on_availability = Some(signal.clone());
+        assert!(execute(&mut service, &m, &signal).is_empty());
+        assert!(signal.aborted());
+    }
+    let state = host.0.lock().unwrap();
+    assert!(state.subscriptions.is_empty());
+    assert!(state.publishes.is_empty());
+}
+
+#[test]
+fn cancelled_publish_suppresses_cache_and_result_after_transport_returns() {
+    let host = Host::default();
+    let mut service =
+        create_coordinated_relay(CoordinatedRelayOptions::new(host.clone(), host.clone()));
+    let m = json!({"type":"relay.publishEncrypted","id":"p","event":event("ciphertext")});
+    for failure in [None, Some("offline".to_owned())] {
+        let signal = ApprovalSignal::default();
+        host.0.lock().unwrap().cancel_on_publish = Some(signal.clone());
+        host.0.lock().unwrap().publish_failure = failure;
+        assert!(execute(&mut service, &m, &signal).is_empty());
+        assert!(signal.aborted());
+    }
+    assert!(host.0.lock().unwrap().cached.is_empty());
+    let signal = ApprovalSignal::default();
+    host.0.lock().unwrap().publish_failure = None;
+    host.0.lock().unwrap().cancel_on_store = Some(signal.clone());
+    assert!(execute(&mut service, &m, &signal).is_empty());
+    let state = host.0.lock().unwrap();
+    assert_eq!(state.publishes.len(), 3);
+    assert_eq!(state.cached, [event("ciphertext")]);
+}
+
+#[test]
+fn cancellation_shuts_off_callbacks_and_discards_queued_items_before_drain() {
+    let host = Host::default();
+    let mut service =
+        create_coordinated_relay(CoordinatedRelayOptions::new(host.clone(), host.clone()));
+    let signal = ApprovalSignal::default();
+    assert!(execute(&mut service, &subscribe("s"), &signal).is_empty());
+    assert!(host.emit(0, RelayDelivery::event(event("stale"))));
+    signal.cancel();
+    assert!(!host.emit(0, RelayDelivery::Eose));
+    assert!(drain(&mut service).is_empty());
+    assert!(host.0.lock().unwrap().cached.is_empty());
+    let fresh = ApprovalSignal::default();
+    assert!(execute(&mut service, &subscribe("s"), &fresh).is_empty());
+    assert!(!host.emit(0, RelayDelivery::event(event("late"))));
+    assert!(host.emit(1, RelayDelivery::event(event("fresh"))));
+    assert!(host.emit(1, RelayDelivery::Eose));
+    host.0.lock().unwrap().cancel_on_store = Some(fresh.clone());
+    assert!(drain(&mut service).is_empty());
+    assert!(fresh.aborted());
+    assert!(drain(&mut service).is_empty());
+    let state = host.0.lock().unwrap();
+    assert_eq!(state.cached, [event("fresh")]);
+    assert_eq!(state.cancelled, [0, 1]);
+}
+
+#[test]
+fn explicit_execution_closes_only_the_requested_reader_while_signal_is_active() {
+    let host = Host::default();
+    let mut service = create_relay_pool_service(host.clone());
+    let m = subscribe("s");
+    handle(&mut service, "other", m.clone());
+    handle(&mut service, "w", m.clone());
+    let plan = service.plan_relay_operation("w", &m).unwrap().unwrap();
+    let close = json!({"type":"relay.close","id":"c","subId":"s"});
+    let cancelled = ApprovalSignal::default();
+    cancelled.cancel();
+    let mut replies = Vec::new();
+    service.execute_relay_operation("w", &close, &plan, &cancelled, &mut |m| replies.push(m));
+    assert!(host.emit(1, RelayDelivery::Eose));
+    service.execute_relay_operation("w", &close, &plan, &ApprovalSignal::default(), &mut |m| {
+        replies.push(m)
+    });
+    assert!(replies.is_empty());
+    assert!(!host.emit(1, RelayDelivery::Eose));
+    assert!(host.emit(0, RelayDelivery::Eose));
+    assert_eq!(
+        drain(&mut service),
+        [("other".into(), json!({"type":"relay.eose","subId":"s"}))]
+    );
+    assert_eq!(host.0.lock().unwrap().cancelled, [1]);
 }

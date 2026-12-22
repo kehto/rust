@@ -7,9 +7,9 @@ use std::{
 
 use indexmap::IndexSet;
 use kehto_runtime::{
-    DeliveryWaker, RelayItem, RelayOperationPlan, RelayPoolAdapter, RelaySubscriptionHandle,
-    ServiceDescriptor, ServiceHandler, ServiceRuntimeContext, create_relay_event_result_with_hints,
-    matches_any_filter,
+    ApprovalSignal, DeliveryWaker, RelayItem, RelayOperationPlan, RelayPoolAdapter,
+    RelaySubscriptionHandle, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
+    create_relay_event_result_with_hints, matches_any_filter,
 };
 use serde_json::{Value, json};
 
@@ -122,7 +122,9 @@ impl CoordinatedRelayOptions {
 /// Register it as `relay` in the runtime. The runtime translates `relay.query`
 /// into a temporary subscription, closes it at EOSE and collects the results.
 /// It also signs publishes and mediates encryption. The raw handler is for
-/// trusted host code that already ran those checks.
+/// trusted host code that already ran those checks. Execution retains the
+/// approval signal for the lifetime of a subscription. Cancellation stops
+/// callbacks immediately and releases the handle at the next drain or close.
 pub struct RelayPoolService {
     pool: Box<dyn RelayPoolServiceOptions>,
     cache: Option<Box<dyn CacheServiceOptions>>,
@@ -177,6 +179,7 @@ pub fn create_coordinated_relay(options: CoordinatedRelayOptions) -> RelayPoolSe
 }
 
 struct Reader {
+    signal: ApprovalSignal,
     filters: Vec<Value>,
     urls: Vec<String>,
     queue: DeliveryQueue<RelayDelivery>,
@@ -186,8 +189,10 @@ struct Reader {
     _handle: RelaySubscriptionHandle,
 }
 
-fn store(cache: &mut Option<Box<dyn CacheServiceOptions>>, event: &Value) {
-    if let Some(cache) = cache.as_mut().filter(|cache| cache.is_available()) {
+fn store(cache: &mut Option<Box<dyn CacheServiceOptions>>, event: &Value, signal: &ApprovalSignal) {
+    if let Some(cache) = cache.as_mut().filter(|cache| cache.is_available())
+        && !signal.aborted()
+    {
         let _ = cache.store(event);
     }
 }
@@ -231,6 +236,9 @@ impl Reader {
             return false;
         }
         for _ in 0..BUFFER_LIMIT {
+            if self.signal.aborted() {
+                return false;
+            }
             let Some(item) = self.queue.pop() else { break };
             match item {
                 RelayDelivery::Event {
@@ -240,7 +248,7 @@ impl Reader {
                     if !matches_any_filter(&event, &self.filters) {
                         continue;
                     }
-                    store(cache, &event);
+                    store(cache, &event, &self.signal);
                     let hints = observed_relay_urls.as_deref().unwrap_or(&self.urls);
                     deliver(sub_id, event, hints, &mut self.seen, send);
                 }
@@ -258,7 +266,7 @@ impl Reader {
         if self.started.elapsed() >= timeout {
             self.eose(sub_id, send);
         }
-        true
+        !self.signal.aborted()
     }
 }
 
@@ -312,6 +320,7 @@ impl RelayPoolService {
         window_id: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
         let Some(sub_id) = message["subId"].as_str() else {
@@ -324,9 +333,13 @@ impl RelayPoolService {
         let mut seen = self.cache.as_ref().map(|_| HashSet::new());
         if !from_hint
             && let Some(cache) = self.cache.as_mut().filter(|cache| cache.is_available())
+            && !signal.aborted()
             && let Ok(events) = cache.query(filters)
         {
             for event in events {
+                if signal.aborted() {
+                    return;
+                }
                 if matches_any_filter(&event, filters) {
                     deliver(sub_id, event, &[], &mut seen, send);
                 }
@@ -337,8 +350,13 @@ impl RelayPoolService {
             return;
         }
 
+        if signal.aborted() {
+            return;
+        }
         let queue = DeliveryQueue::new(self.waker.clone());
-        let callback = queue.callback(std::convert::identity);
+        let enqueue = queue.callback(std::convert::identity);
+        let active = signal.clone();
+        let callback = Box::new(move |item| !active.aborted() && enqueue(item));
         let handle = self
             .pool
             .subscribe(filters, callback, &plan.relay_urls, from_hint);
@@ -349,6 +367,7 @@ impl RelayPoolService {
             return;
         };
         let mut reader = Reader {
+            signal: signal.clone(),
             filters: filters.to_owned(),
             urls: plan.relay_urls.clone(),
             queue,
@@ -362,20 +381,38 @@ impl RelayPoolService {
         }
     }
 
-    fn publish(&mut self, message: &Value, plan: &RelayOperationPlan) -> Value {
+    fn close(&mut self, window_id: &str, message: &Value) {
+        if let Some(sub_id) = message["subId"].as_str() {
+            self.live.remove(&(window_id.to_owned(), sub_id.to_owned()));
+        }
+    }
+
+    fn publish(
+        &mut self,
+        message: &Value,
+        plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
+        send: &mut dyn FnMut(Value),
+    ) {
         let event = &message["event"];
         let outcome = if !event.is_object() {
             Err("invalid event".into())
         } else if !self.pool.is_available() {
             Err("no relay pool available".into())
         } else {
+            if signal.aborted() {
+                return;
+            }
             self.pool.publish_to_relays(&plan.relay_urls, event)
         };
+        if signal.aborted() {
+            return;
+        }
         let ty = format!("{}.result", message["type"].as_str().unwrap_or_default());
         let id = message["id"].as_str().unwrap_or_default();
-        match outcome {
+        send(match outcome {
             Ok(()) => {
-                store(&mut self.cache, event);
+                store(&mut self.cache, event, signal);
                 json!({"type":ty,"id":id,"ok":true,"event":event,"eventId":event["id"]})
             }
             Err(error) => {
@@ -386,7 +423,7 @@ impl RelayPoolService {
                 };
                 json!({"type":ty,"id":id,"ok":false,"error":reason})
             }
-        }
+        })
     }
 }
 
@@ -417,25 +454,39 @@ impl ServiceHandler for RelayPoolService {
         window_id: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
+        if signal.aborted() {
+            return;
+        }
+        let emit = &mut |value| {
+            if !signal.aborted() {
+                send(value)
+            }
+        };
         match message["type"].as_str() {
-            Some("relay.subscribe") => self.subscribe(window_id, message, plan, send),
-            Some("relay.publish" | "relay.publishEncrypted") => send(self.publish(message, plan)),
+            Some("relay.subscribe") => self.subscribe(window_id, message, plan, signal, emit),
+            Some("relay.close") => self.close(window_id, message),
+            Some("relay.publish" | "relay.publishEncrypted") => {
+                self.publish(message, plan, signal, emit)
+            }
             _ => {}
         }
     }
 
     fn handle_message(&mut self, window_id: &str, message: &Value, send: &mut dyn FnMut(Value)) {
         match message["type"].as_str() {
-            Some("relay.close") => {
-                if let Some(sub_id) = message["subId"].as_str() {
-                    self.live.remove(&(window_id.to_owned(), sub_id.to_owned()));
-                }
-            }
+            Some("relay.close") => self.close(window_id, message),
             Some("relay.subscribe" | "relay.publish" | "relay.publishEncrypted") => {
                 match self.plan(message) {
-                    Ok(plan) => self.execute_relay_operation(window_id, message, &plan, send),
+                    Ok(plan) => self.execute_relay_operation(
+                        window_id,
+                        message,
+                        &plan,
+                        &ApprovalSignal::default(),
+                        send,
+                    ),
                     Err(reason) if message["type"] == "relay.subscribe" => {
                         if let Some(sub) = message["subId"].as_str() {
                             self.live.remove(&(window_id.to_owned(), sub.to_owned()));
@@ -454,8 +505,11 @@ impl ServiceHandler for RelayPoolService {
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
         self.live.retain(|(window, sub), reader| {
+            let signal = reader.signal.clone();
             reader.drain(sub, self.timeout, &mut self.cache, &mut |value| {
-                send(window, value)
+                if !signal.aborted() {
+                    send(window, value)
+                }
             })
         });
     }
