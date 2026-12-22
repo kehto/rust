@@ -21,6 +21,8 @@ Use `kehto-nip` to verify a signed applet, resolve immutable content and read No
 
 Parsing is useful for filtering. Only the verified result belongs in a browser launch. Its `bytes()` preserve the original document. `artifact_hash()` identifies the build. `catalog_id()` identifies the signed publication. Use both where the policy distinguishes a root and a snapshot with the same bytes.
 
+To [route an intent](../how-tos/intent-handoff.md), pass `artifact.manifest()` to `kehto_services::manifest_to_intent_catalog_entry`. A `z` tag advertises a role. An `i` tag names the exact action it handles. Both must refer to the same role.
+
 ## Related NIPs
 
 - **NIP-51** parses public lists and allows host-mediated decryption of private items.

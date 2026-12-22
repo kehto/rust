@@ -11,6 +11,7 @@ The guides assume you can already run [Field desk](../tutorials/minimal-host-she
 | Expose one operation or revoke access | [Grant a capability](./grant-capability.md) |
 | Bring a host provider into the runtime | [Register a service](./register-service.md) |
 | Reuse an existing implementation | [Add a reference service](./add-reference-service.md) |
+| Let an applet open a feed in another applet | [Hand off an intent](./intent-handoff.md) |
 | Run work outside the foreground loop | [Place services on workers](./worker-placement.md) |
 | Diagnose an empty frame or missing response | [Debug the port handoff](./debug-postmessage.md) |
 

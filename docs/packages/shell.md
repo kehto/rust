@@ -30,6 +30,8 @@ Use `resolve_shell_environment` to inspect the available domains for a verified 
 
 The [webview recipe](../how-tos/webviews.md) shows a parent adapter. The [browser approval UI](../how-tos/browser-approvals.md) is optional. Host renderers can instead present their own native prompts.
 
+To [deliver an intent](../how-tos/intent-handoff.md), keep the chosen handler's catalog ID with the queued request. After the target binds, use `bridge.deliver_intent` to check the selected frame before sending.
+
 ## Lower-level pieces
 
 The crate exposes CSP renderers, verified document preparation, metadata and persistence helpers, hooks and service proxies. A renderer alone cannot authenticate a browser event. Use the complete [NIP-5D policy](../policies/NIP-5D-CONFORMANCE.md) if you replace a projection component.

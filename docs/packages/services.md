@@ -28,6 +28,8 @@ Some helpers live entirely in the host. For example, `create_notification_servic
 
 Choose the private-message transport explicitly. Cordn requires an authenticated codec or an already authorized client. NDR rejects a second recipient before opening a session. The NIP-17 adapter can wrap a private message separately for each recipient and keep the sender's copy.
 
+For [intent handoff](../how-tos/intent-handoff.md), the host looks up the sender from the authenticated registration. The target callback retains the work before the caller receives a successful result.
+
 ## Attach and operate
 
 Register by bare name. Keep a clone of a shared handle when the host needs to publish updates. Capture the caller from the service context. Propagate a cancellation signal into provider work and release external resources on revocation. Route late results through the exact service endpoint.
