@@ -1,0 +1,76 @@
+//! Poll a worker-owned relay planner without blocking the runtime thread.
+
+use super::channel::{Worker, deadline};
+use super::routes::UNAVAILABLE;
+use kehto_runtime::{RelayOperationPlan, RelayPlanPoller, ServiceHandler};
+use serde_json::Value;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::time::{Duration, Instant};
+
+type Plan = Result<RelayOperationPlan, String>;
+
+struct PendingPlan {
+    cancelled: Arc<AtomicBool>,
+    result: Receiver<Plan>,
+    started: Instant,
+    timeout: Option<Duration>,
+}
+
+impl PendingPlan {
+    fn poll(&self) -> Option<Plan> {
+        match self.result.try_recv() {
+            Ok(plan) => Some(plan),
+            Err(TryRecvError::Empty) if !expired(self.started, self.timeout) => None,
+            _ => Some(Err(UNAVAILABLE.into())),
+        }
+    }
+}
+
+impl Drop for PendingPlan {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+    }
+}
+
+fn expired(start: Instant, timeout: Option<Duration>) -> bool {
+    timeout.is_some_and(|limit| start.elapsed() >= limit)
+}
+
+pub(super) fn plan_async<T: Send + 'static>(
+    worker: &Worker<T>,
+    handler: fn(&mut T) -> &mut dyn ServiceHandler,
+    window: String,
+    message: Value,
+    timeout_ms: f64,
+) -> RelayPlanPoller {
+    let (reply, result) = mpsc::sync_channel(1);
+    let started = Instant::now();
+    let timeout = deadline(timeout_ms);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let pending = PendingPlan {
+        cancelled: cancelled.clone(),
+        result,
+        started,
+        timeout,
+    };
+    let monitor = worker.monitor.clone();
+    // Closing a subscription drops its poller. Skip queued selection work,
+    // and discard any result from a selection already in progress.
+    let queued = worker.post(move |state| {
+        if cancelled.load(Ordering::Acquire) || expired(started, timeout) {
+            return;
+        }
+        let plan = handler(state).plan_relay_operation(&window, &message);
+        if !expired(started, timeout) {
+            let _ = reply.send(plan.unwrap_or_else(|| Err(UNAVAILABLE.into())));
+        }
+    });
+    Box::new(move || {
+        if queued.is_err() || !monitor.available() {
+            return Some(Err(UNAVAILABLE.into()));
+        }
+        pending.poll()
+    })
+}

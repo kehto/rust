@@ -1,0 +1,335 @@
+//! Relay execution lifetimes across asynchronous worker planning and cancellation.
+
+use kehto_runtime::{RelayOperationPlan, ServiceDescriptor, ServiceHandler};
+use kehto_shell::{
+    ForwardedService, RuntimeWorkerPolicy, ServiceWorkerOptions, start_service_worker,
+};
+use serde_json::{Value, json};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+#[derive(Default)]
+struct Relay {
+    started: Option<Sender<String>>,
+    pause: Option<Receiver<()>>,
+    pending: Vec<(String, Value)>,
+}
+
+fn plan() -> RelayOperationPlan {
+    RelayOperationPlan {
+        operation: "subscribe".into(),
+        relay_urls: Vec::new(),
+        local_only: true,
+    }
+}
+
+impl ServiceHandler for Relay {
+    fn descriptor(&self) -> ServiceDescriptor {
+        ServiceDescriptor::new("relay", "1")
+    }
+
+    fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
+        assert_eq!(message["type"], "relay.close");
+    }
+
+    fn plan_relay_operation(
+        &mut self,
+        _: &str,
+        message: &Value,
+    ) -> Option<Result<RelayOperationPlan, String>> {
+        let sub = message["subId"].as_str().unwrap();
+        if let Some(started) = &self.started {
+            started.send(sub.into()).unwrap();
+        }
+        if let Some(pause) = self.pause.take() {
+            pause.recv().unwrap();
+        }
+        Some(Ok(plan()))
+    }
+
+    fn execute_relay_operation(
+        &mut self,
+        window: &str,
+        message: &Value,
+        _plan: &RelayOperationPlan,
+        send: &mut dyn FnMut(Value),
+    ) {
+        match message["type"].as_str().unwrap() {
+            "relay.subscribe" => {
+                let sub = &message["subId"];
+                // No response may escape its originating subscription or be
+                // misdirected to the owner of another subId.
+                send(json!({"type":"relay.eose","subId":"unrelated"}));
+                send(json!({"type":"echo.bad"}));
+                send(json!({"type":"relay.eose","subId":sub}));
+                self.pending.push((
+                    window.into(),
+                    json!({"type":"relay.closed","subId":sub,"reason":"backend closed"}),
+                ));
+            }
+            operation => {
+                let output =
+                    json!({"type":format!("{operation}.result"),"id":message["id"],"ok":true});
+                send(output.clone());
+                send(output);
+            }
+        }
+    }
+
+    fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        for (window, response) in self.pending.drain(..) {
+            send(&window, response);
+        }
+    }
+}
+
+fn worker(relay: Relay, timeout: f64) -> ForwardedService {
+    start_service_worker(
+        "relay",
+        ServiceWorkerOptions::new(relay),
+        RuntimeWorkerPolicy {
+            max_pending_service_requests: 2,
+            service_plan_timeout_ms: timeout,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+fn sub(id: &str) -> Value {
+    json!({"type":"relay.subscribe","id":format!("open-{id}"),"subId":id,"filters":[{"kinds":[1]}]})
+}
+
+fn run(worker: &mut ForwardedService, window: &str, msg: &Value) {
+    worker.execute_relay_operation(window, msg, &plan(), &mut |_| panic!());
+}
+
+fn collect(worker: &mut ForwardedService) -> Vec<(String, Value)> {
+    worker.flush().unwrap();
+    let mut replies = Vec::new();
+    worker.drain_messages(&mut |window, reply| replies.push((window.into(), reply)));
+    replies
+}
+
+#[test]
+fn live_subscription_survives_close_pressure_and_cannot_cross_windows() {
+    let mut worker = worker(Relay::default(), 0.0);
+    run(&mut worker, "w1", &sub("fire"));
+    run(&mut worker, "w2", &sub("fire"));
+    for i in 0..10 {
+        worker.handle_message(
+            "w1",
+            &json!({"type":"relay.close","id":format!("close-{i}"),"subId":format!("probe-{i}")}),
+            &mut |_| panic!(),
+        );
+    }
+    assert_eq!(worker.route_counts(), (2, 2));
+    worker.handle_message(
+        "w2",
+        &json!({"type":"relay.close","subId":"fire","id":"close-fire"}),
+        &mut |_| panic!(),
+    );
+    assert_eq!(worker.route_counts(), (2, 1));
+    assert_eq!(
+        collect(&mut worker),
+        [
+            ("w1".into(), json!({"type":"relay.eose","subId":"fire"})),
+            (
+                "w1".into(),
+                json!({"type":"relay.closed","subId":"fire","reason":"backend closed"})
+            ),
+        ]
+    );
+    assert_eq!(worker.route_counts(), (2, 0));
+}
+
+#[test]
+fn replaced_execution_cannot_receive_an_older_reply() {
+    let mut worker = worker(Relay::default(), 0.0);
+    run(&mut worker, "w", &sub("notes"));
+    worker.flush().unwrap();
+    run(&mut worker, "w", &sub("notes"));
+    assert_eq!(
+        collect(&mut worker),
+        [
+            ("w".into(), json!({"type":"relay.eose","subId":"notes"})),
+            (
+                "w".into(),
+                json!({"type":"relay.closed","subId":"notes","reason":"backend closed"})
+            ),
+        ]
+    );
+}
+
+#[test]
+fn publication_routes_end_on_the_first_result() {
+    let mut worker = worker(Relay::default(), 500.0);
+    let mut expected = Vec::new();
+    for operation in ["relay.publish", "relay.publishEncrypted"] {
+        run(&mut worker, "w", &json!({"type":operation,"id":"p"}));
+        expected.push((
+            "w".into(),
+            json!({"type":format!("{operation}.result"), "id":"p", "ok":true}),
+        ));
+    }
+    assert_eq!(collect(&mut worker), expected);
+    assert_eq!(worker.route_counts(), (0, 0));
+}
+
+fn paused(timeout: f64) -> (ForwardedService, Receiver<String>, Sender<()>) {
+    let (release, pause) = mpsc::channel();
+    let (started, seen) = mpsc::channel();
+    (
+        worker(
+            Relay {
+                started: Some(started),
+                pause: Some(pause),
+                ..Default::default()
+            },
+            timeout,
+        ),
+        seen,
+        release,
+    )
+}
+
+#[test]
+fn pending_plans_can_be_cancelled_before_the_worker_dequeues_them() {
+    let (mut worker, seen, release) = paused(0.0);
+    let mut first = worker
+        .plan_relay_operation_async("w", &sub("first"))
+        .unwrap();
+    assert_eq!(seen.recv_timeout(Duration::from_secs(2)).unwrap(), "first");
+    assert!(first().is_none());
+    let second = worker
+        .plan_relay_operation_async("w", &sub("second"))
+        .unwrap();
+    drop(second);
+    release.send(()).unwrap();
+    worker.flush().unwrap();
+    assert_eq!(first(), Some(Ok(plan())));
+    assert!(seen.try_recv().is_err());
+    assert_eq!(
+        worker.plan_relay_operation("w", &sub("direct")),
+        Some(Ok(plan()))
+    );
+    assert_eq!(seen.try_recv().unwrap(), "direct");
+}
+
+#[test]
+fn elapsed_plan_and_closed_link_report_transport_failure() {
+    let (mut worker, seen, release) = paused(150.0);
+    let mut first = worker
+        .plan_relay_operation_async("w", &sub("first"))
+        .unwrap();
+    seen.recv_timeout(Duration::from_secs(2)).unwrap();
+    let start = Instant::now();
+    loop {
+        if let Some(outcome) = first() {
+            assert_eq!(outcome, Err("relay service unavailable".into()));
+            break;
+        }
+        assert!(start.elapsed() < Duration::from_secs(2));
+        std::thread::park_timeout(Duration::from_millis(1));
+    }
+    release.send(()).unwrap();
+    worker.flush().unwrap();
+    assert_eq!(first(), Some(Err("relay service unavailable".into())));
+    worker.fail();
+    let mut closed = worker
+        .plan_relay_operation_async("w", &sub("third"))
+        .unwrap();
+    assert_eq!(closed(), Some(Err("relay service unavailable".into())));
+}
+
+#[test]
+fn selective_revocation_only_ends_executions_using_that_capability() {
+    let mut worker = worker(Relay::default(), 0.0);
+    for id in ["one", "two"] {
+        run(&mut worker, id, &sub("notes"));
+        run(&mut worker, id, &json!({"type":"relay.publish","id":"p"}));
+    }
+    worker.on_capability_revoked("one", Some("theme:read"));
+    assert_eq!(worker.route_counts(), (0, 4));
+    worker.on_capability_revoked("one", Some("relay:read"));
+    worker.on_capability_revoked("two", Some("relay:write"));
+    assert_eq!(worker.route_counts(), (0, 2));
+    assert_eq!(
+        collect(&mut worker),
+        [
+            (
+                "one".into(),
+                json!({"type":"relay.publish.result","id":"p","ok":true})
+            ),
+            ("two".into(), json!({"type":"relay.eose","subId":"notes"})),
+            (
+                "two".into(),
+                json!({"type":"relay.closed","subId":"notes","reason":"backend closed"})
+            ),
+        ]
+    );
+    run(&mut worker, "two", &sub("notes"));
+    worker.on_capability_revoked("two", None);
+    assert!(collect(&mut worker).is_empty());
+}
+
+struct Capture(Sender<kehto_runtime::ServiceRuntimeContext>);
+impl ServiceHandler for Capture {
+    fn descriptor(&self) -> ServiceDescriptor {
+        ServiceDescriptor::new("relay", "1")
+    }
+    fn on_registered(&mut self, context: kehto_runtime::ServiceRuntimeContext) {
+        self.0.send(context).unwrap();
+    }
+    fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {}
+}
+
+#[test]
+fn live_grants_and_original_registrations_are_both_required_for_relay_output() {
+    let (capture, context) = mpsc::channel();
+    let mut runtime = kehto_runtime::Runtime::default();
+    let mut service = worker(Relay::default(), 0.0);
+    runtime.register_service("relay", Capture(capture));
+    let entry =
+        kehto_runtime::SessionEntry::new("w", "chat", "a".repeat(64)).with_domains(["relay"]);
+    let id = kehto_runtime::Identity::new("chat", "a".repeat(64));
+    runtime.register_session(entry.clone());
+    service.on_registered(context.recv_timeout(Duration::from_secs(2)).unwrap());
+    run(&mut service, "w", &sub("notes"));
+    service.flush().unwrap();
+    assert!(runtime.revoke(&id, "relay:write"));
+    service.on_capability_revoked("w", Some("relay:write"));
+    assert_eq!(collect(&mut service).len(), 2);
+
+    run(&mut service, "w", &sub("denied"));
+    service.flush().unwrap();
+    assert!(runtime.revoke(&id, "relay:read"));
+    assert!(collect(&mut service).is_empty());
+    service.on_capability_revoked("w", Some("relay:read"));
+    assert!(runtime.grant(&id, "relay:read"));
+    assert!(collect(&mut service).is_empty());
+
+    run(&mut service, "w", &sub("old-session"));
+    service.flush().unwrap();
+    runtime.register_session(entry);
+    assert!(collect(&mut service).is_empty());
+    run(&mut service, "w", &sub("old-service"));
+    service.flush().unwrap();
+    runtime.register_service("relay", Relay::default());
+    assert!(collect(&mut service).is_empty());
+}
+
+#[test]
+fn a_regrant_cannot_resurrect_a_queued_execution() {
+    let (mut service, seen, release) = paused(0.0);
+    let mut selection = service
+        .plan_relay_operation_async("w", &sub("first"))
+        .unwrap();
+    seen.recv_timeout(Duration::from_secs(2)).unwrap();
+    run(&mut service, "w", &sub("cancelled"));
+    service.on_capability_revoked("w", Some("relay:read"));
+    run(&mut service, "w", &sub("cancelled"));
+    release.send(()).unwrap();
+    assert_eq!(collect(&mut service).len(), 2);
+    assert_eq!(selection(), Some(Ok(plan())));
+}
