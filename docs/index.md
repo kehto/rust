@@ -5,10 +5,12 @@ Build a shell that runs Nostr applets in a sandboxed iframe. Kehto verifies the 
 Start with **Field desk**, a small shell that opens a signed packing checklist. Change the theme while the applet runs. Then turn storage off and open the same artifact again. The applet sees a different set of capabilities without a change to its signed bytes.
 
 ```sh
-cargo run --locked -p kehto-host-shell -- --port 0
+cargo run -p kehto-host-shell
 ```
 
 Open the complete loopback URL printed by the process. The [minimal host tutorial](./tutorials/minimal-host-shell.md) walks through the Rust and browser sides.
+
+![Field desk with two packed items, the theme picker and the message log](../examples/host-shell/screenshots/desktop.png)
 
 ## Find your starting point
 

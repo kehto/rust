@@ -30,7 +30,7 @@ Open the complete loopback URL the command prints. Check **Water bottle**, wait 
 
 [![Field desk showing the Trail kit checklist, host controls and messages between the applet and Rust](./examples/host-shell/screenshots/desktop.png)](./examples/host-shell/)
 
-Follow the [minimal shell tutorial](./docs/tutorials/minimal-host-shell.md) to trace a message, or read the [example source](./examples/host-shell/src/desk.rs) to see which choices belong to the application. This example is small by design. A Rust equivalent of Paja will follow work on rustic-applesauce.
+Follow the [minimal shell tutorial](./docs/tutorials/minimal-host-shell.md) to trace a message, or read the [example source](./examples/host-shell/src/desk.rs) to see which choices belong to the application. On macOS, the [Swift example test](./tests/webkit/README.md) runs Field desk in a native WKWebView. A Rust equivalent of Paja will follow work on rustic-applesauce.
 
 ## Compose a host
 

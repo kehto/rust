@@ -61,6 +61,8 @@ Here `host` is an object your parent creates for **one** prepared frame. The met
 
 Keep `host.close` reliable even during native view destruction. Dispose of pending frames if a page never starts, a deadline expires or the webview exits. Reject any queued callback whose native handle belongs to a previous mount. A failed `deliver` means the message did not reach a live port. Never retry that message against a new window occupant.
 
+For diagnostics, `mountNapplet` accepts an optional `onUnroutedMessage` callback. It receives the origin, an optional type and the reason `no-source-window` or `unregistered-window` for traffic from outside all mounted frames. Treat these labels as untrusted. Keep diagnostics separate from the authenticated port.
+
 ## 3. Connect the event loop
 
 Preserve request ordering at the Rust boundary. Do long-running I/O outside the foreground callback. A cancel request must be able to arrive while the original operation is pending. Poll `bridge.drain_deliveries()` when a worker, timer or provider signals new data. Hold the frame map on the UI side or marshal sends back to its owning thread.
@@ -73,7 +75,7 @@ Recheck `bridge.can_mount(frame_id)` after any wait between preparation and inse
 | Swift | Retain the bridge behind your chosen Rust binding. Let the webview delegate check the main document and relay structured values. Keep UI updates on the owning actor. |
 | Iced | Let the application own the view and convert trusted callbacks to application messages. Feed deliveries back through a subscription or the host's event loop. |
 
-These are integration patterns. The repository tests its bundled module in browser engines and ships [a loopback example](https://github.com/kehto/rust/tree/main/examples/host-shell). Platform-specific adapters, entitlements and lifecycle callbacks belong to the embedding app.
+The [Swift test](https://github.com/kehto/rust/tree/main/tests/webkit) opens [Field desk](https://github.com/kehto/rust/tree/main/examples/host-shell) in a nonpersistent WKWebView. It drives the trusted parent through a private loopback connection and checks storage access, theme updates and remounts. The Tauri and Iced rows describe integration patterns. Platform-specific adapters, entitlements and lifecycle callbacks belong to the embedding app.
 
 ## 4. Test the transport
 
