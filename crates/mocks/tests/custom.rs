@@ -93,3 +93,58 @@ fn custom_builtins_publish_only_explicit_requirements_and_delay_only_recorded_me
     service.mock.reset();
     assert_eq!(service.mock.now(), 7);
 }
+
+#[test]
+fn dispatch_count_is_independent_of_routes_and_delivery_count() {
+    let service = define_mock_service(
+        definition(),
+        MockOptions {
+            latency_ms: 5,
+            ..Default::default()
+        },
+    );
+    let observer = service.clone();
+    assert_eq!(observer.mock.calls(), 0);
+    assert!(
+        service
+            .dispatch("one", &json!({"type":"echo.absent"}))
+            .is_empty()
+    );
+    assert_eq!(observer.mock.calls(), 1);
+    let request = json!({"type":"echo.probe","id":"r"});
+    assert_eq!(service.dispatch("two", &request).len(), 1);
+    assert_eq!(observer.mock.calls(), 2);
+    assert_eq!(observer.mock.advance_by(5).len(), 1);
+    assert_eq!(observer.mock.calls(), 2);
+    observer.mock.reset();
+    assert_eq!(service.mock.calls(), 0);
+}
+
+#[test]
+fn silent_keys_forward_distinguishes_an_accepted_dispatch_from_an_acl_denial() {
+    // NAP-KEYS PR 9 (f3292a1) makes keys.forward one-way. The web isolation
+    // scenario observes the change in backend.calls, independently of replies.
+    let env = create_mock_nap_environment(MockOptions::default().with_domains(["keys"]));
+    let keys = env.get("keys").unwrap();
+    let mut runtime = Runtime::default();
+    env.register(&mut runtime);
+    let session =
+        kehto_runtime::SessionEntry::new("panel", "notes", "a".repeat(64)).with_domains(["keys"]);
+    let identity = session.identity();
+    let token = runtime.register_session(session);
+    let forward = json!({
+        "type":"keys.forward", "key":"j", "code":"KeyJ",
+        "ctrl":false, "alt":false, "shift":false, "meta":false
+    });
+    assert_eq!(keys.mock.calls(), 0);
+    assert!(runtime.handle_bound_message(&token, &forward).is_empty());
+    assert_eq!(keys.mock.calls(), 1);
+    assert!(keys.mock.sent().is_empty());
+    assert!(runtime.revoke(&identity, "keys:forward"));
+    let before = keys.mock.calls();
+    assert!(runtime.handle_bound_message(&token, &forward).is_empty());
+    assert_eq!(keys.mock.calls(), before);
+    assert_eq!(before, 1);
+    env.reset_all();
+    assert_eq!(keys.mock.calls(), 0);
+}

@@ -91,11 +91,16 @@ on the host because one backing store may hold several applets' data.
 | --- | --- |
 | `mock.state()` | A snapshot of the current service state. |
 | `mock.routes()` | Exact inbound message names. |
+| `mock.calls()` | Dispatches received since reset, including requests that produced no reply. |
 | `mock.sent()` | Accepted replies and pushes in delivery order, including each recipient. |
 | `mock.now()` | Current virtual time in milliseconds. |
 | `mock.advance_by(ms)` | Advances this service's virtual clock and returns newly delivered messages. |
-| `mock.reset()` | Cancels timers and subscriptions, clears deliveries and restores the original seed. |
+| `mock.reset()` | Cancels timers and subscriptions, clears the call count and deliveries, and restores the seed. |
 | `mock.runtime()` | The runtime context while the handler is registered. |
+
+Compare `mock.calls()` before and after a denied request to verify that the
+runtime stopped it before dispatch. This also works for one-way messages
+such as `keys.forward`. Replies and unsolicited events never raise the count.
 
 Cloned handlers share their controls. During standalone dispatch, the return
 value includes all immediate messages to the caller. Inspect `mock.sent()`

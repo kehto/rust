@@ -48,6 +48,12 @@ impl MockControls {
     pub fn routes(&self) -> &[String] {
         &self.routes
     }
+    /// Dispatches received since construction or reset, across all clones.
+    /// Includes silent and unknown requests. A runtime denial before handler
+    /// dispatch leaves this counter unchanged.
+    pub fn calls(&self) -> usize {
+        self.lock().calls
+    }
     /// All successful deliveries in order.
     pub fn sent(&self) -> Vec<MockSentEnvelope> {
         self.lock().mailbox.lock().sent.clone()
@@ -100,10 +106,11 @@ impl MockControls {
         domains::advance_clock(&domain, &mut e, previous);
         e.mailbox.lock().sent[before..].to_vec()
     }
-    /// Clear deliveries, subscriptions and scheduled work and restore the original seed.
+    /// Clear the call count, deliveries, subscriptions and scheduled work and restore the seed.
     pub fn reset(&self) {
         let mut e = self.lock();
         (e.data, e.rng) = e.definition.initialize(&e.options);
+        e.calls = 0;
         e.listeners.clear();
         e.pending.clear();
         e.now_ms = e.options.now_ms;

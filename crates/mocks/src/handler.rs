@@ -212,6 +212,7 @@ impl MockRouteContext<'_> {
 pub(crate) struct Engine {
     domain: String,
     definition: MockServiceDefinition,
+    calls: usize,
     pub options: MockOptions,
     pub data: Value,
     pub store: MockNostrStore,
@@ -225,6 +226,9 @@ pub(crate) struct Engine {
 
 impl Engine {
     fn dispatch(&mut self, window_id: &str, message: &Value, route: &str) -> Vec<Value> {
+        // Match web conformance's backend.calls proxy at handler entry,
+        // before route matching, reply generation or delayed delivery.
+        self.calls = self.calls.saturating_add(1);
         let Some(&handler) = self.definition.routes.get(route) else {
             return vec![];
         };

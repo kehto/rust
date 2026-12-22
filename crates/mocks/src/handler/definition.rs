@@ -160,6 +160,7 @@ fn build(
     let engine = Engine {
         domain: entry.map(|e| e.domain.clone()).unwrap_or_default(),
         definition: def,
+        calls: 0,
         data,
         store,
         owns_store,
