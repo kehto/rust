@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Kehto conformance probe</title>
+<script>
+  function snapshot() {
+    const rtcAliases = [
+      "webkitRTCPeerConnection", "mozRTCPeerConnection",
+      "webkitRTCSessionDescription", "mozRTCSessionDescription",
+      "webkitRTCIceCandidate", "mozRTCIceCandidate"
+    ];
+    const rtcGlobals = Object.getOwnPropertyNames(window).filter(key => key.startsWith("RTC"));
+    const unlockedRtcGlobals = [...rtcGlobals, ...rtcAliases].filter(key => {
+      const field = Object.getOwnPropertyDescriptor(window, key);
+      return !field || !("value" in field) || field.value !== undefined
+        || field.writable || field.configurable;
+    });
+    function available(key) {
+      try {
+        return Boolean(window[key]);
+      } catch {
+        return false;
+      }
+    }
+    const ns = window.napplet;
+    return {
+      domains: Object.keys(ns || {}).sort(),
+      opaque: window.origin === "null",
+      localStorage: available("localStorage"),
+      sessionStorage: available("sessionStorage"),
+      nostr: available("nostr"),
+      unlockedRtcGlobals,
+      supports: ns?.shell && {
+        storage: ns.shell.supports("storage"),
+        theme: ns.shell.supports("theme"),
+        unknown: ns.shell.supports("not-a-domain")
+      }
+    };
+  }
+  window.kehtoProbe = { classic: snapshot() };
+</script>
+<script type="module">
+  window.kehtoProbe.module = snapshot();
+</script>
+</head>
+<body>Kehto conformance probe</body>
+</html>

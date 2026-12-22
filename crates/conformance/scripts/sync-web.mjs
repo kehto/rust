@@ -2,7 +2,7 @@
 // Source values come from the web engine's public exports and its domain fixtures.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -11,7 +11,15 @@ const pin = 'cce65053597a0145130761c2a3689e3a4649d55d'
 const checkout = resolve(process.argv[2] ?? '.')
 assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout, encoding: 'utf8' }).trim(), pin)
 const source = pathToFileURL(resolve(checkout, 'packages/conformance') + '/')
-const write = (path, data) => writeFileSync(new URL('../' + path, import.meta.url), data + '\n')
+const write = (path, data) => {
+  const file = new URL('../' + path, import.meta.url)
+  const expected = data + '\n'
+  if (process.argv.includes('--check')) {
+    assert.equal(readFileSync(file, 'utf8'), expected, 'Fixture differs from web: ' + path)
+  } else {
+    writeFileSync(file, expected)
+  }
+}
 const web = await import(new URL('dist/index.js', source))
 const cli = await import(new URL('dist/cli.js', source))
 
@@ -123,3 +131,27 @@ const args = inputs.map(args => {
   catch (error) { return { args, error: error.message } }
 })
 write('../cli/tests/web-args.json', JSON.stringify(args, null, 2))
+
+// Use web's actual publication and verification path, with its documented
+// public test identities. Fixed auxiliary randomness stabilizes the fixture.
+const { createRequire } = await import('node:module')
+const webRequire = createRequire(new URL('package.json', source))
+const cryptoRequire = createRequire(webRequire.resolve('nostr-tools/pure'))
+const { schnorr } = cryptoRequire('@noble/curves/secp256k1.js')
+const { verifyEvent } = webRequire('nostr-tools/pure')
+const { publishAndVerifyProbe } = await import(new URL('src/kehto/manifest.ts', source))
+const artifact = readFileSync(new URL('../fixtures/probe.html', import.meta.url), 'utf8')
+const manifests = {}
+for (const [label, extra] of Object.entries({
+  named: {}, secondary: { publisher: 'secondary' }, root: { manifestKind: 15129 },
+  snapshot: { manifestKind: 5129 }, required: { requires: ['theme'], optional: [] },
+})) {
+  const spec = { plan: { label }, dTag: 'kehto-conformance', optional: ['theme'], ...extra }
+  const { event } = await publishAndVerifyProbe(spec, artifact)
+  const key = Buffer.alloc(32, label === 'secondary' ? 0x22 : 0x11)
+  key[31] = label === 'secondary' ? 0x52 : 0x51
+  const sig = schnorr.sign(Buffer.from(event.id, 'hex'), key, Buffer.alloc(32))
+  manifests[label] = JSON.parse(JSON.stringify({ ...event, sig: Buffer.from(sig).toString('hex') }))
+  assert(verifyEvent(manifests[label]))
+}
+write('fixtures/manifests.json', JSON.stringify(manifests, null, 2))
