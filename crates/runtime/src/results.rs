@@ -138,3 +138,42 @@ pub(crate) fn fallback(message: &Value) -> Option<Value> {
     };
     Some(result(message, fields))
 }
+
+/// A service can disappear after a document has received its interfaces.
+/// Complete requests on those already exposed wires using each domain's
+/// failure shape. Cleanup and one-way messages still receive no response.
+pub(crate) fn unavailable(message: &Value) -> Option<Value> {
+    let fields = match field(message, "type") {
+        "config.get" | "config.subscribe" => {
+            return Some(json!({
+                "type":"config.schemaError","code":"no-schema","error":"No active configuration schema"
+            }));
+        }
+        // NAP-CONFIG defines schema errors only. Without a provider this
+        // host supports no draft and must not acknowledge registration.
+        "config.registerSchema" => {
+            json!({"ok":false,"code":"unsupported-draft","error":"No supported schema draft"})
+        }
+        "cvm.registry.has" => json!({"has":false}),
+        kind if kind.starts_with("cvm.") => json!({"error":"unsupported method"}),
+        kind if kind.starts_with("fs.") => json!({"error":"unsupported"}),
+        "gamepad.subscribe" => {
+            return Some(json!({
+                "type":"gamepad.state","available":false,"reason":"unavailable","focused":false,"pads":[]
+            }));
+        }
+        "lists.supported" => json!({"lists":[]}),
+        "lists.add" | "lists.remove" => {
+            json!({"ok":false,"error":"unsupported-list","reason":"No list provider","supported":[]})
+        }
+        "link.open" => return denial(message, "blocked-by-policy"),
+        kind if kind.starts_with("dm.") => return denial(message, "unavailable"),
+        kind if kind.starts_with("outbox.") => return denial(message, "relay list unavailable"),
+        kind if kind.starts_with("upload.") => return denial(message, "no server configured"),
+        kind if kind.starts_with("resource.") => {
+            return denial(message, "resource service unavailable");
+        }
+        _ => return denial(message, "unsupported"),
+    };
+    Some(result(message, fields))
+}

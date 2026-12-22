@@ -5,7 +5,7 @@ use crate::{
     RateLimitMode, Runtime, RuntimePermissions, ServiceRegistry, SessionToken, eligible_push,
     format_denial_reason, handle_storage_nap, is_extension_domain, is_nap_request, is_nap_response,
     request_actions, resolve_capabilities_nap,
-    results::{denial, fallback, field},
+    results::{denial, fallback, field, unavailable},
     runtime::{relay_service, wire_domain},
     service::ServicePolicy,
     snapshot_approval_envelope,
@@ -263,10 +263,19 @@ impl Runtime {
                         }
                     }
                     responses.push(response);
-                } else if domain != "notify" && self.unrouted.insert(domain.into()) {
-                    (self.warn)(&format!(
-                        "[KEHTO_UNROUTED_SERVICE_DOMAIN] Register the {domain} service before exposing it. Warned once per domain per runtime."
-                    ));
+                } else if domain != "notify" {
+                    if self.unrouted.insert(domain.into()) {
+                        (self.warn)(&format!(
+                            "[KEHTO_UNROUTED_SERVICE_DOMAIN] Register the {domain} service before exposing it. Warned once per domain per runtime."
+                        ));
+                    }
+                    if self
+                        .sessions
+                        .get_entry_by_window_id(id)
+                        .is_some_and(|entry| entry.domains.is_some())
+                    {
+                        responses.extend(unavailable(message));
+                    }
                 }
             }
         }
