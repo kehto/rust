@@ -1,0 +1,558 @@
+{
+  "event": {
+    "kind": 1,
+    "content": "kehto relay parity",
+    "created_at": 1700000000,
+    "tags": [],
+    "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+    "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+    "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+  },
+  "urls": {
+    "relay": "wss://notes.example",
+    "hint": "wss://hint.example/path",
+    "inbox": "wss://inbox.example",
+    "fallback": "wss://fallback.example"
+  },
+  "relay": [
+    {
+      "request": {
+        "type": "relay.subscribe",
+        "subId": "live",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ]
+          }
+        ],
+        "relay": "wss://hint.example/path"
+      },
+      "plan": {
+        "operation": "subscribe",
+        "relayUrls": [
+          "wss://hint.example/path"
+        ],
+        "localOnly": false
+      },
+      "replies": [
+        {
+          "type": "relay.event",
+          "subId": "live",
+          "result": {
+            "event": {
+              "kind": 1,
+              "content": "kehto relay parity",
+              "created_at": 1700000000,
+              "tags": [],
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+              "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+              "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://hint.example/path"
+              ]
+            }
+          }
+        },
+        {
+          "type": "relay.eose",
+          "subId": "live"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "relay.close",
+        "subId": "live"
+      },
+      "replies": []
+    },
+    {
+      "request": {
+        "type": "relay.subscribe",
+        "subId": "live",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ]
+          }
+        ]
+      },
+      "plan": {
+        "operation": "subscribe",
+        "relayUrls": [
+          "wss://notes.example"
+        ],
+        "localOnly": false
+      },
+      "replies": [
+        {
+          "type": "relay.event",
+          "subId": "live",
+          "result": {
+            "event": {
+              "kind": 1,
+              "content": "kehto relay parity",
+              "created_at": 1700000000,
+              "tags": [],
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+              "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+              "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://notes.example"
+              ]
+            }
+          }
+        },
+        {
+          "type": "relay.eose",
+          "subId": "live"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "relay.close",
+        "subId": "live"
+      },
+      "replies": []
+    },
+    {
+      "request": {
+        "type": "relay.publish",
+        "id": "send",
+        "event": {
+          "kind": 1,
+          "content": "kehto relay parity",
+          "created_at": 1700000000,
+          "tags": [],
+          "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+          "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+        }
+      },
+      "plan": {
+        "operation": "publish",
+        "relayUrls": [
+          "wss://inbox.example"
+        ],
+        "localOnly": false
+      },
+      "replies": [
+        {
+          "type": "relay.publish.result",
+          "id": "send",
+          "ok": true,
+          "event": {
+            "kind": 1,
+            "content": "kehto relay parity",
+            "created_at": 1700000000,
+            "tags": [],
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+            "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+          },
+          "eventId": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "relay.publishEncrypted",
+        "id": "sealed",
+        "event": {
+          "kind": 1,
+          "content": "kehto relay parity",
+          "created_at": 1700000000,
+          "tags": [],
+          "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+          "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+        }
+      },
+      "plan": {
+        "operation": "publishEncrypted",
+        "relayUrls": [
+          "wss://inbox.example"
+        ],
+        "localOnly": false
+      },
+      "replies": [
+        {
+          "type": "relay.publishEncrypted.result",
+          "id": "sealed",
+          "ok": true,
+          "event": {
+            "kind": 1,
+            "content": "kehto relay parity",
+            "created_at": 1700000000,
+            "tags": [],
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+            "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+          },
+          "eventId": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "relay.publish",
+        "id": "invalid"
+      },
+      "plan": {
+        "operation": "publish",
+        "relayUrls": [
+          "wss://inbox.example"
+        ],
+        "localOnly": false
+      },
+      "replies": [
+        {
+          "type": "relay.publish.result",
+          "id": "invalid",
+          "ok": false,
+          "error": "invalid event"
+        }
+      ]
+    }
+  ],
+  "coordinated": [
+    {
+      "request": {
+        "type": "relay.subscribe",
+        "subId": "live",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ]
+          }
+        ]
+      },
+      "plan": {
+        "operation": "subscribe",
+        "relayUrls": [
+          "wss://notes.example"
+        ],
+        "localOnly": false
+      },
+      "replies": [
+        {
+          "type": "relay.event",
+          "subId": "live",
+          "result": {
+            "event": {
+              "kind": 1,
+              "content": "kehto relay parity",
+              "created_at": 1700000000,
+              "tags": [],
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+              "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+              "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://notes.example"
+              ]
+            }
+          }
+        },
+        {
+          "type": "relay.eose",
+          "subId": "live"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "relay.close",
+        "subId": "live"
+      },
+      "replies": []
+    }
+  ],
+  "count": [
+    {
+      "request": {
+        "type": "count.query",
+        "id": "or",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ]
+          },
+          {
+            "kinds": [
+              7
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "or",
+          "ok": true,
+          "count": 2,
+          "approximate": false
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "count.query",
+        "id": "invalid",
+        "filters": []
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "invalid",
+          "ok": false,
+          "error": "invalid-filter",
+          "reason": "count.query requires a non-empty filters array"
+        }
+      ]
+    }
+  ],
+  "outbox": [
+    {
+      "request": {
+        "type": "outbox.resolveRelays",
+        "id": "write",
+        "target": {
+          "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "direction": "write"
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.resolveRelays.result",
+          "id": "write",
+          "plan": {
+            "relays": [
+              "wss://inbox.example"
+            ],
+            "source": "nip65"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.resolveRelays",
+        "id": "unknown",
+        "target": {
+          "authors": [
+            "unknown"
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.resolveRelays.result",
+          "id": "unknown",
+          "plan": {
+            "relays": [
+              "wss://fallback.example"
+            ],
+            "source": "fallback",
+            "missingAuthors": [
+              "unknown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.getEvent",
+        "id": "one",
+        "eventId": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+        "options": {
+          "author": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.getEvent.result",
+          "id": "one",
+          "result": {
+            "event": {
+              "kind": 1,
+              "content": "kehto relay parity",
+              "created_at": 1700000000,
+              "tags": [],
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+              "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+              "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://notes.example"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.query",
+        "id": "read",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ]
+          }
+        ],
+        "options": {
+          "authors": [
+            "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+          ],
+          "relays": [
+            "wss://hint.example/path"
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.query.result",
+          "id": "read",
+          "events": [
+            {
+              "event": {
+                "kind": 1,
+                "content": "kehto relay parity",
+                "created_at": 1700000000,
+                "tags": [],
+                "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+                "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+                "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+              },
+              "sidecar": {
+                "relayHints": [
+                  "wss://notes.example",
+                  "wss://hint.example/path"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.query",
+        "id": "empty",
+        "filters": []
+      },
+      "replies": [
+        {
+          "type": "outbox.query.result",
+          "id": "empty",
+          "events": [],
+          "error": "invalid filter"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.subscribe",
+        "subId": "live",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "outbox.event",
+          "subId": "live",
+          "result": {
+            "event": {
+              "kind": 1,
+              "content": "kehto relay parity",
+              "created_at": 1700000000,
+              "tags": [],
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+              "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+              "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://fallback.example"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.close",
+        "subId": "live"
+      },
+      "replies": [
+        {
+          "type": "outbox.closed",
+          "subId": "live"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "outbox.publish",
+        "id": "send",
+        "event": {
+          "kind": 1,
+          "content": "kehto relay parity",
+          "tags": [],
+          "created_at": 1700000000
+        },
+        "options": {
+          "toInboxes": [
+            "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+          ],
+          "relays": [
+            "wss://hint.example/path",
+            "wss://notes.example"
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.publish.result",
+          "id": "send",
+          "ok": true,
+          "event": {
+            "kind": 1,
+            "content": "kehto relay parity",
+            "created_at": 1700000000,
+            "tags": [],
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "id": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+            "sig": "6090386b7d5c265c72dc52fefdb2bb18846dc441f359c5398e869e98e58c2233e2c05fa47537f5102c90cdd0645c98508223f727dd7ea5de3ff461965141c7dd"
+          },
+          "eventId": "58eece018585cc51858afc4fb0e182f405b583d617cc63bc448901561ec4ccc5",
+          "relays": {
+            "wss://notes.example": true,
+            "wss://inbox.example": true,
+            "wss://hint.example/path": true
+          }
+        }
+      ]
+    }
+  ]
+}
