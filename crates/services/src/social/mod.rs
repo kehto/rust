@@ -3,10 +3,14 @@
 //! Register services with a Kehto runtime to use its per-window access
 //! checks. Keep signer keys, relay clients and catalog decisions in the host.
 
+mod access;
+mod common;
 mod intent;
 mod link;
 mod nip19;
 
+pub use access::*;
+pub use common::*;
 pub use intent::*;
 pub use link::*;
 pub use nip19::*;
