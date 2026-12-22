@@ -1,0 +1,23 @@
+[package]
+name = "kehto-host-shell"
+description = "Field desk, a small Rust shell for a signed applet"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+getrandom = { version = "0.3", features = ["std"] }
+hex.workspace = true
+kehto-nip.workspace = true
+kehto-runtime.workspace = true
+kehto-services.workspace = true
+kehto-shell.workspace = true
+kehto-wm.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny_http = "0.12"

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:,">
+  <title>Field desk · Kehto</title>
+  <link rel="stylesheet" href="/desk.css">
+  <script type="module" src="/desk.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap bar">
+      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#16392f"/>
+        <path d="M9 10v16M25 10 13 22m4-4 8 8" stroke="#f3f5e8" stroke-width="3.3" stroke-linecap="round"/>
+        <circle cx="25" cy="10" r="3" fill="#eab16b"/>
+      </svg>
+      <strong>Kehto</strong>
+      <span class="divider">/</span>
+      <h1>Field desk</h1>
+      <span class="status" id="status" role="status">Starting</span>
+      <button id="stop" type="button" class="outline" disabled>Stop host</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="window panel" aria-label="Applet window">
+      <div class="bar window-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6V5a3 3 0 0 1 6 0v1M6 22h12a2 2 0 0 0 2-2v-8a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v8a2 2 0 0 0 2 2ZM8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6M10 10h4"/>
+        </svg>
+        <h2>Trail kit</h2>
+        <button id="verify" type="button" title="Inspect signed manifest" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 12 2l8 3v6q0 7-8 11-8-4-8-11ZM8 12l3 3 5-6"/></svg>
+          Verified
+        </button>
+        <button id="reload" type="button" class="icon-button" aria-label="Reload applet" title="Reload applet" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1 7"/></svg>
+        </button>
+        <button id="toggle" type="button" class="icon-button" aria-label="Close applet" title="Close applet" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <div id="mount">
+        <div id="empty">
+          <h3 id="notice">Verifying the signed applet…</h3>
+          <p id="detail"></p>
+          <button id="open" class="solid" type="button" hidden>Open applet</button>
+        </div>
+      </div>
+    </section>
+
+    <aside aria-label="Local shell">
+      <section id="controls" class="panel">
+        <h2>Host controls</h2>
+        <fieldset id="palettes" disabled>
+          <legend>Applet theme</legend>
+          <div class="bar">
+            <button type="button" id="pine" aria-pressed="true"><i></i>Pine</button>
+            <button type="button" id="clay" aria-pressed="false"><i></i>Clay</button>
+            <button type="button" id="ink" aria-pressed="false"><i></i>Ink</button>
+          </div>
+        </fieldset>
+        <label class="bar permission">
+          <span>Allow storage</span>
+          <input type="checkbox" id="storage" role="switch" checked disabled autocomplete="off" aria-describedby="hint">
+        </label>
+        <p id="hint">Keep the list in Rust memory across reloads. Changing access reopens the applet.</p>
+      </section>
+      <section id="activity" class="panel">
+        <div class="bar"><h2>Live messages</h2><button id="clear" type="button" disabled>Clear</button></div>
+        <ol id="log" aria-label="Most recent messages"></ol>
+        <p id="quiet">Waiting for the applet…</p>
+        <div class="bar key">
+          <span><b>↑</b> To host</span>
+          <span><b>↓</b> To applet</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <footer class="wrap bar">
+    <span id="session">Loopback host</span>
+    <span>Kehto Rust example</span>
+  </footer>
+
+  <dialog id="manifest" aria-labelledby="manifest-title">
+    <h2 id="manifest-title">Signed manifest</h2>
+    <p>Kehto verified the event signature and matched the original HTML to this SHA-256 digest before adding the prelude.</p>
+    <code id="digest"></code>
+    <pre id="event"></pre>
+    <button class="solid" type="button" id="done">Done</button>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Stop this host?</h2>
+    <p>The Rust process will exit and discard the saved packing list.</p>
+    <div class="bar">
+      <button id="cancel" class="outline" type="button">Cancel</button>
+      <button id="quit" class="solid" type="button">Stop host</button>
+    </div>
+  </dialog>
+</body>
+</html>
