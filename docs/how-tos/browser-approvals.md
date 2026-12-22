@@ -15,30 +15,34 @@ use kehto_shell::{
     create_browser_approval_ui, create_shell_bridge,
 };
 
-let mut ui = create_browser_approval_ui(BrowserApprovalUiOptions {
-    rules: Some(BrowserApprovalRules {
-        defaults: Some(Default::default()),
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut ui = create_browser_approval_ui(BrowserApprovalUiOptions {
+        rules: Some(BrowserApprovalRules {
+            defaults: Some(Default::default()),
+            ..Default::default()
+        }),
+    });
+    let permissions = RuntimePermissions::new(PermissionAdapter {
+        default_decision: ui.default_decision(),
         ..Default::default()
-    }),
-});
-let permissions = RuntimePermissions::new(PermissionAdapter {
-    default_decision: ui.default_decision(),
-    ..Default::default()
-})?;
-let mut bridge = create_shell_bridge(Runtime::new(RuntimeAdapter {
-    permissions: Some(permissions),
-    ..Default::default()
-}));
+    })?;
+    let mut bridge = create_shell_bridge(Runtime::new(RuntimeAdapter {
+        permissions: Some(permissions),
+        ..Default::default()
+    }));
 
-// Run this for each decoded command from the trusted parent.
-let command = BrowserApprovalCommand::Refresh;
-let state = bridge.runtime_mut()
-    .with_permissions(|live| ui.manage(live, command))
-    .ok_or("permission adapter unavailable")?;
-if !bridge.sync_host_state() {
-    return Err("bridge unavailable".into());
+    // Run this for each decoded command from the trusted parent.
+    let command = BrowserApprovalCommand::Refresh;
+    let state = bridge.runtime_mut()
+        .with_permissions(|live| ui.manage(live, command))
+        .ok_or("permission adapter unavailable")?;
+    if !bridge.sync_host_state() {
+        return Err("bridge unavailable".into());
+    }
+    let response = serde_json::to_value(&state)?;
+    assert_eq!(response["grants"], serde_json::json!([]));
+    Ok(())
 }
-let response = serde_json::to_string(&state)?;
 ```
 
 Deserialize each command as `BrowserApprovalCommand` and return the serialized state. Run it through `Runtime::with_permissions` so live subscriptions and services see revocations. Then call `bridge.sync_host_state()` to recheck prepared and running documents. Destroy any mounted frame whose binding was retired. Release the runtime lock before displaying or awaiting a dialog.
