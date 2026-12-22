@@ -1,9 +1,9 @@
 use super::{
     FrameDelivery, FrameId, NappletMessageDecision, NappletRevocationReason, ShellBridge,
-    registry::Frame,
+    registry::{Frame, PendingRequest},
 };
 use crate::ShellRuntime;
-use kehto_runtime::{Delivery, is_nap_request, is_nap_response};
+use kehto_runtime::{ApprovalFailure, Delivery, is_nap_request, is_nap_response};
 use serde_json::{Value, json};
 
 /// Maximum requests and replies waiting for host or policy decisions per frame.
@@ -11,6 +11,7 @@ pub const MAX_DEFERRED_MESSAGES: usize = 1024;
 
 enum Waiting<'a> {
     Policy(&'a Value),
+    Filtered(&'a Value),
     Host(&'a Value),
     Reply(Delivery),
 }
@@ -18,7 +19,8 @@ enum Waiting<'a> {
 /// Outcome of releasing a document's queue in arrival order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DeferredRelease {
-    /// Number of requests submitted to the runtime, including any it denied.
+    /// Number released from the host filter, including any still waiting
+    /// for the runtime's policy lock.
     pub released: usize,
     /// Replies and events for the appropriate bound ports.
     pub deliveries: Vec<FrameDelivery>,
@@ -78,7 +80,12 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return;
         }
         match item {
-            Waiting::Policy(message) => frame.waiting.push_back(message.clone()),
+            Waiting::Policy(message) => frame
+                .waiting
+                .push_back(PendingRequest::Incoming(message.clone())),
+            Waiting::Filtered(message) => frame
+                .waiting
+                .push_front(PendingRequest::Filtered(message.clone())),
             Waiting::Host(message) => frame.deferred.push_back(message.clone()),
             Waiting::Reply(reply) => frame.outgoing.push_back(reply),
         }
@@ -86,20 +93,37 @@ impl<R: ShellRuntime> ShellBridge<R> {
 
     fn resume_waiting(&mut self, frame_id: FrameId) -> Vec<FrameDelivery> {
         let mut replies = Vec::new();
-        while self
+        while let Some(next) = self
             .registry
             .frames
             .get(&frame_id)
-            .is_some_and(|frame| !frame.waiting.is_empty())
-            && self.check_binding(frame_id)
+            .and_then(|frame| frame.waiting.front())
         {
+            // Filtered requests enter the runtime's atomic policy check
+            // directly. New requests must pass authorization before any hook.
+            let ready = match next {
+                PendingRequest::Incoming(_) => self.check_binding(frame_id),
+                PendingRequest::Filtered(_) => self.is_live(frame_id),
+            };
+            if !ready {
+                break;
+            }
             let frame = self
                 .registry
                 .frames
                 .get_mut(&frame_id)
                 .expect("bound frame");
-            let message = frame.waiting.pop_front().expect("waiting message");
-            replies.extend(self.dispatch(frame_id, &message));
+            match frame.waiting.pop_front().expect("waiting message") {
+                PendingRequest::Incoming(message) => {
+                    replies.extend(self.dispatch(frame_id, &message))
+                }
+                PendingRequest::Filtered(message) => {
+                    let Some(sent) = self.submit_filtered(frame_id, &message) else {
+                        break;
+                    };
+                    replies.extend(sent);
+                }
+            }
         }
         replies
     }
@@ -138,32 +162,43 @@ impl<R: ShellRuntime> ShellBridge<R> {
             self.enqueue(frame_id, Waiting::Host(message));
             return Vec::new();
         }
-        let replies = self
-            .runtime
-            .handle_bound_message(frame.token().expect("bound token"), message);
-        self.route(replies)
+        self.submit_filtered(frame_id, message).unwrap_or_default()
     }
 
-    /// Recheck current policy as each queued request reaches the runtime.
-    /// A replacement frame cannot release or receive the old document's queue.
-    pub fn release_deferred(&mut self, frame_id: FrameId) -> DeferredRelease {
-        let mut result = DeferredRelease::default();
-        while self.check_runtime() && self.is_bound(frame_id) {
-            let frame = self
-                .registry
-                .frames
-                .get_mut(&frame_id)
-                .expect("bound frame");
-            let Some(message) = frame.deferred.pop_front() else {
-                break;
-            };
-            let replies = self
-                .runtime
-                .handle_bound_message(frame.token().expect("bound token"), &message);
-            result.released += 1;
-            result.deliveries.extend(self.route(replies));
+    fn submit_filtered(
+        &mut self,
+        frame_id: FrameId,
+        message: &Value,
+    ) -> Option<Vec<FrameDelivery>> {
+        let token = self.registry.frames[&frame_id]
+            .token()
+            .expect("bound token");
+        let result = self.runtime.try_handle_bound_message(token, message);
+        // The policy lock can become busy inside a host callback. Retry only
+        // if dispatch never started, without repeating observers or filters.
+        if matches!(result, Err(ApprovalFailure::Busy)) {
+            self.enqueue(frame_id, Waiting::Filtered(message));
+            return None;
         }
-        result
+        Some(self.route(result.unwrap_or_default()))
+    }
+
+    /// Release the host queue in order. A busy runtime keeps released requests
+    /// ahead of newer arrivals until the next drain, without calling hooks
+    /// again. A replacement frame cannot release or receive the old queue.
+    pub fn release_deferred(&mut self, frame_id: FrameId) -> DeferredRelease {
+        if !self.check_runtime() || !self.is_live(frame_id) {
+            return DeferredRelease::default();
+        }
+        let frame = self.registry.frames.get_mut(&frame_id).expect("live frame");
+        let released = frame.deferred.len();
+        while let Some(message) = frame.deferred.pop_back() {
+            frame.waiting.push_front(PendingRequest::Filtered(message));
+        }
+        DeferredRelease {
+            released,
+            deliveries: self.resume_waiting(frame_id),
+        }
     }
 
     /// Recheck prepared and active documents after a host policy change.

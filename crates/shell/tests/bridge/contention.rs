@@ -158,8 +158,29 @@ fn a_user_prompt_releases_the_policy_lock_and_unrelated_traffic_keeps_flowing() 
 
 #[test]
 fn contention_after_dispatch_keeps_a_channel_event_ahead_of_its_terminal_notice() {
-    // Race a real background policy check against the last availability
-    // probe before an INC handoff. No timing assumptions or sleeps.
+    race_channel_send(PolicyRace::OnDelivery);
+}
+
+#[test]
+fn contention_inside_the_filter_retries_once_without_repeating_hooks() {
+    race_channel_send(PolicyRace::InFilter);
+}
+
+#[test]
+fn releasing_a_deferred_channel_send_during_policy_contention_preserves_it() {
+    race_channel_send(PolicyRace::OnRelease);
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum PolicyRace {
+    InFilter,
+    OnRelease,
+    OnDelivery,
+}
+
+fn race_channel_send(phase: PolicyRace) {
+    // Park a real background policy check at a controlled point on the
+    // request or delivery path. No timing assumptions or sleeps.
     let (begin, start) = channel();
     let (holding, wait) = channel();
     let (release, proceed) = channel();
@@ -198,20 +219,43 @@ fn contention_after_dispatch_keeps_a_channel_event_ahead_of_its_terminal_notice(
     });
     let armed = Arc::new(AtomicBool::new(false));
     let probe = armed.clone();
+    let mut pause = Some(move || {
+        begin.send(()).unwrap();
+        wait.recv_timeout(Duration::from_secs(5)).unwrap();
+    });
+    let pause_filter = if phase == PolicyRace::OnDelivery {
+        None
+    } else {
+        pause.take()
+    };
+    let (observed, observations) = channel();
+    let (filtered, filters) = channel();
     let mut host = ShellBridge::with_options(
         runtime,
         ShellBridgeOptions {
+            on_napplet_message: Some(Box::new(move |_, message| {
+                if message["type"] == "inc.channel.emit" {
+                    observed.send(()).unwrap();
+                }
+            })),
             filter_napplet_message: Some(Box::new(move |_, message| {
                 if message["type"] == "inc.channel.emit" {
-                    armed.store(true, Ordering::Release);
+                    filtered.send(()).unwrap();
+                    if let Some(start) = &pause_filter {
+                        start();
+                    } else {
+                        armed.store(true, Ordering::Release);
+                    }
+                    if phase == PolicyRace::OnRelease {
+                        return NappletMessageDecision::Defer;
+                    }
                 }
                 NappletMessageDecision::Dispatch
             })),
             capabilities: CapabilityHooks {
                 is_available: Some(Box::new(move |_| {
                     if probe.swap(false, Ordering::AcqRel) {
-                        begin.send(()).unwrap();
-                        wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                        pause.as_ref().unwrap()();
                     }
                     true
                 })),
@@ -237,16 +281,29 @@ fn contention_after_dispatch_keeps_a_channel_event_ahead_of_its_terminal_notice(
     let channel = &open[0].message["channelId"];
     let emit = json!({"type":"inc.channel.emit","channelId":channel,"payload":"first"});
     assert!(host.handle_message(a, &emit).is_empty());
+    if phase == PolicyRace::OnRelease {
+        let release = host.release_deferred(a);
+        assert_eq!(release.released, 1);
+        assert!(release.deliveries.is_empty());
+    }
     assert!(host.is_live(b));
     assert!(!host.is_bound(b));
     assert!(host.drain_deliveries().is_empty());
     release.send(()).unwrap();
     work.join().unwrap().unwrap();
+    let mut replies = Vec::new();
+    if phase != PolicyRace::OnDelivery {
+        replies = host.drain_deliveries();
+        assert_eq!(replies.len(), 1);
+    }
     let close = json!({"type":"inc.channel.close","channelId":channel});
     let immediate = host.handle_message(a, &close);
-    assert_eq!(immediate.len(), 1);
-    assert_eq!(immediate[0].frame_id, a);
-    let replies = host.drain_deliveries();
+    assert_eq!(immediate.iter().filter(|r| r.frame_id == a).count(), 1);
+    if phase == PolicyRace::OnDelivery {
+        assert_eq!(immediate.len(), 1);
+    }
+    replies.extend(immediate.into_iter().filter(|r| r.frame_id == b));
+    replies.extend(host.drain_deliveries());
     assert_eq!(replies.len(), 2);
     assert_eq!(replies[0].message["type"], "inc.channel.event");
     assert_eq!(replies[0].message["payload"], "first");
@@ -257,6 +314,8 @@ fn contention_after_dispatch_keeps_a_channel_event_ahead_of_its_terminal_notice(
             .all(|d| d.frame_id == b && host.can_deliver(d))
     );
     assert!(host.drain_deliveries().is_empty());
+    assert_eq!(observations.try_iter().count(), 1);
+    assert_eq!(filters.try_iter().count(), 1);
 }
 
 #[test]

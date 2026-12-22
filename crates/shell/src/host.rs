@@ -47,7 +47,17 @@ pub trait ShellRuntime {
     /// Register a verified session when the host uses direct grants.
     fn register_session(&mut self, entry: SessionEntry) -> Option<SessionToken>;
     /// Dispatch an inbound message from its authenticated port.
-    fn handle_bound_message(&mut self, token: &SessionToken, message: &Value) -> Vec<Delivery>;
+    fn handle_bound_message(&mut self, token: &SessionToken, message: &Value) -> Vec<Delivery> {
+        self.try_handle_bound_message(token, message)
+            .unwrap_or_default()
+    }
+    /// Dispatch unless policy checks are temporarily busy. Return
+    /// [`ApprovalFailure::Busy`] only when no operation or side effect began.
+    fn try_handle_bound_message(
+        &mut self,
+        token: &SessionToken,
+        message: &Value,
+    ) -> Result<Vec<Delivery>, ApprovalFailure>;
     /// Recheck the registration and its permission lifetime.
     fn is_current(&self, token: &SessionToken) -> bool;
     /// Is this registration still live? A busy policy never authorizes an
@@ -120,8 +130,12 @@ impl ShellRuntime for Runtime {
         Some(Runtime::register_session(self, entry))
     }
 
-    fn handle_bound_message(&mut self, token: &SessionToken, message: &Value) -> Vec<Delivery> {
-        Runtime::handle_bound_message(self, token, message)
+    fn try_handle_bound_message(
+        &mut self,
+        token: &SessionToken,
+        message: &Value,
+    ) -> Result<Vec<Delivery>, ApprovalFailure> {
+        Runtime::try_handle_bound_message(self, token, message)
     }
 
     fn is_current(&self, token: &SessionToken) -> bool {

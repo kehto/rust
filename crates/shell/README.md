@@ -200,6 +200,7 @@ are host utilities. The pinned protocol set has no LLM namespace.
 | --- | --- |
 | `createShellBridge(hooks, options)` | Build `Runtime::new(hooks)` and pass it to `ShellBridge::with_options`. The bridge also accepts a placed runtime worker. |
 | `observeFrame`, `bindPort`, `getPort` | `mountNapplet` owns the exact source, load and nested-frame checks, and private port for its entire lifetime. Keep the returned mount. Its `send` and `destroy` methods are the parent-side transport. |
+| `onUnroutedMessage` | Pass the observer to `mountNapplet`. It receives the origin, optional message type and either `no-source-window` or `unregistered-window`. A shared function runs once per unmatched parent event. |
 | `originRegistry.register`, `setEnvironment`, `getRegistrationId` | A verified preparation records a frozen environment and returns a fresh `FrameId`. `accept_hello` consumes the single handoff. The host cannot overwrite a live identity or grant set through the registry. |
 | `originRegistry` lookups | Use `bridge.origin_registry()` with `get_frame_id`, `get_window_id`, `get_all_window_ids`, `get_identity`, `get_environment` and `is_spent`. Call `close_frame` to unregister one source or `clear_frames` to replace the parent while keeping the runtime. |
 | `postToNapplet`, `getNappletTarget` | Use the registered destination of each `FrameDelivery` and the trusted mount's `send`. Check `can_deliver` to catch grants withdrawn while a reply waited. |

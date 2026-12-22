@@ -43,6 +43,11 @@ pub(super) enum Phase {
     Bound(SessionToken),
 }
 
+pub(super) enum PendingRequest {
+    Incoming(Value),
+    Filtered(Value),
+}
+
 pub(super) struct Frame {
     pub window_id: String,
     pub instance_id: String,
@@ -51,7 +56,7 @@ pub(super) struct Frame {
     pub environment: ShellEnvironment,
     pub phase: Phase,
     pub init_sent: bool,
-    pub waiting: VecDeque<Value>,
+    pub waiting: VecDeque<PendingRequest>,
     pub deferred: VecDeque<Value>,
     pub outgoing: VecDeque<Delivery>,
 }
