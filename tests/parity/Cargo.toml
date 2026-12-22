@@ -12,6 +12,7 @@ workspace = true
 
 [dev-dependencies]
 kehto-acl.workspace = true
+kehto-mocks.workspace = true
 kehto-nip.workspace = true
 kehto-runtime.workspace = true
 kehto-services.workspace = true

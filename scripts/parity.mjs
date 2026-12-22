@@ -51,6 +51,7 @@ function packageCaptures(web) {
     ['runtime/tests/denials-web.mjs', 'fixtures/denials.jsonl'],
     ['runtime/tests/inc-web.mjs', 'inc-web.json'],
     ['runtime/tests/permissions-web.mjs', 'permissions-web.json', '--experimental-strip-types'],
+    ['services/tests/cvm_protocol/web.mjs'],
     ['services/tests/devices-web.mjs', 'devices-web.json'],
     ['services/tests/files-web.mjs', 'files-web.json'],
     ['services/tests/host/web-fixtures.mjs'],

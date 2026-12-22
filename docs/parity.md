@@ -13,6 +13,8 @@ cargo test --locked --workspace --all-features
 
 The first command follows signed applets across crate boundaries. For example, the host trace sends 46 messages through an actual runtime with identity, configuration, theme and notification services. It checks which window receives each reply, the order and contents of those replies, and when the host stays silent. The trace revokes and restores storage access, unregisters a window and reopens it. Rust also checks that the original transport token cannot address the replacement.
 
+A second trace uses the same signed publications with mock services. One window changes a follow list, mutes a public key and reacts to a note. Another window reads the updated identity and event count. Both subscribe to direct messages. Restoring a revoked grant leaves the old subscription closed, and reusing a window name never restores its previous subscription.
+
 The same package also runs Rust integration tests for relay services on a dedicated worker. They cover cached events, pending queries and delivery after a window name changes hands.
 
 The workspace run includes each crate's own tests. The table lists examples you can reproduce from the web captures.

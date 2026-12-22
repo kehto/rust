@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { hostTrace } from './host.mjs'
+import { hostTrace, socialTrace } from './host.mjs'
 import { aclTrace, replayTrace } from './policy.mjs'
 import { relayTrace } from './relay.mjs'
 
@@ -20,7 +20,9 @@ async function resolveArtifacts(nip) {
 
 export async function capture(web) {
   const load = name => import(pathToFileURL(resolve(web, 'packages', name, 'dist/index.js')))
-  const [acl, nip, runtime, services] = await Promise.all(['acl', 'nip', 'runtime', 'services'].map(load))
+  const [acl, mocks, nip, runtime, services] = await Promise.all(
+    ['acl', 'mocks', 'nip', 'runtime', 'services'].map(load),
+  )
   const artifacts = await resolveArtifacts(nip)
   const { event, dTag, artifactHash } = artifacts.named
   const principal = { dTag, hash: artifactHash }
@@ -33,5 +35,6 @@ export async function capture(web) {
     replay: replayTrace(runtime, event),
     relay: relayTrace(runtime, event),
     ...await hostTrace(runtime, services, artifacts),
+    social: await socialTrace(runtime, mocks, artifacts),
   }
 }

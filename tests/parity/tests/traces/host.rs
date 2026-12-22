@@ -1,5 +1,6 @@
 use kehto_acl::Identity;
-use kehto_runtime::{Runtime, SessionEntry, SessionToken};
+use kehto_mocks::{MockOptions, MockService, create_mock_nap_environment};
+use kehto_runtime::{Delivery, Runtime, SessionEntry, SessionToken};
 use kehto_services::{
     ConfigServiceOptions, IdentityServiceOptions, NotifyServiceOptions, Theme,
     create_config_service, create_identity_service, create_notify_service, create_theme_service,
@@ -24,6 +25,11 @@ enum Step {
     Policy {
         operation: String,
         capability: String,
+    },
+    Receive {
+        receive: String,
+        content: String,
+        sent: Vec<Value>,
     },
     Dispatch {
         #[serde(rename = "windowId")]
@@ -51,10 +57,23 @@ fn host() -> Runtime {
     runtime
 }
 
-#[test]
-fn signed_windows_dispatch_through_the_runtime_and_reference_services() {
-    let steps: Vec<Step> = trace("host");
-    let mut runtime = host();
+fn envelopes(
+    runtime: &Runtime,
+    tokens: &BTreeMap<String, SessionToken>,
+    deliveries: Vec<Delivery>,
+) -> Vec<Value> {
+    deliveries
+        .into_iter()
+        .map(|delivery| {
+            assert!(runtime.is_current(&delivery.token));
+            assert_eq!(tokens.get(&delivery.window_id), Some(&delivery.token));
+            json!({"windowId":delivery.window_id,"message":delivery.message})
+        })
+        .collect()
+}
+
+fn replay(runtime: &mut Runtime, key: &str, inbox: Option<&MockService>) -> Vec<SessionToken> {
+    let steps: Vec<Step> = trace(key);
     let mut tokens = BTreeMap::<String, SessionToken>::new();
     let mut retired = Vec::new();
     let named = verified("named");
@@ -90,6 +109,18 @@ fn signed_windows_dispatch_through_the_runtime_and_reference_services() {
                 "revoke" => assert!(runtime.revoke(&principal, &capability)),
                 _ => panic!("unexpected policy transition {operation}"),
             },
+            Step::Receive {
+                receive,
+                content,
+                sent,
+            } => {
+                let dm = inbox.expect("the social trace requires a DM receiver");
+                dm.receive_dm(&receive, &content, None)
+                    .expect("known sender");
+                let deliveries = runtime.drain_deliveries();
+                let actual = envelopes(runtime, &tokens, deliveries);
+                assert_eq!(actual, sent, "{key} step {index} on receipt from {receive}");
+            }
             Step::Dispatch {
                 window_id,
                 message,
@@ -99,28 +130,51 @@ fn signed_windows_dispatch_through_the_runtime_and_reference_services() {
                     Some(token) => runtime.handle_bound_message(token, &message),
                     None => runtime.handle_message(&window_id, &message),
                 };
-                let actual = deliveries
-                    .into_iter()
-                    .map(|delivery| {
-                        assert!(runtime.is_current(&delivery.token));
-                        assert_eq!(tokens.get(&delivery.window_id), Some(&delivery.token));
-                        json!({"windowId":delivery.window_id,"message":delivery.message})
-                    })
-                    .collect::<Vec<_>>();
+                let actual = envelopes(runtime, &tokens, deliveries);
                 assert_eq!(
                     actual, sent,
-                    "host step {index} from {window_id} with {message}"
+                    "{key} step {index} from {window_id} with {message}"
                 );
             }
         }
     }
+    retired
+}
+
+#[test]
+fn signed_windows_dispatch_through_the_runtime_and_reference_services() {
+    let mut runtime = host();
+    let retired = replay(&mut runtime, "host", None);
 
     // Web binds this at the frame boundary. Rust transports retain a token
     // and can prove that a stale sender cannot address its replacement.
     assert_eq!(retired.len(), 1);
     let stale = &retired[0];
-    assert!(tokens.contains_key(stale.window_id()));
+    assert!(
+        runtime
+            .session_registry()
+            .token(stale.window_id())
+            .is_some()
+    );
     let request = json!({"type":"theme.get","id":"stale"});
     assert!(runtime.handle_bound_message(stale, &request).is_empty());
     assert_eq!(runtime.handle_message(stale.window_id(), &request).len(), 1);
+}
+
+#[test]
+fn public_mutations_cross_services_and_private_subscriptions_expire_on_revocation() {
+    let options = MockOptions::default()
+        .with_domains(["common", "count", "dm", "identity", "lists", "relay"]);
+    let environment = create_mock_nap_environment(options);
+    let mut runtime = Runtime::default();
+    environment.register(&mut runtime);
+    let inbox = environment.get("dm").unwrap();
+    let retired = replay(&mut runtime, "social", Some(inbox));
+    assert_eq!(retired.len(), 1);
+    let state = inbox.mock.state();
+    let active = state["subscriptions"].as_object().unwrap();
+    assert_eq!(active.len(), 1);
+    assert!(active.values().all(|sub| sub["windowId"] == "writer"));
+    runtime.destroy();
+    assert_eq!(inbox.mock.state()["subscriptions"], json!({}));
 }
