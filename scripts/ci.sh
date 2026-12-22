@@ -10,6 +10,8 @@ cargo check --workspace --locked --all-features --all-targets
 cargo clippy --workspace --locked --all-features --all-targets -- -D warnings
 cargo test --workspace --locked --all-features
 cargo test --locked -p kehto-acl --no-default-features
+cargo run --locked -p kehto-cli -- conformance --profile full --reporter json --out target/full.json
+test -s target/full.json
 node --test scripts/release.test.mjs crates/shell/src/projection/binding.test.mjs
 scripts/quality.sh
 scripts/docs.sh

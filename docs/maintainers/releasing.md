@@ -13,7 +13,7 @@ A push, pull request or tag cannot start a crates.io upload.
    rustfmt and llvm-tools-preview, cargo-llvm-cov 0.9.4 and Node 22.
 3. Review the package contents and the API comparison in `target/parity-report.md`.
    Every public crate under `crates/` shares the requested version. The host
-   example and parity test harness have `publish = false`.
+   example and test harnesses have `publish = false`.
 
 ```sh
 npm ci --prefix docs
@@ -25,9 +25,11 @@ cargo package --list -p kehto-shell
 The workspace job runs a [Cargo dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html)
 that builds interdependent crates together. Coverage fails on any uncovered
 instrumented Rust line, including the example. Test harnesses and benchmarks
-follow cargo-llvm-cov's standard exclusions. Browser behavior runs separately in
-Chromium. CI also rebuilds the pinned web reference and compares its output
-with the committed vectors.
+follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,
+Firefox and WebKit. Chromium measures every executable line in the authored
+projection scripts. It reports the vendored prelude separately. The CLI runs
+the full native profile and the minimal browser profile. CI also rebuilds the
+pinned Web reference and compares its output with the committed vectors.
 
 Once the candidate reaches `main`, open **Actions → Release crates → Run workflow**.
 Select `main`, enter the exact version without a `v` prefix and choose `dry-run`.

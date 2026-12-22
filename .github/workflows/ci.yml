@@ -39,6 +39,7 @@ jobs:
           path: |
             target/aislop.json
             target/parity-report.md
+            target/full.json
           retention-days: 14
 
   portability:
@@ -116,9 +117,15 @@ jobs:
         working-directory: rust
 
   browser:
-    name: Sandboxed iframe in Chromium
+    name: Sandboxed iframe in ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      ENGINE: ${{ matrix.browser }}
     defaults:
       run:
         working-directory: tests/browser
@@ -132,8 +139,29 @@ jobs:
           package-manager-cache: false
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npx playwright install --with-deps "$ENGINE"
+      - name: Require 100% of authored browser lines
+        if: matrix.browser == 'chromium'
+        run: npm run coverage
+      - name: Exercise the browser projection
+        if: matrix.browser != 'chromium'
+        run: npx playwright test --project="$ENGINE"
+      - name: Run the conformance CLI through the browser adapter
+        if: matrix.browser == 'chromium'
+        working-directory: .
+        run: |
+          cargo run --locked -p kehto-cli -- conformance --profile minimal --browser --reporter json --out target/minimal-browser.json
+          test -s target/minimal-browser.json
+      - name: Save projection coverage, conformance and failure traces
+        if: always() && (failure() || matrix.browser == 'chromium')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-${{ matrix.browser }}
+          path: |
+            target/minimal-browser.json
+            tests/browser/test-results/projection-coverage.json
+            tests/browser/test-results/**/trace.zip
+          retention-days: 7
 
   checks:
     name: Audit dependencies and lint workflows
@@ -145,7 +173,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-      - run: shellcheck scripts/ci.sh scripts/quality.sh scripts/coverage.sh
+      - run: shellcheck scripts/*.sh
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-audit@0.23.0
