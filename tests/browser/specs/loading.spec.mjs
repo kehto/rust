@@ -188,3 +188,52 @@ test('inert parsing spots frames and resource hints without running authored mar
   await expect(host.fault(hinted)).rejects.toThrow(hintError);
   await expect(page.locator('iframe')).toHaveCount(0);
 });
+
+test('dynamic markup guards reject nested documents and network hints but preserve ordinary DOM work', async ({ host }) => {
+  const frame = await (await host.open()).frame();
+  const result = await frame.evaluate(() => {
+    const html = 'http://www.w3.org/1999/xhtml';
+    const parser = new DOMParser();
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.relList.add('stylesheet');
+    const attr = link.getAttributeNode('rel');
+    const cases = {
+      element: () => document.createElement('iframe'),
+      namespace: () => document.createElementNS(html, 'iframe'),
+      document: () => document.implementation.createDocument(html, 'object'),
+      nested: () => parser.parseFromString('<template><iframe></iframe></template>', 'text/html'),
+      hint: () => parser.parseFromString('<template><link rel="preconnect"></template>', 'text/html'),
+      property: () => { link.rel = 'dns-prefetch'; },
+      token: () => link.relList.add('preconnect'),
+      attribute: () => link.setAttribute('rel', 'alternate PRERENDER'),
+      namespacedAttribute: () => link.setAttributeNS(null, 'rel', 'dns-prefetch'),
+      value: () => { attr.value = 'preconnect'; },
+      nodeValue: () => { attr.nodeValue = 'dns-prefetch'; },
+      textContent: () => { attr.textContent = 'prerender'; },
+    };
+    const policy = window.trustedTypes?.defaultPolicy;
+    if (policy) {
+      cases.trustedFrame = () => policy.createHTML('<iframe></iframe>');
+      cases.trustedHint = () => policy.createHTML('<template><link rel="preconnect"></template>');
+      const template = document.createElement('template');
+      template.innerHTML = policy.createHTML('<strong>Allowed</strong>');
+    }
+    const accepted = [];
+    for (const [name, attempt] of Object.entries(cases)) {
+      try {
+        attempt();
+        accepted.push(name);
+      } catch (error) {
+        if (!(error instanceof TypeError)) throw error;
+      }
+    }
+    const normal = parser.parseFromString('<p>Allowed</p>', 'text/html');
+    return {
+      accepted, rel: link.rel, text: normal.body.textContent,
+      element: document.createElementNS(html, 'strong').localName,
+      root: document.implementation.createDocument(html, 'section').documentElement.localName,
+    };
+  });
+  expect(result).toEqual({ accepted: [], rel: 'alternate stylesheet', text: 'Allowed', element: 'strong', root: 'section' });
+});

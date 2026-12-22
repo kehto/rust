@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { expect, test as base } from '@playwright/test';
@@ -31,17 +32,22 @@ export function signedDocument({
 }
 
 function runDriver(binary) {
-  const process = spawn(binary, { stdio: ['pipe', 'pipe', 'inherit'] });
-  const lines = createInterface({ input: process.stdout })[Symbol.asyncIterator]();
+  const child = spawn(binary, { stdio: ['pipe', 'pipe', 'inherit'] });
+  const exited = once(child, 'exit');
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   async function command(payload) {
-    process.stdin.write(JSON.stringify(payload) + '\n');
+    child.stdin.write(JSON.stringify(payload) + '\n');
     const line = await lines.next();
     if (line.done) throw new Error('Rust host exited before replying to ' + payload.op);
     const reply = JSON.parse(line.value);
     if (reply.error) throw new Error(reply.error);
     return reply.value;
   }
-  return { command, stop: () => process.stdin.end() };
+  async function stop() {
+    child.stdin.end();
+    expect(await exited).toEqual([0, null]);
+  }
+  return { command, stop };
 }
 
 async function installParent(page, command, unexpected) {
@@ -138,7 +144,7 @@ function api(page, command) {
 
 export const test = base.extend({
   projectionCoverage: [measure, { auto: true }],
-  exampleBinary: async ({}, use) => use(process.env.KEHTO_BROWSER_EXAMPLE),
+  exampleBinary: process.env.KEHTO_BROWSER_EXAMPLE,
   host: async ({ page }, use) => {
     const driver = runDriver(process.env.KEHTO_BROWSER_DRIVER);
     const unexpected = [];
@@ -149,7 +155,7 @@ export const test = base.extend({
       expect(await page.evaluate(() => window.harness.finish())).toEqual([]);
       expect(unexpected).toEqual([]);
     } finally {
-      driver.stop();
+      await driver.stop();
     }
   },
 });

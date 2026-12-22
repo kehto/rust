@@ -11,6 +11,7 @@ publish = false
 workspace = true
 
 [dependencies]
+kehto-mocks.workspace = true
 kehto-nip.workspace = true
 kehto-runtime.workspace = true
 kehto-services.workspace = true

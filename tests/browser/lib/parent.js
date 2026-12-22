@@ -47,15 +47,17 @@ function deliver(replies) {
   }
 }
 
-function mount({ slot, srcdoc, hold, manual, deny, fail, shadow }) {
+function mount(options) {
+  const { slot, srcdoc, hold, manual, deny, fail, shadow } = options;
   const trace = { hellos: 0, accepted: false, messages: [], replies: [], closed: [] };
   let resume;
   const gate = hold ? new Promise(resolve => { resume = resolve; }) : null;
 
   const root = document.querySelector('main');
-  const container = shadow
-    ? root.attachShadow({ mode: 'open' }).appendChild(document.createElement('section'))
-    : root;
+  let container = root;
+  for (let level = 0; level < shadow; level++) {
+    container = container.attachShadow({ mode: 'open' }).appendChild(document.createElement('section'));
+  }
   const frame = mountNapplet(container, srcdoc, {
     async onHello() {
       trace.hellos++;

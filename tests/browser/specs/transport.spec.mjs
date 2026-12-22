@@ -288,13 +288,15 @@ test('a detached root and a host that cannot enforce frame policy fail before cr
   await host.command({ op: 'close', slot: doc.slot });
 });
 
-test('removing a shadow component subtree retires the frame even if its host is still attached', async ({ host, page }) => {
-  const mount = await host.open({ shadow: true });
-  await mount.bound();
-  await mount.element.evaluate(iframe => iframe.parentNode.remove());
-  await expect(page.locator('main')).toHaveCount(1);
-  await retired(mount, 'host');
-});
+for (const depth of [1, 2]) {
+  test('removing a component retires its frame at shadow depth ' + depth, async ({ host, page }) => {
+    const mount = await host.open({ shadow: depth });
+    await mount.bound();
+    await page.locator('main').evaluate(root => root.shadowRoot.firstElementChild.remove());
+    await expect(page.locator('main')).toHaveCount(1);
+    await retired(mount, 'host');
+  });
+}
 
 test('unexpected ports and malformed envelopes never reach the native dispatcher', async ({ host, page }) => {
   const mount = await host.open();

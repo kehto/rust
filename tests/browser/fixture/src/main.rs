@@ -2,6 +2,7 @@
 //! Each verified document gets its own slot. Keeping retired slots lets us check
 //! that even a late callback cannot reach a replacement under the same window ID.
 
+use kehto_mocks::{MockOptions, create_mock_nap_environment};
 use kehto_nip::{NostrEvent, verify_artifact};
 use kehto_runtime::Runtime;
 use kehto_services::{
@@ -63,6 +64,13 @@ struct Host {
 impl Host {
     fn new() -> Self {
         let mut runtime = Runtime::default();
+        // Native runtime domains stay native. Mock ancillary services so the
+        // full browser namespace can run without reaching relays or devices.
+        let mocks = create_mock_nap_environment(MockOptions {
+            except: vec!["upload".to_owned()],
+            ..MockOptions::default()
+        });
+        mocks.register(&mut runtime);
         let uploader = create_upload_service(UploadServiceOptions::new(MemoryStore::default()));
         runtime.register_service("upload", uploader);
         Self {
