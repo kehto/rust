@@ -125,6 +125,12 @@ Network providers must implement both planning and execution. The default
 execution method calls `handle_message` only for a local plan with an empty
 destination list. Otherwise the request gets a correlated failure.
 
+Pair each network planner with its executor before attaching the service.
+Web checks for both methods before planning. Rust detects a missing override
+at execution time, so the host can see an approval or signing request before
+the failure. The default executor sends no event to the transport and the
+failure includes no signed bytes. Keep signing separate from publishing.
+
 Declare extension requests and pushes by exact type in `message_capabilities`
 and `push_capabilities`. Expose the extension explicitly on the session.
 Extensions cannot add actions to built-in domains. A host-specific `llm`

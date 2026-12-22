@@ -2,6 +2,7 @@
 
 use kehto_runtime::*;
 use serde_json::{Value, json};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Default)]
@@ -128,7 +129,11 @@ fn a_standby_provider_cannot_receive_requests_or_cancel_the_active_session() {
 // envelopes captured from a planner-only provider on kehto/web cce65053.
 #[test]
 fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
-    struct Planner(Vec<Value>);
+    #[derive(Default)]
+    struct Planner {
+        planned: Vec<Value>,
+        executed: Vec<Value>,
+    }
     impl ServiceHandler for Planner {
         fn descriptor(&self) -> ServiceDescriptor {
             ServiceDescriptor::new("relay", "1")
@@ -139,6 +144,7 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
             _: &str,
             message: &Value,
         ) -> Option<Result<RelayOperationPlan, String>> {
+            self.planned.push(message.clone());
             Some(Ok(RelayOperationPlan {
                 operation: message["type"].as_str().unwrap()[6..].to_string(),
                 relay_urls: vec!["wss://relay.example".into()],
@@ -147,13 +153,14 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
         }
 
         fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
-            self.0.push(message.clone());
+            self.executed.push(message.clone());
         }
     }
 
-    struct Signer;
+    struct Signer(Arc<AtomicUsize>);
     impl RelaySigner for Signer {
         fn sign_event(&mut self, _: &str, event: &Value) -> Result<Value, String> {
+            self.0.fetch_add(1, Ordering::SeqCst);
             let mut signed = event.clone();
             signed["id"] = json!("a".repeat(64));
             Ok(signed)
@@ -162,13 +169,14 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
 
     let warnings = Arc::new(Mutex::new(Vec::new()));
     let observed = warnings.clone();
+    let signatures = Arc::new(AtomicUsize::new(0));
     let mut handler = RelayHandler::new(RelayOptions {
         now: Box::new(|| 1_234_567_890),
         warn: Box::new(move |warning| observed.lock().unwrap().push(warning)),
-        signer: Some(Box::new(Signer)),
+        signer: Some(Box::new(Signer(signatures.clone()))),
         ..Default::default()
     });
-    let mut planner = Planner(Vec::new());
+    let mut planner = Planner::default();
     let mut replies = Vec::new();
     for message in [
         json!({"type":"relay.subscribe","id":"r","subId":"news","filters":[{"kinds":[1]}]}),
@@ -179,7 +187,12 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
             replies.push(reply)
         });
     }
-    assert!(planner.0.is_empty());
+    // Web checks the executor property before planning (zero plans, signer
+    // lookups and signatures). Rust reaches its default method at execution.
+    // No signed event may reach the ordinary service handler or applet.
+    assert_eq!(planner.planned.len(), 3);
+    assert_eq!(signatures.load(Ordering::SeqCst), 1);
+    assert!(planner.executed.is_empty());
     assert_eq!(
         replies,
         [
@@ -218,6 +231,12 @@ fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
         assert_eq!(replies.len(), 1);
         assert_eq!(replies[0]["type"], "relay.closed");
         assert_eq!(replies[0]["subId"], "other");
+        let cancelled = ApprovalSignal::default();
+        cancelled.cancel();
+        planner.execute_relay_operation("active", &msg, &plan, &cancelled, &mut |reply| {
+            replies.push(reply)
+        });
+        assert_eq!(replies.len(), 1);
     }
-    assert!(planner.0.is_empty());
+    assert!(planner.executed.is_empty());
 }
