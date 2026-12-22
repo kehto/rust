@@ -2,9 +2,9 @@
 
 use crate::{
     ALL_CAPABILITIES, ApprovalFailure, Delivery, EnforceResult, PermissionRequirement,
-    RateLimitMode, Runtime, ServiceRegistry, SessionToken, eligible_push, format_denial_reason,
-    handle_storage_nap, is_extension_domain, is_nap_request, is_nap_response, request_actions,
-    resolve_capabilities_nap,
+    RateLimitMode, Runtime, RuntimePermissions, ServiceRegistry, SessionToken, eligible_push,
+    format_denial_reason, handle_storage_nap, is_extension_domain, is_nap_request, is_nap_response,
+    request_actions, resolve_capabilities_nap,
     results::{denial, fallback, field},
     runtime::{relay_service, wire_domain},
     service::ServicePolicy,
@@ -54,11 +54,6 @@ impl Runtime {
         let id = token.window_id();
         if action.is_empty() || !self.live_source(id, domain) {
             return vec![];
-        }
-        if let (Some(provider), Some(policy)) = (&self.focus, &self.permissions)
-            && let Ok(mut manager) = policy.try_lock()
-        {
-            manager.set_focused(id, provider(id).focused);
         }
         let mut responses = Vec::new();
         if request_actions(domain).is_some() {
@@ -178,9 +173,12 @@ impl Runtime {
                     return;
                 }
             }
-            if let Err(failure) =
-                policy.authorize(id, kind, &[PermissionRequirement::interface(domain)])
-                && let Some(handler) = self.services.get_mut(domain)
+            if let Err(failure) = RuntimePermissions::authorize_shared(
+                policy,
+                id,
+                kind,
+                &[PermissionRequirement::interface(domain)],
+            ) && let Some(handler) = self.services.get_mut(domain)
             {
                 handler.on_permission_denied(id, message, failure.as_str(), &mut |v| {
                     responses.push(v)

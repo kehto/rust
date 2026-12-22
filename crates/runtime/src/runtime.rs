@@ -162,7 +162,7 @@ impl Default for Runtime {
 
 impl Runtime {
     /// Load host snapshots and attach each initial service.
-    pub fn new(adapter: RuntimeAdapter) -> Self {
+    pub fn new(mut adapter: RuntimeAdapter) -> Self {
         let mut warn = adapter
             .on_warning
             .unwrap_or_else(|| Box::new(|message| eprintln!("{message}")));
@@ -184,6 +184,11 @@ impl Runtime {
         let mut sessions = SessionRegistry::default();
         if let Some(notify) = adapter.on_pending_update {
             sessions.set_notifier(notify);
+        }
+        if let Some(policy) = &mut adapter.permissions
+            && let Some(provider) = adapter.get_focus_context.take()
+        {
+            policy.set_focus_provider(provider);
         }
         let mut runtime = Self {
             sessions,

@@ -186,6 +186,44 @@ fn a_rejected_or_unverified_registration_cannot_use_an_earlier_session() {
 }
 
 #[test]
+fn replacing_a_policy_source_cannot_transfer_an_existing_transport_or_service_lease() {
+    let mut runtime = scoped(allow());
+    let service = Fixture::default();
+    runtime.register_service("theme", service.clone());
+    let original = source();
+    let second = SessionEntry::new("other", "reader", "a".repeat(64))
+        .with_domains(["theme"])
+        .with_manifest_key(format!("nip5d:15129:{}", "f".repeat(64)));
+    let unrelated = runtime.register_session(second.clone());
+    for replacement in [Some(second), Some(original.clone()), None] {
+        let token = runtime.register_session(original.clone());
+        let endpoint = service.context().endpoint("tab").unwrap();
+        runtime
+            .with_permissions(|manager| {
+                manager.retire("tab");
+                if let Some(replacement) = replacement {
+                    manager
+                        .register(
+                            "tab",
+                            replacement.permission_principal.unwrap(),
+                            &replacement.aggregate_hash,
+                        )
+                        .unwrap();
+                }
+            })
+            .unwrap();
+        assert!(!runtime.is_live(&token));
+        assert!(!endpoint.is_current());
+        assert!(runtime.is_current(&unrelated));
+        assert!(
+            runtime
+                .handle_bound_message(&token, &json!({"type":"theme.get","id":"read"}))
+                .is_empty()
+        );
+    }
+}
+
+#[test]
 fn policy_extensions_have_bounded_replay_and_delegate_admission_failures_to_the_owner() {
     let mut runtime = scoped(allow());
     let entry = source().with_domains(["probe"]);

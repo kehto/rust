@@ -10,9 +10,9 @@ use crate::{
 };
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::{Mutex, TryLockError};
+use std::sync::{Arc, Mutex, TryLockError, atomic::AtomicBool};
 
-fn policy_error<T>(error: TryLockError<T>) -> ApprovalFailure {
+pub(crate) fn policy_error<T>(error: TryLockError<T>) -> ApprovalFailure {
     match error {
         TryLockError::WouldBlock => ApprovalFailure::Busy,
         TryLockError::Poisoned(_) => ApprovalFailure::Unavailable,
@@ -45,10 +45,9 @@ impl ServicePolicy for Mutex<RuntimePermissions> {
         window_id: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
+        lease: Arc<AtomicBool>,
     ) -> Result<ApprovalSignal, ApprovalFailure> {
-        self.try_lock()
-            .map_err(policy_error)?
-            .authorize(window_id, operation, requirements)
+        RuntimePermissions::authorize_bound(self, window_id, operation, requirements, lease)
     }
 
     fn max_requirements(&self) -> usize {
@@ -123,12 +122,37 @@ impl Runtime {
     }
 
     /// Apply a host-side permission management operation. Retire affected live
-    /// work before the next request can use any revoked grants.
+    /// work before the next request can use any revoked grants. Replacing or
+    /// retiring a permission source also closes the original transport. Use
+    /// [`Self::register_session`] to open a replacement.
     pub fn with_permissions<T>(
         &mut self,
         mutate: impl FnOnce(&mut RuntimePermissions) -> T,
     ) -> Option<T> {
-        let value = mutate(&mut *self.permissions.as_ref()?.lock().ok()?);
+        let mut policy = self.permissions.as_ref()?.lock().ok()?;
+        let bound: Vec<_> = self
+            .sessions
+            .get_all_entries()
+            .into_iter()
+            .map(|entry| (&entry.window_id, policy.source_marker(&entry.window_id)))
+            .collect();
+        let value = mutate(&mut policy);
+        let mut retired = Vec::new();
+        for (window, before) in bound {
+            if !before
+                .zip(policy.source_marker(window))
+                .is_some_and(|(a, b)| Arc::ptr_eq(&a, &b))
+            {
+                // Invalidate a replacement before any worker can borrow its
+                // authority using the original window's endpoint.
+                policy.retire(window);
+                retired.push(window.clone());
+            }
+        }
+        drop(policy);
+        for window in retired {
+            self.destroy_window(&window);
+        }
         self.apply_invalidations();
         Some(value)
     }
@@ -146,19 +170,24 @@ impl Runtime {
         if self.destroyed || self.sessions.is_registered(window_id) || self.is_blocked(identity) {
             return None;
         }
-        let mut policy = self.permissions.as_ref()?.lock().ok()?;
+        let manager = self.permissions.as_ref()?;
+        let mut policy = manager.lock().ok()?;
         self.pending.remove(window_id);
         policy
             .register(window_id, principal.clone(), &identity.hash)
             .ok()?;
         policy.pin_preparation(window_id, identity);
-        let admission = policy.admit(window_id, request);
-        if admission.is_admitted() {
+        drop(policy);
+        let admission = RuntimePermissions::admit_shared(manager, window_id, request);
+        if admission
+            .as_ref()
+            .is_some_and(PermissionAdmission::is_admitted)
+        {
             self.pending.insert(window_id.into(), principal);
         } else {
-            policy.retire(window_id);
+            policy_guard(manager).retire(window_id);
         }
-        Some(admission)
+        admission
     }
 
     /// Cancel only the preparation that issued this proof. A stale cancellation
