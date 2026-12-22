@@ -317,3 +317,117 @@ fn detached_handlers_release_their_catalog_callback() {
         "no handler"
     );
 }
+#[test]
+fn lists_grants_the_planned_identifier_and_no_other_relays() {
+    let req = json!({"list":{"type":"follow-sets","identifier":"team"},"items":[{"itemType":"pubkey","value":PUBKEY}]});
+    for approve in [true, false] {
+        let (mut rt, rx) = runtime("lists", approve);
+        let options = ListsServiceOptions {
+            supported: Some(Box::new(|_| Ok(vec![]))),
+            plan_mutation: Some(Box::new(|list, _, _| {
+                Ok(ListsMutationPlan {
+                    resource: format!("30000:{}", list.identifier().unwrap()),
+                    relays: vec![RELAY.into()],
+                })
+            })),
+            add: Some(Box::new(|list, items, _, ctx| {
+                approved(ctx);
+                assert_eq!(list.identifier(), Some("team"));
+                assert_eq!(items[0].value, PUBKEY);
+                ListMutationResult {
+                    ok: true,
+                    added: Some(1),
+                    ..Default::default()
+                }
+            })),
+            warning: quiet(),
+            ..Default::default()
+        };
+        rt.register_service("lists", create_lists_service(options));
+        assert_eq!(
+            send(&mut rt, "lists.supported", "s", json!({}))["lists"],
+            json!([])
+        );
+        let result = send(&mut rt, "lists.add", "a", req.clone());
+        assert_eq!(result["ok"], approve);
+        let scopes = rx.try_recv().unwrap();
+        assert!(scopes.iter().any(|r| r.scope.value == "30000:team"));
+        assert!(
+            scopes
+                .iter()
+                .any(|r| r.scope.value == "wss://relay.example")
+        );
+        if !approve {
+            assert_eq!(result["error"], "list-unavailable");
+            assert_eq!(result["reason"], "user-denied");
+        }
+    }
+}
+
+#[test]
+fn lists_fail_closed_without_destination_or_if_validation_failed() {
+    let (mut rt, rx) = runtime("lists", true);
+    for mode in ["missing", "invalid", "unsupported"] {
+        let mut options = ListsServiceOptions {
+            add: Some(Box::new(|_, _, _, _| panic!("mutation executed"))),
+            warning: quiet(),
+            ..Default::default()
+        };
+        if mode != "missing" {
+            options.plan_mutation = Some(Box::new(move |_, _, _| {
+                if mode == "unsupported" {
+                    return Err(Box::new(ListMutationResult::failure(
+                        "unsupported-list",
+                        "Unavailable",
+                    )));
+                }
+                Ok(ListsMutationPlan {
+                    relays: vec![],
+                    resource: "bookmarks".into(),
+                })
+            }));
+        }
+        rt.register_service("lists", create_lists_service(options));
+        let reply = send(
+            &mut rt,
+            "lists.add",
+            mode,
+            json!({"list":{"kind":10003},"items":[]}),
+        );
+        assert_eq!(
+            reply["error"],
+            if mode == "unsupported" {
+                "unsupported-list"
+            } else {
+                "list-unavailable"
+            }
+        );
+        assert!(rx.try_recv().is_err());
+    }
+}
+
+#[test]
+fn rejected_interface_authorization_conceals_support() {
+    let permissions = RuntimePermissions::new(PermissionAdapter {
+        default_decision: Some(Box::new(|_, _| PermissionRuleAction::Allow)),
+        allowed: Some(Box::new(|_, _, _| false)),
+        ..Default::default()
+    })
+    .unwrap();
+    let mut rt = create_runtime(RuntimeAdapter {
+        permissions: Some(permissions),
+        ..Default::default()
+    });
+    rt.register_session(session("w", "lists"));
+    rt.register_service(
+        "lists",
+        create_lists_service(ListsServiceOptions {
+            supported: Some(Box::new(|_| panic!("read support"))),
+            ..Default::default()
+        }),
+    );
+    assert_eq!(
+        send(&mut rt, "lists.supported", "s", json!({}))["lists"],
+        json!([])
+    );
+}

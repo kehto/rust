@@ -7,12 +7,14 @@ mod access;
 mod common;
 mod intent;
 mod link;
+mod lists;
 mod nip19;
 
 pub use access::*;
 pub use common::*;
 pub use intent::*;
 pub use link::*;
+pub use lists::*;
 pub use nip19::*;
 
 fn lower_hex(value: &str) -> bool {
