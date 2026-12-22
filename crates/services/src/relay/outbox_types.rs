@@ -1,6 +1,6 @@
 //! Outbox routing contracts. Host-only plan fields never cross the wire.
 
-use super::RelayCallback;
+use super::{RelayCallback, RelayReply};
 use kehto_runtime::{ApprovalSignal, RelaySubscriptionHandle};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -264,12 +264,12 @@ pub trait OutboxRelayPool: Send {
 pub type RelayListLoader =
     Box<dyn FnMut(&[String]) -> Result<BTreeMap<String, RelayListEntry>, String> + Send>;
 
-/// One deferred NIP-65 read. A closed receiver cancels the lookup.
-pub type RelayListReceiver =
-    std::sync::mpsc::Receiver<Result<BTreeMap<String, RelayListEntry>, String>>;
+/// Complete a deferred read of a NIP-65 index from a host task or worker.
+pub type RelayListReply = RelayReply<Result<BTreeMap<String, RelayListEntry>, String>>;
 
-/// Optional host-owned background read. Return `None` to use the synchronous index.
-pub type RelayListLoaderAsync = Box<dyn FnMut(&[String]) -> Option<RelayListReceiver> + Send>;
+/// Optional host-owned background read. Return promptly and complete the
+/// supplied reply when the lists are available. An error uses the fallback tier.
+pub type RelayListLoaderAsync = Arc<dyn Fn(&[String], RelayListReply) + Send + Sync>;
 
 /// Poll a pending relay plan without opening a subscription. Drop it to cancel.
 pub type OutboxReadPlanPoller = Box<dyn FnMut() -> Option<Result<OutboxRelayPlan, String>> + Send>;
@@ -313,6 +313,9 @@ pub trait OutboxRouterSubscription: Send {
 
 /// Planning is separate from effects so the shell can approve exact destinations.
 pub trait OutboxRouter: Send {
+    /// Set the host notification hook used by independent provider queues.
+    /// Hosts using an external executor can leave this method empty.
+    fn set_delivery_waker(&mut self, _wake: Option<kehto_runtime::DeliveryWaker>) {}
     /// Resolve a diagnostic read/write plan.
     fn resolve_relays(&mut self, target: &OutboxTarget) -> Result<OutboxRelayPlan, String>;
 

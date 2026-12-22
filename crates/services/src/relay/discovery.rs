@@ -16,7 +16,9 @@ pub(super) struct Discovery {
     pub router: RelayPoolOutboxRouter,
     owners: Vec<String>,
     hints: Vec<String>,
-    input: RelayListReceiver,
+    input: std::sync::mpsc::Receiver<
+        Result<std::collections::BTreeMap<String, RelayListEntry>, String>,
+    >,
     start: Instant,
     timeout: Duration,
 }
@@ -48,16 +50,20 @@ impl RelayPoolOutboxRouter {
         if owners.is_empty() {
             return None;
         }
-        let mut host = self.host();
+        let host = self.host();
         let start = Instant::now();
-        let input = host.load_relay_lists_async.as_mut()?(owners)?;
+        let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(host.default_timeout_ms));
+        let load = host.load_relay_lists_async.clone()?;
+        let (reply, input) = super::RelayReply::channel(host.on_deliveries_pending.clone());
+        drop(host);
+        load(owners, reply);
         Some(Discovery {
             router: Self(self.0.clone()),
             owners: owners.to_owned(),
             hints: options.relays.clone(),
             input,
             start,
-            timeout: Duration::from_millis(options.timeout_ms.unwrap_or(host.default_timeout_ms)),
+            timeout,
         })
     }
 

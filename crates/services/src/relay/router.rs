@@ -29,6 +29,8 @@ pub struct RelayPoolOutboxRouterOptions {
     /// promptly and send one result. Publishing and diagnostic resolution
     /// consult the synchronous index. Keep it current when lookups finish.
     pub load_relay_lists_async: Option<RelayListLoaderAsync>,
+    /// Notify the host to poll when a transport or metadata task becomes ready.
+    pub on_deliveries_pending: Option<kehto_runtime::DeliveryWaker>,
     /// Host-configured relays for missing lists. Never replace a required inbox.
     pub fallback_relays: Vec<String>,
     /// Sign a template exactly once. Omission disables publishing.
@@ -58,6 +60,7 @@ impl RelayPoolOutboxRouterOptions {
             relay_pool: Box::new(relay_pool),
             load_relay_lists: Box::new(load_relay_lists),
             load_relay_lists_async: None,
+            on_deliveries_pending: None,
             fallback_relays,
             sign_event: None,
             get_signer_pubkey: None,
@@ -321,6 +324,9 @@ pub(super) fn publish_failure(reason: &str) -> &'static str {
 }
 
 impl OutboxRouter for RelayPoolOutboxRouter {
+    fn set_delivery_waker(&mut self, wake: Option<kehto_runtime::DeliveryWaker>) {
+        self.host().on_deliveries_pending = wake;
+    }
     fn resolve_relays(&mut self, target: &OutboxTarget) -> Result<OutboxRelayPlan, String> {
         let keys = if target.authors.is_empty() {
             target.pubkey.iter().cloned().collect()

@@ -255,6 +255,11 @@ impl OutboxService {
         let mut selected = self
             .options
             .select(window, self.runtime.as_ref(), kind == QUERY);
+        if let Some(router) = &mut selected
+            && let Some(runtime) = &self.runtime
+        {
+            router.set_delivery_waker(runtime.delivery_waker());
+        }
         let router = selected.as_deref_mut().unwrap_or(&mut *self.options.router);
         let endpoint = self.runtime.as_ref().and_then(|ctx| ctx.endpoint(window));
         if scope.is_some()

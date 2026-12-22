@@ -105,3 +105,46 @@ impl<T: Send + 'static> DeliveryQueue<T> {
         self.receiver.try_recv().ok()
     }
 }
+
+// A one-shot responder drops its sender before notifying the host. Dropping
+// without a reply must also wake the receiver so it can observe disconnection.
+struct WakeOnClose(Option<DeliveryWaker>);
+
+impl Drop for WakeOnClose {
+    fn drop(&mut self) {
+        if let Some(wake) = &self.0 {
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| wake()));
+        }
+    }
+}
+
+/// A single result from a provider on another thread or executor.
+///
+/// Complete this after releasing any host locks. Sending wakes the runtime
+/// when configured. Dropping the responder signals a failed lookup.
+pub struct RelayReply<T> {
+    channel: mpsc::Sender<T>,
+    completion: WakeOnClose,
+}
+
+impl<T> RelayReply<T> {
+    pub(super) fn channel(wake: Option<DeliveryWaker>) -> (Self, Receiver<T>) {
+        let (channel, receiver) = mpsc::channel();
+        (
+            Self {
+                channel,
+                completion: WakeOnClose(wake),
+            },
+            receiver,
+        )
+    }
+
+    /// Deliver one response. The original value is returned if the request ended.
+    pub fn send(mut self, value: T) -> Result<(), mpsc::SendError<T>> {
+        let result = self.channel.send(value);
+        if result.is_err() {
+            self.completion.0 = None;
+        }
+        result
+    }
+}

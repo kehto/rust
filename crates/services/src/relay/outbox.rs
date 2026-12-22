@@ -222,6 +222,9 @@ impl ServiceHandler for OutboxService {
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.options
+            .router
+            .set_delivery_waker(context.delivery_waker());
         self.runtime = Some(context);
     }
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
@@ -241,6 +244,7 @@ impl ServiceHandler for OutboxService {
     fn on_unregistered(&mut self) {
         self.reads.clear();
         self.planning.clear();
+        self.options.router.set_delivery_waker(None);
         self.runtime = None;
     }
 }

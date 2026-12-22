@@ -22,7 +22,7 @@ const NOTES: &str = "wss://notes.example";
 const AUTHOR: &str = "alice";
 
 type Lists = BTreeMap<String, RelayListEntry>;
-type SendLists = mpsc::Sender<Result<Lists, String>>;
+type SendLists = kehto_services::RelayListReply;
 type Lookup = mpsc::Receiver<(Vec<String>, SendLists)>;
 
 fn lists() -> Lists {
@@ -74,10 +74,8 @@ impl Pool {
         options.verify_event = Arc::new(|_| true);
         let (sender, receiver) = mpsc::channel();
         if delayed {
-            options.load_relay_lists_async = Some(Box::new(move |authors| {
-                let (tx, rx) = mpsc::channel();
+            options.load_relay_lists_async = Some(Arc::new(move |authors, tx| {
                 sender.send((authors.to_owned(), tx)).unwrap();
-                Some(rx)
             }));
         }
         (create_relay_pool_outbox_router(options), receiver)
@@ -325,4 +323,35 @@ fn close_replacement_and_service_retirement_cancel_pending_scoped_plans() {
         assert!(resolve.send(Ok(lists())).is_err());
         assert_eq!(pool.len(), 0);
     }
+}
+
+#[test]
+fn runtime_wakes_for_outbox_metadata_and_external_transport_events() {
+    let pool = Pool::default();
+    let (router, lookups) = pool.build(true);
+    let (wake, woken) = mpsc::channel();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || wake.send(()).unwrap())),
+        ..Default::default()
+    });
+    runtime.register_session(session());
+    runtime.register_service(
+        "outbox",
+        create_outbox_service(OutboxServiceOptions::new(router)),
+    );
+    let request = request("outbox.subscribe");
+    assert!(runtime.handle_message("feed", &request).is_empty());
+    assert!(woken.try_recv().is_err());
+    lookups.try_recv().unwrap().1.send(Ok(lists())).unwrap();
+    assert!(woken.try_recv().is_ok());
+    runtime.poll();
+    assert_eq!(pool.len(), 2);
+    let callback = pool.0.lock().unwrap().remove(1).callback;
+    assert!(callback(RelayDelivery::event(
+        json!({"id":"note","kind":1})
+    )));
+    assert!(woken.try_recv().is_ok());
+    let delivered = runtime.poll();
+    assert_eq!(delivered[0].message["type"], "outbox.event");
+    assert_eq!(delivered[0].message["result"]["event"]["id"], "note");
 }

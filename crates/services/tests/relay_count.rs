@@ -314,3 +314,36 @@ fn runtime_replies_only_to_the_registration_that_requested_the_count() {
     runtime.register_session(session());
     assert!(runtime.poll().is_empty());
 }
+
+#[test]
+fn asynchronous_provider_completion_wakes_the_runtime_even_when_provider_drops() {
+    use kehto_runtime::{Runtime, RuntimeAdapter, SessionEntry};
+    let (wake, woken) = mpsc::channel();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || wake.send(()).unwrap())),
+        ..Default::default()
+    });
+    let (outputs, observer) = mpsc::channel();
+    runtime.register_service(
+        "count",
+        create_count_service(move |request: &CountRequest<'_>| {
+            let (sender, task) = request.pending();
+            outputs.send(sender).unwrap();
+            Ok(task)
+        }),
+    );
+    runtime.register_session(
+        SessionEntry::new("feed", "reader", "a".repeat(64)).with_domains(["count"]),
+    );
+    let msg = query(json!([{"kinds":[1]}]));
+    assert!(runtime.handle_message("feed", &msg).is_empty());
+    let sender = observer.try_recv().unwrap();
+    sender.send(8_u64.into()).unwrap();
+    assert!(woken.try_recv().is_ok());
+    assert_eq!(runtime.poll()[0].message["count"], 8);
+    woken.try_iter().for_each(drop);
+    runtime.handle_message("feed", &msg);
+    drop(observer.try_recv().unwrap());
+    assert!(woken.try_recv().is_ok());
+    assert_eq!(runtime.poll()[0].message["error"], "count-unavailable");
+}

@@ -6,13 +6,13 @@ use std::{
 };
 
 use kehto_runtime::{
-    ApprovalFailure, ApprovalSignal, ServiceDescriptor, ServiceEndpoint, ServiceHandler,
-    ServiceRuntimeContext,
+    ApprovalFailure, ApprovalSignal, DeliveryWaker, ServiceDescriptor, ServiceEndpoint,
+    ServiceHandler, ServiceRuntimeContext,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::network_requirements;
+use super::{RelayReply, network_requirements};
 use crate::{LegacyWarning, approval_failure, is_approval_denial};
 
 const LEGACY: &str = "[FW-COUNT-LEGACY-001] Configure RuntimeAdapter.permissions for scoped count approvals. Host-only execution is deprecated. Warns once per service instance.";
@@ -40,6 +40,17 @@ pub struct CountRequest<'a> {
     pub relays: &'a [String],
     /// Present at execution. Deferred backends must stop when this is cancelled.
     pub signal: Option<&'a ApprovalSignal>,
+    /// Notification hook for host-owned queues. Prefer [`Self::pending`].
+    pub delivery_waker: Option<DeliveryWaker>,
+}
+
+impl CountRequest<'_> {
+    /// Prepare a one-shot background count. Hand the sender to a provider and
+    /// return the task to the service. Completion wakes the host event loop.
+    pub fn pending(&self) -> (RelayReply<CountResult>, CountTask) {
+        let (sender, receiver) = RelayReply::channel(self.delivery_waker.clone());
+        (sender, CountTask::Pending(receiver))
+    }
 }
 
 /// An exclusive count response. Neither variant can carry raw events.
@@ -269,6 +280,10 @@ impl CountService {
             window_id,
             relays: &[],
             signal: None,
+            delivery_waker: self
+                .runtime
+                .as_ref()
+                .and_then(ServiceRuntimeContext::delivery_waker),
         })
     }
 

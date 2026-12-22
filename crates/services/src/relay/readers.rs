@@ -62,7 +62,7 @@ impl OutboxReader {
     ) -> Self {
         let start = Instant::now();
         let mut reader = Self {
-            queue: Some(DeliveryQueue::new(None)),
+            queue: Some(DeliveryQueue::new(host.on_deliveries_pending.clone())),
             discovery: None,
             attempted: HashSet::new(),
             handles: BTreeMap::new(),
