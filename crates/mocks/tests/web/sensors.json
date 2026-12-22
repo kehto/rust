@@ -1,0 +1,3030 @@
+[
+  {
+    "domain": "motion",
+    "options": {
+      "maxFrequency": 40
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe",
+          "id": "invalid"
+        },
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe",
+          "frequency": "invalid"
+        },
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe",
+          "frequency": 100
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "prompt",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": false,
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "4",
+          "absolute": 1
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "4",
+              "permission": "prompt",
+              "absolute": false,
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "5",
+          "absolute": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "5",
+              "permission": "granted",
+              "absolute": true
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": true,
+              "focused": true,
+              "frequency": 40
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "6"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "6",
+              "permission": "granted",
+              "absolute": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": true,
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600000,
+              "interval": 25,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": 0,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 110,
+                "beta": 3,
+                "gamma": -1.2,
+                "absolute": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "motion.permission",
+          "id": "8"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "8",
+              "permission": "granted",
+              "absolute": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "motion.subscribe",
+          "frequency": 20
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          "b"
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": true,
+              "focused": false,
+              "frequency": 0
+            }
+          },
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": false,
+              "focused": true,
+              "frequency": 20
+            }
+          }
+        ]
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          "b"
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": true,
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600000,
+              "interval": 50,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": 0,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 112.6,
+                "beta": 3.1,
+                "gamma": -1.2,
+                "absolute": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          null
+        ],
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": false,
+        "deliveries": []
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          "a"
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": true,
+              "focused": true,
+              "frequency": 40
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.unsubscribe",
+          "id": "invalid"
+        },
+        "deliveries": []
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": true,
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600000,
+              "interval": 25,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": 0,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 110,
+                "beta": 3.2,
+                "gamma": -1.1,
+                "absolute": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "revoke",
+        "args": [
+          "a"
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "prompt",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": false,
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.unsubscribe"
+        },
+        "deliveries": []
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "motion.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": false,
+              "focused": true,
+              "frequency": 20
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": true,
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600000,
+              "interval": 50,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": -0.1,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 113.1,
+                "beta": 3.3,
+                "gamma": -1.1,
+                "absolute": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "b"
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": false,
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "location",
+    "options": {
+      "fixLatencyMs": 200
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.current",
+          "id": "0"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.current.result",
+              "id": "0",
+              "error": "denied"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.subscribe",
+          "highAccuracy": "invalid"
+        },
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.subscribe",
+          "highAccuracy": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.permission",
+          "id": "3",
+          "background": 3
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.permission.result",
+              "id": "3",
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.permission",
+          "id": "4",
+          "precise": true,
+          "background": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.permission.result",
+              "id": "4",
+              "permission": "granted",
+              "precise": true,
+              "background": true
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "granted",
+              "precise": true,
+              "background": true,
+              "active": true
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.current",
+          "id": "5",
+          "timeout": 199
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.current.result",
+              "id": "5",
+              "error": "timeout"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.current",
+          "id": "6",
+          "timeout": 200
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.current.result",
+              "id": "6",
+              "position": {
+                "latitude": 52.5145,
+                "longitude": 13.3501,
+                "accuracy": 12,
+                "altitude": 34,
+                "altitudeAccuracy": 8,
+                "heading": 61.3,
+                "speed": 1.4,
+                "timestamp": 1767225600000,
+                "precise": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          100
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.current",
+          "id": "8",
+          "maximumAge": 100,
+          "timeout": 0
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.current.result",
+              "id": "8",
+              "position": {
+                "latitude": 52.5145,
+                "longitude": 13.3501,
+                "accuracy": 12,
+                "altitude": 34,
+                "altitudeAccuracy": 8,
+                "heading": 61.3,
+                "speed": 1.4,
+                "timestamp": 1767225600000,
+                "precise": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "location.permission",
+          "id": "9"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.permission.result",
+              "id": "9",
+              "permission": "granted",
+              "precise": false,
+              "background": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "location.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "granted",
+              "precise": false,
+              "background": false,
+              "active": true
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "location.current",
+          "id": "11",
+          "highAccuracy": true,
+          "maximumAge": 100
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.current.result",
+              "id": "11",
+              "position": {
+                "latitude": 52.51,
+                "longitude": 13.35,
+                "accuracy": 1304,
+                "altitude": null,
+                "altitudeAccuracy": null,
+                "heading": null,
+                "speed": null,
+                "timestamp": 1767225600000,
+                "precise": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "setVisible",
+        "args": [
+          "a",
+          false
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5152,
+          "longitude": 13.3522,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 67.7,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5152,
+              "longitude": 13.3522,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 67.7,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          },
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.51,
+              "longitude": 13.35,
+              "accuracy": 1304,
+              "altitude": null,
+              "altitudeAccuracy": null,
+              "heading": null,
+              "speed": null,
+              "timestamp": 1767225600100,
+              "precise": false
+            }
+          }
+        ]
+      },
+      {
+        "method": "setVisible",
+        "args": [
+          "b",
+          false
+        ],
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "granted",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "location.current",
+          "id": "15"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.current.result",
+              "id": "15",
+              "error": "inactive"
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5158,
+          "longitude": 13.3546,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 117.6,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5158,
+              "longitude": 13.3546,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 117.6,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5151,
+          "longitude": 13.3568,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 171.3,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5151,
+              "longitude": 13.3568,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 171.3,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5139,
+          "longitude": 13.3571,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 224.9,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5139,
+              "longitude": 13.3571,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 224.9,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5128,
+          "longitude": 13.3553,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 262.5,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5128,
+              "longitude": 13.3553,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 262.5,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5126,
+          "longitude": 13.3528,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 300.9,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5126,
+              "longitude": 13.3528,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 300.9,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5134,
+          "longitude": 13.3506,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 344.5,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5134,
+              "longitude": 13.3506,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 344.5,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5145,
+          "longitude": 13.3501,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 61.3,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.5145,
+              "longitude": 13.3501,
+              "accuracy": 12,
+              "altitude": 34,
+              "altitudeAccuracy": 8,
+              "heading": 61.3,
+              "speed": 1.4,
+              "timestamp": 1767225600100,
+              "precise": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "setVisible",
+        "args": [
+          "b",
+          true
+        ],
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "granted",
+              "precise": false,
+              "background": false,
+              "active": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "onCapabilityRevoked",
+        "args": [
+          "a",
+          null
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "method": "revoke",
+        "args": [
+          "b"
+        ],
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "location.unsubscribe"
+        },
+        "deliveries": []
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5152,
+          "longitude": 13.3522,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 67.7,
+          "speed": 1.4,
+          "timestamp": 1767225600100,
+          "precise": true
+        },
+        "deliveries": []
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "a"
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "b"
+        ],
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "motion",
+    "options": {
+      "unavailable": "blocked"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": false,
+              "reason": "blocked",
+              "permission": "prompt",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "1",
+          "absolute": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "1",
+              "permission": "prompt",
+              "absolute": false,
+              "error": "blocked"
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": false,
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "motion",
+    "options": {
+      "grant": "denied"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "prompt",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "1",
+          "absolute": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "1",
+              "permission": "denied",
+              "absolute": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "denied",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": false,
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "motion",
+    "options": {
+      "grant": "relative-only"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "prompt",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "1",
+          "absolute": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "1",
+              "permission": "granted",
+              "absolute": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": false,
+              "focused": true,
+              "frequency": 60
+            }
+          }
+        ]
+      },
+      {
+        "method": "emitSample",
+        "args": [],
+        "result": true,
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600000,
+              "interval": 16.7,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": 0,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 112.4,
+                "beta": 3,
+                "gamma": -1.2,
+                "absolute": false
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "motion",
+    "options": {
+      "autoplay": true,
+      "tickMs": 50
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.subscribe",
+          "frequency": 20
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "prompt",
+              "absolute": false,
+              "focused": false,
+              "frequency": 0
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "motion.permission",
+          "id": "1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.permission.result",
+              "id": "1",
+              "permission": "granted",
+              "absolute": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.state",
+              "available": true,
+              "permission": "granted",
+              "absolute": false,
+              "focused": true,
+              "frequency": 20
+            }
+          }
+        ]
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          125
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600050,
+              "interval": 50,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": 0,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 112.4,
+                "beta": 3,
+                "gamma": -1.2,
+                "absolute": false
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "motion.sample",
+              "timestamp": 1767225600100,
+              "interval": 50,
+              "acceleration": {
+                "x": 0,
+                "y": 0.2,
+                "z": 0
+              },
+              "accelerationIncludingGravity": {
+                "x": 0,
+                "y": 0.2,
+                "z": 9.8
+              },
+              "rotationRate": {
+                "alpha": 1.5,
+                "beta": 0,
+                "gamma": 0
+              },
+              "orientation": {
+                "alpha": 112.6,
+                "beta": 3.1,
+                "gamma": -1.2,
+                "absolute": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "a"
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          100
+        ],
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "location",
+    "options": {
+      "unavailable": "blocked"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": false,
+              "reason": "blocked",
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.permission",
+          "id": "1",
+          "precise": true,
+          "background": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.permission.result",
+              "id": "1",
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "error": "blocked"
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5145,
+          "longitude": 13.3501,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 61.3,
+          "speed": 1.4,
+          "timestamp": 1767225600000,
+          "precise": true
+        },
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "location",
+    "options": {
+      "grant": "denied"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.permission",
+          "id": "1",
+          "precise": true,
+          "background": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.permission.result",
+              "id": "1",
+              "permission": "denied",
+              "precise": false,
+              "background": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "denied",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5145,
+          "longitude": 13.3501,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 61.3,
+          "speed": 1.4,
+          "timestamp": 1767225600000,
+          "precise": true
+        },
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "location",
+    "options": {
+      "grant": "coarse-only"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.permission",
+          "id": "1",
+          "precise": true,
+          "background": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.permission.result",
+              "id": "1",
+              "permission": "granted",
+              "precise": false,
+              "background": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "granted",
+              "precise": false,
+              "background": false,
+              "active": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advance",
+        "args": [],
+        "result": {
+          "latitude": 52.5145,
+          "longitude": 13.3501,
+          "accuracy": 12,
+          "altitude": 34,
+          "altitudeAccuracy": 8,
+          "heading": 61.3,
+          "speed": 1.4,
+          "timestamp": 1767225600000,
+          "precise": true
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.51,
+              "longitude": 13.35,
+              "accuracy": 1304,
+              "altitude": null,
+              "altitudeAccuracy": null,
+              "heading": null,
+              "speed": null,
+              "timestamp": 1767225600000,
+              "precise": false
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "location",
+    "options": {
+      "autoplay": true,
+      "tickMs": 50
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.subscribe"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "prompt",
+              "precise": false,
+              "background": false,
+              "active": false
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "location.permission",
+          "id": "1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.permission.result",
+              "id": "1",
+              "permission": "granted",
+              "precise": false,
+              "background": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.state",
+              "available": true,
+              "permission": "granted",
+              "precise": false,
+              "background": false,
+              "active": true
+            }
+          }
+        ]
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          125
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.51,
+              "longitude": 13.35,
+              "accuracy": 1304,
+              "altitude": null,
+              "altitudeAccuracy": null,
+              "heading": null,
+              "speed": null,
+              "timestamp": 1767225600050,
+              "precise": false
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "location.position",
+              "latitude": 52.51,
+              "longitude": 13.35,
+              "accuracy": 1304,
+              "altitude": null,
+              "altitudeAccuracy": null,
+              "heading": null,
+              "speed": null,
+              "timestamp": 1767225600100,
+              "precise": false
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "a"
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          100
+        ],
+        "deliveries": []
+      }
+    ]
+  },
+  {
+    "domain": "capture",
+    "options": {
+      "info": {
+        "retentionMs": 50
+      }
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.info",
+          "id": "0"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.info.result",
+              "id": "0",
+              "info": {
+                "sources": [
+                  "microphone"
+                ],
+                "mimeTypes": [
+                  "audio/webm;codecs=opus",
+                  "audio/ogg;codecs=opus",
+                  "audio/mp4"
+                ],
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "1",
+          "request": null
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "1",
+              "error": {
+                "code": "invalid-request"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "2",
+          "request": {}
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "2",
+              "error": {
+                "code": "invalid-request"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "3",
+          "request": {
+            "source": "camera"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "3",
+              "error": {
+                "code": "unsupported-source"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "4",
+          "request": {
+            "source": "microphone",
+            "mimeTypes": true
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "4",
+              "error": {
+                "code": "invalid-request"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "5",
+          "request": {
+            "source": "microphone",
+            "mimeTypes": [
+              false
+            ]
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "5",
+              "error": {
+                "code": "invalid-request"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "6",
+          "request": {
+            "source": "microphone",
+            "mimeTypes": [
+              "bad"
+            ]
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "6",
+              "error": {
+                "code": "invalid-request",
+                "message": "malformed MIME type"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "7",
+          "request": {
+            "source": "microphone",
+            "mimeTypes": [
+              "audio/webm;a=1;A=2"
+            ]
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "7",
+              "error": {
+                "code": "invalid-request",
+                "message": "malformed MIME type"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "8",
+          "request": {
+            "source": "microphone",
+            "mimeTypes": [
+              "audio/flac"
+            ]
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "8",
+              "error": {
+                "code": "unsupported-format"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "9",
+          "request": {
+            "source": "microphone",
+            "mimeTypes": [
+              "audio/mp4",
+              "AUDIO/WEBM; CODECS = \"opus\""
+            ]
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "9",
+              "session": {
+                "captureId": "capture-1",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "10",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "10",
+              "error": {
+                "code": "busy"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "11",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "11",
+              "status": {
+                "captureId": "capture-1",
+                "state": "recording"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.release",
+          "id": "12",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.release.result",
+              "id": "12",
+              "error": {
+                "code": "invalid-state"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "capture.status",
+          "id": "13",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "capture.status.result",
+              "id": "13",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "capture.stop",
+          "id": "14",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "capture.stop.result",
+              "id": "14",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "capture.cancel",
+          "id": "15",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "capture.cancel.result",
+              "id": "15",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "capture.release",
+          "id": "16",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "capture.release.result",
+              "id": "16",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "expire",
+        "args": [
+          "capture-1"
+        ],
+        "deliveries": []
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          7
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.stop",
+          "id": "19",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.changed",
+              "event": {
+                "captureId": "capture-1",
+                "state": "completed"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.stop.result",
+              "id": "19",
+              "artifact": {
+                "captureId": "capture-1",
+                "data": "GkXfo8Ggktr5qC7zqRjnZlPJpP7rn4HsS1ur0bw8qiNbIty3jniFKFjWuey+cg==",
+                "mimeType": "audio/webm;codecs=opus",
+                "size": 46,
+                "durationMs": 7,
+                "truncated": false,
+                "reason": "requested"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.stop",
+          "id": "20",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.stop.result",
+              "id": "20",
+              "artifact": {
+                "captureId": "capture-1",
+                "data": "GkXfo8Ggktr5qC7zqRjnZlPJpP7rn4HsS1ur0bw8qiNbIty3jniFKFjWuey+cg==",
+                "mimeType": "audio/webm;codecs=opus",
+                "size": 46,
+                "durationMs": 7,
+                "truncated": false,
+                "reason": "requested"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "21",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "21",
+              "status": {
+                "captureId": "capture-1",
+                "state": "completed",
+                "artifact": {
+                  "captureId": "capture-1",
+                  "data": "GkXfo8Ggktr5qC7zqRjnZlPJpP7rn4HsS1ur0bw8qiNbIty3jniFKFjWuey+cg==",
+                  "mimeType": "audio/webm;codecs=opus",
+                  "size": 46,
+                  "durationMs": 7,
+                  "truncated": false,
+                  "reason": "requested"
+                },
+                "expiresAt": 1767225600057
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.cancel",
+          "id": "22",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.cancel.result",
+              "id": "22",
+              "status": {
+                "captureId": "capture-1",
+                "state": "completed",
+                "artifact": {
+                  "captureId": "capture-1",
+                  "data": "GkXfo8Ggktr5qC7zqRjnZlPJpP7rn4HsS1ur0bw8qiNbIty3jniFKFjWuey+cg==",
+                  "mimeType": "audio/webm;codecs=opus",
+                  "size": 46,
+                  "durationMs": 7,
+                  "truncated": false,
+                  "reason": "requested"
+                },
+                "expiresAt": 1767225600057
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "23",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "23",
+              "error": {
+                "code": "busy"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.release",
+          "id": "24",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.release.result",
+              "id": "24",
+              "captureId": "capture-1"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.release",
+          "id": "25",
+          "captureId": "capture-1"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.release.result",
+              "id": "25",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "26",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "26",
+              "session": {
+                "captureId": "capture-2",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.cancel",
+          "id": "27",
+          "captureId": "capture-2"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.changed",
+              "event": {
+                "captureId": "capture-2",
+                "state": "cancelled",
+                "reason": "requested"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.cancel.result",
+              "id": "27",
+              "status": {
+                "captureId": "capture-2",
+                "state": "cancelled",
+                "reason": "requested",
+                "expiresAt": 1767225600057
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.stop",
+          "id": "28",
+          "captureId": "capture-2"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.stop.result",
+              "id": "28",
+              "error": {
+                "code": "invalid-state"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "advanceBy",
+        "args": [
+          50
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "30",
+          "captureId": "capture-2"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "30",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "31",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "31",
+              "session": {
+                "captureId": "capture-3",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "userStop",
+        "args": [
+          "capture-3"
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.changed",
+              "event": {
+                "captureId": "capture-3",
+                "state": "completed"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "33",
+          "captureId": "capture-3"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "33",
+              "status": {
+                "captureId": "capture-3",
+                "state": "completed",
+                "artifact": {
+                  "captureId": "capture-3",
+                  "data": "GkXfo8g=",
+                  "mimeType": "audio/webm;codecs=opus",
+                  "size": 5,
+                  "durationMs": 0,
+                  "truncated": false,
+                  "reason": "user"
+                },
+                "expiresAt": 1767225600107
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "userDiscard",
+        "args": [
+          "capture-3"
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "35",
+          "captureId": "capture-3"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "35",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "36",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "36",
+              "session": {
+                "captureId": "capture-4",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "userDiscard",
+        "args": [
+          "capture-4"
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.changed",
+              "event": {
+                "captureId": "capture-4",
+                "state": "cancelled",
+                "reason": "user"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "38",
+          "captureId": "capture-4"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "38",
+              "status": {
+                "captureId": "capture-4",
+                "state": "cancelled",
+                "reason": "user",
+                "expiresAt": 1767225600107
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "userDiscard",
+        "args": [
+          "capture-4"
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "40",
+          "captureId": "capture-4"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "40",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "41",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "41",
+              "session": {
+                "captureId": "capture-5",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "loseDevice",
+        "args": [
+          "capture-5"
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.changed",
+              "event": {
+                "captureId": "capture-5",
+                "state": "failed",
+                "error": {
+                  "code": "device-unavailable",
+                  "message": "microphone lost"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "43",
+          "captureId": "capture-5"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "43",
+              "status": {
+                "captureId": "capture-5",
+                "state": "failed",
+                "error": {
+                  "code": "device-unavailable",
+                  "message": "microphone lost"
+                },
+                "expiresAt": 1767225600107
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "expire",
+        "args": [
+          "capture-5"
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "45",
+          "captureId": "capture-5"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "45",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "46",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "46",
+              "session": {
+                "captureId": "capture-6",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onCapabilityRevoked",
+        "args": [
+          "a",
+          null
+        ],
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.changed",
+              "event": {
+                "captureId": "capture-6",
+                "state": "cancelled",
+                "reason": "revoked"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "48",
+          "captureId": "capture-6"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "48",
+              "status": {
+                "captureId": "capture-6",
+                "state": "cancelled",
+                "reason": "revoked",
+                "expiresAt": 1767225600107
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "userDiscard",
+        "args": [
+          "capture-6"
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "50",
+          "captureId": "capture-6"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "50",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "51",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "51",
+              "session": {
+                "captureId": "capture-7",
+                "source": "microphone",
+                "mimeType": "audio/webm;codecs=opus",
+                "maxDurationMs": 600000,
+                "maxBytes": 52428800,
+                "retentionMs": 50
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "a"
+        ],
+        "deliveries": []
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.status",
+          "id": "53",
+          "captureId": "capture-7"
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.status.result",
+              "id": "53",
+              "error": {
+                "code": "capture-not-found"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "capture",
+    "options": {
+      "consent": "deny"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "0",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "0",
+              "error": {
+                "code": "user-cancelled"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "capture",
+    "options": {
+      "permission": "denied"
+    },
+    "steps": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "capture.start",
+          "id": "0",
+          "request": {
+            "source": "microphone"
+          }
+        },
+        "deliveries": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "capture.start.result",
+              "id": "0",
+              "error": {
+                "code": "permission-denied"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
