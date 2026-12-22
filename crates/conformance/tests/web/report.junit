@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="kehto-conformance" tests="10" failures="2" errors="0" skipped="4">
+  <properties>
+    <property name="engine" value="@kehto/conformance@0.3.2"/>
+    <property name="profile" value="minimal"/>
+    <property name="spec-gap" value="2"/>
+    <property name="statement" value="NOT conformant: 2 error-severity checks failed (4 failed, 2 passed, 2 skipped). 0 operations exercised against a pinned NAP revision; 0 operations have wire-contract coverage only; 2 semantic spec-gap results (0 operations) remain."/>
+    <property name="authority.nap-package" value="merged https://www.npmjs.com/package/@napplet/nap/v/0.45.1"/>
+    <property name="authority.nap-theme" value="merged https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/naps/NAP-THEME.md"/>
+    <property name="authority.nip5d" value="draft https://github.com/dskvr/nips/blob/c56ab13d448b9995db58885813e9901569a96218/5D.md"/>
+  </properties>
+  <testsuite name="kehto-conformance.minimal/shell-present" tests="5" failures="1" errors="0" skipped="2">
+    <properties>
+      <property name="advertised-domains" value="theme"/>
+      <property name="spec-gap" value="1"/>
+    </properties>
+    <testcase classname="minimal/shell-present.nip5d-core" name="x/pass"></testcase>
+    <testcase classname="minimal/shell-present.nap-spec" name="x/fail">
+      <failure message="broken &lt;here&gt; &amp; &quot;there&quot;" type="nap-spec">{
+  &quot;got&quot;: 1
+}</failure>
+    </testcase>
+    <testcase classname="minimal/shell-present.kehto-policy" name="x/warn">
+      <system-err>warning: soft
+null</system-err>
+    </testcase>
+    <testcase classname="minimal/shell-present.wire-contract" name="x/skip">
+      <skipped message="n/a"/>
+    </testcase>
+    <testcase classname="minimal/shell-present.nap-spec" name="x/gap">
+      <skipped message="spec-gap (nap-theme): NAP-THEME does not decide Z; policy W"/>
+    </testcase>
+  </testsuite>
+  <testsuite name="kehto-conformance.minimal/shell-absent" tests="5" failures="1" errors="0" skipped="2">
+    <properties>
+      <property name="advertised-domains" value="theme"/>
+      <property name="spec-gap" value="1"/>
+    </properties>
+    <testcase classname="minimal/shell-absent.nip5d-core" name="x/pass"></testcase>
+    <testcase classname="minimal/shell-absent.nap-spec" name="x/fail">
+      <failure message="broken &lt;here&gt; &amp; &quot;there&quot;" type="nap-spec">{
+  &quot;got&quot;: 1
+}</failure>
+    </testcase>
+    <testcase classname="minimal/shell-absent.kehto-policy" name="x/warn">
+      <system-err>warning: soft
+null</system-err>
+    </testcase>
+    <testcase classname="minimal/shell-absent.wire-contract" name="x/skip">
+      <skipped message="n/a"/>
+    </testcase>
+    <testcase classname="minimal/shell-absent.nap-spec" name="x/gap">
+      <skipped message="spec-gap (nap-theme): NAP-THEME does not decide Z; policy W"/>
+    </testcase>
+  </testsuite>
+</testsuites>

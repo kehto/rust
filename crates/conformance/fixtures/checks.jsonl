@@ -1,0 +1,107 @@
+{"scenario":"nip5d-load","id":"nip5d/frame-policy","title":"The host blocks network navigation before creating frames","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/webrtc-isolation","title":"The bootstrap disables native WebRTC in the napplet","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/sandbox","title":"Probe iframe is sandboxed with allow-scripts only","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/artifact-provenance","title":"Verified bytes load through srcdoc with the prelude outside them","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/injection-order","title":"Granted domain objects exist before authored code runs","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/injection-scope","title":"Injected objects exactly match live host grants","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/no-window-nostr","title":"No window.nostr or signing authority in the napplet frame","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/port-private","title":"The retained NAP port is not reachable from napplet code","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"nip5d/manifest-capabilities","title":"Required and optional declarations are checked, never granted","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-load","id":"kehto/requires-preflight","title":"Unsupported required domains are rejected before execution","scope":"kehto-policy","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-wire","id":"nip5d/source-binding","title":"Identity is bound to the verified source, never to payload claims","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-wire","id":"nip5d/port-binding","title":"Evidence of document replacement revokes the port binding","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-wire","id":"nip5d/hello-fault","title":"A bootstrap fault before the handoff tears the frame down","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-wire","id":"nip5d/unknown-envelope","title":"Unknown domain.action types are silently ignored","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-wire","id":"nip5d/plain-object-wire","title":"Legacy arrays and malformed envelopes are not an active path","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"nip5d-wire","id":"nip5d/readiness-independent","title":"Granted domains work before, during and without shell readiness","scope":"nip5d-core","severity":"error","authority":["nip5d","nap-shell"]}
+{"scenario":"shell","id":"shell/optional","title":"Shell can be omitted while another granted domain works","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell"]}
+{"scenario":"shell","id":"shell/receiver-order","title":"The shell receiver is installed before one bare shell.ready","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell"]}
+{"scenario":"shell","id":"shell/once-per-lifecycle","title":"Exactly one shell.init per endpoint lifecycle","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell"]}
+{"scenario":"shell","id":"shell/source-trust","title":"Only the bound port delivers shell.init; unregistered sources get nothing","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell","nip5d"]}
+{"scenario":"shell","id":"shell/environment-scope","title":"Each shell.init describes only its own endpoint","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell"]}
+{"scenario":"shell","id":"shell/retained-environment","title":"ready, services and onReady retain the first environment","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell"]}
+{"scenario":"shell","id":"shell/local-supports","title":"supports(domain) is local and follows injected presence","scope":"nap-spec","severity":"error","domain":"shell","authority":["nap-shell"]}
+{"scenario":"domains","id":"catalog/advertised-domain-covered","title":"Every advertised domain is covered by the catalog","scope":"catalog","severity":"error","authority":["nap-package"]}
+{"scenario":"domains","id":"catalog/package-drift","title":"Packaged types cover every specified operation of advertised domains","scope":"catalog","severity":"error","authority":["nap-package"]}
+{"scenario":"domains","id":"catalog/package-field-drift","title":"Packaged message fields match the pinned wire tables of advertised domains","scope":"catalog","severity":"error","authority":["nap-package"]}
+{"scenario":"domains","id":"catalog/capability-truthfulness","title":"Advertised domains are actually serviced","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"domains","id":"relay/correlation","title":"relay requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"relay","authority":["nap-relay","nap-package"]}
+{"scenario":"domains","id":"relay/semantics","title":"relay replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"relay","authority":["nap-relay"]}
+{"scenario":"domains","id":"relay/push","title":"relay pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"relay","authority":["nap-relay","nap-package"]}
+{"scenario":"domains","id":"identity/correlation","title":"identity requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"identity","authority":["nap-identity","nap-package"]}
+{"scenario":"domains","id":"identity/semantics","title":"identity replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"identity","authority":["nap-identity"]}
+{"scenario":"domains","id":"identity/push","title":"identity pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"identity","authority":["nap-identity","nap-package"]}
+{"scenario":"domains","id":"storage/correlation","title":"storage requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"storage","authority":["nap-storage","nap-package"]}
+{"scenario":"domains","id":"storage/semantics","title":"storage replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"storage","authority":["nap-storage"]}
+{"scenario":"domains","id":"storage/push","title":"storage pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"storage","authority":["nap-storage","nap-package"]}
+{"scenario":"domains","id":"inc/correlation","title":"inc requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"inc","authority":["nap-inc","nap-package"]}
+{"scenario":"domains","id":"inc/semantics","title":"inc replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"inc","authority":["nap-inc"]}
+{"scenario":"domains","id":"inc/push","title":"inc pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"inc","authority":["nap-inc","nap-package"]}
+{"scenario":"domains","id":"theme/correlation","title":"theme requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"theme","authority":["nap-theme","nap-package"]}
+{"scenario":"domains","id":"theme/semantics","title":"theme replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"theme","authority":["nap-theme"]}
+{"scenario":"domains","id":"theme/push","title":"theme pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"theme","authority":["nap-theme","nap-package"]}
+{"scenario":"domains","id":"keys/correlation","title":"keys requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"keys","authority":["nap-keys","nap-package"]}
+{"scenario":"domains","id":"keys/semantics","title":"keys replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"keys","authority":["nap-keys"]}
+{"scenario":"domains","id":"keys/push","title":"keys pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"keys","authority":["nap-keys","nap-package"]}
+{"scenario":"domains","id":"media/correlation","title":"media requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"media","authority":["nap-media","nap-package"]}
+{"scenario":"domains","id":"media/semantics","title":"media replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"media","authority":["nap-media"]}
+{"scenario":"domains","id":"media/push","title":"media pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"media","authority":["nap-media","nap-package"]}
+{"scenario":"domains","id":"notify/correlation","title":"notify requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"notify","authority":["nap-notify","nap-package"]}
+{"scenario":"domains","id":"notify/semantics","title":"notify replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"notify","authority":["nap-notify"]}
+{"scenario":"domains","id":"notify/push","title":"notify pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"notify","authority":["nap-notify","nap-package"]}
+{"scenario":"domains","id":"outbox/correlation","title":"outbox requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"outbox","authority":["nap-outbox","nap-package"]}
+{"scenario":"domains","id":"outbox/semantics","title":"outbox replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"outbox","authority":["nap-outbox"]}
+{"scenario":"domains","id":"outbox/push","title":"outbox pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"outbox","authority":["nap-outbox","nap-package"]}
+{"scenario":"domains","id":"config/correlation","title":"config requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"config","authority":["nap-config","nap-package"]}
+{"scenario":"domains","id":"config/semantics","title":"config replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"config","authority":["nap-config"]}
+{"scenario":"domains","id":"config/push","title":"config pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"config","authority":["nap-config","nap-package"]}
+{"scenario":"domains","id":"resource/correlation","title":"resource requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"resource","authority":["nap-resource","nap-package"]}
+{"scenario":"domains","id":"resource/semantics","title":"resource replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"resource","authority":["nap-resource"]}
+{"scenario":"domains","id":"resource/push","title":"resource pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"resource","authority":["nap-resource","nap-package"]}
+{"scenario":"domains","id":"cvm/correlation","title":"cvm requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"cvm","authority":["nap-cvm","nap-package"]}
+{"scenario":"domains","id":"cvm/semantics","title":"cvm replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"cvm","authority":["nap-cvm"]}
+{"scenario":"domains","id":"cvm/push","title":"cvm pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"cvm","authority":["nap-cvm","nap-package"]}
+{"scenario":"domains","id":"upload/correlation","title":"upload requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"upload","authority":["nap-upload","nap-package"]}
+{"scenario":"domains","id":"upload/semantics","title":"upload replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"upload","authority":["nap-upload"]}
+{"scenario":"domains","id":"upload/push","title":"upload pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"upload","authority":["nap-upload","nap-package"]}
+{"scenario":"domains","id":"intent/correlation","title":"intent requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"intent","authority":["nap-intent","nap-package"]}
+{"scenario":"domains","id":"intent/semantics","title":"intent replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"intent","authority":["nap-intent"]}
+{"scenario":"domains","id":"intent/push","title":"intent pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"intent","authority":["nap-intent","nap-package"]}
+{"scenario":"domains","id":"link/correlation","title":"link requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"link","authority":["nap-link","nap-package"]}
+{"scenario":"domains","id":"link/semantics","title":"link replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"link","authority":["nap-link"]}
+{"scenario":"domains","id":"link/push","title":"link pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"link","authority":["nap-link","nap-package"]}
+{"scenario":"domains","id":"common/correlation","title":"common requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"common","authority":["nap-common","nap-package"]}
+{"scenario":"domains","id":"common/semantics","title":"common replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"common","authority":["nap-common"]}
+{"scenario":"domains","id":"common/push","title":"common pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"common","authority":["nap-common","nap-package"]}
+{"scenario":"domains","id":"lists/correlation","title":"lists requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"lists","authority":["nap-lists","nap-package"]}
+{"scenario":"domains","id":"lists/semantics","title":"lists replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"lists","authority":["nap-lists"]}
+{"scenario":"domains","id":"lists/push","title":"lists pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"lists","authority":["nap-lists","nap-package"]}
+{"scenario":"domains","id":"serial/correlation","title":"serial requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"serial","authority":["nap-serial","nap-package"]}
+{"scenario":"domains","id":"serial/semantics","title":"serial replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"serial","authority":["nap-serial"]}
+{"scenario":"domains","id":"serial/push","title":"serial pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"serial","authority":["nap-serial","nap-package"]}
+{"scenario":"domains","id":"ble/correlation","title":"ble requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"ble","authority":["nap-ble","nap-package"]}
+{"scenario":"domains","id":"ble/semantics","title":"ble replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"ble","authority":["nap-ble"]}
+{"scenario":"domains","id":"ble/push","title":"ble pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"ble","authority":["nap-ble","nap-package"]}
+{"scenario":"domains","id":"webrtc/correlation","title":"webrtc requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"webrtc","authority":["nap-webrtc","nap-package"]}
+{"scenario":"domains","id":"webrtc/semantics","title":"webrtc replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"webrtc","authority":["nap-webrtc"]}
+{"scenario":"domains","id":"webrtc/push","title":"webrtc pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"webrtc","authority":["nap-webrtc","nap-package"]}
+{"scenario":"domains","id":"dm/correlation","title":"dm requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"dm","authority":["nap-dm","nap-package"]}
+{"scenario":"domains","id":"dm/semantics","title":"dm replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"dm","authority":["nap-dm"]}
+{"scenario":"domains","id":"dm/push","title":"dm pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"dm","authority":["nap-dm","nap-package"]}
+{"scenario":"domains","id":"count/correlation","title":"count requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"count","authority":["nap-count","nap-package"]}
+{"scenario":"domains","id":"count/semantics","title":"count replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"count","authority":["nap-count"]}
+{"scenario":"domains","id":"count/push","title":"count pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"count","authority":["nap-count","nap-package"]}
+{"scenario":"domains","id":"fs/correlation","title":"fs requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"fs","authority":["nap-fs","nap-package"]}
+{"scenario":"domains","id":"fs/semantics","title":"fs replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"fs","authority":["nap-fs"]}
+{"scenario":"domains","id":"fs/push","title":"fs pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"fs","authority":["nap-fs","nap-package"]}
+{"scenario":"domains","id":"gamepad/correlation","title":"gamepad requests get canonical, correlated replies","scope":"wire-contract","severity":"error","domain":"gamepad","authority":["nap-gamepad","nap-package"]}
+{"scenario":"domains","id":"gamepad/semantics","title":"gamepad replies follow the pinned NAP semantics","scope":"nap-spec","severity":"error","domain":"gamepad","authority":["nap-gamepad"]}
+{"scenario":"domains","id":"gamepad/push","title":"gamepad pushes are delivered and stop when unsubscribed","scope":"wire-contract","severity":"error","domain":"gamepad","authority":["nap-gamepad","nap-package"]}
+{"scenario":"inc","id":"inc/endpoint-identity","title":"INC identifiers are opaque runtime endpoint ids, never d tags or reused","scope":"nap-spec","severity":"error","domain":"inc","authority":["nap-inc"]}
+{"scenario":"inc","id":"inc/sender-exclusion","title":"Emitters never receive their own inc.event or broadcast","scope":"nap-spec","severity":"error","domain":"inc","authority":["nap-inc"]}
+{"scenario":"inc","id":"inc/topic-routing","title":"Exact-topic routing, unsubscribe and destroyed-endpoint cleanup","scope":"nap-spec","severity":"error","domain":"inc","authority":["nap-inc"]}
+{"scenario":"inc","id":"inc/channel-lifecycle","title":"Channel open, delivery, list, broadcast, close and teardown","scope":"nap-spec","severity":"error","domain":"inc","authority":["nap-inc"]}
+{"scenario":"isolation","id":"catalog/broadcast-to-loaded","title":"Required broadcasts reach loaded napplets before their first message","scope":"nap-spec","severity":"error","authority":["nap-theme","nap-identity","nap-shell"]}
+{"scenario":"isolation","id":"catalog/acl-denial","title":"ACL denial runs no backend and answers only as the NAP allows","scope":"wire-contract","severity":"error","authority":["nap-package"]}
+{"scenario":"isolation","id":"catalog/endpoint-isolation","title":"Destroying an endpoint releases its pushes without affecting another","scope":"nip5d-core","severity":"error","authority":["nip5d"]}
+{"scenario":"firewall-denial","id":"catalog/firewall-denial","title":"Firewall denial runs no backend and answers only as the NAP allows","scope":"wire-contract","severity":"error","authority":["nap-package"]}
