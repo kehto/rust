@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # AIslop skips examples/ and tests/ during a root scan. Check the sample
-# host and browser harness separately.
+# host, browser harness and Web comparison helpers separately.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p target
@@ -13,6 +13,7 @@ check_source_tree() {
 check_source_tree . target/aislop.json
 check_source_tree examples/host-shell target/aislop-example.json
 check_source_tree tests/browser target/aislop-browser.json
+check_source_tree tests/parity target/aislop-parity.json
 node --input-type=module - "${reports[@]}" <<'JS'
 import { readFileSync } from 'node:fs';
 for (const path of process.argv.slice(2)) {

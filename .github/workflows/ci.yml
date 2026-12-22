@@ -40,6 +40,7 @@ jobs:
             target/aislop.json
             target/aislop-example.json
             target/aislop-browser.json
+            target/aislop-parity.json
             target/parity-report.md
             target/full.json
           retention-days: 14

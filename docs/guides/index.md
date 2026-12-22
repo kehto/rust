@@ -53,7 +53,7 @@ totals and the terminal output for missed lines.
 
 | Check | Evidence |
 | --- | --- |
-| Source quality | `scripts/quality.sh` requires AIslop 0.12.0 to score 100/100 separately for the workspace, Field desk and the browser harness. See `target/aislop*.json`. |
+| Source quality | `scripts/quality.sh` requires AIslop 0.12.0 to score 100/100 separately for the workspace, Field desk, browser harness and Web comparison scripts. See `target/aislop*.json`. |
 | Native conformance | `target/full.json` records the checks, outcomes and wire transcript. Review skipped checks and specification gaps even when the command succeeds. |
 | Public names | `target/parity-report.md` lists Rust candidates for Web declarations. See [how to read the comparison](../parity.md). |
 | Release planner | Offline tests package a temporary workspace and retry against a fixture index. [Release crates](../maintainers/releasing.md) explains the separate publishing workflow. |

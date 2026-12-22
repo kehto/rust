@@ -22,10 +22,10 @@ scripts/coverage.sh
 cargo package --list -p kehto-shell
 ```
 
-The source quality gate runs AIslop on the workspace, the sample host and the
-browser harness. Each scan must score 100/100 and run every enabled engine.
-CI saves all three reports alongside the API comparison and the full
-conformance report.
+The source quality gate runs AIslop on the workspace, sample host, browser
+harness and Web comparison scripts. Each scan must score 100/100 and run every
+enabled engine. CI saves all four reports alongside the API comparison and
+the full conformance report.
 
 The [dependency checks](../guides/index.md#check-portability-and-dependencies)
 run Cargo Audit and inspect both npm lockfiles. High and critical npm findings

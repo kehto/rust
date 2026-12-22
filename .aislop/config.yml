@@ -15,7 +15,7 @@ quality:
   maxParams: 6
 security:
   # A live advisory feed changes independently of a commit. Keep the source
-  # score reproducible and run cargo audit separately in CI.
+  # score reproducible and audit Cargo and npm lockfiles separately in CI.
   audit: false
 ci:
   failBelow: 100
