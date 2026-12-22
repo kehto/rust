@@ -160,28 +160,6 @@ pub fn create_count_service(options: impl CountServiceOptions + 'static) -> Coun
     }
 }
 
-fn valid_filter(filter: &Value) -> bool {
-    filter.as_object().is_some_and(|fields| {
-        fields.iter().all(|(name, value)| match name.as_str() {
-            "since" | "until" | "limit" => value.is_u64(),
-            "kinds" => value
-                .as_array()
-                .is_some_and(|a| !a.is_empty() && a.iter().all(Value::is_u64)),
-            "ids" | "authors" => nonempty_text_list(value),
-            tag => {
-                matches!(tag.as_bytes(), [b'#', b'a'..=b'z' | b'A'..=b'Z'])
-                    && nonempty_text_list(value)
-            }
-        })
-    })
-}
-
-fn nonempty_text_list(value: &Value) -> bool {
-    value
-        .as_array()
-        .is_some_and(|a| !a.is_empty() && a.iter().all(Value::is_string))
-}
-
 fn failure(error: &str, reason: impl Into<String>) -> CountResult {
     let reason = reason.into();
     CountResult::Failure {
@@ -254,7 +232,7 @@ impl CountService {
     ) -> Result<CountRequest<'a>, CountResult> {
         let filters = message["filters"]
             .as_array()
-            .filter(|a| !a.is_empty() && a.iter().all(valid_filter))
+            .filter(|a| !a.is_empty() && a.iter().all(kehto_runtime::is_valid_count_filter))
             .ok_or_else(|| {
                 failure(
                     "invalid-filter",
