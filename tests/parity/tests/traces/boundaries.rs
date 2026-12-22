@@ -2,7 +2,9 @@
 
 use super::{trace, verified};
 use kehto_mocks::{MockOptions, create_mock_relay_service};
-use kehto_runtime::{ServiceHandler, SessionEntry, create_session_registry};
+use kehto_runtime::{
+    ServiceHandler, SessionEntry, create_session_registry, is_relay_planning_service_handler,
+};
 use kehto_services::{Theme, create_theme_service};
 use kehto_shell::{assert_napplet_has_no_frame, assert_napplet_has_no_resource_hint};
 use serde_json::{Value, json};
@@ -64,21 +66,20 @@ fn optional_planning_matches_the_web_guard_and_the_plan_it_selects() {
         [("relay", &mut relay), ("theme", &mut theme)];
     for (name, handler) in services {
         let message = &recorded["message"];
-        assert!(
-            handler
-                .plan_relay_operation_async("main", message)
-                .is_none()
-        );
-        let plan = handler
-            .plan_relay_operation("main", message)
-            .transpose()
-            .unwrap();
-        assert_eq!(
-            recorded[name],
-            json!({"planning": plan.is_some(), "plan": plan})
-        );
+        let planning = is_relay_planning_service_handler(handler);
+        let plan = handler.relay_planner().map(|planner| {
+            assert!(
+                planner
+                    .plan_relay_operation_async("main", message)
+                    .is_none()
+            );
+            planner.plan_relay_operation("main", message).unwrap()
+        });
+        assert_eq!(planning, plan.is_some());
+        assert_eq!(recorded[name], json!({"planning": planning, "plan": plan}));
     }
     assert!(relay.mock.sent().is_empty());
+    assert_eq!(relay.mock.calls(), 0);
 }
 
 #[test]
