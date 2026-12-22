@@ -59,10 +59,9 @@ function describeModule(path, checker, program, ts) {
   const symbol = checker.getSymbolAtLocation(source)
   if (!symbol) throw new Error('Cannot inspect module ' + path)
   const api = { functions: {}, methods: {}, classes: [], types: [], values: [] }
-  const names = checker.getExportsOfModule(symbol)
-  names.sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0)
-  for (const exported of names) {
-    const { name } = exported
+  const exports = new Map(checker.getExportsOfModule(symbol).map(item => [item.name, item]))
+  for (const name of [...exports.keys()].sort()) {
+    const exported = exports.get(name)
     const target = exported.flags & ts.SymbolFlags.Alias
       ? checker.getAliasedSymbol(exported) : exported
     if (!target.declarations?.length) throw new Error('Unresolved export ' + name)

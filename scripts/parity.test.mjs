@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { audit } from '../tests/parity/web/audit.mjs'
 import { differences } from '../tests/parity/web/differences.mjs'
-import { verifySource } from './parity.mjs'
+import { memoryStore } from '../tests/parity/web/host.mjs'
+import { runParity, rustdocTarget, verifySource } from './parity.mjs'
 
 const read = name => JSON.parse(readFileSync(
   new URL('../tests/parity/fixtures/' + name + '.json', import.meta.url), 'utf8',
@@ -49,7 +49,32 @@ test('the pinned inventory retains optional types, aliases, callable fields and 
   assert.ok(entries['acl/capabilities'].values.includes('CAP_DM_READ'))
 })
 
-test('the audit identifies paths and signatures in real Rust documentation', t => {
+test('capture commands require an explicit web checkout and a recognized mode', async () => {
+  await assert.rejects(runParity({ mode: 'check' }), /Use parity.mjs/)
+  await assert.rejects(runParity({ mode: 'unknown', checkout: '.' }), /Use parity.mjs/)
+})
+
+test('the report follows relative or absolute Cargo target directories', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  assert.equal(rustdocTarget(), join(root, 'target'))
+  assert.equal(rustdocTarget('build/rust'), join(root, 'build', 'rust'))
+  assert.equal(rustdocTarget(tmpdir()), tmpdir())
+})
+
+test('the trace store measures UTF-8 bytes and clears only the selected namespace', () => {
+  const store = memoryStore()
+  store.set('first:name', 'Kehto 🦀')
+  store.set('first:extra', 'é')
+  store.set('second:name', 'Elsewhere')
+  assert.equal(store.calculateBytes('first:'), Buffer.byteLength('first:nameKehto 🦀first:extraé'))
+  assert.equal(store.calculateBytes('first:', 'name'), Buffer.byteLength('first:extraé'))
+  store.clear('first:')
+  assert.equal(store.get('first:name'), null)
+  assert.equal(store.get('first:extra'), null)
+  assert.equal(store.get('second:name'), 'Elsewhere')
+})
+
+test('the audit identifies paths and signatures in real Rust documentation', async t => {
   const target = mkdtempSync(join(tmpdir(), 'kehto-api-'))
   t.after(() => rmSync(target, { recursive: true }))
   // Both crates can build directly with rustdoc. Disabling ACL's optional JSON
@@ -63,13 +88,22 @@ test('the audit identifies paths and signatures in real Rust documentation', t =
   }
   const api = read('api')
   const { acl, wm } = api.entries
-  const { path } = audit(target, { ...api, entries: { acl, wm } })
-  const report = readFileSync(path, 'utf8')
+  writeFileSync(join(target, 'api.json'), JSON.stringify({ ...api, entries: { acl, wm } }))
+  await runParity({ mode: 'audit', fixtures: target, target })
+  const report = readFileSync(join(target, 'parity-report.md'), 'utf8')
   assert.match(report, /Functions without a direct match[\s\S]*serialize.*Needs review/)
   assert.match(report, /createState\(.*kehto_acl::create_state.*pub fn create_state\(/)
   assert.match(report, /\bserialize\(.*Unmatched/)
   assert.match(report, /WmService\.window\.move\(.*kehto_wm::Windows::move_to.*pub fn move_to\(/)
   assert.match(report, /WmHostHooks\.selectLayout\(.*kehto_wm::WmHostHooks::select_layout/)
+
+  // Fail closed on changes to the rustdoc format instead of reporting
+  // that Rust dropped every export or losing a function signature.
+  const doc = join(target, 'doc', 'kehto_acl')
+  writeFileSync(join(doc, 'fn.create_state.html'), '')
+  await assert.rejects(runParity({ mode: 'audit', fixtures: target, target }), /Cannot read fn.create_state/)
+  writeFileSync(join(doc, 'all.html'), '')
+  await assert.rejects(runParity({ mode: 'audit', fixtures: target, target }), /No public library items/)
 })
 
 test('only unresolved functions get a migration note and each appears once', () => {

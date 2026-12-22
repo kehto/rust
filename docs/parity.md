@@ -53,6 +53,8 @@ cargo test --locked --workspace --all-features
 
 `check` also rebuilds the optional browser approval module and compares its source, styles and native integration changes with the packaged files. `check-maintainers.mjs` rebuilds the prelude and signs fresh test documents in a temporary directory. It verifies those signatures and compares the resulting documents with the recorded ones.
 
+To reproduce the parity CI job after building web, run `scripts/ci-parity.sh "$web"`. It generates rustdoc, tests the capture scripts, checks the packaged browser assets and runs the Rust integration suite. The job requires 100% line, branch and function coverage for `scripts/parity.mjs` and the central JavaScript helpers in `tests/parity/web`.
+
 ## Find a matching Rust API
 
 ```sh
@@ -94,4 +96,6 @@ Rust line coverage measures which source lines the tests exercise. It cannot est
 
 ## Update a comparison
 
-When changing the web pin, review the affected contracts first. Update the checkout revision in CI and the capture scripts together. Run `node scripts/parity.mjs record "$web"` to refresh only `tests/parity/fixtures/api.json` and `behavior.json`. Each package script documents how to refresh its own fixtures. Inspect the diff, add a Rust regression for each change and rerun `check` and the workspace tests.
+When changing the web pin, review the affected contracts first. Update the checkout revision in CI and the capture scripts together. Run `node scripts/parity.mjs record "$web"` to refresh only `tests/parity/fixtures/api.json` and `behavior.json`. Each package script documents how to refresh its own fixtures.
+
+Inspect the diff and add a Rust regression for each change. CI flags web functions with no Rust or browser match and no migration note. Restore the missing API or document the difference in `tests/parity/web/differences.mjs`. Rerun the parity job and the workspace tests.

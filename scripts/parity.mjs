@@ -10,8 +10,6 @@ import { capture } from '../tests/parity/web/capture.mjs'
 
 const revision = 'cce65053597a0145130761c2a3689e3a4649d55d'
 const root = fileURLToPath(new URL('../', import.meta.url))
-const fixtures = join(root, 'tests/parity/fixtures')
-const [mode, checkout] = process.argv.slice(2)
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 
 export function verifySource(web, expectedRevision = revision) {
@@ -26,7 +24,7 @@ export function verifySource(web, expectedRevision = revision) {
   strictEqual(git('status', '--porcelain', '--', ...sources), '', 'Use a clean web source tree')
 }
 
-function snapshot(name, data) {
+function snapshot(mode, fixtures, name, data) {
   const path = join(fixtures, name + '.json')
   console.log(mode, name + '.json')
   // Drop undefined fields and normalize JS objects the way JSON transport does.
@@ -86,20 +84,32 @@ function packageCaptures(web) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+export function rustdocTarget(directory = 'target') {
+  return resolve(root, directory)
+}
+
+export async function runParity({
+  mode, checkout, fixtures = join(root, 'tests/parity/fixtures'),
+  target = rustdocTarget(process.env.CARGO_TARGET_DIR),
+}) {
   if (mode === 'audit') {
     const { audit } = await import('../tests/parity/web/audit.mjs')
-    const target = resolve(root, process.env.CARGO_TARGET_DIR ?? 'target')
     const report = audit(target, readJson(join(fixtures, 'api.json')))
     console.log(report.summary)
     console.log('API report written to', report.path)
+    return report.path
   } else if (['check', 'record'].includes(mode) && checkout) {
     const web = resolve(checkout)
     verifySource(web)
-    snapshot('api', inventory(web))
-    snapshot('behavior', await capture(web))
+    snapshot(mode, fixtures, 'api', inventory(web))
+    snapshot(mode, fixtures, 'behavior', await capture(web))
     if (mode === 'check') packageCaptures(web)
   } else {
     throw new Error('Use parity.mjs check|record <built-web-path>, or parity.mjs audit')
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [mode, checkout] = process.argv.slice(2)
+  await runParity({ mode, checkout })
 }

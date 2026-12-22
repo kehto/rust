@@ -1,6 +1,8 @@
 import { setImmediate } from 'node:timers/promises'
 
-function memoryStore() {
+const getSigner = () => null
+
+export function memoryStore() {
   const values = new Map()
   const keys = prefix => Array.from(values.keys()).filter(key => key.startsWith(prefix))
   return {
@@ -81,7 +83,7 @@ function harness(web, services, artifacts, grants) {
   const runtime = web.createRuntime({
     sendToNapplet(windowId, message) { sent.push({ windowId, message }) },
     isDomainAllowed: (windowId, domain) => grants[windowId]?.includes(domain) === true,
-    auth: { getSigner: () => null },
+    auth: { getSigner },
     statePersistence: memoryStore(),
     aclPersistence: { load: () => null, persist() {} },
     manifestPersistence: { load: () => null, persist() {} },
@@ -121,7 +123,7 @@ export async function hostTrace(web, services, artifacts) {
   }
   const handlers = {
     theme: services.createThemeService().handler,
-    identity: services.createIdentityService({ getSigner: () => null }),
+    identity: services.createIdentityService({ getSigner }),
     config: services.createConfigService({ getValues: () => ({}) }).handler,
     notify: services.createNotifyService(),
   }
