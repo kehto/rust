@@ -352,6 +352,9 @@ impl MockService {
     }
     /// Close one outstanding relay or outbox subscription and send the terminal event.
     pub fn close_subscription(&self, window: &str, id: &str, reason: Option<&str>) -> bool {
+        if !matches!(self.domain(), "relay" | "outbox") {
+            return false;
+        }
         let mut engine = self.mock.lock();
         let e = &mut *engine;
         if !remove_sub(&mut e.data, &mut e.listeners, window, id) {

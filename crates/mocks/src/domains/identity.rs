@@ -92,10 +92,13 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
 impl MockService {
     /// Set a social service's current account. The identity service also broadcasts changes.
     pub fn sign_in(&self, user: &str) {
-        let mut engine = self.mock.lock();
-        if engine.data.get("user").is_none() {
+        if !matches!(
+            self.domain(),
+            "identity" | "common" | "lists" | "relay" | "outbox"
+        ) {
             return;
         }
+        let mut engine = self.mock.lock();
         let user = resolve_mock_user(Some(user));
         engine.data["user"] = json!(user);
         if self.domain() == "identity" {
@@ -112,6 +115,9 @@ impl MockService {
     }
     /// Replace the next count query with a one-shot failure.
     pub fn fail_next(&self, error: &str, reason: Option<&str>) {
+        if self.domain() != "count" {
+            return;
+        }
         let mut failure = json!({"ok":false,"error":error});
         if let Some(reason) = reason {
             failure["reason"] = json!(reason);
@@ -163,7 +169,11 @@ pub(super) fn count(c: &mut MockRouteContext<'_>, state: &mut Value) {
     }
     let filters = items(&c.message["filters"]);
     if filters.is_empty() {
-        return c.reply(json!({"ok":false,"error":"invalid-filter","reason":"count.query requires a non-empty filters array"}));
+        return c.reply(json!({
+            "ok": false,
+            "error": "invalid-filter",
+            "reason": "count.query requires a non-empty filters array"
+        }));
     }
     for (i, f) in filters.iter().enumerate() {
         if let Some(problem) = validate_count_filter(f) {
@@ -172,7 +182,11 @@ pub(super) fn count(c: &mut MockRouteContext<'_>, state: &mut Value) {
     }
     let limit = state["maxFilters"].as_u64().unwrap_or(16);
     if filters.len() as u64 > limit {
-        return c.reply(json!({"ok":false,"error":"too-expensive","reason":format!("count.query accepts at most {limit} filters")}));
+        return c.reply(json!({
+            "ok": false,
+            "error": "too-expensive",
+            "reason": format!("count.query accepts at most {limit} filters")
+        }));
     }
     let mut filters = filters.to_vec();
     for f in &mut filters {

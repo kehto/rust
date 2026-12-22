@@ -58,7 +58,14 @@ fn send(c: &mut MockRouteContext<'_>, state: &mut Value, granted: bool) {
         return c.fail("invalid channel");
     }
     let id = format!("shell-{}", increment(&mut state["counter"]));
-    let mut record = json!({"notificationId":id,"windowId":c.window_id,"title":m["title"],"actions":actions,"priority":priority,"createdAt":c.now_ms});
+    let mut record = json!({
+        "notificationId": id,
+        "windowId": c.window_id,
+        "title": m["title"],
+        "actions": actions,
+        "priority": priority,
+        "createdAt": c.now_ms
+    });
     for field in ["body", "icon", "channel"] {
         if m[field].is_string() {
             record[field] = m[field].clone();
@@ -79,21 +86,29 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
         c.push(json!({"type":"notify.controls","controls":controls}));
     }
     match c.route {
-        "notify.send"=>send(c,state,granted),
-        "notify.dismiss"=>{
-            let id=text(&c.message["notificationId"]);
-            if state["notifications"][id]["windowId"]==c.window_id{
-                state["notifications"].as_object_mut().expect("notification map").remove(id);
+        "notify.send" => send(c, state, granted),
+        "notify.dismiss" => {
+            let id = text(&c.message["notificationId"]);
+            if state["notifications"][id]["windowId"] == c.window_id {
+                state["notifications"]
+                    .as_object_mut()
+                    .expect("notification map")
+                    .remove(id);
             }
         }
-        "notify.badge"=>{
-            let count=&c.message["count"];
-            if let Some(n)=count.as_f64().or_else(||text(count).parse::<f64>().ok()).filter(|x|x.is_finite()){
-                state["badges"][c.window_id]=json!(n as u64);
+        "notify.badge" => {
+            let count = &c.message["count"];
+            let number = count.as_f64().or_else(|| text(count).parse::<f64>().ok());
+            if let Some(n) = number.filter(|x| x.is_finite()) {
+                state["badges"][c.window_id] = json!(n as u64);
             }
         }
-        "notify.channel.register"=>register(c,state),
-        _=>c.push(json!({"type":"notify.permission.result","id":text(&c.message["id"]),"granted":granted}))
+        "notify.channel.register" => register(c, state),
+        _ => c.push(json!({
+            "type": "notify.permission.result",
+            "id": text(&c.message["id"]),
+            "granted": granted
+        })),
     }
 }
 

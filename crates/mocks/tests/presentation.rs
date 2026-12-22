@@ -387,3 +387,31 @@ fn retiring_one_session_keeps_independent_pending_media() {
     assert_eq!(remaining.len(), 2);
     assert!(remaining.iter().all(|m| m.message["sessionId"] == "second"));
 }
+
+#[test]
+fn optional_media_and_dismissal_reasons_do_not_leak_previous_values() {
+    let player = create_mock_media_service(MockOptions::default());
+    let create =
+        json!({"type":"media.session.create","id":"r","sessionId":"app","owner":"napplet"});
+    player.dispatch("a", &create);
+    player.dispatch(
+        "a",
+        &json!({"type":"media.state","sessionId":"app","status":"paused","reason":"user"}),
+    );
+    player.dispatch(
+        "a",
+        &json!({"type":"media.state","sessionId":"app","status":"playing"}),
+    );
+    assert_eq!(
+        player.mock.state()["sessions"]["app"]["state"],
+        json!({"status":"playing"})
+    );
+
+    let notify = create_mock_notify_service(MockOptions::default());
+    notify.dispatch("a", &json!({"type":"notify.send","title":"Done","id":"a"}));
+    assert!(notify.interact("shell-1", "dismissed"));
+    assert_eq!(
+        notify.mock.sent().last().unwrap().message,
+        json!({"type":"notify.dismissed","notificationId":"shell-1"})
+    );
+}

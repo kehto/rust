@@ -17,12 +17,12 @@ fn modifier(part: &str) -> Option<&'static str> {
 
 /// Normalize modifier aliases in the canonical NAP-KEYS order.
 pub fn normalize_key_combo(input: &str) -> Option<String> {
-    let mut parts = input.split('+').map(str::trim).collect::<Vec<_>>();
-    let key = parts.pop()?;
+    let mut parts = input.rsplit('+').map(str::trim);
+    let key = parts.next().unwrap_or_default();
     if key.is_empty() || modifier(key).is_some() {
         return None;
     }
-    let modifiers: Vec<_> = parts.into_iter().map(modifier).collect::<Option<_>>()?;
+    let modifiers: Vec<_> = parts.map(modifier).collect::<Option<_>>()?;
     let mut out = ["Alt", "Ctrl", "Shift", "Meta"]
         .into_iter()
         .filter(|m| modifiers.contains(m))

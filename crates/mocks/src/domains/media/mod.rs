@@ -175,8 +175,15 @@ fn create(c: &mut MockRouteContext<'_>, state: &mut Value) {
     let Some(id) = canonical(state, c.window_id, m.get("sessionId")) else {
         return c.reply(json!({"error":"invalid session ID","owner":owner}));
     };
-    let mut session = json!({"sessionId":id,"windowId":c.window_id,"owner":owner,"metadata":{},"actions":actions(&m["capabilities"]),
-        "live":m["live"]==true,"state":{"status":"stopped"}});
+    let mut session = json!({
+        "sessionId": id,
+        "windowId": c.window_id,
+        "owner": owner,
+        "metadata": {},
+        "actions": actions(&m["capabilities"]),
+        "live": m["live"] == true,
+        "state": {"status": "stopped"}
+    });
     merge(&mut session["metadata"], &m["metadata"]);
     if m["context"].is_object() {
         session["context"] = m["context"].clone();

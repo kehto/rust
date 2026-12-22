@@ -3,6 +3,206 @@
     {
       "win": "w1",
       "input": {
+        "type": "notify.channel.register",
+        "id": "m0",
+        "channelId": "default",
+        "label": "General"
+      },
+      "replies": [
+        {
+          "type": "notify.controls",
+          "controls": [
+            "toasts",
+            "badges",
+            "actions",
+            "channels"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m1",
+        "title": "Bad",
+        "actions": "go"
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m1",
+          "error": "invalid notification"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m2",
+        "title": "Bad",
+        "actions": [
+          {
+            "label": "Go"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m2",
+          "error": "invalid notification"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.badge",
+        "id": "m3",
+        "count": "not a number"
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m4",
+        "owner": "napplet",
+        "sessionId": 12
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m4",
+          "owner": "napplet",
+          "error": "invalid session ID"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m5",
+        "action": {
+          "id": "keep",
+          "label": "Keep"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m5",
+          "actionId": "keep"
+        },
+        {
+          "type": "keys.bindings",
+          "bindings": []
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.unregisterAction",
+        "id": "m6",
+        "actionId": "absent"
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.close",
+        "id": "m7",
+        "subId": ""
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.publish",
+        "id": "m8",
+        "event": {
+          "kind": 1,
+          "content": "hello world",
+          "tags": [
+            [
+              "t",
+              "fixture"
+            ]
+          ]
+        },
+        "options": {
+          "toInboxes": [
+            "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+          ],
+          "toOutbox": false
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.publish.result",
+          "id": "m8",
+          "ok": true,
+          "event": {
+            "id": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "created_at": 1767225600,
+            "kind": 1,
+            "tags": [
+              [
+                "t",
+                "fixture"
+              ]
+            ],
+            "content": "hello world",
+            "sig": "00fc93f0d1f0336894c362572f74d1fe0f7b597c717dbab587eac9cd65cf4fe7a3b51eef6f66d7046ccff0b453ad50bb45f4a7d824f3833ddd71d3d99defc270"
+          },
+          "eventId": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+          "relays": {
+            "wss://relay-a.example.org": true,
+            "wss://relay-c.example.com": true
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m9",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "list": {
+              "type": "array",
+              "items": {
+                "type": "unknown"
+              }
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m9",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$.list[] has an unsupported or missing type"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
         "type": "system.naps",
         "id": "m0"
       },

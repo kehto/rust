@@ -117,8 +117,7 @@ pub static MOCK_STORE_EVENTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
 
 /// Look up a mock account by name or hexadecimal key.
 pub fn find_mock_account(name: &str) -> Option<&'static Value> {
-    FIXTURES["MOCK_ACCOUNTS"]
-        .as_array()?
+    crate::MOCK_ACCOUNTS
         .iter()
         .find(|a| a["name"] == name || a["pubkey"] == name)
 }
@@ -154,9 +153,7 @@ pub fn build_mock_event(label: &str, fields: &Value) -> Value {
 
 /// Fixture images used by file and transfer mocks.
 pub fn linux_distros() -> &'static [Value] {
-    FIXTURES["LINUX_DISTROS"]
-        .as_array()
-        .expect("bundled image list")
+    *crate::LINUX_DISTROS
 }
 
 /// Find a fixture by ID, filename, info hash or SHA-256 digest.

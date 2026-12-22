@@ -152,6 +152,20 @@ const torrentFile = { jobId: web.LINUX_DISTROS[0].id, fileIndex: 0 }
 const shellSession = { owner: 'shell', sessionId: 'player', source: mediaSource, autoplay: true }
 save('tests/web/requests', [
   scenario([
+    ['notify.channel.register', { channelId: 'default', label: 'General' }],
+    ['notify.send', { title: 'Bad', actions: 'go' }],
+    ['notify.send', { title: 'Bad', actions: [{ label: 'Go' }] }],
+    ['notify.badge', { count: 'not a number' }],
+    ['media.session.create', { owner: 'napplet', sessionId: 12 }],
+    ['keys.registerAction', { action: { id: 'keep', label: 'Keep' } }],
+    ['keys.unregisterAction', { actionId: 'absent' }],
+    ['relay.close', { subId: '' }],
+    ['outbox.publish', { event: note, options: { toInboxes: [alice], toOutbox: false } }],
+    ['config.registerSchema', {
+      schema: { type: 'object', properties: { list: { type: 'array', items: { type: 'unknown' } } } }
+    }]
+  ]),
+  scenario([
     ['system.naps'], ['system.services'], ['system.relays'], ['system.media'], ['system.eventCache'],
     ['system.nappletStorage'], ['system.nappletStorage', {}, 'w2'], ['system.scopes'],
     ...[...web.SYSTEM_SCOPE_NAMES, 'unknown', 42].map(name=>['system.scope',{name}])

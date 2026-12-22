@@ -186,3 +186,59 @@ fn custom_handler_lifecycle() {
     custom.mock.reset();
     assert_eq!(custom.mock.state()["seen"], false);
 }
+
+#[test]
+fn explicit_metadata_and_control_options_survive_selection() {
+    let env = create_mock_nap_environment(
+        MockOptions::default()
+            .with_domains(["identity", "count", "theme", "relay"])
+            .with_override("identity", json!({"badges":[{"name":"Reader"}],"zaps":[]}))
+            .with_override("theme", json!({"seed":7})),
+    );
+    let identity = env.get("identity").unwrap();
+    let badges = identity.dispatch("a", &json!({"type":"identity.getBadges"}));
+    assert_eq!(badges[0]["badges"], json!([{"name":"Reader"}]));
+    let profile = parse_mock_profile(r#"{"name":"Lee","website":4,"displayName":"Lee"}"#).unwrap();
+    assert_eq!(profile, json!({"name":"Lee","displayName":"Lee"}));
+    let count = env.get("count").unwrap();
+    count.fail_next("failed", None);
+    let result = count.dispatch("a", &json!({"type":"count.query","filters":[{}],"id":"f"}));
+    assert_eq!(result[0]["ok"], false);
+    assert!(result[0].get("reason").is_none());
+    let relay = env.get("relay").unwrap();
+    relay.dispatch(
+        "a",
+        &json!({"type":"relay.subscribe","filters":[{"kinds":[42]}],"subId":"n"}),
+    );
+    assert!(relay.close_subscription("a", "n", None));
+    assert_eq!(
+        relay.mock.sent().last().unwrap().message,
+        json!({"type":"relay.closed","subId":"n"})
+    );
+    let event = relay.inject(
+        &json!({"kind":1,"content":"historic","created_at":1}),
+        "alice",
+    );
+    assert_eq!(event["created_at"], 1);
+    assert!(!is_allowed_mock_relay("wss://private.localhost./"));
+}
+
+#[test]
+fn builtin_controls_do_not_mutate_custom_state() {
+    let state = json!({"user":"custom","subscriptions":"private"});
+    let custom = define_mock_service(
+        MockServiceDefinition {
+            domain: "relay".into(),
+            version: "host".into(),
+            initial_state: state.clone(),
+            routes: BTreeMap::new(),
+            capabilities: BTreeMap::new(),
+            pushes: BTreeMap::new(),
+        },
+        MockOptions::default(),
+    );
+    custom.sign_out();
+    custom.fail_next("failed", None);
+    assert!(!custom.close_subscription("a", "sub", None));
+    assert_eq!(custom.mock.state(), state);
+}
