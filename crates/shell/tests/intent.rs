@@ -47,3 +47,12 @@ fn rejects_bogus_naddr_prefix() {
     let uri = format!("napplet:note/open#{wrong}");
     assert!(normalize_intent_uri(&uri, None).is_err());
 }
+
+#[test]
+fn rejects_malformed_escapes_in_names_before_dispatch() {
+    let bad = normalize_intent_uri("napplet:feed/edit?%XX=abc", None).unwrap_err();
+    assert_eq!(
+        bad.to_string(),
+        "Intent URI has malformed percent-encoding in a query name"
+    );
+}

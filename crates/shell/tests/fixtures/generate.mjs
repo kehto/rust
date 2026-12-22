@@ -1,7 +1,8 @@
 // Run with the path to built kehto/web at cce65053597a0145130761c2a3689e3a4649d55d.
 // Signing uses public test material. A new valid Schnorr signature can differ.
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,9 +10,14 @@ import { pathToFileURL } from 'node:url';
 const web = resolve(process.argv[2], 'packages', 'shell');
 const shell = await import(pathToFileURL(resolve(web, 'dist/index.js')));
 const load = createRequire(resolve(web, '../nip/package.json'));
-const { finalizeEvent } = load('nostr-tools/pure');
+const { finalizeEvent, getPublicKey, verifyEvent } = load('nostr-tools/pure');
 const { naddrEncode } = load('nostr-tools/nip19');
-const output = (file, value) => writeFileSync(new URL(file, import.meta.url), value);
+const check = process.argv[3] === '--check';
+const input = file => readFileSync(new URL(file, import.meta.url), 'utf8');
+function output(file, value) {
+  if (check) assert.equal(input(file), value, file);
+  else writeFileSync(new URL(file, import.meta.url), value);
+}
 const save = (file, value) => output(file, JSON.stringify(value, null, 2) + '\n');
 
 const address = { identifier: 'Chat:Á', kind: 35129, pubkey: 'ab'.repeat(32) };
@@ -63,5 +69,14 @@ for (const [name, required] of [['theme', ['theme']], ['empty', []], ['resource'
   const hash = createHash('sha256').update(html).digest('hex');
   const tags = [['x', hash], ['d', name], ...required.map(d => ['R', d]), ['O', 'shell'], ['O', 'storage']];
   output(name + '.html', html);
-  save(name + '.json', finalizeEvent({ kind: 35129, created_at: 1700000000, content: 'Shell test', tags }, new Uint8Array(32).fill(17)));
+  const template = { kind: 35129, created_at: 1700000000, content: 'Shell test', tags };
+  const secret = new Uint8Array(32).fill(17);
+  if (check) {
+    const event = JSON.parse(input(name + '.json'));
+    const { id, sig, ...signed } = event;
+    assert.deepEqual(signed, { ...template, pubkey: getPublicKey(secret) });
+    assert.ok(id && sig && verifyEvent(event), name);
+  } else {
+    save(name + '.json', finalizeEvent(template, secret));
+  }
 }
