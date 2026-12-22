@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { compileFunction } from "node:vm";
 
 const revision = "cce65053597a0145130761c2a3689e3a4649d55d";
 const checkout = resolve(process.argv[2]);
@@ -18,6 +19,31 @@ const require = createRequire(resolve(checkout, "packages/shell/package.json"));
 const { finalizeEvent, getEventHash, verifyEvent } = require("nostr-tools/pure");
 const existing = existsSync(output) ? JSON.parse(readFileSync(output, "utf8")) : {};
 const nip = await import(pathToFileURL(resolve(checkout, "packages/nip/dist/index.js")));
+
+// Inspect the exported operations, including nested groups such as
+// inc.channel and cvm.registry. The service-only LLM extension is omitted.
+function referenceBindings() {
+  const domains = [
+    "ble", "common", "config", "count", "cvm", "dm", "fs", "gamepad", "identity",
+    "inc", "intent", "keys", "link", "lists", "media", "notify", "outbox", "relay",
+    "resource", "serial", "shell", "storage", "theme", "upload", "webrtc",
+  ];
+  const html = web.renderNappletNamespacePrelude({ domains });
+  const script = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
+  const window = {
+    MessageChannel, crypto,
+    parent: { postMessage: (_, __, ports) => ports[0].close() },
+    document: { implementation: { createHTMLDocument: () => ({}) } },
+  };
+  compileFunction(script, ["window"])(window);
+  const shape = object => Object.fromEntries(Object.entries(object).map(([name, value]) => {
+    if (typeof value === "function") return [name, value.length];
+    if (Array.isArray(value)) return [name, "array"];
+    if (value === null || typeof value !== "object") return [name, typeof value];
+    return [name, shape(value)];
+  }));
+  return shape(window.napplet);
+}
 
 function sign(html, legacy = false) {
   const hash = createHash("sha256").update(html).digest("hex");
@@ -86,6 +112,9 @@ const json = JSON.stringify({
   revision, documents, policies, sources, legacy: sign(documents[0].html, true),
   requirements: web.classifyBrowserRemoteSources(sources).requirements,
   hostMeta: web.renderNappletFramePolicyMeta(),
+  hostBase: web.renderNappletHostBase(),
+  referrerMeta: web.renderNappletReferrerPolicyMeta(),
+  bindings: referenceBindings(),
 }, null, 2) + "\n";
 if (process.argv.includes("--check")) {
   assert.equal(readFileSync(output, "utf8"), json);

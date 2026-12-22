@@ -6,7 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use url::Url;
 
 /// Navigation policy for the **embedding page**, applied before frame creation.
-pub const HOST_CSP: &str = "frame-src 'none'";
+pub const NAPPLET_FRAME_POLICY: &str = "frame-src 'none'";
+
+/// Embedding page CSP installed by the browser module.
+pub const HOST_CSP: &str = NAPPLET_FRAME_POLICY;
+
+/// Referrer policy for both the embedding page and the napplet iframe.
+pub const NAPPLET_REFERRER_POLICY: &str = "no-referrer";
 
 /// NIP-5D baseline for the **napplet document**.
 pub const NAPPLET_CSP: &str = concat!(
@@ -323,6 +329,23 @@ pub(super) fn meta(policy: &str) -> String {
 /// Render the host page's first-party frame restriction as a meta element.
 pub fn render_napplet_frame_policy_meta() -> String {
     meta(HOST_CSP)
+}
+
+/// Suppress the embedding URL in the napplet's `document.referrer`.
+///
+/// Emit this in the host page head or set the corresponding HTTP header.
+/// Setting a referrer policy on the iframe alone is insufficient in WebKit.
+pub fn render_napplet_referrer_policy_meta() -> String {
+    format!(r#"<meta name="referrer" content="{NAPPLET_REFERRER_POLICY}">"#)
+}
+
+/// Omit the host filename, query and fragment from inherited `document.baseURI`.
+///
+/// Place this in the host head before relative URLs. It preserves the host
+/// directory, so keep secrets out of the parent path. Fragment-only and
+/// query-only links will also resolve against that directory.
+pub fn render_napplet_host_base() -> &'static str {
+    r#"<base href="./">"#
 }
 
 /// Render the standalone napplet policy as a safely escaped meta element.

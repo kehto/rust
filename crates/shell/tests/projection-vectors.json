@@ -661,5 +661,219 @@
       }
     }
   ],
-  "hostMeta": "<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src 'none'\">"
+  "hostMeta": "<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src 'none'\">",
+  "hostBase": "<base href=\"./\">",
+  "referrerMeta": "<meta name=\"referrer\" content=\"no-referrer\">",
+  "bindings": {
+    "ble": {
+      "open": 1,
+      "services": 1,
+      "read": 2,
+      "write": 4,
+      "subscribe": 2,
+      "unsubscribe": 2,
+      "close": 2,
+      "onEvent": 1
+    },
+    "common": {
+      "encodeNip19": 1,
+      "decodeNip19": 1,
+      "getProfile": 1,
+      "follows": 0,
+      "follow": 0,
+      "unfollow": 0,
+      "react": 3,
+      "report": 3
+    },
+    "config": {
+      "registerSchema": 2,
+      "get": 0,
+      "subscribe": 1,
+      "openSettings": 1,
+      "onSchemaError": 1,
+      "schema": "object"
+    },
+    "count": {
+      "query": 2
+    },
+    "cvm": {
+      "registry": {
+        "list": 1,
+        "has": 2,
+        "describe": 2,
+        "call": 4
+      },
+      "discover": 1,
+      "request": 3,
+      "listTools": 2,
+      "callTool": 4,
+      "listResources": 2,
+      "readResource": 3,
+      "close": 1,
+      "onEvent": 1
+    },
+    "dm": {
+      "status": 0,
+      "conversations": 1,
+      "messages": 1,
+      "send": 1,
+      "subscribe": 1,
+      "unsubscribe": 1,
+      "onMessage": 1
+    },
+    "fs": {
+      "info": 0,
+      "pickFile": 1,
+      "pickFiles": 1,
+      "pickDirectory": 1,
+      "pickSaveFile": 1,
+      "stat": 1,
+      "list": 1,
+      "read": 2,
+      "write": 3,
+      "mkdir": 2,
+      "remove": 2,
+      "move": 2,
+      "watch": 2,
+      "unwatch": 1,
+      "onChanged": 1
+    },
+    "gamepad": {
+      "available": "boolean",
+      "focused": "boolean",
+      "getGamepads": 0,
+      "onChange": 1
+    },
+    "identity": {
+      "getPublicKey": 0,
+      "getRelays": 0,
+      "getProfile": 0,
+      "getFollows": 0,
+      "getList": 1,
+      "getZaps": 0,
+      "getMutes": 0,
+      "getBlocked": 0,
+      "getBadges": 0,
+      "onChanged": 1
+    },
+    "inc": {
+      "emit": 2,
+      "on": 2,
+      "channel": {
+        "open": 1,
+        "onOpened": 1,
+        "list": 0,
+        "broadcast": 1
+      }
+    },
+    "intent": {
+      "onDelivery": 1,
+      "invoke": 2,
+      "open": 3,
+      "available": 1,
+      "handlers": 0,
+      "onChanged": 1
+    },
+    "keys": {
+      "forward": 0,
+      "registerAction": 1,
+      "unregisterAction": 1,
+      "onAction": 2
+    },
+    "link": {
+      "open": 2
+    },
+    "lists": {
+      "supported": 0,
+      "add": 3,
+      "remove": 3
+    },
+    "media": {
+      "createSession": 1,
+      "updateSession": 2,
+      "destroySession": 1,
+      "reportState": 2,
+      "reportCapabilities": 2,
+      "command": 2,
+      "sendCommand": 4,
+      "onCommand": 2,
+      "onState": 2,
+      "onCapabilities": 2,
+      "onControls": 2,
+      "onEnded": 2
+    },
+    "notify": {
+      "send": 1,
+      "dismiss": 1,
+      "badge": 1,
+      "registerChannel": 1,
+      "requestPermission": 1,
+      "onAction": 1,
+      "onClicked": 1,
+      "onDismissed": 1,
+      "onControls": 1
+    },
+    "outbox": {
+      "getEvent": 2,
+      "query": 2,
+      "subscribe": 2,
+      "publish": 2,
+      "resolveRelays": 1
+    },
+    "relay": {
+      "subscribe": 4,
+      "publish": 1,
+      "publishEncrypted": 2,
+      "query": 1
+    },
+    "resource": {
+      "info": 0,
+      "bytes": 2,
+      "bytesMany": 2,
+      "bytesAsObjectURL": 1,
+      "hydrateResourceCache": 0,
+      "revokeAllObjectURLs": 0
+    },
+    "serial": {
+      "open": 1,
+      "write": 2,
+      "close": 2,
+      "onEvent": 1
+    },
+    "shell": {
+      "ready": 0,
+      "supports": 1,
+      "services": "array",
+      "onReady": 1
+    },
+    "storage": {
+      "getItem": 1,
+      "setItem": 2,
+      "removeItem": 1,
+      "keys": 0,
+      "instance": {
+        "getItem": 1,
+        "setItem": 2,
+        "removeItem": 1,
+        "keys": 0
+      }
+    },
+    "theme": {
+      "get": 0,
+      "onChanged": 1
+    },
+    "upload": {
+      "info": 0,
+      "upload": 1,
+      "status": 1,
+      "onStatus": 1
+    },
+    "webrtc": {
+      "open": 1,
+      "send": 2,
+      "sendBytes": 2,
+      "close": 2,
+      "onEvent": 1
+    }
+  }
 }

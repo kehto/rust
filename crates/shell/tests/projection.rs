@@ -29,6 +29,9 @@ struct Vectors {
     sources: Vec<BrowserRemoteSource>,
     requirements: Vec<PermissionRequirement>,
     host_meta: String,
+    host_base: String,
+    referrer_meta: String,
+    bindings: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 fn vectors() -> Vectors {
@@ -86,6 +89,7 @@ fn only_real_bindings_can_be_granted() {
         .map(|s| s.to_string())
         .collect::<Vec<_>>();
     let binding = render_napplet_namespace_prelude(&domains).unwrap();
+    assert_eq!(domains, vectors().bindings.into_keys().collect::<Vec<_>>());
     assert_eq!(binding.matches("</script>").count(), 1);
     assert!(!binding.contains("__KEHTO_DOMAINS__"));
     let expected = render_napplet_namespace_prelude(&["theme".into()]).unwrap();
@@ -147,6 +151,8 @@ fn host_scans_decode_html_entities_but_skip_non_markup() {
 fn permissions_and_policies_match_web_outputs() {
     let vectors = vectors();
     assert_eq!(render_napplet_frame_policy_meta(), vectors.host_meta);
+    assert_eq!(render_napplet_host_base(), vectors.host_base);
+    assert_eq!(render_napplet_referrer_policy_meta(), vectors.referrer_meta);
     assert_eq!(
         classify_browser_remote_sources(&vectors.sources).unwrap(),
         vectors.requirements
@@ -215,6 +221,7 @@ fn approved_directives_are_independent_and_modes_cannot_mix() {
         "wss://relay.example.test",
         "https://other.example.test",
         "https://script-src.example.test/",
+        "https://script-src.example.test/blocked",
     ] {
         assert_eq!(with_base(origin), Err(ProjectionError::InvalidOrigin));
     }
@@ -266,6 +273,36 @@ fn deny_unreviewed_or_malformed_browser_origins() {
 }
 
 #[test]
+fn document_and_policy_helpers_propagate_grant_failures() {
+    let doc = vectors().documents.remove(0);
+    let artifact = verify_artifact(&doc.event, doc.html.as_bytes()).unwrap();
+    let error = ProjectionError::InvalidOrigin;
+    let origin = "https://site.test/path".to_owned();
+    let invalid = BrowserRemoteSource {
+        origin: origin.clone(),
+        directive: "img-src".into(),
+    };
+    assert_eq!(
+        prepare_napplet_srcdoc(&artifact, &["unsupported".into()]),
+        Err(ProjectionError::UnsupportedDomain)
+    );
+    assert_eq!(
+        prepare_napplet_srcdoc_with_sources(&artifact, &[], &[invalid]),
+        Err(error)
+    );
+    let mut options = NappletCspOptions {
+        connect_origins: vec![origin.clone()],
+        ..Default::default()
+    };
+    assert_eq!(render_napplet_csp_meta(&options), Err(error));
+    options.connect_origins.clear();
+    options
+        .directives
+        .insert("connect-src".into(), vec![origin]);
+    assert_eq!(build_napplet_csp(&options), Err(error));
+}
+
+#[test]
 fn custom_policy_refuses_injection_and_bootstrap_suppression() {
     let policy = |name: &str, sources: &[&str]| {
         let mut options = NappletCspOptions::default();
@@ -304,6 +341,10 @@ fn custom_policy_refuses_injection_and_bootstrap_suppression() {
         );
     }
     assert_eq!(policy("img-src", &[]), Err(ProjectionError::InvalidSource));
+    assert_eq!(
+        policy("img-src", &["data:", "data:"]),
+        policy("img-src", &["data:"])
+    );
     assert_eq!(
         policy("img-src", &["'none'", "blob:"]),
         Err(ProjectionError::InvalidSource)
