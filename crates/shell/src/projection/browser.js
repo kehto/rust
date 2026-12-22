@@ -51,14 +51,15 @@ export function hasNappletReferrerPolicyMeta(doc = document) {
 }
 
 // Recheck with the exact engine that will render this document. Parse in
-// inert template contents, never in the live parent. No custom elements,
-// author scripts or subresource requests can run during this check.
+// a detached document with no browsing context or custom element registry.
+// The fragment is inspected in place and never inserted into a document.
 function inspectMarkup(html, doc) {
   const result = { frame: false, hint: false };
   if (typeof html !== "string") return result;
-  const root = doc.createElement("template");
-  root.innerHTML = html;
-  const pending = [root.content];
+  const inert = doc.implementation.createHTMLDocument("");
+  const range = inert.createRange();
+  range.selectNodeContents(inert.body);
+  const pending = [range.createContextualFragment(html)];
   const selector = "iframe,frame,frameset,object,embed,portal,fencedframe,link,template";
   while (pending.length) {
     for (const node of pending.pop().querySelectorAll(selector)) {
