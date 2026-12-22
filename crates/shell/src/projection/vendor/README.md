@@ -19,3 +19,12 @@ node crates/shell/src/projection/sync-prelude.mjs /path/to/kehto-web --check
 ```
 
 Omit `--check` to regenerate the template and `patch-lines.json`. This manifest records the finished file's SHA-256 and one-based line numbers of local edits for browser coverage. The separate `port.js` adapter has its own coverage target. Review any upstream differences before changing the pinned revision and digest. Run the browser and binding tests after each update.
+
+Run the standalone binding tests and reproduce both sets of generated files in a temporary directory with Node 22 or newer.
+
+```sh
+node --test crates/shell/src/projection/binding.test.mjs
+node crates/shell/src/projection/check-maintainers.mjs /path/to/kehto-web
+```
+
+The second command requires 100% line, branch and function coverage in the two generators. Each generated event must verify. The comparison allows fresh signing randomness while checking every other field, including event IDs.

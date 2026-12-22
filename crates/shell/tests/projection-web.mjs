@@ -28,7 +28,10 @@ function referenceBindings() {
     "inc", "intent", "keys", "link", "lists", "media", "notify", "outbox", "relay",
     "resource", "serial", "shell", "storage", "theme", "upload", "webrtc",
   ];
-  const html = web.renderNappletNamespacePrelude({ domains });
+  const html = web.renderNappletNamespacePrelude({
+    domains,
+    experimental: { nestedContextLock: true, resourceHintLock: true },
+  });
   const script = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
   const window = {
     MessageChannel, crypto,
