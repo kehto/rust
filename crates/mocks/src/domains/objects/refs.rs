@@ -200,3 +200,17 @@ pub fn parse_hashtree_ref(reference: &str) -> Option<Value> {
         .map_or((reference, None), |(h, k)| (h, Some(k)));
     Some(json!({"kind":"cid","ref":reference,"cid":cid(hash, key)?}))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bech32_checksum_does_not_replace_type_and_length_checks() {
+        let bytes = [0; 32];
+        let npub = encode_bech32("npub", &bytes).unwrap();
+        assert_eq!(decode_nhash(&npub), None);
+        assert!(parse_tlv(&[0, 32, 1]).is_empty());
+        assert_eq!(parse_tlv(&[0, 1, 1, 2, 4, 0])[&0], vec![&[1]]);
+    }
+}

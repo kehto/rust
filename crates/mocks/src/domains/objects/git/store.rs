@@ -33,7 +33,7 @@ impl GitObjectKind {
         }
     }
 
-    fn oid(self, body: &[u8]) -> String {
+    pub(super) fn oid(self, body: &[u8]) -> String {
         let header = format!("{} {}\0", self.name(), body.len());
         hex::encode(
             Sha1::new()

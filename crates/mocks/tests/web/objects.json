@@ -167,5 +167,2534 @@
       "",
       null
     ]
+  ],
+  "scenarios": [
+    {
+      "domain": "git",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": ""
+          },
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": 8
+          },
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "3",
+            "source": "file:///tmp/x"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "3",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid source"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "4",
+            "source": "ftp://example.org"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "4",
+                "error": {
+                  "code": "unsupported",
+                  "message": "unsupported source scheme"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "5",
+            "signer": 1
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "5",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "unknown field signer"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "6",
+            "source": "https://git.example.org/distro-notes.git"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "6",
+                "result": {
+                  "repository": "repo-1",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "7",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "7",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                    },
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "8",
+            "repository": "repo-1",
+            "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "8",
+                "result": {
+                  "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814",
+                  "kind": "tag",
+                  "size": 127,
+                  "target": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "9",
+            "repository": "repo-1",
+            "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "9",
+                "result": {
+                  "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+                  "kind": "commit",
+                  "size": 203,
+                  "commit": {
+                    "tree": "91af3926b6f1313502ae19b9a9046282c7266017",
+                    "parents": [
+                      "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "QWRkIFNIQTI1NlNVTVMK"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "10",
+            "repository": "repo-1",
+            "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+            "limit": 2
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "10",
+                "result": {
+                  "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+                  "kind": "tree",
+                  "size": 107,
+                  "entries": [
+                    {
+                      "name": "UkVBRE1FLm1k",
+                      "mode": "100644",
+                      "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752"
+                    },
+                    {
+                      "name": "U0hBMjU2U1VNUw==",
+                      "mode": "100644",
+                      "oid": "b1a6641eadf51998b9424a03b3162a0a692a470d"
+                    }
+                  ],
+                  "next": "c2:2"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "11",
+            "repository": "repo-1",
+            "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+            "limit": 2,
+            "cursor": "c2:2"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "11",
+                "result": {
+                  "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+                  "kind": "tree",
+                  "size": 107,
+                  "entries": [
+                    {
+                      "name": "bm90ZXM=",
+                      "mode": "040000",
+                      "oid": "8ee82f677de0506bfb8b64dd95f2a532f79eb70f"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "12",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "12",
+                "result": {
+                  "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+                  "kind": "blob",
+                  "size": 52
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "13",
+            "repository": "repo-1",
+            "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814",
+            "limit": 1
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "13",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "cursor/limit are valid only for trees"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "14",
+            "repository": "repo-1",
+            "oid": "0000000000000000000000000000000000000000"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "14",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid oid"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "15",
+            "repository": "repo-1",
+            "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "15",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "16",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+            "offset": 2,
+            "length": 10
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "16",
+                "result": {
+                  "data": "ZGlzdHJvLW5vdA==",
+                  "offset": 2,
+                  "size": 52,
+                  "eof": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "17",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+            "offset": 9999,
+            "length": 2
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "17",
+                "result": {
+                  "data": "",
+                  "offset": 9999,
+                  "size": 52,
+                  "eof": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "18",
+            "repository": "repo-1",
+            "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+            "offset": 0,
+            "length": 0
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "18",
+                "result": {
+                  "data": "",
+                  "offset": 0,
+                  "size": 203,
+                  "eof": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "19",
+            "repository": "repo-1",
+            "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+            "offset": 0,
+            "length": 512
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "19",
+                "result": {
+                  "data": "MTAwNjQ0IFJFQURNRS5tZABk87D901KGoKRb8DjQF3gsWul3UjEwMDY0NCBTSEEyNTZTVU1TALGmZB6t9RmYuUJKA7MWKgppKkcNNDAwMDAgbm90ZXMAjugvZ33gUGv7i2TdlfKlMveetw8=",
+                  "offset": 0,
+                  "size": 107,
+                  "eof": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "20",
+            "repository": "repo-1",
+            "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+            "offset": -1,
+            "length": 5
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "20",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "offset and length must be non-negative integers"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "21",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+            "offset": 0,
+            "length": 1048577
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "21",
+                "error": {
+                  "code": "too-large"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "b",
+          "message": {
+            "type": "git.refs",
+            "id": "22",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "b",
+              "message": {
+                "type": "git.refs.result",
+                "id": "22",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "23",
+            "repository": "repo-1",
+            "limit": 0
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "23",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "limit must be positive"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "24",
+            "repository": "repo-1",
+            "limit": 1
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "24",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                    }
+                  ],
+                  "next": "c3:1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "25",
+            "repository": "repo-1",
+            "cursor": "c3:1",
+            "limit": 2
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "25",
+                "error": {
+                  "code": "invalid-cursor"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "26",
+            "repository": "repo-1",
+            "cursor": "nonsense"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "26",
+                "error": {
+                  "code": "invalid-cursor"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "27",
+            "repository": "repo-1",
+            "request": {
+              "parent": null,
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "UkVBRE1FLm1k",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Initial\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "27",
+                "result": {
+                  "oid": "eb7f6a0e5a12e427bec3f9af5fd505fc2efc1fa4"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "28",
+            "repository": "repo-1",
+            "request": {
+              "parent": "eb7f6a0e5a12e427bec3f9af5fd505fc2efc1fa4",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "UkVBRE1FLm1k",
+                  "data": "SGVsbG8K",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Update README\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "28",
+                "result": {
+                  "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "29",
+            "repository": "repo-1",
+            "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "29",
+                "result": {
+                  "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+                  "kind": "commit",
+                  "size": 202,
+                  "commit": {
+                    "tree": "dc0a29da1d9b3f68dcd56af0e34f8df4fbf8b24f",
+                    "parents": [
+                      "eb7f6a0e5a12e427bec3f9af5fd505fc2efc1fa4"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "VXBkYXRlIFJFQURNRQo="
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "30",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "30",
+                "result": {
+                  "ref": "refs/heads/draft",
+                  "expected": null,
+                  "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "31",
+            "repository": "repo-1",
+            "limit": 1,
+            "cursor": "c3:1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "31",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "32",
+            "repository": "repo-1",
+            "limit": 1,
+            "cursor": "c3:1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "32",
+                "error": {
+                  "code": "invalid-cursor"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "33",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "33",
+                "error": {
+                  "code": "conflict"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "34",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+              "oid": null
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "34",
+                "result": {
+                  "ref": "refs/heads/draft",
+                  "expected": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+                  "oid": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "35",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/tags/x",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "35",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "ref must be refs/heads/…"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "36",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": null
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "36",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "expected and oid cannot both be null"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "37",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": "no",
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "37",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid expected"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "38",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "38",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "64f3b0fdd35286a0a45bf038d017782c5ae97752 is not a commit"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "39",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+              "force": 1
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "39",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "unknown request field force"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "40",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "40",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "request required"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "41",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/main"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "41",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "missing expected"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "42",
+            "repository": "repo-1",
+            "request": {
+              "parent": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "UkVBRE1FLm1k"
+                }
+              ],
+              "message": "Remove\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "42",
+                "result": {
+                  "oid": "dd999a3f01fc2f426efcf43855ecfc27c26a4ca4"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "43",
+            "repository": "repo-1",
+            "oid": "dd999a3f01fc2f426efcf43855ecfc27c26a4ca4"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "43",
+                "result": {
+                  "oid": "dd999a3f01fc2f426efcf43855ecfc27c26a4ca4",
+                  "kind": "commit",
+                  "size": 195,
+                  "commit": {
+                    "tree": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+                    "parents": [
+                      "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "UmVtb3ZlCg=="
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "44",
+            "repository": "repo-1",
+            "request": {
+              "parent": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YmluL3J1bg==",
+                  "data": "ZWNobyB0ZXN0Cg==",
+                  "mode": "100755"
+                },
+                {
+                  "action": "delete",
+                  "path": "bm90ZXMvYXJjaC5tZA=="
+                }
+              ],
+              "message": "Notes\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "44",
+                "result": {
+                  "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "45",
+            "repository": "repo-1",
+            "request": {
+              "parent": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "YmluL3J1bg=="
+                }
+              ],
+              "message": "No bin\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "45",
+                "result": {
+                  "oid": "e959915259d015444f49aadd358ea7c3260a4651"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "46",
+            "repository": "repo-1",
+            "oid": "e959915259d015444f49aadd358ea7c3260a4651"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "46",
+                "result": {
+                  "oid": "e959915259d015444f49aadd358ea7c3260a4651",
+                  "kind": "commit",
+                  "size": 195,
+                  "commit": {
+                    "tree": "ede8e31bbb3450311ec2c0af7428f2dc978f4355",
+                    "parents": [
+                      "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "Tm8gYmluCg=="
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "47",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "refs/heads/main"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "47",
+                "result": {
+                  "ref": "refs/heads/main",
+                  "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "48",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "HEAD"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "48",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid ref"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "49",
+            "repository": "repo-1",
+            "remote": "another",
+            "ref": "refs/heads/main"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "49",
+                "error": {
+                  "code": "not-found",
+                  "message": "unknown remote"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "50",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "refs/heads/missing"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "50",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "51",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/main",
+              "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "51",
+                "result": {
+                  "outcome": "complete",
+                  "receipts": [
+                    {
+                      "effect": "objects",
+                      "destination": "remote-1:objects",
+                      "status": "accepted",
+                      "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                    },
+                    {
+                      "effect": "ref",
+                      "destination": "remote-1:refs",
+                      "status": "accepted",
+                      "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd",
+                      "ref": "refs/heads/main"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "52",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/main",
+              "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "52",
+                "error": {
+                  "code": "conflict",
+                  "message": "non-fast-forward"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "53",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/topic",
+              "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "53",
+                "result": {
+                  "outcome": "complete",
+                  "receipts": [
+                    {
+                      "effect": "objects",
+                      "destination": "remote-1:objects",
+                      "status": "accepted",
+                      "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+                    },
+                    {
+                      "effect": "ref",
+                      "destination": "remote-1:refs",
+                      "status": "accepted",
+                      "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+                      "ref": "refs/heads/topic"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "54",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "refs/heads/main"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "54",
+                "result": {
+                  "ref": "refs/heads/main",
+                  "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "55",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "Review",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "55",
+                "result": {
+                  "outcome": "complete",
+                  "receipts": [
+                    {
+                      "effect": "proposal",
+                      "destination": "remote-1:proposals",
+                      "status": "accepted",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+                      "locator": "https://forge.example.org/distro-notes/proposals/1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "56",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "Review",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "56",
+                "error": {
+                  "code": "conflict",
+                  "message": "base must be a proper ancestor of head"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "57",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "57",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "title and description required"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "58",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/tags/v1",
+              "base": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "Review",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "58",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "target must be refs/heads/…"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "59",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "59",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                    },
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "b",
+          "message": {
+            "type": "git.close",
+            "id": "60",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "b",
+              "message": {
+                "type": "git.close.result",
+                "id": "60",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.close",
+            "id": "61",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.close.result",
+                "id": "61",
+                "result": null
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.close",
+            "id": "62",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.close.result",
+                "id": "62",
+                "result": null
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "63",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "63",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "64"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "64",
+                "result": {
+                  "repository": "repo-2",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "destroy": "a",
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "66",
+            "repository": "repo-2"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "66",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "git",
+      "options": {
+        "publishPolicy": "deny",
+        "pageSize": 1,
+        "identity": "Fixture <fixture@example.org> 100 +0100"
+      },
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "1",
+                "result": {
+                  "repository": "repo-1",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "2",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "2",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "99335f0c91d643b721387a7006af6d61c54f6c11"
+                    }
+                  ],
+                  "next": "c1:1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "3",
+            "repository": "repo-1",
+            "cursor": "c1:1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "3",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "5b11962da7f754313bf31369333a612340425ed7"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "4",
+            "repository": "repo-1",
+            "oid": "99335f0c91d643b721387a7006af6d61c54f6c11"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "4",
+                "result": {
+                  "oid": "99335f0c91d643b721387a7006af6d61c54f6c11",
+                  "kind": "commit",
+                  "size": 207,
+                  "commit": {
+                    "tree": "91af3926b6f1313502ae19b9a9046282c7266017",
+                    "parents": [
+                      "a407e7bb4f4578c623157565e09f1b39197a34b3"
+                    ],
+                    "author": "Rml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLm9yZz4gMTAwICswMTAw",
+                    "committer": "Rml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLm9yZz4gMTAwICswMTAw",
+                    "message": "QWRkIFNIQTI1NlNVTVMK"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "5",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/main",
+              "oid": "99335f0c91d643b721387a7006af6d61c54f6c11"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "5",
+                "error": {
+                  "code": "denied"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "6",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "a407e7bb4f4578c623157565e09f1b39197a34b3",
+              "head": "99335f0c91d643b721387a7006af6d61c54f6c11",
+              "title": "Review",
+              "description": ""
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "6",
+                "error": {
+                  "code": "denied"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "git",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "1",
+                "result": {
+                  "repository": "repo-1",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "2",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "2",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "changes must be non-empty"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "3",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                null
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "3",
+                "error": {
+                  "code": "invalid-request"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "4",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "4",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "put needs path, action, mode, data"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "5",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "dGVzdA==",
+                  "mode": "040000"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "5",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid mode"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "6",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "6",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "delete takes path and action only"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "7",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "move"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "7",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid action"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "8",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YS8uR2l0L2NvbmZpZw==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "8",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "9",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                },
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "9",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "paths overlap"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "10",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YS9i",
+                  "data": "SGkK",
+                  "mode": "100644"
+                },
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "10",
+                "error": {
+                  "code": "conflict",
+                  "message": "paths overlap"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "11",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "bWlzc2luZw=="
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "11",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "12",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "YS9i"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "12",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "13",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "bm90ZXM="
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "13",
+                "error": {
+                  "code": "conflict",
+                  "message": "cannot delete a tree"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "14",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "bm90ZXM=",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "14",
+                "error": {
+                  "code": "conflict",
+                  "message": "put replaces only regular files"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "15",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "UkVBRE1FLm1kL2E=",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "15",
+                "error": {
+                  "code": "conflict",
+                  "message": "README.md is not a tree"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "16",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "!!",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "16",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid data"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "17",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YVxi",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "17",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "18",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "Li4vc2VjcmV0",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "18",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "19",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "eA==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": ""
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "19",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid message"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

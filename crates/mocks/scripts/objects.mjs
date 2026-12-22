@@ -30,6 +30,125 @@ const identity = 'Fixture <fixture@example.org> 100 +0100'
 const { commits, refs } = web.seedDistroNotesRepo(identity)
 const vectors = { identity, commits, refs: Object.fromEntries(refs), references }
 
+
+const clock = { now: () => web.MOCK_EPOCH_SECONDS * 1000 }
+const b64 = text => Buffer.from(text).toString('base64')
+const put = (path, data = 'Hi\n', mode = '100644') => ({
+  action: 'put', path: b64(path), data: b64(data), mode
+})
+const remove = path => ({ action: 'delete', path: b64(path) })
+vectors.scenarios = []
+
+function scenario(domain, options, run) {
+  const factory = web.MOCK_NAP_REGISTRY.find(entry => entry.domain === domain).create
+  const mock = factory({ ...options, clock })
+  const actions = []
+  function perform(input, step) {
+    const before = mock.mock.sent.length
+    step()
+    const sent = mock.mock.sent.slice(before)
+    actions.push({ ...input, sent })
+    return sent[0]?.message
+  }
+  function call(method, fields = {}, windowId = 'a') {
+    const message = { type: domain + '.' + method, id: String(actions.length + 1), ...fields }
+    return perform({ windowId, message }, () => mock.handleMessage(windowId, message, () => {}))
+  }
+  run(call, perform, mock)
+  vectors.scenarios.push({ domain, options, actions })
+}
+
+scenario('git', {}, (call, perform, mock) => {
+  for (const fields of [{ id: '' }, { id: 8 }, { source: 'file:///tmp/x' }, { source: 'ftp://example.org' }, { signer: 1 }]) call('open', fields)
+  const { repository } = call('open', { source: 'https://git.example.org/distro-notes.git' }).result
+  const op = (method, fields = {}, windowId) => call(method, { repository, ...fields }, windowId)
+  const write = (method, request) => op(method, { request })
+  const { entries } = op('refs').result
+  const tip = entries[0].oid
+  const tag = entries[1].oid
+  const first = op('get', { oid: tag }).result.target
+  const tree = op('get', { oid: tip }).result.commit.tree
+  const page = op('get', { oid: tree, limit: 2 }).result
+  const blob = page.entries[0].oid
+  op('get', { oid: tree, limit: 2, cursor: page.next })
+  op('get', { oid: blob })
+  op('get', { oid: tag, limit: 1 })
+  op('get', { oid: '0'.repeat(40) })
+  op('get', { oid: 'a'.repeat(40) })
+  op('read', { oid: blob, offset: 2, length: 10 })
+  op('read', { oid: blob, offset: 9999, length: 2 })
+  op('read', { oid: tip, offset: 0, length: 0 })
+  op('read', { oid: tree, offset: 0, length: 512 })
+  op('read', { oid: tip, offset: -1, length: 5 })
+  op('read', { oid: blob, offset: 0, length: 1048577 })
+  op('refs', {}, 'b')
+  op('refs', { limit: 0 })
+  const cursor = op('refs', { limit: 1 }).result.next
+  op('refs', { cursor, limit: 2 })
+  op('refs', { cursor: 'nonsense' })
+  const commit = (parent, changes, message) => write('createCommit', { parent, changes, message }).result.oid
+  const initial = commit(null, [put('README.md')], 'Initial\n')
+  const second = commit(initial, [put('README.md', 'Hello\n')], 'Update README\n')
+  op('get', { oid: second })
+  const draft = { ref: 'refs/heads/draft', expected: null, oid: second }
+  write('updateRef', draft)
+  op('refs', { limit: 1, cursor })
+  op('refs', { limit: 1, cursor })
+  write('updateRef', draft)
+  write('updateRef', { ...draft, expected: second, oid: null })
+  for (const patch of [{ ref: 'refs/tags/x' }, { oid: null }, { expected: 'no' }, { oid: blob }, { force: 1 }]) write('updateRef', { ...draft, ...patch })
+  op('updateRef')
+  write('updateRef', { ref: entries[0].ref })
+  const empty = commit(second, [remove('README.md')], 'Remove\n')
+  op('get', { oid: empty })
+  const next = commit(tip, [put('bin/run', 'echo test\n', '100755'), remove('notes/arch.md')], 'Notes\n')
+  const last = commit(next, [remove('bin/run')], 'No bin\n')
+  op('get', { oid: last })
+  const remote = 'remote-1'
+  const ref = entries[0].ref
+  op('fetch', { remote, ref })
+  op('fetch', { remote, ref: 'HEAD' })
+  op('fetch', { remote: 'another', ref })
+  op('fetch', { remote, ref: 'refs/heads/missing' })
+  write('push', { remote, ref, oid: next })
+  write('push', { remote, ref, oid: first })
+  write('push', { remote, ref: 'refs/heads/topic', oid: first })
+  op('fetch', { remote, ref })
+  const proposal = { remote, target: ref, base: first, head: tip, title: 'Review', description: 'Add sums' }
+  for (const patch of [{}, { base: tip }, { title: '' }, { target: 'refs/tags/v1' }]) write('propose', { ...proposal, ...patch })
+  op('refs')
+  op('close', {}, 'b')
+  op('close')
+  op('close')
+  op('refs')
+  const another = call('open').result.repository
+  perform({ destroy: 'a' }, () => mock.onWindowDestroyed('a'))
+  call('refs', { repository: another })
+})
+
+scenario('git', { publishPolicy: 'deny', pageSize: 1, identity }, call => {
+  const { repository } = call('open').result
+  const page = call('refs', { repository }).result
+  call('refs', { repository, cursor: page.next })
+  call('get', { repository, oid: commits[1] })
+  call('push', { repository, request: { remote: 'remote-1', ...page.entries[0] } })
+  call('propose', { repository, request: { remote: 'remote-1', target: page.entries[0].ref,
+    base: commits[0], head: commits[1], title: 'Review', description: '' } })
+})
+
+scenario('git', {}, call => {
+  const { repository } = call('open').result
+  const [parent] = web.seedDistroNotesRepo().commits
+  const changes = [
+    [], [null], [{ action: 'put' }], [put('a', 'test', '040000')], [{ action: 'delete' }],
+    [{ action: 'move' }], [put('a/.Git/config')], [put('a'), put('a')], [put('a/b'), put('a')],
+    [remove('missing')], [remove('a/b')], [remove('notes')], [put('notes')], [put('README.md/a')],
+    [{ ...put('a'), data: '!!' }], [put('a\\b')], [put('../secret')]
+  ]
+  for (const edit of changes) call('createCommit', { repository, request: { parent, changes: edit, message: 'Test' } })
+  call('createCommit', { repository, request: { parent, changes: [put('x')], message: '' } })
+})
+
 const output = new URL('../tests/web/objects.json', import.meta.url)
 const json = JSON.stringify(vectors, (_, value) => {
   if (value instanceof ArrayBuffer) return [...new Uint8Array(value)]
