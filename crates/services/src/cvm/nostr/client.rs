@@ -153,10 +153,12 @@ impl Client {
                 return;
             }
         };
-        if let Some(request) = route
-            && request.messages.try_send(message).is_err()
-        {
-            request.overflow = true;
+        if let Some(request) = route {
+            if request.messages.try_send(message).is_err() {
+                request.overflow = true;
+            }
+            drop(pending);
+            self.events.wake();
         }
     }
 

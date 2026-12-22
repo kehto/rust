@@ -81,8 +81,10 @@ fn validate_registry(families: &[CvmRegistryFamily]) -> CvmResult<()> {
 
 /// Create the NAP-CVM handler. The injected provider controls network I/O.
 /// Call [`ServiceHandler::drain_messages`] on your event loop to advance pending
-/// futures, deadlines and server events. Synchronously ready results are returned
-/// during [`ServiceHandler::handle_message`].
+/// futures, deadlines and server events. When registered, the provider forwards
+/// task wakes and inbound events to the runtime's delivery callback. Continue
+/// polling for deadlines even if the network is idle. Synchronously ready results
+/// are returned during [`ServiceHandler::handle_message`].
 ///
 /// The Rust transport requires distinct `publish` and `cancel` operations, avoiding
 /// the legacy web transport fallbacks that can wait for an impossible reply or
@@ -147,6 +149,7 @@ impl<T: CvmTransport> CvmService<T> {
             lifetime: Lifetime {
                 deadline: now + Duration::from_millis(options.timeout_ms),
                 clock: self.clock.clone(),
+                waker: super::transport::waker(self.runtime.as_ref()),
                 cancelled: Arc::default(),
                 payment_requested: Arc::default(),
                 servers: Arc::default(),
@@ -330,7 +333,7 @@ impl<T: CvmTransport> ServiceHandler for CvmService<T> {
             Ok(None) => reply.send(Ok(json!({})), send),
             Err(error) => reply.send(Err(error), send),
         }
-        owner.pump(self.concurrency, send);
+        owner.advance(self.concurrency, (self.clock)(), self.server_timeout, send);
         self.owners.insert(window.into(), owner);
     }
 
@@ -342,8 +345,12 @@ impl<T: CvmTransport> ServiceHandler for CvmService<T> {
                 continue;
             }
             let mut deliver = |reply| send(window, reply);
-            owner.pump(self.concurrency, &mut deliver);
-            owner.drain_events((self.clock)(), self.server_timeout, &mut deliver);
+            owner.advance(
+                self.concurrency,
+                (self.clock)(),
+                self.server_timeout,
+                &mut deliver,
+            );
         }
         for window in stale {
             self.on_window_destroyed(&window);

@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
-use std::task::{Context, Poll, Waker};
+use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
 use kehto_runtime::ServiceEndpoint;
@@ -59,7 +59,7 @@ pub(super) struct Job {
 
 impl Job {
     fn poll(&mut self) -> Poll<CvmResult<Value>> {
-        let mut cx = Context::from_waker(Waker::noop());
+        let mut cx = Context::from_waker(&self.lifetime.waker);
         self.lifetime.remaining()?;
         let result = self.work.as_mut().poll(&mut cx);
         self.lifetime.remaining()?;
@@ -149,7 +149,24 @@ impl Owner {
         }
     }
 
-    pub fn pump(&mut self, limits: CvmConcurrencyOptions, send: &mut dyn FnMut(Value)) {
+    pub fn advance(
+        &mut self,
+        limits: CvmConcurrencyOptions,
+        now: Instant,
+        timeout: Duration,
+        send: &mut dyn FnMut(Value),
+    ) {
+        // A transport can process several progress frames and a terminal reply
+        // in one poll. Deliver frames before completing their parent request.
+        let mut completed = Vec::new();
+        self.pump(limits, &mut |reply| completed.push(reply));
+        self.drain_events(now, timeout, send);
+        for reply in completed {
+            send(reply);
+        }
+    }
+
+    fn pump(&mut self, limits: CvmConcurrencyOptions, send: &mut dyn FnMut(Value)) {
         self.waiting.retain(|job| {
             if job.lifetime.remaining().is_err() {
                 job.reply.send(Err(RelayTimeout), send);
@@ -194,13 +211,17 @@ impl Owner {
             .is_some_and(|deadline| deadline > now)
     }
 
-    pub fn drain_events(&self, now: Instant, timeout: Duration, send: &mut dyn FnMut(Value)) {
+    fn drain_events(&self, now: Instant, timeout: Duration, send: &mut dyn FnMut(Value)) {
         let mut events = Vec::new();
         {
             let mut sessions = lock(&self.sessions);
             for session in sessions.values_mut() {
                 session.requests.retain(|_, deadline| *deadline > now);
-                for message in session.events.try_iter().take(256) {
+                for event in session.events.try_iter().take(256) {
+                    if event.signal.aborted() {
+                        continue;
+                    }
+                    let message = event.message;
                     if let Some(id) = message.get("id") {
                         let key = id_key(id);
                         if session.requests.contains_key(&key) {

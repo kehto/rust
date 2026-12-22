@@ -139,10 +139,13 @@ fn approvals_cover_the_exact_server_and_canonical_relay_set_before_contact() {
             .any(|r| r.category == PermissionCategory::Resource
                 && r.scope == PermissionScope::exact(format!("cvm:server:{KEY}")))
     );
+    assert!(execution.emit(json!({"jsonrpc":"2.0","method":"notifications/tools/list_changed"})));
     runtime.with_permissions(|permissions| permissions.cancel_window("a"));
     assert_eq!(execution.check(), Err(CvmTransportError::PolicyDenied));
     backend.log().allow = true;
-    assert_eq!(drain(&mut service)[0].1["error"], "policy denied");
+    let after_revocation = drain(&mut service);
+    assert_eq!(after_revocation.len(), 1);
+    assert_eq!(after_revocation[0].1["error"], "policy denied");
     let discovery =
         json!({"type":"cvm.discover","id":"lookup","query":{"relays":["wss://other.example"]}});
     assert_eq!(

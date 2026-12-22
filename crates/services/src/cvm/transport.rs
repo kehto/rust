@@ -5,6 +5,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc::{self, Receiver, SyncSender},
 };
+use std::task::{Wake, Waker};
 use std::time::Instant;
 
 use kehto_firewall::{PermissionCategory, PermissionRequirement, PermissionScope};
@@ -91,6 +92,26 @@ pub trait CvmTransport: Send + Sync + 'static {
 
 pub(super) type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;
 
+struct HostWake(ServiceRuntimeContext);
+
+impl Wake for HostWake {
+    fn wake(self: Arc<Self>) {
+        self.0.wake();
+    }
+}
+
+pub(super) fn waker(context: Option<&ServiceRuntimeContext>) -> Waker {
+    match context {
+        Some(runtime) => Waker::from(Arc::new(HostWake(runtime.clone()))),
+        None => Waker::noop().clone(),
+    }
+}
+
+pub(super) struct SessionEvent {
+    pub message: Value,
+    pub signal: ApprovalSignal,
+}
+
 /// Authority for a single provider operation and its origin-bound event stream.
 #[derive(Clone)]
 pub struct CvmTransportExecution {
@@ -105,10 +126,15 @@ pub struct CvmTransportExecution {
     endpoint: Option<ServiceEndpoint>,
     cancelled: Arc<AtomicBool>,
     payment_requested: Arc<AtomicBool>,
-    events: Option<SyncSender<Value>>,
+    events: Option<SyncSender<SessionEvent>>,
+    waker: Waker,
 }
 
 impl CvmTransportExecution {
+    pub(super) fn wake(&self) {
+        self.waker.wake_by_ref();
+    }
+
     pub(super) fn now(&self) -> Instant {
         (self.clock)()
     }
@@ -144,6 +170,7 @@ impl CvmTransportExecution {
         if message["method"] == "notifications/payment_required" {
             if self.check().is_ok() {
                 self.payment_requested.store(true, Ordering::Release);
+                self.wake();
             }
             return false;
         }
@@ -156,7 +183,15 @@ impl CvmTransportExecution {
         {
             return false;
         }
-        events.try_send(message).is_ok()
+        let event = SessionEvent {
+            message,
+            signal: self.signal.clone(),
+        };
+        let sent = events.try_send(event).is_ok();
+        if sent {
+            self.wake();
+        }
+        sent
     }
 }
 
@@ -169,8 +204,8 @@ pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 pub(super) struct Session {
     pub id: CvmSessionId,
     pub server: CvmServerRef,
-    sender: SyncSender<Value>,
-    pub events: Receiver<Value>,
+    sender: SyncSender<SessionEvent>,
+    pub events: Receiver<SessionEvent>,
     pub requests: BTreeMap<String, Instant>,
 }
 
@@ -193,6 +228,7 @@ pub(super) type Sessions = Arc<Mutex<BTreeMap<String, Session>>>;
 pub(super) struct Lifetime {
     pub deadline: Instant,
     pub clock: Clock,
+    pub waker: Waker,
     pub cancelled: Arc<AtomicBool>,
     pub payment_requested: Arc<AtomicBool>,
     pub servers: Arc<Mutex<BTreeSet<String>>>,
@@ -246,6 +282,7 @@ impl<T: CvmTransport> Call<T> {
             session: None,
             deadline: self.lifetime.deadline,
             clock: self.lifetime.clock.clone(),
+            waker: self.lifetime.waker.clone(),
             signal,
             endpoint: self.endpoint.clone(),
             cancelled: self.lifetime.cancelled.clone(),

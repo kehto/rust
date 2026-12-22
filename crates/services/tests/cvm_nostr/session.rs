@@ -306,3 +306,38 @@ fn closing_a_session_during_lookup_releases_the_receiver_and_allows_key_rotation
     assert!(drain(&mut service).is_empty());
     assert_eq!(relay.log().closed, 1);
 }
+
+#[test]
+fn an_idle_runtime_wakes_for_progress_and_delivers_it_before_the_reply() {
+    use kehto_runtime::{RuntimeAdapter, SessionEntry, create_runtime};
+    let count = Arc::new(AtomicU64::default());
+    let wakes = count.clone();
+    let mut runtime = create_runtime(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || {
+            wakes.fetch_add(1, Ordering::AcqRel);
+        })),
+        ..Default::default()
+    });
+    let relay = Relay::new();
+    runtime.register_service("cvm", relay.service(true));
+    let token = runtime
+        .register_session(SessionEntry::new("weather", "forecast", "bytes").with_domains(["cvm"]));
+    assert!(
+        runtime
+            .handle_bound_message(&token, &relay.request(4, "tools/call"))
+            .is_empty()
+    );
+    let request = relay.last();
+    let before = count.load(Ordering::Acquire);
+    relay.frame(&request, 1, "ordinary", json!({}));
+    relay.result(&request);
+    assert!(count.load(Ordering::Acquire) > before);
+    let deliveries = runtime.poll();
+    assert_eq!(deliveries.len(), 2);
+    assert_eq!(deliveries[0].message["type"], "cvm.event");
+    assert_eq!(deliveries[1].message["message"]["id"], 4);
+    runtime.unregister_session("weather");
+    let before = count.load(Ordering::Acquire);
+    relay.result(&request);
+    assert_eq!(count.load(Ordering::Acquire), before);
+}
