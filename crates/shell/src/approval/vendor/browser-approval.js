@@ -99,7 +99,7 @@ function createBrowserApprovalPrompt(document, labelForPrincipal, offersRule = (
       return row;
     }));
     view.mediation.textContent = request.missing.some((item) => item.category === "network" && item.operation.startsWith("network.")) ? NETWORK_NOTE : "The parent mediates and limits this operation.";
-    const target = offersRule() ? ruleTargetFor(request.missing) : void 0;
+    const target = offersRule() && request[nativeUi] !== false ? ruleTargetFor(request.missing) : void 0;
     view.rule.hidden = !target;
     view.ruleBox.checked = false;
     view.ruleText.textContent = target ? `Do this for every future ${target.operation ?? `${target.domain} interface`} request from this napplet` : "";
@@ -537,6 +537,7 @@ function createBrowserApprovalUi(options) {
     retry.hidden = permissions.available;
     if (permissions.available && !status.dataset.storageFailure) status.textContent = "";
     if (!permissions.available) status.textContent ||= "Permission storage is unavailable; new grants are blocked. Retry storage.";
+    warnRuleGrants(root, permissions.grants);
     grantList.render(permissions.grants);
     options.onStorageStateChanged?.(permissions.available);
   }

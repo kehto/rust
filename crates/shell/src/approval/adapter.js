@@ -1,6 +1,13 @@
 // Private to this ES module. No parent command is installed on window or sent
 // through the applet transport.
 const nativeUi = Symbol("Kehto browser approval host");
+const warned = new WeakSet();
+function warnRuleGrants(root, grants) {
+  if (!warned.has(root) && grants.some(isRuleGrant)) {
+    warned.add(root);
+    console.warn("DEFAULT_RULE_GRANTS: replace rule: grants with live PermissionAdapter.default_decision. Warned once per approval UI.");
+  }
+}
 
 /**
  * Bind the Web controls to a Rust BrowserApprovalUi over a trusted callback.
@@ -76,7 +83,7 @@ export async function connectBrowserApprovalUi({
   });
   return {
     prompt: (request, signal = new AbortController().signal) =>
-      ui.prompt({ ...structuredClone(request), signal }),
+      ui.prompt({ ...structuredClone(request), signal, [nativeUi]: request.allowLifetimes.includes("once") }),
     refresh: () => submit("refresh"),
     reportStorageError: ui.reportStorageError,
     destroy() {
