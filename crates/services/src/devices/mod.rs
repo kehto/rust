@@ -6,3 +6,6 @@
 mod bytes;
 
 pub use bytes::{decode_webrtc_bytes, encode_webrtc_bytes};
+
+mod gamepad;
+pub use gamepad::*;
