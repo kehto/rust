@@ -57,7 +57,7 @@ impl Runtime {
         token: &SessionToken,
         message: &Value,
     ) -> Result<Vec<Delivery>, ApprovalFailure> {
-        self.apply_invalidations();
+        self.apply_invalidations()?;
         if !self.session_status(token)? {
             return Ok(vec![]);
         }
@@ -368,14 +368,9 @@ impl Runtime {
 
     /// Collect authorized deferred replies, service pushes and relay deliveries.
     pub fn drain_deliveries(&mut self) -> Vec<Delivery> {
-        if self
-            .permissions
-            .as_ref()
-            .is_some_and(|p| p.try_lock().is_err())
-        {
+        if self.apply_invalidations().is_err() {
             return Vec::new();
         }
-        self.apply_invalidations();
         let mut queued = Vec::new();
         for (name, handler) in &mut self.services {
             if !self.contexts.contains_key(name) {

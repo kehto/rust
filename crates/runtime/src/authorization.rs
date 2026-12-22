@@ -152,11 +152,12 @@ impl Runtime {
                 retired.push(window.clone());
             }
         }
+        let invalidations = self.take_invalidations(&mut policy);
         drop(policy);
         for window in retired {
             self.destroy_window(&window);
         }
-        self.apply_invalidations();
+        self.invalidate_windows(invalidations);
         Some(value)
     }
 
@@ -387,15 +388,34 @@ impl Runtime {
         );
     }
 
-    pub(crate) fn apply_invalidations(&mut self) {
+    pub(crate) fn apply_invalidations(&mut self) -> Result<(), ApprovalFailure> {
         let Some(manager) = &self.permissions else {
-            return;
+            return Ok(());
         };
-        let affected = match manager.try_lock() {
-            Ok(mut policy) => policy.take_invalidations(),
-            Err(_) => return,
-        };
-        for window in affected {
+        let mut policy = manager.try_lock().map_err(policy_error)?;
+        let affected = self.take_invalidations(&mut policy);
+        drop(policy);
+        self.invalidate_windows(affected);
+        Ok(())
+    }
+
+    fn take_invalidations(&self, policy: &mut RuntimePermissions) -> Vec<(String, bool)> {
+        // Decide which endpoints survive in the same snapshot that removes
+        // the invalidations. A service's teardown hook may start another
+        // operation and temporarily occupy the policy lock.
+        policy
+            .take_invalidations()
+            .into_iter()
+            .map(|window| {
+                let refresh = self.sessions.is_registered(&window)
+                    && self.permission_is_current(&window, policy);
+                (window, refresh)
+            })
+            .collect()
+    }
+
+    fn invalidate_windows(&mut self, affected: Vec<(String, bool)>) {
+        for (window, refresh) in affected {
             self.leases.revoke(&window, None);
             for context in self.contexts.values() {
                 context.retire_window(&window);
@@ -404,11 +424,7 @@ impl Runtime {
                 let _ = catch_unwind(AssertUnwindSafe(|| service.on_permission_revoked(&window)));
             }
             self.revoke_routes(&window, None);
-            if self
-                .sessions
-                .token(&window)
-                .is_some_and(|token| self.is_current(&token))
-            {
+            if refresh {
                 self.refresh_window(&window);
             }
         }

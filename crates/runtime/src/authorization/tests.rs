@@ -145,3 +145,69 @@ fn mid_drain_contention_keeps_the_entire_batch_in_order_until_one_policy_check()
         assert!(runtime.poll().is_empty());
     }
 }
+
+#[test]
+fn contention_during_a_revocation_callback_cannot_lose_the_replacement_endpoint() {
+    use crate::{ServiceDescriptor, ServiceHandler};
+    use std::time::Duration;
+
+    struct Observer(mpsc::Sender<()>, mpsc::Receiver<()>);
+    impl ServiceHandler for Observer {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("theme", "1")
+        }
+
+        fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {}
+
+        fn on_permission_revoked(&mut self, window: &str) {
+            assert_eq!(window, "reader");
+            self.0.send(()).unwrap();
+            self.1.recv_timeout(Duration::from_secs(5)).unwrap();
+        }
+    }
+
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        permissions: Some(
+            RuntimePermissions::new(PermissionAdapter {
+                default_decision: Some(Box::new(|_, _| PermissionRuleAction::Allow)),
+                ..Default::default()
+            })
+            .unwrap(),
+        ),
+        ..Default::default()
+    });
+    let entry = SessionEntry::new("reader", "rss", "a".repeat(64))
+        .with_domains(["theme"])
+        .with_manifest_key(format!("nip5d:15129:{}", "b".repeat(64)));
+    let token = runtime.register_session(entry);
+    let manager = runtime.permissions.clone().unwrap();
+    let (begin, start) = mpsc::channel();
+    let (locked, held) = mpsc::channel();
+    let (resume, release) = mpsc::channel();
+    runtime.register_service("theme", Observer(begin, held));
+    let context = runtime.contexts["theme"].clone();
+    let stale = context.endpoint("reader").unwrap();
+    let worker = thread::spawn(move || {
+        start.recv_timeout(Duration::from_secs(5)).unwrap();
+        let _guard = manager.lock().unwrap();
+        locked.send(()).unwrap();
+        release.recv_timeout(Duration::from_secs(5)).unwrap();
+    });
+    assert_eq!(
+        runtime.with_permissions(RuntimePermissions::clear),
+        Some(true)
+    );
+    assert!(!stale.is_current());
+    assert!(!runtime.is_current(&token));
+    resume.send(()).unwrap();
+    worker.join().unwrap();
+    assert!(runtime.is_current(&token));
+    let fresh = context
+        .endpoint("reader")
+        .expect("still registered after rule change");
+    assert!(fresh.push(json!({"type":"theme.changed","theme":{"colors":{}}})));
+    let replies = runtime.poll();
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0].token, token);
+    assert_eq!(replies[0].message["type"], "theme.changed");
+}
