@@ -83,15 +83,23 @@ fn status(state: &Value) -> Value {
     }
 }
 
-// Web cursors use a decimal parseInt offset, including a leading sign.
-// Saturate large offsets so malformed values can never overflow a slice.
+// The web mock parses the leading decimal digits after JavaScript whitespace.
+// ECMAScript includes the byte-order mark and excludes NEXT LINE.
 fn offset(cursor: &Value) -> Option<usize> {
-    let source = cursor.as_str()?.trim_start();
+    let source = cursor
+        .as_str()?
+        .trim_start_matches(|c: char| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace()));
     let digits = source.strip_prefix(['+', '-']).unwrap_or(source);
     let len = digits.bytes().take_while(u8::is_ascii_digit).count();
-    let prefix = digits.get(..len).filter(|s| !s.is_empty())?;
-    let value = prefix.parse().unwrap_or(usize::MAX);
-    (!source.starts_with('-') || value == 0).then_some(value)
+    let value = digits[..len].parse::<f64>().ok()?;
+    // Number.isInteger rejects infinity. A finite offset beyond usize::MAX
+    // saturates on conversion and simply yields an empty page.
+    (value.is_finite() && (!source.starts_with('-') || value == 0.0)).then_some(value as usize)
+}
+
+fn page_size(value: &Value) -> Option<usize> {
+    let number = value.as_f64()?;
+    (number >= 0.0 && number.fract() == 0.0).then_some(number as usize)
 }
 
 fn page(c: &MockRouteContext<'_>, state: &Value) -> Result<Value, &'static str> {
@@ -100,15 +108,15 @@ fn page(c: &MockRouteContext<'_>, state: &Value) -> Result<Value, &'static str> 
         None => 0,
     };
     let limit = match c.message.get("limit") {
-        Some(limit) => limit.as_u64().ok_or("invalid request")?,
+        Some(limit) => page_size(limit).ok_or("invalid request")?,
         None => c
             .options
             .overrides
             .get("dm")
-            .and_then(|o| o["pageSize"].as_u64())
+            .and_then(|o| page_size(&o["pageSize"]))
             .unwrap_or(20),
     };
-    let end = start.saturating_add(usize::try_from(limit).unwrap_or(usize::MAX));
+    let end = start.saturating_add(limit);
     let (field, entries) = if c.route == "dm.messages" {
         let id = c.message["conversationId"]
             .as_str()

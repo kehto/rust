@@ -161,6 +161,11 @@ scenario('dm', { owner: 'bob', available: false, pageSize: 2 }, (send, call) => 
   send('conversations', { cursor: '2' })
   send('messages', { conversationId: 'conv-alice' })
   send('messages', { conversationId: 'conv-alice', cursor: '2' })
+  // The web mock parses decimal offsets and slices only the available history.
+  for (const cursor of ['  +1tail', '\uFEFF2', '\u00852', '-0', '1'.repeat(32), '1'.repeat(340)]) {
+    send('conversations', { cursor, limit: 1 })
+  }
+  for (const limit of [0.5, 1e40]) send('conversations', { limit })
 })
 
 scenario('dm', { seed: 9 }, (send, call) => {

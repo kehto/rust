@@ -6322,6 +6322,301 @@
             }
           }
         ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "12",
+          "cursor": "  +1tail",
+          "limit": 1
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "12",
+              "conversations": [
+                {
+                  "id": "conv-dave",
+                  "kind": "direct",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+                      "label": "Dave",
+                      "avatar": "https://avatars.example.org/dave.png"
+                    }
+                  ],
+                  "unread": 1,
+                  "updatedAt": 1767319200
+                }
+              ],
+              "cursor": "2"
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "13",
+          "cursor": "﻿2",
+          "limit": 1
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "13",
+              "conversations": [
+                {
+                  "id": "conv-carol",
+                  "kind": "direct",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                      "label": "Carol",
+                      "avatar": "https://avatars.example.org/carol.png"
+                    }
+                  ],
+                  "unread": 0,
+                  "updatedAt": 1767315720
+                }
+              ],
+              "cursor": "3"
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "14",
+          "cursor": "2",
+          "limit": 1
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "14",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "15",
+          "cursor": "-0",
+          "limit": 1
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "15",
+              "conversations": [
+                {
+                  "id": "conv-mirror-ops",
+                  "kind": "group",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+                      "label": "Erin",
+                      "avatar": "https://avatars.example.org/erin.png"
+                    },
+                    {
+                      "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+                      "label": "Frank",
+                      "avatar": "https://avatars.example.org/frank.png"
+                    }
+                  ],
+                  "subject": "Mirror ops",
+                  "unread": 2,
+                  "updatedAt": 1767322920
+                }
+              ],
+              "cursor": "1"
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "16",
+          "cursor": "11111111111111111111111111111111",
+          "limit": 1
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "16",
+              "conversations": []
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "17",
+          "cursor": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "limit": 1
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "17",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "18",
+          "limit": 0.5
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "18",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "message": {
+          "type": "dm.conversations",
+          "id": "19",
+          "limit": 1e+40
+        },
+        "windowId": "a",
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "dm.conversations.result",
+              "id": "19",
+              "conversations": [
+                {
+                  "id": "conv-mirror-ops",
+                  "kind": "group",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+                      "label": "Erin",
+                      "avatar": "https://avatars.example.org/erin.png"
+                    },
+                    {
+                      "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+                      "label": "Frank",
+                      "avatar": "https://avatars.example.org/frank.png"
+                    }
+                  ],
+                  "subject": "Mirror ops",
+                  "unread": 2,
+                  "updatedAt": 1767322920
+                },
+                {
+                  "id": "conv-dave",
+                  "kind": "direct",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+                      "label": "Dave",
+                      "avatar": "https://avatars.example.org/dave.png"
+                    }
+                  ],
+                  "unread": 1,
+                  "updatedAt": 1767319200
+                },
+                {
+                  "id": "conv-carol",
+                  "kind": "direct",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                      "label": "Carol",
+                      "avatar": "https://avatars.example.org/carol.png"
+                    }
+                  ],
+                  "unread": 0,
+                  "updatedAt": 1767315720
+                },
+                {
+                  "id": "conv-alice",
+                  "kind": "direct",
+                  "participants": [
+                    {
+                      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                      "label": "Bob",
+                      "avatar": "https://avatars.example.org/bob.png"
+                    },
+                    {
+                      "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                      "label": "Alice",
+                      "avatar": "https://avatars.example.org/alice.png"
+                    }
+                  ],
+                  "unread": 1,
+                  "updatedAt": 1767312240
+                }
+              ]
+            }
+          }
+        ]
       }
     ],
     "state": {
