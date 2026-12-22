@@ -114,6 +114,48 @@ const sources = [
   { directive: "img-src", origin: "https://IMG-SRC.example.test:443/" },
   { directive: "connect-src", origin: "wss://relay.example.test" },
 ];
+// The approved-document renderer is internal to the web admission flow.
+// Exercise the real session registry and approval coordinator to obtain it.
+async function approvedPolicy(remoteSources, baseOrigin) {
+  const { event, html } = documents[0];
+  const artifactHash = event.tags[0][1];
+  const { runtime } = web.createShellBridge({
+    services: {},
+    permissions: {
+      now: () => 0,
+      prompt: async () => ({ effect: "allow", lifetime: "session" }),
+      createCancellation: () => new AbortController(),
+      schedule(callback, delay) {
+        const handle = setTimeout(callback, delay);
+        return () => clearTimeout(handle);
+      },
+    },
+  });
+  let retired = false;
+  const result = await web.admitBrowserDocument({
+    hostDocument: { querySelectorAll: () => [{ content: web.NAPPLET_FRAME_POLICY }] },
+    runtime,
+    entry: {
+      pubkey: "", windowId: "frame", origin: "null", type: "nip5d",
+      dTag: "projection", aggregateHash: artifactHash, registeredAt: 0,
+      instanceId: "frame-1", provenance: "nip-5d",
+      permissionPrincipal: {
+        kind: "verified", manifestKey: "nip5d:35129:" + event.pubkey + ":projection", artifactHash,
+      },
+    },
+    verifiedHtml: html,
+    available: ["theme"], required: [], optional: ["theme"],
+    remoteSources, baseOrigin,
+    isCurrentSource: () => true,
+    commit(srcdoc) { assert(srcdoc.includes("data-kehto-nip5d-injection")); },
+    onRetire() { retired = true; },
+  });
+  assert.equal(result.status, "committed");
+  result.retire();
+  assert(retired);
+  return result.csp;
+}
+
 const json = JSON.stringify({
   revision, documents, policies, sources, legacy: sign(documents[0].html, true),
   requirements: web.classifyBrowserRemoteSources(sources).requirements,
@@ -121,6 +163,11 @@ const json = JSON.stringify({
   hostBase: web.renderNappletHostBase(),
   referrerMeta: web.renderNappletReferrerPolicyMeta(),
   bindings: referenceBindings(),
+  admitted: {
+    isolated: await approvedPolicy([]),
+    direct: await approvedPolicy(sources),
+    development: await approvedPolicy(sources, "https://script-src.example.test"),
+  },
 }, null, 2) + "\n";
 if (process.argv.includes("--check")) {
   assert.equal(readFileSync(output, "utf8"), json);

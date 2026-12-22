@@ -23,6 +23,13 @@ struct Policy {
 }
 
 #[derive(Deserialize)]
+struct Admitted {
+    isolated: String,
+    direct: String,
+    development: String,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Vectors {
     documents: Vec<Document>,
@@ -34,6 +41,7 @@ struct Vectors {
     host_base: String,
     referrer_meta: String,
     bindings: std::collections::BTreeMap<String, serde_json::Value>,
+    admitted: Admitted,
 }
 
 fn vectors() -> Vectors {
@@ -221,6 +229,10 @@ fn approved_directives_are_independent_and_modes_cannot_mix() {
     let closed = prepare_napplet_srcdoc_with_sources(&artifact, &[], &[]).unwrap();
     for mode in [Isolated, MediatedResource] {
         let csp = build_approved_napplet_csp(mode, &[]).unwrap();
+        assert_eq!(
+            format!("{csp}; {TRUSTED_TYPES_DIRECTIVES}"),
+            fixtures.admitted.isolated
+        );
         assert!(closed.contains(&csp));
         assert!(csp.contains("connect-src 'none'"));
         assert!(!csp.contains("https://"));
@@ -234,6 +246,10 @@ fn approved_directives_are_independent_and_modes_cannot_mix() {
         Err(ProjectionError::LaunchModeMismatch)
     );
     let granted = build_approved_napplet_csp(DirectNetwork, &fixtures.sources).unwrap();
+    assert_eq!(
+        format!("{granted}; {TRUSTED_TYPES_DIRECTIVES}"),
+        fixtures.admitted.direct
+    );
     for directive in [
         "connect-src",
         "script-src",
@@ -258,11 +274,12 @@ fn approved_directives_are_independent_and_modes_cannot_mix() {
     );
     let with_base =
         |base| build_approved_napplet_csp_with_base(DirectNetwork, &fixtures.sources, Some(base));
-    assert!(
-        with_base("https://script-src.example.test")
-            .unwrap()
-            .contains("base-uri https://script-src.example.test")
+    let development = with_base("https://script-src.example.test").unwrap();
+    assert_eq!(
+        format!("{development}; {TRUSTED_TYPES_DIRECTIVES}"),
+        fixtures.admitted.development
     );
+    assert!(development.contains("base-uri https://script-src.example.test"));
     for origin in [
         "wss://relay.example.test",
         "https://other.example.test",
