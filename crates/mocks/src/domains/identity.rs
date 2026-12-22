@@ -42,6 +42,7 @@ fn tags(store: &MockNostrStore, user: &str, kind: u64, names: &[&str]) -> Vec<Va
 }
 
 pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
+    super::remember(&mut state["windows"], c.window_id);
     let user = text(&state["user"]);
     let list = |kind, names: &[&str]| tags(c.store, user, kind, names);
     let account_list = |key: &str| {

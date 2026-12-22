@@ -356,3 +356,34 @@ fn media_job_access_and_autoplay_follow_host_policy() {
     );
     assert!(player.mock.advance_by(0).is_empty());
 }
+
+#[test]
+fn unversioned_schema_resets_to_defaults_when_input_is_cleared() {
+    let settings = create_mock_config_service(MockOptions::default());
+    let register = json!({"type":"config.registerSchema","schema":{"type":"object","properties":{
+        "count":{"type":"integer","default":3}}}});
+    assert_eq!(settings.dispatch("a", &register)[0]["ok"], true);
+    assert_eq!(settings.commit("a", &Value::Null), Some(json!({"count":3})));
+}
+
+#[test]
+fn retiring_one_session_keeps_independent_pending_media() {
+    let player = create_mock_media_service(MockOptions {
+        latency_ms: 10,
+        ..Default::default()
+    });
+    for id in ["first", "second"] {
+        player.dispatch(
+            "a",
+            &json!({"type":"media.session.create","owner":"napplet","sessionId":id}),
+        );
+    }
+    player.dispatch(
+        "a",
+        &json!({"type":"media.command","sessionId":"second","action":"play"}),
+    );
+    player.retire("first", None);
+    let remaining = player.mock.advance_by(10);
+    assert_eq!(remaining.len(), 2);
+    assert!(remaining.iter().all(|m| m.message["sessionId"] == "second"));
+}

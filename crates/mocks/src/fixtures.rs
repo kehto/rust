@@ -57,6 +57,8 @@ pub struct MockDomainEntry {
     pub spec: NapSpecRef,
     /// Service version, absent for domains served by the runtime.
     pub version: Option<String>,
+    /// Human-readable web service description, when present.
+    pub description: Option<String>,
     /// Exact inbound request types.
     pub routes: Vec<String>,
     /// Extension types eligible for asynchronous delivery.

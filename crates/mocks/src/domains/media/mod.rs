@@ -222,7 +222,9 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
             "media.capabilities" if napplet => {
                 session["actions"] = json!(actions(&c.message["actions"]))
             }
-            "media.command" if !napplet => playback::command(session, c.message, |m| c.push(m)),
+            "media.command" if !napplet => {
+                playback::command(session, c.message, &mut |m| c.push(m))
+            }
             _ => {}
         }
     }
@@ -297,10 +299,13 @@ impl MockService {
         if self.domain() != "media" {
             return;
         }
-        let mut e = self.mock.lock();
-        retire_matching(
-            &mut e,
-            |s| s["sessionId"] == session_id,
+        let mut engine = self.mock.lock();
+        let e = &mut *engine;
+        retire(
+            &mut e.data,
+            &e.mailbox,
+            &mut e.pending,
+            session_id,
             reason.unwrap_or("preempted"),
         );
     }

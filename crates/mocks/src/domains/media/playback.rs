@@ -47,7 +47,7 @@ fn clear_reason(session: &mut Value) {
         .remove("reason");
 }
 
-pub(super) fn command(session: &mut Value, message: &Value, mut emit: impl FnMut(Value)) {
+pub(super) fn command(session: &mut Value, message: &Value, emit: &mut dyn FnMut(Value)) {
     if !valid(session, message) {
         return;
     }
@@ -226,7 +226,7 @@ impl MockService {
             }
             e.mailbox.push(&window, message);
         } else {
-            command(session, command_fields, |message| {
+            command(session, command_fields, &mut |message| {
                 e.mailbox.push(&window, message);
             });
             schedule(&mut e.data, &e.options, e.now_ms);

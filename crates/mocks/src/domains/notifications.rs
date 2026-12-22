@@ -114,6 +114,10 @@ pub(super) fn destroy(state: &mut Value, window: &str) {
 impl MockService {
     /// Simulate a click, an action ID or a dismissal. A structured dismissal may include a reason.
     pub fn interact(&self, notification_id: &str, interaction: impl Into<Value>) -> bool {
+        self.interact_with(notification_id, interaction.into())
+    }
+
+    fn interact_with(&self, notification_id: &str, action: Value) -> bool {
         if self.domain() != "notify" {
             return false;
         }
@@ -122,7 +126,6 @@ impl MockService {
         let Some(window) = entry["windowId"].as_str().map(str::to_owned) else {
             return false;
         };
-        let action = interaction.into();
         let kind = match action.as_str() {
             Some(value @ ("clicked" | "dismissed")) => value,
             Some(_) => "action",

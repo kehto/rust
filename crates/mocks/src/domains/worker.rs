@@ -42,6 +42,14 @@ fn reject(c: &mut MockRouteContext<'_>, code: &str, message: &str) {
     }
 }
 
+fn next_worker_id(workers: &serde_json::Map<String, Value>, rng: &mut crate::SeededRng) -> String {
+    let mut id = format!("w-{}", rng.hex(8));
+    while workers.contains_key(&id) {
+        id = format!("w-{}", rng.hex(8));
+    }
+    id
+}
+
 fn create(c: &mut MockRouteContext<'_>, s: &mut Value) {
     let source = text(&c.message["source"]);
     if source.is_empty() {
@@ -74,10 +82,7 @@ fn create(c: &mut MockRouteContext<'_>, s: &mut Value) {
     {
         return reject(c, "LIMIT_EXCEEDED", "maxWorkers reached for this endpoint.");
     }
-    let mut id = format!("w-{}", c.rng.hex(8));
-    while workers.contains_key(&id) {
-        id = format!("w-{}", c.rng.hex(8));
-    }
+    let id = next_worker_id(workers, c.rng);
     s["workers"][&id] =
         json!({"workerId":id,"windowId":c.window_id,"state":"live","source":source,"queued":0});
     c.reply(json!({"ok":true,"workerId":id}));
@@ -255,5 +260,41 @@ impl MockService {
         e.mailbox
             .push(&window, error(id, "EXECUTION_FAILED", message));
         e.mailbox.push(&window, closed(id, "failed"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{MockOptions, create_mock_worker_service, create_seeded_rng};
+    use serde_json::json;
+
+    #[test]
+    fn replaying_the_seed_cannot_replace_live_or_retired_handles() {
+        let options = MockOptions::default();
+        let seed = options.seed;
+        let worker = create_mock_worker_service(options);
+        let create = |window: &str| {
+            worker.dispatch(
+                window,
+                &json!({"type":"worker.create","id":"r","source":"test"}),
+            )[0]["workerId"]
+                .clone()
+        };
+        let original = create("first");
+        worker.mock.lock().rng = create_seeded_rng(seed);
+        let other = create("second");
+        assert_ne!(original, other);
+        worker.dispatch(
+            "first",
+            &json!({"type":"worker.terminate","id":"t","workerId":original}),
+        );
+        worker.mock.lock().rng = create_seeded_rng(seed);
+        let replacement = create("first");
+        assert_ne!(original, replacement);
+        assert_ne!(other, replacement);
+        assert_eq!(
+            worker.mock.state()["workers"][original.as_str().unwrap()]["reason"],
+            "terminated"
+        );
     }
 }

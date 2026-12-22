@@ -104,7 +104,7 @@ type Callback = dyn Fn(&Value, &[String]) + Send + Sync;
 /// Retain this handle for as long as new events should be delivered.
 #[derive(Clone)]
 pub struct EventListener {
-    _callback: Arc<Callback>,
+    callback: Arc<Callback>,
 }
 
 struct Records {
@@ -205,6 +205,17 @@ impl MockNostrStore {
     /// Insert a record once, replacing earlier replaceable and addressable events.
     /// Observers run outside the store lock, so they can perform queries.
     pub fn add(&self, event: &Value) -> bool {
+        self.add_for(event, None, std::iter::empty())
+    }
+
+    /// Keep a fixture's plaintext local to the originating mock's subscriptions.
+    /// The shared store and observers from other domains see the stored event.
+    pub(crate) fn add_for<'a>(
+        &self,
+        event: &Value,
+        original: Option<&Value>,
+        local: impl Iterator<Item = &'a EventListener> + Clone,
+    ) -> bool {
         let observers = {
             let mut r = self.records();
             if r.events.iter().any(|e| e["id"] == event["id"]) {
@@ -227,7 +238,14 @@ impl MockNostrStore {
         };
         let hints = self.hints_for(event);
         for observer in observers {
-            observer(event, &hints);
+            let visible = original
+                .filter(|_| {
+                    local
+                        .clone()
+                        .any(|listener| Arc::ptr_eq(&listener.callback, &observer))
+                })
+                .unwrap_or(event);
+            observer(visible, &hints);
         }
         true
     }
@@ -246,9 +264,7 @@ impl MockNostrStore {
     ) -> EventListener {
         let callback: Arc<Callback> = Arc::new(listener);
         self.records().listeners.push(Arc::downgrade(&callback));
-        EventListener {
-            _callback: callback,
-        }
+        EventListener { callback }
     }
 
     /// Return a NIP-65 relay list if available.

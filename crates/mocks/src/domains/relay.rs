@@ -43,25 +43,30 @@ pub fn is_allowed_mock_relay(input: &str) -> bool {
     let Ok(url) = url::Url::parse(input) else {
         return false;
     };
+    let Some(host) = url.host() else {
+        return false;
+    };
     if !matches!(url.scheme(), "ws" | "wss")
         || !url.username().is_empty()
         || url.password().is_some()
     {
         return false;
     }
-    match url.host() {
-        Some(url::Host::Domain(domain)) => !domain.trim_end_matches('.').ends_with("localhost"),
-        Some(url::Host::Ipv4(ip)) => {
+    match host {
+        url::Host::Domain(domain) => {
+            let domain = domain.trim_end_matches('.');
+            domain != "localhost" && !domain.ends_with(".localhost")
+        }
+        url::Host::Ipv4(ip) => {
             !ip.is_private() && !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified()
         }
-        Some(url::Host::Ipv6(ip)) => {
+        url::Host::Ipv6(ip) => {
             ip.to_ipv4_mapped().is_none()
                 && !ip.is_loopback()
                 && !ip.is_unique_local()
                 && !ip.is_unicast_link_local()
                 && !ip.is_unspecified()
         }
-        None => false,
     }
 }
 
@@ -165,6 +170,7 @@ fn publish(c: &mut MockRouteContext<'_>, state: &mut Value) {
     } else {
         c.store.sign(template, user)
     };
+    let original = encrypted.then(|| event.clone());
     if encrypted {
         let plaintext = text(&event["content"]);
         let cipher = mock_hex(&format!("cipher:{recipient}:{plaintext}"), 64);
@@ -175,7 +181,8 @@ fn publish(c: &mut MockRouteContext<'_>, state: &mut Value) {
         .as_array_mut()
         .expect("published event log")
         .push(event.clone());
-    c.store.add(&event);
+    c.store
+        .add_for(&event, original.as_ref(), c.listeners.values());
     result["eventId"] = event["id"].clone();
     result["event"] = event;
     c.reply(result);

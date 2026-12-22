@@ -58,61 +58,50 @@ pub(crate) fn initial(domain: &str, options: &MockOptions) -> Value {
     if state.get("user").is_some() {
         state["user"] = json!(resolve_mock_user(options.user.as_deref()));
     }
-    if matches!(domain, "pow" | "value" | "torrent" | "soulseek" | "nzb") {
-        transfers::initial(domain, &mut state, options);
-    }
-    if matches!(domain, "intent" | "catalog" | "navigation") {
-        intents::initial(domain, &mut state, options);
-    }
-    if domain == "dm" {
-        social::initial(&mut state, options);
-    }
-    if matches!(domain, "git" | "hashtree") {
-        objects::initial(domain, &mut state, options);
-    }
-    if domain == "system" {
-        system::initial(&mut state, options);
-    }
-    if domain == "blossom" {
-        files::initial(domain, &mut state, options);
+    match domain {
+        "pow" | "value" | "torrent" | "soulseek" | "nzb" => {
+            transfers::initial(domain, &mut state, options)
+        }
+        "intent" | "catalog" | "navigation" => intents::initial(domain, &mut state, options),
+        "dm" => social::initial(&mut state, options),
+        "git" | "hashtree" => objects::initial(domain, &mut state, options),
+        "system" => system::initial(&mut state, options),
+        "blossom" => files::initial(domain, &mut state, options),
+        _ => {}
     }
     if let Some(overrides) = options.overrides.get(domain) {
-        if domain == "media" {
-            media::configure(&mut state, overrides);
-        }
-        if matches!(domain, "motion" | "location" | "capture") {
-            sensors::configure(domain, &mut state, overrides);
-        }
-        if matches!(domain, "serial" | "ble" | "gamepad" | "webrtc" | "display") {
-            devices::configure(domain, &mut state, overrides);
-        }
-        if domain == "theme"
-            && let Some(theme) = overrides.get("initialTheme")
-        {
-            state["current"] = resolve_theme(theme);
-        }
-        for key in [
-            "relays",
-            "badges",
-            "zaps",
-            "reservedCombos",
-            "maxFilters",
-            "tickMs",
-        ] {
-            if matches!(domain, "count" | "keys" | "worker" | "identity")
-                && let Some(value) = overrides.get(key)
-            {
+        let fields: &[&str] = match domain {
+            "count" => &["maxFilters", "relays"],
+            "keys" => &["reservedCombos"],
+            "worker" => &["tickMs"],
+            "identity" => &["badges", "zaps"],
+            _ => &[],
+        };
+        for &key in fields {
+            if let Some(value) = overrides.get(key) {
                 state[key] = value.clone();
             }
         }
-        if domain == "worker"
-            && let Some(limits) = overrides["limits"].as_object()
-        {
-            for (key, value) in limits {
-                if value.as_u64().is_some_and(|n| n > 0) {
-                    state["limits"][key] = value.clone();
+        match domain {
+            "media" => media::configure(&mut state, overrides),
+            "motion" | "location" | "capture" => sensors::configure(domain, &mut state, overrides),
+            "serial" | "ble" | "gamepad" | "webrtc" | "display" => {
+                devices::configure(domain, &mut state, overrides)
+            }
+            "theme" => {
+                if let Some(theme) = overrides.get("initialTheme") {
+                    state["current"] = resolve_theme(theme);
                 }
             }
+            "worker" => {
+                for (key, value) in state["limits"].as_object_mut().expect("worker limits") {
+                    let configured = &overrides["limits"][key];
+                    if configured.as_u64().is_some_and(|n| n > 0) {
+                        *value = configured.clone();
+                    }
+                }
+            }
+            _ => {}
         }
     }
     state
@@ -154,11 +143,15 @@ fn theme(c: &mut MockRouteContext<'_>, state: &mut Value) {
 impl MockService {
     /// Change the active theme and broadcast through recipient policy checks.
     pub fn set_theme(&self, theme: impl Into<Value>) -> Option<Value> {
+        self.change_theme(&theme.into())
+    }
+
+    fn change_theme(&self, theme: &Value) -> Option<Value> {
         if self.domain() != "theme" {
             return None;
         }
         let mut engine = self.mock.lock();
-        let current = resolve_theme(&theme.into());
+        let current = resolve_theme(theme);
         if !["background", "text", "primary"]
             .iter()
             .all(|field| current["colors"][field].is_string())
@@ -181,62 +174,65 @@ fn increment(value: &mut Value) -> u64 {
     next
 }
 
-macro_rules! mock_domains{
-    ($( $name:literal => $make:ident, $handler:path; )*)=>{
+// The registry and public factories share the same route functions.
+macro_rules! mock_domains {
+    ($( $name:literal => $make:ident, $handler:path; )*) => {
         $(
-            #[doc=concat!("Create a standalone `", $name,"` service with its own reset and inspection controls.")]
-            pub fn $make(options:MockOptions)->MockService{
-                handler::built_in(find_mock_domain($name).expect("registered domain"),options)
+            #[doc = concat!("Create a standalone `", $name, "` service with its own reset and inspection controls.")]
+            pub fn $make(options: MockOptions) -> MockService {
+                let entry = find_mock_domain($name).expect("registered domain");
+                handler::built_in(entry, options, $handler)
             }
         )*
-        pub(crate) fn supported(domain:&str)->bool{matches!(domain,$($name)|*)}
-        pub(crate) fn dispatch(domain:&str,c:&mut MockRouteContext<'_>,state:&mut Value){
-            match domain{
-                $($name=>$handler(c,state),)*
-                _=>{}
+
+        pub(crate) fn route_handler(domain: &str) -> Option<crate::MockRoute> {
+            match domain {
+                $($name => Some($handler),)*
+                _ => None,
             }
         }
     }
 }
+
 mock_domains! {
-    "blossom"=>create_mock_blossom_service,files::handle;
-    "cvm"=>create_mock_cvm_service,cvm::handle;
-    "system"=>create_mock_system_service,system::handle;
-    "resource"=>create_mock_resource_service,files::handle;
-    "media"=>create_mock_media_service,media::handle;
-    "git"=>create_mock_git_service,objects::handle;
-    "hashtree"=>create_mock_hashtree_service,objects::handle;
-    "common"=>create_mock_common_service,social::handle;
-    "lists"=>create_mock_lists_service,social::handle;
-    "dm"=>create_mock_dm_service,social::handle;
-    "fs"=>create_mock_fs_service,files::handle;
-    "intent"=>create_mock_intent_service,intents::handle;
-    "catalog"=>create_mock_catalog_service,intents::handle;
-    "navigation"=>create_mock_navigation_service,intents::handle;
-    "config"=>create_mock_config_service,config::handle;
-    "notify"=>create_mock_notify_service,notifications::handle;
-    "link"=>create_mock_link_service,link::handle;
-    "motion"=>create_mock_motion_service,sensors::handle;
-    "location"=>create_mock_location_service,sensors::handle;
-    "capture"=>create_mock_capture_service,sensors::handle;
-    "upload"=>create_mock_upload_service,files::handle;
-    "serial"=>create_mock_serial_service,devices::handle;
-    "ble"=>create_mock_ble_service,devices::handle;
-    "gamepad"=>create_mock_gamepad_service,devices::handle;
-    "webrtc"=>create_mock_webrtc_service,devices::handle;
-    "display"=>create_mock_display_service,devices::handle;
-    "pow"=>create_mock_pow_service,transfers::handle;
-    "value"=>create_mock_value_service,transfers::handle;
-    "torrent"=>create_mock_torrent_service,transfers::handle;
-    "soulseek"=>create_mock_soulseek_service,transfers::handle;
-    "nzb"=>create_mock_nzb_service,transfers::handle;
-    "theme"=>create_mock_theme_service,theme;
-    "identity"=>create_mock_identity_service,identity::handle;
-    "count"=>create_mock_count_service,identity::count;
-    "relay"=>create_mock_relay_service,relay::handle;
-    "outbox"=>create_mock_outbox_service,relay::handle;
-    "worker"=>create_mock_worker_service,worker::handle;
-    "keys"=>create_mock_keys_service,keys::handle;
+    "ble" => create_mock_ble_service, devices::handle;
+    "blossom" => create_mock_blossom_service, files::handle;
+    "capture" => create_mock_capture_service, sensors::handle;
+    "catalog" => create_mock_catalog_service, intents::handle;
+    "common" => create_mock_common_service, social::handle;
+    "config" => create_mock_config_service, config::handle;
+    "count" => create_mock_count_service, identity::count;
+    "cvm" => create_mock_cvm_service, cvm::handle;
+    "display" => create_mock_display_service, devices::handle;
+    "dm" => create_mock_dm_service, social::handle;
+    "fs" => create_mock_fs_service, files::handle;
+    "gamepad" => create_mock_gamepad_service, devices::handle;
+    "git" => create_mock_git_service, objects::handle;
+    "hashtree" => create_mock_hashtree_service, objects::handle;
+    "identity" => create_mock_identity_service, identity::handle;
+    "intent" => create_mock_intent_service, intents::handle;
+    "keys" => create_mock_keys_service, keys::handle;
+    "link" => create_mock_link_service, link::handle;
+    "lists" => create_mock_lists_service, social::handle;
+    "location" => create_mock_location_service, sensors::handle;
+    "media" => create_mock_media_service, media::handle;
+    "motion" => create_mock_motion_service, sensors::handle;
+    "navigation" => create_mock_navigation_service, intents::handle;
+    "notify" => create_mock_notify_service, notifications::handle;
+    "nzb" => create_mock_nzb_service, transfers::handle;
+    "outbox" => create_mock_outbox_service, relay::handle;
+    "pow" => create_mock_pow_service, transfers::handle;
+    "relay" => create_mock_relay_service, relay::handle;
+    "resource" => create_mock_resource_service, files::handle;
+    "serial" => create_mock_serial_service, devices::handle;
+    "soulseek" => create_mock_soulseek_service, transfers::handle;
+    "system" => create_mock_system_service, system::handle;
+    "theme" => create_mock_theme_service, theme;
+    "torrent" => create_mock_torrent_service, transfers::handle;
+    "upload" => create_mock_upload_service, files::handle;
+    "value" => create_mock_value_service, transfers::handle;
+    "webrtc" => create_mock_webrtc_service, devices::handle;
+    "worker" => create_mock_worker_service, worker::handle;
 }
 
 pub(crate) fn destroy(domain: &str, engine: &mut Engine, window: &str) {
@@ -254,7 +250,7 @@ pub(crate) fn destroy(domain: &str, engine: &mut Engine, window: &str) {
         "fs" => files::destroy(domain, state, window),
         "intent" | "catalog" | "navigation" => intents::destroy(domain, state, window),
         "config" => config::destroy(state, window),
-        "theme" => forget(&mut state["windows"], window),
+        "theme" | "identity" => forget(&mut state["windows"], window),
         "notify" => notifications::destroy(state, window),
         "motion" | "location" | "capture" => sensors::destroy(domain, state, window),
         "upload" => files::destroy(domain, state, window),

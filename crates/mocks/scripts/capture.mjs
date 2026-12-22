@@ -12,6 +12,8 @@ if (head !== revision) throw new Error('Expected kehto/web at ' + revision)
 const web = await import(pathToFileURL(resolve(checkout, 'packages/mocks/dist/index.js')))
 const check = process.argv.includes('--check')
 const clock = { now: () => web.MOCK_EPOCH_SECONDS * 1000 }
+const pins = JSON.parse(readFileSync(new URL('../../../protocols.lock.json', import.meta.url), 'utf8'))
+if (pins.web !== revision) throw new Error('Review the web revision before updating captures')
 const omitted = new Set(['class', 'class-1', 'class-2', 'connect', 'llm'])
 const entries = web.MOCK_NAP_REGISTRY.filter(entry => !omitted.has(entry.domain))
 const environment = web.createMockNapEnvironment({ clock })
@@ -40,8 +42,13 @@ const registry = entries.map(({ domain, kind, spec }) => {
     routes.splice(routes.indexOf('worker.terminate'), 0, 'worker.send')
   }
   if (domain === 'keys') current.sha = 'f3292a15479a5a99520e89176abba51d6d9a9cef'
+  const pin = pins.domains[domain]
+  if (!pin?.commit.startsWith(current.sha) || (current.pr ?? null) !== pin.pr || current.path !== pin.path) {
+    throw new Error('Review protocol drift for ' + domain)
+  }
+  current.sha = pin.commit
   return { domain, kind, spec: current, version: service?.descriptor.version,
-    routes, pushes: Object.keys(service?.pushCapabilities ?? {}) }
+    description: service?.descriptor.description, routes, pushes: Object.keys(service?.pushCapabilities ?? {}) }
 })
 save('src/fixtures/registry', registry)
 const constants = [
@@ -205,3 +212,70 @@ save('tests/web/requests', [
     ['outbox.resolveRelays', { target: { authors: ['missing'] } }]
   ])
 ])
+
+// Publish the same domain list as the Rust registry. The examples describe
+// controls on the Rust side which are independent of the wire contract.
+const controls = {
+  ble: 'ble_notify, ble_disconnect',
+  blossom: 'mock.state()["serverList"]',
+  capture: 'capture_user_stop, capture_user_discard, capture_expire, capture_lose_device',
+  catalog: 'set_default',
+  common: 'sign_in, sign_out',
+  config: 'commit',
+  count: 'fail_next',
+  cvm: 'emit_notification, emit_server_request',
+  display: 'display_pixel_at',
+  dm: 'receive_dm, set_available',
+  fs: 'set_next_pick, read_file, write_file',
+  gamepad: 'gamepad_press, gamepad_release, gamepad_set_axes, gamepad_set_focus',
+  git: 'GitObjectStore, seed_distro_notes_repo',
+  hashtree: 'advance_job, fail_job, set_next_pick',
+  identity: 'sign_in, sign_out',
+  inc: 'Runtime channel router',
+  intent: 'bind_window, set_default',
+  keys: 'press_key, rebind',
+  link: 'mock.state()["records"]',
+  lists: 'sign_in, sign_out',
+  location: 'location_advance, location_set_visible, location_revoke',
+  media: 'tick, command, retire, remove_torrent_job',
+  motion: 'motion_emit_sample, motion_set_focus, motion_revoke',
+  navigation: 'view, back, forward, revisit, timeout_revisit',
+  notify: 'interact',
+  nzb: 'advance',
+  outbox: 'inject, close_subscription',
+  pow: 'advance',
+  relay: 'inject, close_subscription',
+  resource: 'resolve',
+  serial: 'serial_receive, serial_disconnect',
+  shell: 'Host environment and readiness',
+  soulseek: 'advance, set_read_authorization, set_account_state',
+  storage: 'create_mock_state_persistence',
+  system: 'set_error',
+  theme: 'set_theme',
+  torrent: 'advance',
+  upload: 'advance_upload, fail_upload',
+  value: 'approve_next, settle, fail_transfer',
+  webrtc: 'webrtc_peer_answer, webrtc_peer_message, webrtc_peer_bytes, webrtc_peer_leave',
+  worker: 'emit_message, crash'
+}
+const quote = s => '`' + s + '`'
+const rows = registry.map(({ domain, kind, routes, spec }) => {
+  const ref = (spec.pr ? 'PR ' + spec.pr : 'master') + ' @ ' + quote(spec.sha.slice(0, 9))
+  const names = controls[domain]
+  if (!names) throw new Error('Missing examples for ' + domain)
+  const examples = kind === 'runtime-owned' ? names : names.split(', ').map(quote).join(', ')
+  return '| ' + [quote(domain), kind, routes.length || '—', ref, examples].join(' | ') + ' |'
+})
+const table = [
+  '<!-- domain-table:start -->',
+  '| Domain | Kind | Routes | NAP revision | Controls or host component |',
+  '| --- | --- | ---: | --- | --- |',
+  ...rows, '<!-- domain-table:end -->'
+].join('\n')
+const readme = new URL('../README.md', import.meta.url)
+const original = readFileSync(readme, 'utf8')
+const updated = original.replace(/<!-- domain-table:start -->[\s\S]*?<!-- domain-table:end -->/, table)
+if (!updated.includes(table)) throw new Error('Missing domain table markers')
+if (check) {
+  if (updated !== original) throw new Error('Stale domain table')
+} else writeFileSync(readme, updated)

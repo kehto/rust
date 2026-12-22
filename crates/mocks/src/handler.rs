@@ -1,5 +1,8 @@
 //! Service handlers and test controls share one live simulation.
 
+mod controls;
+pub use controls::MockControls;
+
 use crate::{
     EventListener, MockDomainEntry, MockDomainKind, MockNostrStore, MockOptions, SeededRng,
     create_seeded_rng, domains, store::text,
@@ -101,6 +104,9 @@ pub(crate) struct Pending {
 }
 
 impl Pending {
+    pub(crate) fn window_id(&self) -> &str {
+        &self.target.window_id
+    }
     pub(crate) fn deliver_reply(&self) {
         self.target.send(self.message.clone(), false);
     }
@@ -195,7 +201,7 @@ impl MockRouteContext<'_> {
     pub fn is_pending(&self, id: &str) -> bool {
         self.pending
             .iter()
-            .any(|p| p.target.window_id == self.window_id && p.message["id"] == id)
+            .any(|p| p.window_id() == self.window_id && p.message["id"] == id)
     }
     /// Cancel only this caller's delayed response with the matching correlation ID.
     pub fn cancel_pending(&mut self, id: &str) -> bool {
@@ -205,7 +211,7 @@ impl MockRouteContext<'_> {
     }
     pub(crate) fn cancel_matching(&mut self, mut filter: impl FnMut(&Value) -> bool) {
         self.pending
-            .retain(|p| p.target.window_id != self.window_id || !filter(&p.message));
+            .retain(|p| p.window_id() != self.window_id || !filter(&p.message));
     }
     /// Authentication and eligibility checks are owned by this runtime context.
     pub fn runtime(&self) -> Option<ServiceRuntimeContext> {
@@ -225,11 +231,14 @@ pub(crate) struct Engine {
     pub listeners: BTreeMap<(String, String), EventListener>,
     pub pending: Vec<Pending>,
     pub mailbox: Mailbox,
-    custom: BTreeMap<String, MockRoute>,
+    handlers: BTreeMap<String, MockRoute>,
 }
 
 impl Engine {
     fn dispatch(&mut self, window_id: &str, message: &Value, route: &str) -> Vec<Value> {
+        let Some(&handler) = self.handlers.get(route) else {
+            return vec![];
+        };
         let local_start = {
             let mut mailbox = self.mailbox.lock();
             mailbox.windows.insert(window_id.into());
@@ -249,11 +258,7 @@ impl Engine {
             latency: self.options.latency_ms,
             output: vec![],
         };
-        if let Some(handler) = self.custom.get(route) {
-            handler(&mut context, &mut self.data);
-        } else {
-            domains::dispatch(&self.domain, &mut context, &mut self.data);
-        }
+        handler(&mut context, &mut self.data);
         // The standalone web mock remembers the caller's sink. A push to this
         // window during the handler runs through that same sink, interleaved
         // with ordinary replies. Attached hosts route pushes independently.
@@ -271,8 +276,7 @@ impl Engine {
         context.output
     }
     pub(crate) fn cancel_pending(&mut self, window_id: &str) {
-        self.pending
-            .retain(|item| item.target.window_id != window_id);
+        self.pending.retain(|item| item.window_id() != window_id);
     }
     pub(crate) fn destroy(&mut self, window_id: &str) {
         self.listeners.retain(|(w, _), _| w != window_id);
@@ -282,107 +286,13 @@ impl Engine {
     }
 }
 
-/// Inspection and simulation controls shared by all clones of a service.
-#[derive(Clone)]
-pub struct MockControls {
-    pub(crate) engine: Arc<Mutex<Engine>>,
-    routes: Arc<Vec<String>>,
-}
-
-impl MockControls {
-    pub(crate) fn lock(&self) -> MutexGuard<'_, Engine> {
-        self.engine.lock().expect("mock simulation")
-    }
-    /// Snapshot of the live domain state.
-    pub fn state(&self) -> Value {
-        let e = self.lock();
-        let mut state = e.data.clone();
-        if let Some(fields) = state.as_object_mut() {
-            match e.domain.as_str() {
-                "hashtree" => {
-                    fields.remove("_digests");
-                }
-                "media" => {
-                    fields.remove("_tickAt");
-                }
-                "dm" | "gamepad" | "webrtc" | "serial" | "ble" => {
-                    fields.remove("_order");
-                    fields.remove("_tickAt");
-                }
-                "cvm" => {
-                    fields.remove("_cvm");
-                }
-                _ => {}
-            }
-        }
-        state
-    }
-    /// Exact supported inbound message types.
-    pub fn routes(&self) -> &[String] {
-        &self.routes
-    }
-    /// All successful deliveries in order.
-    pub fn sent(&self) -> Vec<MockSentEnvelope> {
-        self.lock().mailbox.lock().sent.clone()
-    }
-    /// Runtime context, when attached through a service registry.
-    pub fn runtime(&self) -> Option<ServiceRuntimeContext> {
-        self.lock().mailbox.lock().runtime.clone()
-    }
-    /// Advance the simulation and deliver due messages in deadline order.
-    pub fn advance_by(&self, ms: u64) -> Vec<MockSentEnvelope> {
-        let mut e = self.lock();
-        let previous = e.now_ms;
-        e.now_ms = e.now_ms.saturating_add(ms);
-        let now = e.now_ms;
-        e.store.set_time(now);
-        let before = e.mailbox.lock().sent.len();
-        let domain = e.domain.clone();
-        if domain == "gamepad" {
-            domains::advance_gamepad(&mut e);
-        }
-        e.pending.sort_by_key(|item| item.due);
-        let count = e.pending.partition_point(|item| item.due <= now);
-        let due = e.pending.drain(..count).collect::<Vec<_>>();
-        for mut item in due {
-            if domains::on_due(
-                &domain,
-                &mut e.data,
-                &mut item.message,
-                &item.target.window_id,
-                item.due,
-                item.push,
-            ) {
-                item.target.send(item.message, item.push);
-            }
-        }
-        domains::advance_clock(&domain, &mut e, previous);
-        e.mailbox.lock().sent[before..].to_vec()
-    }
-    /// Clear deliveries, subscriptions and scheduled work and restore the original seed.
-    pub fn reset(&self) {
-        let mut e = self.lock();
-        e.data = e.initial.clone();
-        e.listeners.clear();
-        e.pending.clear();
-        e.rng = create_seeded_rng(e.options.seed);
-        e.now_ms = e.options.now_ms;
-        if e.owns_store {
-            e.store.reset();
-            e.store.set_time(e.now_ms);
-        }
-        let mut delivery = e.mailbox.lock();
-        delivery.windows.clear();
-        delivery.sent.clear();
-    }
-}
-
 /// Cloneable host handler. Clones refer to the same controls and domain state.
 #[derive(Clone)]
 pub struct MockService {
     /// Inspect live data, deliveries and timers.
     pub mock: MockControls,
     descriptor: ServiceDescriptor,
+    built_in: bool,
     requests: MessageCapabilities,
     pushes: MessageCapabilities,
 }
@@ -391,13 +301,14 @@ impl MockService {
     /// Dispatch synchronously in a test. Registered hosts use `Runtime` for policy and identity checks.
     pub fn dispatch(&self, window_id: &str, message: &Value) -> Vec<Value> {
         let route = text(&message["type"]);
-        if !self.mock.routes().iter().any(|r| r == route) {
-            return vec![];
-        }
         self.mock.lock().dispatch(window_id, message, route)
     }
     pub(crate) fn domain(&self) -> &str {
-        &self.descriptor.name
+        if self.built_in {
+            &self.descriptor.name
+        } else {
+            ""
+        }
     }
 }
 
@@ -450,7 +361,7 @@ impl ServiceHandler for MockService {
         domains::revoke(&e.domain.clone(), &mut e, window_id, capability);
     }
     fn on_permission_revoked(&mut self, window_id: &str) {
-        if self.domain() == "webrtc" {
+        if matches!(self.domain(), "webrtc" | "pow" | "torrent" | "soulseek") {
             self.on_capability_revoked(window_id, None);
         } else {
             self.on_window_destroyed(window_id);
@@ -486,11 +397,24 @@ impl ServiceHandler for MockService {
 /// Define a custom domain over exact routes. Registration alone never grants access.
 pub fn define_mock_service(definition: MockServiceDefinition, options: MockOptions) -> MockService {
     let routes = definition.routes.keys().cloned().collect();
-    build(definition, options, routes, true)
+    build(definition, options, routes, None)
 }
 
-pub(crate) fn built_in(entry: &MockDomainEntry, options: MockOptions) -> MockService {
+pub(crate) fn built_in(
+    entry: &MockDomainEntry,
+    options: MockOptions,
+    handler: MockRoute,
+) -> MockService {
     let mut options = options;
+    if let Some(fields) = options.overrides.get(&entry.domain) {
+        options.seed = fields["seed"]
+            .as_u64()
+            .map_or(options.seed, |seed| seed as u32);
+        options.latency_ms = fields["latencyMs"].as_u64().unwrap_or(options.latency_ms);
+        if let Some(user) = fields["user"].as_str() {
+            options.user = Some(user.into());
+        }
+    }
     if entry.domain == "pow" {
         options.seed = options.seed.wrapping_add(0x504f57);
     }
@@ -499,7 +423,12 @@ pub(crate) fn built_in(entry: &MockDomainEntry, options: MockOptions) -> MockSer
         domain: entry.domain.clone(),
         version: entry.version.clone().expect("mock factory"),
         initial_state,
-        routes: BTreeMap::new(),
+        routes: entry
+            .routes
+            .iter()
+            .cloned()
+            .map(|name| (name, handler))
+            .collect(),
         capabilities: BTreeMap::new(),
         pushes: entry
             .pushes
@@ -507,21 +436,16 @@ pub(crate) fn built_in(entry: &MockDomainEntry, options: MockOptions) -> MockSer
             .map(|name| (name.clone(), None))
             .collect(),
     };
-    build(
-        definition,
-        options,
-        entry.routes.clone(),
-        entry.kind == MockDomainKind::Extension,
-    )
+    build(definition, options, entry.routes.clone(), Some(entry))
 }
 
 fn build(
     def: MockServiceDefinition,
     options: MockOptions,
     routes: Vec<String>,
-    extension: bool,
+    entry: Option<&MockDomainEntry>,
 ) -> MockService {
-    let requests = if extension {
+    let requests = if entry.is_none_or(|e| e.kind == MockDomainKind::Extension) {
         routes
             .iter()
             .map(|key| (key.clone(), def.capabilities.get(key).cloned().flatten()))
@@ -534,13 +458,10 @@ fn build(
         .store
         .clone()
         .unwrap_or_else(|| MockNostrStore::new(crate::MOCK_STORE_EVENTS.clone(), options.now_ms));
-    let descriptor = ServiceDescriptor::new(&def.domain, def.version);
+    let mut descriptor = ServiceDescriptor::new(&def.domain, def.version);
+    descriptor.description = entry.and_then(|e| e.description.clone());
     let engine = Engine {
-        domain: if def.routes.is_empty() {
-            def.domain
-        } else {
-            String::new()
-        },
+        domain: entry.map(|e| e.domain.clone()).unwrap_or_default(),
         initial: def.initial_state.clone(),
         data: def.initial_state,
         store,
@@ -551,7 +472,7 @@ fn build(
         pending: vec![],
         listeners: BTreeMap::new(),
         mailbox: Mailbox::default(),
-        custom: def.routes,
+        handlers: def.routes,
     };
     let mock = MockControls {
         engine: Arc::new(Mutex::new(engine)),
@@ -560,6 +481,7 @@ fn build(
     MockService {
         mock,
         descriptor,
+        built_in: entry.is_some(),
         requests,
         pushes: def.pushes,
     }
