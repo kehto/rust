@@ -199,9 +199,10 @@ fn follow_actions_preserve_unrelated_tags_and_are_idempotent() {
                 ],
                 vec!["client".into(), "Example".into()],
                 vec!["p".into(), PUBKEY.into()],
+                vec!["p".into(), "ff".repeat(32)],
             ];
             let removed = merge_follows(&current, keys, false)?;
-            assert_eq!(removed, vec![vec!["client", "Example"]]);
+            assert_eq!(removed, vec![current[1].clone(), current[3].clone()]);
             assert_eq!(merge_follows(&removed, keys, false)?, removed);
             Ok(Default::default())
         })),

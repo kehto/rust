@@ -17,34 +17,34 @@ use std::sync::Arc;
 pub type ResolveIntentSender = dyn Fn(&str) -> Option<String> + Send;
 
 /// Dependencies for a NAP-INTENT service.
-pub struct IntentServiceOptions<R> {
+pub struct IntentServiceOptions {
     /// Installed catalog and host selection policy.
-    pub resolver: R,
+    pub resolver: Box<dyn IntentResolver>,
     /// Resolve the endpoint to its verified manifest identity.
     pub resolve_sender: Box<ResolveIntentSender>,
 }
 
-impl<R> IntentServiceOptions<R> {
+impl IntentServiceOptions {
     /// Pair an installed catalog resolver with a verified sender lookup.
     pub fn new(
-        resolver: R,
+        resolver: impl IntentResolver + 'static,
         resolve_sender: impl Fn(&str) -> Option<String> + Send + 'static,
     ) -> Self {
         Self {
-            resolver,
+            resolver: Box::new(resolver),
             resolve_sender: Box::new(resolve_sender),
         }
     }
 }
 
 /// A registered NAP-INTENT service.
-pub struct IntentService<R> {
-    options: IntentServiceOptions<R>,
+pub struct IntentService {
+    options: IntentServiceOptions,
     runtime: Option<ServiceRuntimeContext>,
     unsubscribe: Option<IntentUnsubscribe>,
 }
 
-impl<R> Drop for IntentService<R> {
+impl Drop for IntentService {
     fn drop(&mut self) {
         if let Some(unsubscribe) = self.unsubscribe.take() {
             unsubscribe();
@@ -65,9 +65,7 @@ impl<R> Drop for IntentService<R> {
 /// let _service = create_intent_service(IntentServiceOptions::new(resolver,
 ///     move |id| catalog_ids.get(id).map(|name| name.to_string())));
 /// ```
-pub fn create_intent_service<R: IntentResolver>(
-    options: IntentServiceOptions<R>,
-) -> IntentService<R> {
+pub fn create_intent_service(options: IntentServiceOptions) -> IntentService {
     IntentService {
         options,
         runtime: None,
@@ -75,7 +73,7 @@ pub fn create_intent_service<R: IntentResolver>(
     }
 }
 
-impl<R: IntentResolver> IntentService<R> {
+impl IntentService {
     fn invoke(&self, window: &str, input: &Value) -> Result<Value, String> {
         let request: IntentRequest =
             serde_json::from_value(input.clone()).map_err(|_| "invalid convention")?;
@@ -141,7 +139,7 @@ impl<R: IntentResolver> IntentService<R> {
     }
 }
 
-impl<R: IntentResolver> ServiceHandler for IntentService<R> {
+impl ServiceHandler for IntentService {
     fn descriptor(&self) -> ServiceDescriptor {
         ServiceDescriptor::new("intent", "1.0.0")
     }
