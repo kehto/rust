@@ -10,7 +10,7 @@ function notes(entry, groups) {
 
 const conformance = [
   ['AnchorDomain', 'request',
-    'Choose an advertised domain in CollectContext and send a request with a fresh ID. The built-in storage probes require storage access.'],
+    'Call CollectContext::anchor or pick_anchor to select storage, theme or identity in that order. Use anchor.request(id) to build the request.'],
   ['Check', 'evaluate',
     'Evaluate the collected facts in Scenario.collect. Call ScenarioEvidence::record with each check ID and its CheckOutcome.'],
   ['ConformanceHarnessError', 'constructor isError',
@@ -34,7 +34,7 @@ const conformance = [
   ['TargetSession', 'transcript',
     'Read ConformanceRun.transcript after the run. A target supplies boot traffic through take_boot_transcript. The engine records later requests and deliveries.'],
   ['TargetSession', 'openLegacyFirewall',
-    'Use the firewall.block control for an existing endpoint. Use CollectContext::with_legacy_firewall for a separate session on targets that support it.'],
+    'Run the probe in CollectContext::with_legacy_firewall. It returns None if the target cannot open an isolated legacy session.'],
 ]
 
 const cli = [
@@ -151,7 +151,7 @@ const runtime = [
   ['RelayPoolAdapter', 'subscribe publish',
     'Implement subscribe_to_relays and publish_to_relays. Execute only against the URLs in the approved plan. The Web methods without explicit destinations are deprecated.'],
   ['RuntimeAdapter', 'sendToNapplet',
-    'Route the Delivery values returned by handle_bound_message and drain_deliveries. For host pushes, call send_to_eligible_napplet and check the returned destination.'],
+    'Route each Delivery from handle_bound_message, drain_deliveries or Runtime::send_to_eligible_napplet. Before a delayed send, require runtime.is_current(&delivery.token) and reject revoked deliveries with delivery.is_revoked().'],
   ['RuntimeAdapter', 'isDomainAllowed',
     'Set the domain ceiling with SessionEntry::with_domains at registration. The runtime checks the live source and permissions before dispatch and delivery.'],
   ['RuntimeAdapter', 'onHashMismatch',
@@ -325,9 +325,9 @@ const shell = [
   ['RuntimeWorkerOptions ServiceWorkerOptions', 'createWorker',
     'Use start_runtime_worker or start_service_worker. Supply a setup closure to construct the runtime adapters or service on its owning thread.'],
   ['RuntimeWorkerOptions', 'onPersistError',
-    'Install Runtime::observe_persist_errors before starting the worker to observe failed writes in the host.'],
+    'Set RuntimeWorkerOptions.on_persist_error to receive a RuntimeWorkerPersistFailure for each failed write. Keep its key and error private to the host.'],
   ['RuntimeWorkerOptions', 'onServiceWorkerFailed',
-    'Check the service worker stats for active workers. An unavailable worker no longer appears in get_service_worker_stats.'],
+    'Set RuntimeWorkerOptions.on_service_worker_failed to receive a ServiceWorkerFailure on setup or link failure. Schedule recovery on the host thread.'],
   ['RuntimeWorkerSetup ShellAdapter', 'filterNappletMessage onNappletMessage',
     'Set ShellBridgeOptions.on_napplet_message and filter_napplet_message. The host observes each envelope before filtering and worker submission.'],
   ['RuntimeWorkerSetup', 'onSendToNapplet',
