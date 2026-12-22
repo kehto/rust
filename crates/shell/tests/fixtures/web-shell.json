@@ -1,0 +1,35 @@
+{
+  "topics": {
+    "NOTE_OPEN": "napplet:note/open",
+    "PROFILE_OPEN": "napplet:profile/open",
+    "DM_OPEN": "napplet:dm/open"
+  },
+  "hello": "napplet.hello",
+  "maxDeferred": 1024,
+  "capabilities": {
+    "domains": [
+      "shell",
+      "relay",
+      "identity",
+      "storage",
+      "inc",
+      "theme",
+      "keys",
+      "media",
+      "notify"
+    ]
+  },
+  "custom": {
+    "capabilities": {
+      "domains": [
+        "shell",
+        "theme",
+        "count"
+      ]
+    },
+    "services": [
+      "theme",
+      "count"
+    ]
+  }
+}

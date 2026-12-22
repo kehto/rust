@@ -1,0 +1,291 @@
+[
+  {
+    "uri": "napplet:profile/open?pubkey=abc%2B123",
+    "value": {
+      "archetype": "profile",
+      "action": "open",
+      "convention": "napplet:profile/open",
+      "payload": {
+        "pubkey": "abc+123"
+      }
+    }
+  },
+  {
+    "uri": "napplet:feed/edit?query=a+b%20c&top=12&emoji=%F0%9F%93%9A&empty=&__proto__=x",
+    "value": {
+      "archetype": "feed",
+      "action": "edit",
+      "convention": "napplet:feed/edit",
+      "payload": {
+        "query": "a+b c",
+        "top": "12",
+        "emoji": "📚",
+        "empty": "",
+        "__proto__": "x"
+      }
+    }
+  },
+  {
+    "uri": "napplet:profile/open?#naddr1qvzqqqyf8ypzp2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atqqr5x6rpwsav8qgxvj3d0",
+    "value": {
+      "archetype": "profile",
+      "action": "open",
+      "convention": "napplet:profile/open",
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á"
+      }
+    }
+  },
+  {
+    "uri": "napplet:profile/open?tab=events#naddr1qvzqqqyf8ypzp2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atqyfhwumn8ghj7un9d3shjtn90psk6urvv5qqwsmgv96r4supve2ck9",
+    "value": {
+      "archetype": "profile",
+      "action": "open",
+      "convention": "napplet:profile/open",
+      "payload": {
+        "tab": "events"
+      },
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          "wss://relay.example"
+        ]
+      }
+    }
+  },
+  {
+    "uri": "napplet:note/open#naddr1qvzqqqyf8ypzp2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atqyfhwumn8ghj7un9d3shjtn90psk6urvv5qqwsmgv96r4supve2ck9",
+    "options": {
+      "payload": [
+        "note"
+      ],
+      "handler": "choose"
+    },
+    "value": {
+      "archetype": "note",
+      "action": "open",
+      "convention": "napplet:note/open",
+      "payload": [
+        "note"
+      ],
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          "wss://relay.example"
+        ]
+      },
+      "handler": "choose"
+    }
+  },
+  {
+    "uri": "napplet:dm/open",
+    "options": {
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          "wss://relay.example"
+        ]
+      },
+      "behavior": {
+        "reuse": false,
+        "focus": true
+      }
+    },
+    "value": {
+      "archetype": "dm",
+      "action": "open",
+      "convention": "napplet:dm/open",
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          "wss://relay.example"
+        ]
+      },
+      "behavior": {
+        "focus": true,
+        "reuse": false
+      }
+    }
+  },
+  {
+    "uri": "napplet:dm/open",
+    "options": {
+      "payload": null
+    },
+    "value": {
+      "archetype": "dm",
+      "action": "open",
+      "convention": "napplet:dm/open",
+      "payload": null
+    }
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "payload": {
+        "count": 10
+      }
+    },
+    "value": {
+      "archetype": "feed",
+      "action": "edit",
+      "convention": "napplet:feed/edit",
+      "payload": {
+        "count": 10
+      }
+    }
+  },
+  {
+    "uri": "napplet:invalid",
+    "error": "Intent URI must be napplet:<archetype>/<action>"
+  },
+  {
+    "uri": "napplet:note/-open",
+    "error": "Intent URI archetype and action must be lowercase slugs"
+  },
+  {
+    "uri": "napplet:-a/go",
+    "error": "Intent URI archetype and action must be lowercase slugs"
+  },
+  {
+    "uri": "napplet:feed/edit?key=x&%6Bey=y",
+    "error": "Intent URI query names must be unique after decoding"
+  },
+  {
+    "uri": "napplet:feed/edit?key=x=2",
+    "error": "Intent URI query fields must be name=value"
+  },
+  {
+    "uri": "napplet:feed/edit?k=%FE",
+    "error": "Intent URI has malformed percent-encoding in a query value"
+  },
+  {
+    "uri": "napplet:feed/edit?k=%c",
+    "error": "Intent URI has malformed percent-encoding in a query value"
+  },
+  {
+    "uri": "napplet:feed/edit?k=x",
+    "options": {
+      "payload": {}
+    },
+    "error": "Intent URI query cannot accompany options.payload"
+  },
+  {
+    "uri": "napplet:feed/edit#",
+    "error": "Intent URI fragment must be a bare naddr"
+  },
+  {
+    "uri": "napplet:feed/edit#naddr1qvzqqqyf8ypzp2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atqyfhwumn8ghj7un9d3shjtn90psk6urvv5qqwsmgv96r4supve2ck9",
+    "options": {
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          "wss://relay.example"
+        ]
+      }
+    },
+    "error": "Intent URI fragment cannot accompany options.handlerHint"
+  },
+  {
+    "uri": "napplet:feed/edit#NADDR",
+    "error": "Intent URI fragment must be a bare lowercase naddr"
+  },
+  {
+    "uri": "napplet:feed/edit#naddr10",
+    "error": "Intent URI fragment is not a valid naddr"
+  },
+  {
+    "uri": "napplet:feed/edit#naddr1qvzqqqru7cpzp2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atqqr5x6rpwsav8qgkrw0uq",
+    "error": "Intent URI fragment must recommend a named 35129 napplet"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": null,
+    "error": "Intent options must be an object"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": [],
+    "error": "Intent options must be an object"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "unexpected": true
+    },
+    "error": "Intent options contain unsupported fields"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "handler": ""
+    },
+    "error": "Intent handler must be non-empty text"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "behavior": null
+    },
+    "error": "Intent behavior must be an object"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "behavior": {
+        "modal": true
+      }
+    },
+    "error": "Intent behavior contains unsupported fields"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "behavior": {
+        "focus": 1
+      }
+    },
+    "error": "Intent behavior contains unsupported fields"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "handlerHint": null
+    },
+    "error": "Intent handlerHint must be an object"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          "wss://relay.example"
+        ],
+        "extra": true
+      }
+    },
+    "error": "Intent handlerHint contains unsupported fields"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "handlerHint": {
+        "address": "35129:d"
+      }
+    },
+    "error": "Intent handlerHint address must be a named 35129 coordinate"
+  },
+  {
+    "uri": "napplet:feed/edit",
+    "options": {
+      "handlerHint": {
+        "address": "35129:abababababababababababababababababababababababababababababababab:Chat:Á",
+        "relays": [
+          ""
+        ]
+      }
+    },
+    "error": "Intent handlerHint relays must be non-empty text"
+  }
+]
