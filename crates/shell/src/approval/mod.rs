@@ -169,11 +169,12 @@ impl BrowserApprovalUi {
             None
         };
         let outcome = live.answer_approval(ticket, answer);
-        if let Some(next) = proposal
-            && (outcome.is_ok()
-                || matches!(answer, ApprovalAnswer::Deny(_))
-                    && matches!(outcome, Err(ApprovalFailure::Denied)))
-        {
+        let accepted = matches!(
+            (answer, &outcome),
+            (ApprovalAnswer::Allow(_), Ok(_))
+                | (ApprovalAnswer::Deny(_), Err(ApprovalFailure::Denied))
+        );
+        if accepted && let Some(next) = proposal {
             self.apply_rules(live, next);
         }
         outcome

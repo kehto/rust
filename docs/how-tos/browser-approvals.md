@@ -36,7 +36,6 @@ let state = bridge.runtime_mut()
     .with_permissions(|live| ui.manage(live, command))
     .ok_or("permission adapter unavailable")?;
 let response = serde_json::to_string(&state)?;
-# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Deserialize each command as `BrowserApprovalCommand` and return the serialized state. Run it through `Runtime::with_permissions` so live subscriptions and services see revocations. Release the runtime lock before displaying or awaiting a dialog.

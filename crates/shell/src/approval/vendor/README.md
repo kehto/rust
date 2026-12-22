@@ -14,7 +14,9 @@ node crates/shell/src/approval/sync-ui.mjs /path/to/kehto/web --check
 The script uses the Web lockfile's esbuild version and checks the unmodified
 bundle digest. It replaces the runtime import with the pure rule helpers and
 the Web grant prefix. It adds private hooks for asynchronous Rust decisions,
-revocation, recovery, status and rule edits. Answer observers get a frozen
+revocation, recovery, status and rule edits. It uses the presenter's default
+when editing is disabled, hides standing choices during Rust launch admission,
+and warns once about imported rule grants. Answer observers get a frozen
 copy. The CSS comes from the same package and stays opt-in. The browser
 coverage check uses the digest and changed lines in `patch-lines.json`.
 

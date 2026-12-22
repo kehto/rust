@@ -63,6 +63,8 @@ for (const [needle, code] of hooks) {
 script = script.replace("options.onAnswer?.(answer,", "options.onAnswer?.(Object.freeze({ ...answer }),");
 script = script.replace("const target = offersRule() ?", "const target = offersRule() && request[nativeUi] !== false ?");
 script = script.replace("grantList.render(permissions.grants);", "warnRuleGrants(root, permissions.grants);\n    $&");
+// With editing disabled, use the presenter's own no-rules default.
+script = script.replace("() => !!options.rules, options.openOriginLimit", "options.rules ? () => true : undefined, options.openOriginLimit");
 const split = script.indexOf("// packages/shell/src/browser-approval-dom.ts");
 assert.ok(split > 0);
 const rules = "// Adapted from kehto/web " + revision + " (MIT, see vendor/LICENSE)\n" + script.slice(0, split);
@@ -70,9 +72,9 @@ const styles = shell.BROWSER_APPROVAL_UI_STYLES;
 const ui = script.slice(split) + "export const BROWSER_APPROVAL_UI_STYLES = " + JSON.stringify(styles) + ";\n";
 const combined = rules + "\n" + ui;
 const lines = combined.split("\n").flatMap((line, i) =>
-  /\[nativeUi\]|options\.onAnswer\?\.\(Object\.freeze|warnRuleGrants\(/.test(line) ? [i + 1] : [],
+  /\[nativeUi\]|options\.onAnswer\?\.\(Object\.freeze|warnRuleGrants\(|options\.rules \? \(\) => true/.test(line) ? [i + 1] : [],
 );
-assert.equal(lines.length, hooks.size + 3);
+assert.equal(lines.length, hooks.size + 4);
 const sha256 = createHash("sha256").update(combined).digest("hex");
 const adapter = readFileSync(new URL("adapter.js", import.meta.url), "utf8");
 const moduleBytes = Buffer.from(combined + "\n" + adapter).toString("base64");

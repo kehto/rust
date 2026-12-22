@@ -451,7 +451,7 @@ function createBrowserApprovalUi(options) {
   const document = options.mount.ownerDocument;
   const root = element(document, "section", void 0, "kehto-approval-ui");
   const promptRoot = options.promptMount ? element(document, "section", void 0, "kehto-approval-ui") : root;
-  const presenter = createBrowserApprovalPrompt(document, options.labelForPrincipal, () => !!options.rules, options.openOriginLimit);
+  const presenter = createBrowserApprovalPrompt(document, options.labelForPrincipal, options.rules ? () => true : undefined, options.openOriginLimit);
   let destroyed = false;
   const management = element(document, "section", void 0, "kehto-fw-management");
   management.setAttribute("aria-label", "Firewall grants");

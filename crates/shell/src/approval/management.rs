@@ -3,8 +3,8 @@
 
 use super::BrowserApprovalUi;
 use kehto_runtime::{
-    PermissionGrant, PermissionPrincipal, PermissionRuleAction, PermissionRules,
-    RuntimePermissions, deserialize_permission_rules, resolve_permission_rule,
+    DEFAULT_RULE_GRANT_PREFIX, PermissionGrant, PermissionPrincipal, PermissionRuleAction,
+    PermissionRules, RuntimePermissions, deserialize_permission_rules, resolve_permission_rule,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -225,7 +225,7 @@ impl BrowserApprovalUi {
             .grants()
             .iter()
             .filter(|grant| {
-                grant.id.starts_with("rule:")
+                grant.id.starts_with(DEFAULT_RULE_GRANT_PREFIX)
                     && resolve_permission_rule(&next, &grant.principal, &grant.permission)
                         != PermissionRuleAction::Allow
             })

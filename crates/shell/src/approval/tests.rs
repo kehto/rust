@@ -246,6 +246,16 @@ fn scope_of_remembered_rules_is_derived_from_the_native_prompt() {
     );
     ticket.cancel();
     let (ticket, prompt, mut reply) = request(&mut live, &[theme()]);
+    // Neither an empty snapshot nor a cross-domain one has a rule target.
+    let mut empty = prompt.clone();
+    empty.missing.clear();
+    assert!(
+        ui.rules
+            .as_ref()
+            .unwrap()
+            .proposal(&empty, PermissionRuleAction::Allow)
+            .is_none()
+    );
     let principal = &prompt.request.principal;
     let subject = kehto_runtime::permission_rule_subject(principal);
     reply.as_rule = true;
