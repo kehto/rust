@@ -37,3 +37,50 @@ Register by bare name. Keep a clone of a shared handle when the host needs to pu
 For relay work, the host approves the resolved plan before execution. Use `relay` for the normal registration. `relay-pool` is also a supported service slot. If both are registered, the runtime chooses `relay`. An explicit subscription relay takes precedence over discovery and cache selection.
 
 Test in three steps. First drive the handler with a controlled provider. Then register it on a restrictive runtime and check denial and cancellation. Finally exercise the real binding in the intended webview. Start with [a live theme change](../how-tos/add-reference-service.md), [gamepads](../gamepad.md), [media](../media.md) or [provider migration](../migrations/SERVICES-MIGRATION.md).
+
+## Set ContextVM limits
+
+Pass a `CvmTransport` to `CvmServiceOptions::new(transport)`. Check the
+`Result` from `create_cvm_service(options)` before registering it under
+`cvm`. The service validates settings and registry entries at construction.
+The registry starts empty. Add only tool families the host permits.
+
+| Setting | Default | Scope |
+| --- | ---: | --- |
+| `concurrency.max_in_flight` | 8 | Running operations per authenticated endpoint. At least one slot is required. |
+| `concurrency.max_queued` | 32 | Waiting operations per endpoint, in arrival order. Set to zero to refuse work when all active slots are taken. |
+| `max_timeout_ms` | 300,000 | Upper bound on requested durations. A longer valid request returns `timeout out of policy`. |
+| `server_request_timeout_ms` | 30,000 | How long an applet can take to answer a server request. |
+
+Under [NAP-CVM draft #31](https://github.com/napplet/naps/blob/28cf1bdb5c6412bfbfcecb79a5a5121e18376f2f/naps/NAP-CVM.md),
+`timeoutMs` defaults to 30,000 and accepts integers from 1 through 300,000.
+The deadline includes time in the queue, approval and transport.
+Call [`runtime.poll()`](./runtime.md) on a timer as well as on provider wakeups.
+An expired queued request returns `relay timeout` without a network call.
+An already published operation may still finish remotely.
+
+Use `create_nostr_cvm_transport` or implement `CvmTransport`. Authenticate
+the server by its public key. Keep signing and payment decisions in the host.
+Use `request` for Model Context Protocol requests. Use `publish` for
+notifications and responses, which complete on publication. Pass the
+transport's mapped request handle to `cancel`. The `cvm.close` operation
+can release a session even when the queue is full.
+
+## Report approval failures
+
+When a provider needs [scoped approval](../firewall-approvals.md),
+`approval_failure(status, denied)` maps each `ApprovalFailure` to a
+message. Pass the domain's own denial text as `denied`.
+
+| Status | Helper result | Host interpretation |
+| --- | --- | --- |
+| `Denied` or `Cancelled` | `denied` | Policy refused the request or the operation stopped. Handle a domain-specific cancellation code first. |
+| `Capacity` | `approval capacity reached` | The host cannot store another grant. |
+| `Busy` | `approval busy` | A queue, rate limit or busy policy manager prevented approval. |
+| `Unavailable` | `approval unavailable` | The host could not obtain a decision or persist it. |
+
+These are Kehto helper results. Use the domain's own wire error fields.
+Keep the original cause in host diagnostics. For example, a full ContextVM
+work queue returns `policy denied` even though no user declined a prompt.
+Run `cargo test --locked -p kehto-services --test cvm_protocol` to exercise
+queue isolation, timeouts and cancellation.
