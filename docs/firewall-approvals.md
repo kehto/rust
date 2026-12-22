@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ..Default::default()
     });
     let entry = SessionEntry::new("reader", "feed", "a".repeat(64))
-        .with_manifest_key(format!("nip5d:15129:{}", "b".repeat(64)));
+        .with_manifest_key(format!("nip5d:35129:{}:feed", "b".repeat(64)));
     let request = PermissionAdmissionRequest {
         available: vec!["relay".into(), "theme".into()],
         required: vec!["relay".into()],
@@ -125,7 +125,7 @@ Real dialogs must handle each step, including the first one.
 
 After a delay, call `Runtime::check_admission` immediately before injecting bytes. Proceed only on `Ok(true)`. Retry `Busy` after the current policy update finishes. Keep the original result for `register_admitted_session`. Its private proof survives a Rust clone. Serialized output and an edited domain list cannot grant access. If preparation stops after approval, call `Runtime::cancel_admission` with that result.
 
-The [browser bridge](./how-tos/webviews.md) uses synchronous preparation. Its optional `shell` environment can report readiness independently of app permissions. A `shell.ready` message never authenticates the document.
+The [browser bridge](./how-tos/webviews.md) supports both `begin_browser_admission` for a deferred decision and `admit_browser_document` for a synchronous one. Its optional `shell` environment can report readiness independently of app permissions. A `shell.ready` message never authenticates the document.
 
 The bridge asks separately for each browser source directive and origin. A direct browser source excludes the mediated `resource` interface. The bridge rejects a document that requires `resource` in this mode and omits the interface when optional. Browser CSP scheme matching still applies. Direct requests bypass service budgets, so retire the frame when that authority changes. See the [shell resource policy](./policies/SHELL-RESOURCE-POLICY.md).
 
@@ -196,7 +196,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Run `runtime.with_permissions(RuntimePermissions::expire_pending)` from a host timer so idle prompts close on time. Every begin, poll and answer also checks the deadline. Close the dialog when `prompt.signal.aborted()` becomes true. To abandon a pending document, call `ticket.cancel()` and then `runtime.poll_document_admission(ticket)`. A late answer cannot install a grant.
 
-For a mounted frame, `Runtime::is_live` lets the host keep the frame during brief policy contention. Use `Runtime::is_current` to check delivery. A live frame can still be ineligible for delivery.
+For a mounted frame, `Runtime::is_live` lets the host keep the frame during brief policy contention. Require `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()` before sending a queued result. A later grant cannot revive a revoked result. If you encode the payload in advance, keep its `delivery.lease()` for this check.
 
 An operation from a detached service cannot spend the replacement’s budget. Kehto checks the service registration before charging an operation and again before opening a dialog. A prompt already on screen shares the same cancellation signal.
 

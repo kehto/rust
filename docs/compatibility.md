@@ -33,7 +33,7 @@ Send diagnostics to a host log. Keep the stable identifier and migration advice.
 | `FW-RUNTIME-LEGACY-GATE-001` | First evaluation of the old temporal gate. Configure `RuntimeAdapter.permissions` and move rate limits to `PermissionAdapter.rate_limiter`. |
 | `FW-RUNTIME-LEGACY-IGNORED-001` | A legacy adapter or observer was supplied alongside scoped permissions. Only scoped permissions apply. Move storage and audit callbacks to the permission adapter. |
 
-`crates/runtime/src/legacy.rs` reports each condition once per runtime. `crates/rate-limit/src/legacy/` stays pure. Both crates have `tests/legacy.rs`. The old gate remains through the next minor release at minimum. Migrate stored settings, budgets and observers before scheduling removal.
+`crates/runtime/src/legacy.rs` reports each condition once per runtime. `crates/rate-limit/src/legacy/` stays pure. Both crates have `tests/legacy.rs`. The shell forwards consent through `crates/shell/src/bridge/consent.rs`. Its `tests/bridge/consent.rs` covers both runtime placements and the warning. The old gate remains through the next minor release at minimum. Migrate stored settings, budgets and observers before scheduling removal.
 
 ## Relay integration
 

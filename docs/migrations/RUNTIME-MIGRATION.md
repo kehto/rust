@@ -18,7 +18,7 @@ the runtime directly.
 | `sessionRegistry.register(windowId, entry)` | `runtime.register_session(entry) -> SessionToken` | The entry carries the window ID. Keep the token with the trusted transport. |
 | `sessionRegistry.getEntryByWindowId(id)` | `runtime.session_registry().get_entry_by_window_id(id)` | Returns `Option<&SessionEntry>`. The runtime owns mutations to its registry. |
 | `handleMessage(windowId, msg)` | `runtime.handle_bound_message(&token, &msg) -> Vec<Delivery>` | Decode the message into a `serde_json::Value`. Use the token captured for that document. |
-| `sendToNapplet(windowId, msg)` | Each `Delivery` carries `window_id`, `token` and `message`. | Recheck `runtime.is_current(&delivery.token)` at an asynchronous handoff. Send only `message` to that token’s transport. |
+| `sendToNapplet(windowId, msg)` | Each `Delivery` carries `window_id`, `token` and `message`. | Require `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()` at an asynchronous handoff. Send only `message` to that token’s transport. |
 | `registerService(name, handler)` | `runtime.register_service(name, handler)` | The handler implements `ServiceHandler` and moves into the runtime. |
 | `hasService(name)`, `unregisterService(name)` | `runtime.has_service(name)`, `runtime.unregister_service(name)` | A registered handler still needs a matching domain grant. |
 | `injectEvent(topic, payload)` | `runtime.inject_event(topic, &payload) -> Vec<Delivery>` | Forward matching deliveries from the local relay buffer. |

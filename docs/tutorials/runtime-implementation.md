@@ -51,7 +51,7 @@ The NAP request contains an operation and a correlation ID. Transport code suppl
 
 ## 3. Drive events and shutdown
 
-Services may enqueue events between requests. For example, the host can call `theme.publish_theme(next)` when the user changes a preference. Drain on your event loop after each callback. A deferred result can address another recipient, so route the whole batch. If a batch waits in a native queue, recheck `runtime.is_current(&delivery.token)` before sending it.
+Services may enqueue events between requests. For example, the host can call `theme.publish_theme(next)` when the user changes a preference. Drain on your event loop after each callback. A deferred result can address another recipient, so route the whole batch. After a wait, require `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()` before sending. If you encode the response early, keep `delivery.lease()` and the token for that last check.
 
 Use `destroy_bound_window` on close. It cannot remove a replacement by accident. Use `runtime.destroy()` for host shutdown. Let your transport cancel pending reads, close its private ports and dispose of the corresponding view.
 
