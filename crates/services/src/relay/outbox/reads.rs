@@ -46,19 +46,25 @@ impl Drop for ActiveRead {
 
 struct ProjectedSubscription<'a> {
     sub_id: &'a str,
+    signal: &'a ApprovalSignal,
     send: &'a mut dyn FnMut(Value),
     done: bool,
 }
 
 impl OutboxSubscriptionSink for ProjectedSubscription<'_> {
     fn event(&mut self, result: Value) {
-        if !self.done {
+        if !self.done && !self.signal.aborted() {
             (self.send)(json!({"type":"outbox.event","subId":self.sub_id,"result":result}));
         }
     }
     fn closed(&mut self, reason: Option<&str>) {
         if !self.done {
             self.done = true;
+            let reason = if self.signal.aborted() {
+                Some(POLICY_DENIED)
+            } else {
+                reason
+            };
             (self.send)(closed(self.sub_id, reason));
         }
     }
@@ -66,17 +72,20 @@ impl OutboxSubscriptionSink for ProjectedSubscription<'_> {
 
 impl ActiveRead {
     fn poll(&mut self, id: &str, send: &mut dyn FnMut(Value)) -> bool {
-        if self.signal.aborted() {
-            return false;
-        }
         match &mut self.reader {
             Reader::Live(sub) => {
                 let mut sink = ProjectedSubscription {
                     sub_id: id,
+                    signal: &self.signal,
                     send,
                     done: false,
                 };
-                sub.poll(&mut sink);
+                if !self.signal.aborted() {
+                    sub.poll(&mut sink);
+                }
+                if self.signal.aborted() {
+                    sink.closed(Some(POLICY_DENIED));
+                }
                 !sink.done
             }
             Reader::Query {
@@ -84,13 +93,20 @@ impl ActiveRead {
                 event_id,
                 partial,
             } => {
-                let Some(mut result) = stream.poll(&mut |_| {}) else {
+                let result = if self.signal.aborted() {
+                    None
+                } else {
+                    stream.poll(&mut |_| {})
+                };
+                let answer = if self.signal.aborted() {
+                    OutboxResult::failure(POLICY_DENIED, false)
+                } else if let Some(mut result) = result {
+                    result.incomplete |= *partial;
+                    result
+                } else {
                     return true;
                 };
-                if !self.signal.aborted() {
-                    result.incomplete |= *partial;
-                    send(read_result(id, event_id.as_deref(), result));
-                }
+                send(read_result(id, event_id.as_deref(), answer));
                 false
             }
         }

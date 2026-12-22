@@ -268,7 +268,10 @@ impl RelayPoolOutboxRouterOptions {
     fn sign(&mut self, template: &Value) -> Result<Value, String> {
         let signer = self.sign_event.as_mut().ok_or(PUBLISH_DENIED)?;
         let signed = signer(template)?;
-        if !signed["pubkey"].is_string() || !signed["id"].is_string() {
+        if !signed["pubkey"].is_string()
+            || !signed["id"].is_string()
+            || !(self.verify_event)(&signed)
+        {
             return Err(PUBLISH_DENIED.into());
         }
         Ok(signed)

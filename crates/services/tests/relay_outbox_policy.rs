@@ -91,8 +91,11 @@ impl OutboxRouter for Route {
         _: &[Value],
         _: &OutboxQueryOptions,
         _: &OutboxRelayPlan,
-        _: ApprovalSignal,
+        signal: ApprovalSignal,
     ) -> Result<Box<dyn OutboxRouterSubscription>, String> {
+        if self == &Route::Cancel {
+            signal.cancel();
+        }
         if self == &Route::TransportFailure {
             return Err("transport offline".into());
         }
@@ -225,13 +228,14 @@ fn distinguishes_network_errors_from_approval_and_marks_trimmed_reads_partial() 
     let partial = answer(Route::Normal, Allow, "outbox.query");
     assert_eq!(partial["incomplete"], true);
     assert_eq!(partial["events"], json!([]));
-    let mut runtime = scoped(Route::Cancel, Allow);
-    assert!(
-        runtime
-            .handle_message("w", &request("outbox.query"))
-            .is_empty()
+    assert_eq!(
+        answer(Route::Cancel, Allow, "outbox.query"),
+        json!({"type":"outbox.query.result","id":"request","events":[],"error":"policy denied"})
     );
-    assert!(runtime.poll().is_empty());
+    assert_eq!(
+        answer(Route::Cancel, Allow, "outbox.subscribe"),
+        json!({"type":"outbox.closed","subId":"news","reason":"policy denied"})
+    );
 }
 
 #[test]

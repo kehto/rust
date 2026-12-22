@@ -64,6 +64,13 @@ impl Pool {
         options.sign_event = Some(Box::new(|_| Ok(json!({"pubkey":"author","id":"signed"}))));
         options
     }
+
+    fn publishing_options(&self) -> RelayPoolOutboxRouterOptions {
+        let mut options = self.options();
+        // Keep the synthetic signing identity isolated from NIP-01 verification tests.
+        options.verify_event = Arc::new(|event| event["id"] == "signed");
+        options
+    }
 }
 
 impl OutboxRelayPool for Pool {
@@ -364,7 +371,7 @@ fn cancellation_and_live_close_stop_callbacks_even_after_id_reuse() {
 #[test]
 fn plans_required_outbox_and_inboxes_then_signs_once_for_the_deduplicated_union() {
     let pool = Pool::default();
-    let mut options = pool.options();
+    let mut options = pool.publishing_options();
     let signed_once = Arc::new(Mutex::new(0));
     let observed = signed_once.clone();
     options.sign_event = Some(Box::new(move |_| {
@@ -416,7 +423,7 @@ fn plans_required_outbox_and_inboxes_then_signs_once_for_the_deduplicated_union(
 #[test]
 fn own_fallback_is_not_an_inbox_and_no_unapproved_url_is_added_after_signing() {
     let pool = Pool::default();
-    let mut options = pool.options();
+    let mut options = pool.publishing_options();
     options.get_signer_pubkey = Some(Box::new(|| Ok("absent".into())));
     let mut router = create_relay_pool_outbox_router(options);
     let fallback = router.plan_publish(&Default::default()).unwrap();
@@ -440,7 +447,7 @@ fn own_fallback_is_not_an_inbox_and_no_unapproved_url_is_added_after_signing() {
             why
         );
     }
-    let mut options = pool.options();
+    let mut options = pool.publishing_options();
     options.get_signer_pubkey = Some(Box::new(|| Ok("absent".into())));
     options.sign_event = Some(Box::new(|_| Ok(json!({"pubkey":"absent","id":"signed"}))));
     options.fallback_relays.clear();
@@ -463,7 +470,7 @@ fn own_fallback_is_not_an_inbox_and_no_unapproved_url_is_added_after_signing() {
 #[test]
 fn publish_checks_authorization_before_and_after_signing_and_classifies_refusals() {
     let pool = Pool::default();
-    let mut options = pool.options();
+    let mut options = pool.publishing_options();
     let signal = ApprovalSignal::default();
     let abort = signal.clone();
     options.sign_event = Some(Box::new(move |_| {
@@ -477,7 +484,7 @@ fn publish_checks_authorization_before_and_after_signing_and_classifies_refusals
             .unwrap();
         assert_eq!(reply.error.as_deref(), Some("policy denied"));
     }
-    let mut options = pool.options();
+    let mut options = pool.publishing_options();
     options.sign_event = Some(Box::new(|_| Ok(json!({}))));
     let mut router = create_relay_pool_outbox_router(options);
     let mut invalid = plan(&[OWN]);
@@ -502,7 +509,7 @@ fn publish_checks_authorization_before_and_after_signing_and_classifies_refusals
         Some("publish denied")
     );
     assert!(pool.0.lock().unwrap().published.is_empty());
-    let mut router = create_relay_pool_outbox_router(pool.options());
+    let mut router = create_relay_pool_outbox_router(pool.publishing_options());
     for (err, why) in [
         ("publish denied", "publish denied"),
         ("relay list unavailable", "relay list unavailable"),
@@ -527,4 +534,20 @@ fn publish_checks_authorization_before_and_after_signing_and_classifies_refusals
             .as_deref(),
         Some("relay list unavailable")
     );
+}
+
+#[test]
+fn outbox_refuses_a_tampered_signature_before_contacting_the_transport() {
+    let pool = Pool::default();
+    let mut options = pool.options();
+    let mut forged = signed();
+    forged["content"] = json!("changed after signing");
+    options.sign_event = Some(Box::new(move |_| Ok(forged.clone())));
+    let mut router = create_relay_pool_outbox_router(options);
+    let response = router
+        .publish_with_plan(&json!({}), &plan(&[OWN]), &ApprovalSignal::default())
+        .unwrap();
+    assert_eq!(response.error.as_deref(), Some("publish denied"));
+    assert!(response.event.is_none());
+    assert!(pool.0.lock().unwrap().published.is_empty());
 }
