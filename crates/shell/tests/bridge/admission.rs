@@ -48,6 +48,53 @@ fn source() -> BrowserRemoteSource {
 }
 
 #[test]
+fn withdrawing_a_provider_inside_an_approval_prompt_never_returns_executable_html() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    let connected = Arc::new(AtomicBool::new(true));
+    let provider = connected.clone();
+    let permissions = RuntimePermissions::new(PermissionAdapter {
+        prompt: Some(Box::new(move |_| {
+            connected.store(false, Ordering::Release);
+            ApprovalAnswer::Allow(PermissionLifetime::Session)
+        })),
+        ..Default::default()
+    })
+    .unwrap();
+    let runtime = Runtime::new(RuntimeAdapter {
+        permissions: Some(permissions),
+        ..Default::default()
+    });
+    let mut bridge = ShellBridge::with_options(
+        runtime,
+        kehto_shell::ShellBridgeOptions {
+            capabilities: kehto_shell::CapabilityHooks {
+                is_available: Some(Box::new(move |domain| {
+                    domain != "theme" || provider.load(Ordering::Acquire)
+                })),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        bridge
+            .prepare_napplet("a", &artifact("theme"), ["theme"])
+            .unwrap_err(),
+        ShellError::AdmissionUnavailable
+    );
+    assert!(bridge.origin_registry().get_frame_id("a").is_none());
+    assert_eq!(
+        bridge
+            .runtime_mut()
+            .with_permissions(|p| p.is_source_active("a")),
+        Some(false)
+    );
+}
+
+#[test]
 fn pending_approvals_die_on_close_and_replacement_must_prompt_again() {
     let (send, seen) = channel();
     let mut bridge = scoped(move |prompt| {

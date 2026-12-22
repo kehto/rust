@@ -277,6 +277,12 @@ impl<R: ShellRuntime> ShellBridge<R> {
             let mut allowed = proof.domains.clone();
             allowed.push("shell".into());
             environment.restrict(&allowed);
+            // A synchronous prompt can re-enter host UI while the runtime
+            // waits. A removed provider must not leave Rust in executable HTML.
+            if !self.environment_available(&identity, &environment, &request.available) {
+                self.runtime.cancel_admission(&request.window_id, proof);
+                return Err(ShellError::AdmissionUnavailable);
+            }
         }
         let mode = if !request.remote_sources.is_empty() {
             BrowserLaunchMode::DirectNetwork

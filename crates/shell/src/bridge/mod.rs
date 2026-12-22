@@ -14,7 +14,9 @@ pub use launch::*;
 pub use proxy::*;
 pub use registry::*;
 
-use crate::{RuntimePlacement, ShellRuntime, resolve_shell_environment};
+use crate::{
+    OriginIdentity, RuntimePlacement, ShellEnvironment, ShellRuntime, resolve_shell_environment,
+};
 use kehto_runtime::{ApprovalFailure, PermissionAdmission, Runtime};
 use registry::{Frame, Phase};
 
@@ -161,30 +163,37 @@ impl<R: ShellRuntime> ShellBridge<R> {
     }
 
     fn grants_available(&self, frame: &Frame) -> bool {
-        if self.runtime.is_blocked(&frame.identity.identity()) {
+        self.environment_available(&frame.identity, &frame.environment, &frame.grants)
+    }
+
+    fn environment_available(
+        &self,
+        identity: &OriginIdentity,
+        environment: &ShellEnvironment,
+        grants: &[String],
+    ) -> bool {
+        if self.runtime.is_blocked(&identity.identity()) {
             return false;
         }
         let hooks = &self.options.capabilities;
         if hooks.resolve_environment.is_none()
             && hooks.is_available.is_none()
-            && frame.environment.services.is_empty()
+            && environment.services.is_empty()
         {
             return true;
         }
         let available = resolve_shell_environment(
             &self.options.capabilities,
             &self.runtime.list_services(),
-            &frame.identity,
-            &frame.grants,
+            identity,
+            grants,
         );
-        frame
-            .environment
+        environment
             .capabilities
             .domains
             .iter()
             .all(|domain| available.capabilities.supports(domain))
-            && frame
-                .environment
+            && environment
                 .services
                 .iter()
                 .all(|service| available.services.contains(service))

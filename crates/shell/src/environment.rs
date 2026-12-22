@@ -99,8 +99,9 @@ fn probe(predicate: &Option<DomainProbe>, domain: &str) -> bool {
         .is_none_or(|check| catch_unwind(AssertUnwindSafe(|| check(domain))).unwrap_or(false))
 }
 
-/// Host capability policy, frozen before the document leaves Rust. The
-/// nonblocking admission path rechecks it when a pending prompt resumes.
+/// Host capability policy. The bridge rechecks availability and per-identity
+/// limits after prompts, at mount, at handoff and when routing traffic. Keep
+/// callbacks fast, nonblocking and free of side effects.
 #[derive(Default)]
 pub struct CapabilityHooks {
     /// Never expose these domains, even if a service is registered.
