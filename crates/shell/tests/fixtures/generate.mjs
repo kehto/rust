@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { observeWorker } from './observer.mjs';
 
 const web = resolve(process.argv[2], 'packages', 'shell');
 const shell = await import(pathToFileURL(resolve(web, 'dist/index.js')));
@@ -89,3 +90,4 @@ for (const [name, required, extra = [], html = artifact, roles = []] of [
     save(name + '.json', finalizeEvent(template, secret));
   }
 }
+save('web-observer.json', await observeWorker(shell, JSON.parse(input('theme.json'))));

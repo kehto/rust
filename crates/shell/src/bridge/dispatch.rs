@@ -26,12 +26,12 @@ pub struct DeferredRelease {
     pub deliveries: Vec<FrameDelivery>,
 }
 
-fn shell_ready(frame_id: FrameId, frame: &mut Frame) -> Vec<FrameDelivery> {
+fn shell_ready(frame_id: FrameId, frame: &mut Frame) -> Option<FrameDelivery> {
     if frame.init_sent || !frame.environment.capabilities.supports("shell") {
-        return Vec::new();
+        return None;
     }
     frame.init_sent = true;
-    vec![FrameDelivery {
+    Some(FrameDelivery {
         frame_id,
         token: frame.token().expect("authenticated readiness").clone(),
         lease: None,
@@ -40,7 +40,7 @@ fn shell_ready(frame_id: FrameId, frame: &mut Frame) -> Vec<FrameDelivery> {
             "capabilities": frame.environment.capabilities,
             "services": frame.environment.services,
         }),
-    }]
+    })
 }
 
 impl<R: ShellRuntime> ShellBridge<R> {
@@ -139,7 +139,11 @@ impl<R: ShellRuntime> ShellBridge<R> {
             .expect("bound frame");
         self.options.observe(&frame.window_id, message);
         if kind == "shell.ready" {
-            return shell_ready(frame_id, frame);
+            return self
+                .options
+                .handoff(shell_ready(frame_id, frame))
+                .into_iter()
+                .collect();
         }
         if !is_nap_request(kind) || !frame.exposes(kind) {
             return Vec::new();
@@ -246,7 +250,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             {
                 let frame = self.registry.frames.get_mut(&id).expect("bound frame");
                 let reply = frame.outgoing.pop_front().expect("waiting reply");
-                deliveries.extend(FrameDelivery::from_runtime(id, reply));
+                deliveries.extend(self.options.handoff(FrameDelivery::from_runtime(id, reply)));
             }
             deliveries.extend(self.resume_waiting(id));
         }
@@ -277,7 +281,8 @@ impl<R: ShellRuntime> ShellBridge<R> {
             self.enqueue(frame_id, Waiting::Reply(reply));
             return None;
         }
-        FrameDelivery::from_runtime(frame_id, reply)
+        self.options
+            .handoff(FrameDelivery::from_runtime(frame_id, reply))
     }
 
     /// Recheck the target registration, active policy and authorization of a

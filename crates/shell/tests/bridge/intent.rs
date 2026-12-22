@@ -6,7 +6,7 @@ use kehto_services::{
     CatalogIntentResolverOptions, IntentError, IntentServiceOptions,
     create_catalog_intent_resolver, create_intent_service, manifest_to_intent_catalog_entry,
 };
-use kehto_shell::{OriginIdentity, Runtime, create_shell_bridge, normalize_intent_uri};
+use kehto_shell::{OriginIdentity, Runtime, ShellBridge, ShellBridgeOptions, normalize_intent_uri};
 use serde_json::json;
 use std::sync::mpsc::channel;
 
@@ -26,7 +26,16 @@ fn accepted_work_reaches_only_the_verified_ready_handler_even_after_source_teard
     }));
     let mut runtime = Runtime::default();
     runtime.register_service("intent", service);
-    let mut host = create_shell_bridge(runtime);
+    let (sent, handoffs) = channel();
+    let mut host = ShellBridge::with_options(
+        runtime,
+        ShellBridgeOptions {
+            on_send_to_napplet: Some(Box::new(move |window, message| {
+                sent.send((window.to_owned(), message.clone())).unwrap();
+            })),
+            ..Default::default()
+        },
+    );
     let caller = host
         .prepare_napplet("source", &source, ["intent"])
         .unwrap()
@@ -41,6 +50,10 @@ fn accepted_work_reaches_only_the_verified_ready_handler_even_after_source_teard
     let responses = host.handle_message(caller, &invoke);
     assert_eq!(responses.len(), 1);
     assert_eq!(responses[0].message["result"]["ok"], true);
+    assert_eq!(
+        handoffs.try_recv().unwrap(),
+        ("source".into(), responses[0].message.clone())
+    );
     let work = retained.try_recv().unwrap();
     assert_eq!(work.handler, target.catalog_id());
     assert_eq!(work.delivery.sender, source.catalog_id());
@@ -82,6 +95,7 @@ fn accepted_work_reaches_only_the_verified_ready_handler_even_after_source_teard
         );
     }
 
+    assert!(handoffs.try_recv().is_err());
     let destination = host
         .deliver_intent(receiver, &work.handler, &work.delivery)
         .unwrap();
@@ -97,6 +111,10 @@ fn accepted_work_reaches_only_the_verified_ready_handler_even_after_source_teard
         })
     );
     assert!(host.can_deliver(&destination));
+    assert_eq!(
+        handoffs.try_recv().unwrap(),
+        ("target".into(), destination.message.clone())
+    );
     let identity = OriginIdentity::from(&target).identity();
     host.runtime_mut().revoke(&identity, "intent:read");
     assert!(!host.can_deliver(&destination));
@@ -110,4 +128,5 @@ fn accepted_work_reaches_only_the_verified_ready_handler_even_after_source_teard
             .is_none()
     );
     assert!(retained.try_recv().is_err());
+    assert!(handoffs.try_recv().is_err());
 }

@@ -202,6 +202,37 @@ register the gamepad service and route focus through the host. The projection
 blocks direct controller access. [Model providers](https://github.com/kehto/rust/blob/main/docs/llm.md)
 are host utilities. The pinned protocol set has no LLM namespace.
 
+### Observe message delivery
+
+`on_napplet_message` sees incoming envelopes before filtering.
+`on_send_to_napplet` receives the trusted destination window ID and the
+outbound envelope once the bridge releases it to the host. This includes
+`shell.init`, replies and pushes in both runtime placements. To count messages,
+keep the type and leave private payloads out of diagnostics.
+
+```rust
+use kehto_shell::{ShellBridge, ShellBridgeOptions, ShellRuntime};
+use std::sync::mpsc::{Receiver, sync_channel};
+
+fn observed<R: ShellRuntime>(runtime: R) -> (ShellBridge<R>, Receiver<(String, String)>) {
+    let (events, observations) = sync_channel(64);
+    let options = ShellBridgeOptions {
+        on_send_to_napplet: Some(Box::new(move |window, message| {
+            if let Some(kind) = message["type"].as_str() {
+                let _ = events.try_send((window.to_owned(), kind.to_owned()));
+            }
+        })),
+        ..Default::default()
+    };
+    (ShellBridge::with_options(runtime, options), observations)
+}
+```
+
+This bounded channel drops diagnostics when full. The host still gets the
+delivery. The callback runs before the transport sends the message, so it
+cannot confirm receipt. Recheck `bridge.can_deliver(&delivery)` after any
+delay. Rechecking leaves the observer count unchanged.
+
 ## Moving a Web host to Rust
 
 | Web entry point | Rust or trusted parent |
@@ -214,6 +245,7 @@ are host utilities. The pinned protocol set has no LLM namespace.
 | `postToNapplet`, `getNappletTarget` | Use the registered destination of each `FrameDelivery` and the trusted mount's `send`. Check `can_deliver` to catch grants withdrawn while a reply waited. |
 | Proxy methods | All five proxy types share `DomainProxy::dispatch`. Keys, media and notifications also expose `emit`. Direct theme and identity emits fail to compile. Use the bridge's checked publish methods. |
 | `ShellAdapter` callbacks | Keep `on_acl_check`, `get_focus_context` and `on_firewall_event` on the runtime adapter. Set `on_napplet_message`, `filter_napplet_message`, `on_napplet_revoked` and `capabilities` in `ShellBridgeOptions`. Handle a hash mismatch at `verify_artifact`, before preparing a frame. |
+| `RuntimeWorkerSetup.onSendToNapplet` | Set `ShellBridgeOptions::on_send_to_napplet` to observe checked deliveries for a native or worker runtime. |
 | `registerConsentHandler` | For older behavioral firewall policies, call `bridge.register_consent_handler` before launch. The callback changes future policy. The original request stays denied. New hosts use scoped approvals. |
 | Service and worker hooks | Supply native handlers from `kehto-services` or implement `ServiceHandler`. Set `ShellAdapter::on_deliveries_pending` to wake the host loop. Worker setup uses native channels and supports ordered updates through `RuntimeWorker::sync_host_state`. |
 

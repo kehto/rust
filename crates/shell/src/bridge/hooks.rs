@@ -1,4 +1,4 @@
-use super::FrameId;
+use super::{FrameDelivery, FrameId};
 use crate::{CapabilityHooks, NappletCompatOptions, RuntimePlacement};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -70,7 +70,9 @@ pub struct NappletRevocation {
     pub reason: NappletRevocationReason,
 }
 
-/// Optional callback to observe inbound envelope data.
+/// Observe an envelope with its trusted source or destination window ID.
+/// Keep message content private. With panic unwinding enabled, dispatch
+/// continues if the observer panics.
 pub type MessageObserver = Box<dyn FnMut(&str, &Value) + Send>;
 /// A decision hook receives a trusted window id followed by an untrusted message.
 pub type MessageFilter = Box<dyn FnMut(&str, &Value) -> NappletMessageDecision + Send>;
@@ -90,17 +92,35 @@ pub struct ShellBridgeOptions {
     pub compat: NappletCompatOptions,
     /// Observe typed envelopes before filtering. Keep message content private.
     pub on_napplet_message: Option<MessageObserver>,
+    /// Observe each outbound envelope once when it becomes ready for the
+    /// trusted transport, including `shell.init`. The first argument identifies
+    /// the destination. This hook does not confirm receipt by the applet.
+    pub on_send_to_napplet: Option<MessageObserver>,
     /// Defer or drop requests. A panicking filter fails closed.
     pub filter_napplet_message: Option<MessageFilter>,
     /// Invoke the parent projection's `destroy()` for this frame.
     pub on_napplet_revoked: Option<RevocationHook>,
 }
 
+fn notify(observer: &mut Option<MessageObserver>, window: &str, message: &Value) {
+    if let Some(observer) = observer {
+        let _ = catch_unwind(AssertUnwindSafe(|| observer(window, message)));
+    }
+}
+
 impl ShellBridgeOptions {
     pub(super) fn observe(&mut self, window: &str, message: &Value) {
-        if let Some(observer) = &mut self.on_napplet_message {
-            let _ = catch_unwind(AssertUnwindSafe(|| observer(window, message)));
-        }
+        notify(&mut self.on_napplet_message, window, message);
+    }
+
+    pub(super) fn handoff(&mut self, delivery: Option<FrameDelivery>) -> Option<FrameDelivery> {
+        delivery.inspect(|envelope| {
+            notify(
+                &mut self.on_send_to_napplet,
+                envelope.token.window_id(),
+                &envelope.message,
+            );
+        })
     }
 
     pub(super) fn decision(&mut self, window: &str, message: &Value) -> NappletMessageDecision {

@@ -229,6 +229,7 @@ fn race_channel_send(phase: PolicyRace) {
         pause.take()
     };
     let (observed, observations) = channel();
+    let (sent, handoffs) = channel();
     let (filtered, filters) = channel();
     let mut host = ShellBridge::with_options(
         runtime,
@@ -236,6 +237,11 @@ fn race_channel_send(phase: PolicyRace) {
             on_napplet_message: Some(Box::new(move |_, message| {
                 if message["type"] == "inc.channel.emit" {
                     observed.send(()).unwrap();
+                }
+            })),
+            on_send_to_napplet: Some(Box::new(move |window, message| {
+                if message["type"] == "inc.channel.event" {
+                    sent.send((window.to_owned(), message.clone())).unwrap();
                 }
             })),
             filter_napplet_message: Some(Box::new(move |_, message| {
@@ -289,6 +295,7 @@ fn race_channel_send(phase: PolicyRace) {
     assert!(host.is_live(b));
     assert!(!host.is_bound(b));
     assert!(host.drain_deliveries().is_empty());
+    assert!(handoffs.try_recv().is_err());
     release.send(()).unwrap();
     work.join().unwrap().unwrap();
     let mut replies = Vec::new();
@@ -307,6 +314,10 @@ fn race_channel_send(phase: PolicyRace) {
     assert_eq!(replies.len(), 2);
     assert_eq!(replies[0].message["type"], "inc.channel.event");
     assert_eq!(replies[0].message["payload"], "first");
+    assert_eq!(
+        handoffs.try_recv().unwrap(),
+        ("b".into(), replies[0].message.clone())
+    );
     assert_eq!(replies[1].message["type"], "inc.channel.closed");
     assert!(
         replies
@@ -316,6 +327,7 @@ fn race_channel_send(phase: PolicyRace) {
     assert!(host.drain_deliveries().is_empty());
     assert_eq!(observations.try_iter().count(), 1);
     assert_eq!(filters.try_iter().count(), 1);
+    assert!(handoffs.try_recv().is_err());
 }
 
 #[test]

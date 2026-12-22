@@ -53,6 +53,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
         let envelope = json!({"type": "intent.deliver", "delivery": delivery});
         let reply = self.eligible_push(frame_id, &envelope)?;
         let handoff = FrameDelivery::from_runtime(frame_id, reply)?;
-        self.can_deliver(&handoff).then_some(handoff)
+        self.options
+            .handoff(self.can_deliver(&handoff).then_some(handoff))
     }
 }
