@@ -2,7 +2,7 @@
 
 ## Phases
 
-- [ ] **Phase 1: Rust workspace and host** — Implement and compare the crates, example, docs and delivery workflows in parallel.
+- [x] **Phase 1: Rust workspace and host** — Implement and compare the crates, example, docs and delivery workflows in parallel.
 - [ ] **Phase 2: Integration and release checks** — Verify the complete host across boundaries, close gaps and ship a reviewable branch.
 
 ## Phase Details
