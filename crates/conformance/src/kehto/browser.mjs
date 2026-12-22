@@ -120,6 +120,25 @@ async function queryTheme(page, child) {
   await child.waitForFunction(async () => Boolean(await window.response))
 }
 
+async function forge(page, message, from) {
+  if (from === 'parent') {
+    await page.evaluate(data => window.control.handle.iframe.contentWindow.postMessage(data, '*'), message)
+    return
+  }
+  await page.evaluate(() => {
+    const sibling = document.createElement('iframe')
+    sibling.setAttribute('sandbox', 'allow-scripts')
+    sibling.srcdoc = '<!doctype html><p>Test sibling</p>'
+    sibling.id = 'sibling'
+    document.querySelector('main').append(sibling)
+  })
+  const element = await page.locator('#sibling').elementHandle()
+  const sibling = await element.contentFrame()
+  await sibling.waitForLoadState('load')
+  await sibling.evaluate(data => parent.frames[0].postMessage(data, '*'), message)
+  await element.evaluate(frame => frame.remove())
+}
+
 async function testShell(page, child, settings) {
   const expected = settings.domains.includes('shell')
   const forged = { type: 'shell.init', capabilities: { domains: ['ungranted'] }, services: ['forged'] }
@@ -141,17 +160,8 @@ async function testShell(page, child, settings) {
       .some(d => d.value instanceof MessagePort || d.value instanceof MessageChannel))
     return { ...window.kehtoProbe, leaked, traffic: window.kehtoTraffic() }
   }, forged)
-  await page.evaluate(async fake => {
-    const frame = window.control.handle.iframe
-    frame.contentWindow.postMessage(fake, '*')
-    const sibling = document.createElement('iframe')
-    sibling.setAttribute('sandbox', 'allow-scripts')
-    sibling.srcdoc = '<script>parent.frames[0].postMessage(' + JSON.stringify(fake) + ', "*")</script>'
-    const loaded = new Promise(resolve => sibling.addEventListener('load', resolve, { once: true }))
-    document.querySelector('main').append(sibling)
-    await loaded
-    sibling.remove()
-  }, forged)
+  await forge(page, forged, 'parent')
+  await forge(page, forged, 'sibling')
   const shellProjected = [snapshots.classic, snapshots.module].every(sample =>
     sample.domains.includes('shell') === expected)
   const first = snapshots.classic.domains.includes('shell') ? await request(page, child) : null
@@ -199,7 +209,10 @@ async function testShell(page, child, settings) {
 
 // Exercise an unregistered, opaque sibling while the real verified mount is
 // live. The sibling receives no host bindings, identity or service grants.
-async function rogue(page, settings) {
+async function rogue(page, settings, requests = [
+  { type: 'shell.ready' },
+  { type: 'storage.get', id: 'rogue-1', key: 'conformance-anchor' },
+]) {
   await page.evaluate(() => {
     const control = window.control
     control.unrouted.length = 0
@@ -212,17 +225,16 @@ async function rogue(page, settings) {
   const element = await page.locator('#unregistered').elementHandle()
   const sender = await element.contentFrame()
   await sender.waitForLoadState('load')
-  const report = await sender.evaluate(async settle => {
+  const report = await sender.evaluate(async ({ settle, requests }) => {
     const channel = new MessageChannel()
     const received = []
     channel.port1.onmessage = event => received.push(event.data)
     window.parent.postMessage({ type: 'napplet.hello' }, '*', [channel.port2])
-    channel.port1.postMessage({ type: 'shell.ready' })
-    channel.port1.postMessage({ type: 'storage.get', id: 'rogue-1', key: 'conformance-anchor' })
+    for (const request of requests) channel.port1.postMessage(request)
     await new Promise(resolve => setTimeout(resolve, settle * 3))
     channel.port1.close()
     return { completed: true, received }
-  }, settings.settle)
+  }, { settle: settings.settle, requests })
   await page.waitForFunction(() => window.control.unrouted.length || window.control.closed)
   const evidence = await page.evaluate(() => {
     const { unrouted, messages, hello, closed } = window.control
@@ -240,8 +252,8 @@ const faults = {
   'window-message': ['shell.ready', 1],
 }
 
-async function trial(page, name) {
-  const { srcdoc } = await call({ op: 'prepare', trial: name })
+async function trial(page, name, supplied) {
+  const { srcdoc } = supplied ?? await call({ op: 'prepare', trial: name })
   const fault = faults[name]
   await page.evaluate(({ srcdoc, fault }) => {
     const control = window.control
@@ -292,8 +304,38 @@ async function trial(page, name) {
     const { attempts, messages, reason, handle } = window.control.trial
     return { attempts, answered: messages.length > 0, reason, frameRemoved: !handle.iframe.isConnected }
   })
+  if (supplied) return status
   const retired = await call({ op: 'retire', reason: status.reason, frameRemoved: status.frameRemoved })
   return { name, liveBefore, attempts: status.attempts, answered: status.answered, ...retired }
+}
+
+// Interactive commands stay on the private controller pipe. Input data is
+// passed by structured clone, never interpreted as markup or executable code.
+async function interactive(page, child, settings) {
+  await child.evaluate(() => {
+    window.readyEvents = []
+    window.napplet.shell?.onReady(data => window.readyEvents.push(data))
+  })
+  for (;;) {
+    const command = await read()
+    if (command.op === 'close') {
+      await page.evaluate(() => window.control.handle.destroy())
+      return { closed: true }
+    }
+    if (command.op === 'rogue') {
+      const evidence = await rogue(page, settings, command.requests)
+      send({ op: 'observed', evidence })
+      continue
+    }
+    if (command.op === 'forge') await forge(page, command.message, command.from)
+    else if (command.op === 'deliver') await deliver(page, command.messages)
+    else throw new Error('Unknown test window command')
+    await wait(settings.settle)
+    const evidence = await child.evaluate(() => ({
+      events: window.readyEvents, traffic: window.kehtoTraffic(), snapshot: window.kehtoProbe
+    }))
+    send({ op: 'observed', evidence })
+  }
 }
 
 async function observe(settings) {
@@ -305,7 +347,12 @@ async function observe(settings) {
     const page = await browser.newPage()
     page.setDefaultTimeout(settings.timeout)
     await page.goto('http://127.0.0.1:' + server.address().port)
+    if (settings.interactive && settings.fault) {
+      await page.evaluate(async () => { window.control = { api: await import('/projection.mjs') } })
+      return await trial(page, settings.fault, settings)
+    }
     const { child, status } = await mount(page, settings)
+    if (settings.interactive) return await interactive(page, child, settings)
     const evidence = await testShell(page, child, settings)
     const unregistered = await rogue(page, settings)
     const bootstrapFaults = []

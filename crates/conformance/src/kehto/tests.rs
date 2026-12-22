@@ -16,6 +16,22 @@ fn session() -> KehtoSession {
 }
 
 #[test]
+fn missing_interactive_executable_releases_the_prepared_slot() {
+    let mut host = session();
+    host.scope.as_mut().unwrap().browser = Some(BrowserOptions {
+        driver: || std::process::Command::new("missing-kehto-controller"),
+        ..BrowserOptions::from(&RunOptions::default())
+    });
+    let spec = ProbeSpec::new("not-launched", ["theme"]);
+    assert!(host.open_probe(&spec).is_err());
+    assert_eq!(host.revocations().last().unwrap().endpoint, spec.label);
+    assert!(matches!(
+        host.load_probe(&spec),
+        Ok(ProbeEndpoint::Bound(_))
+    ));
+}
+
+#[test]
 fn lost_hello_acknowledgment_stops_before_collecting_browser_evidence() {
     use std::io::{self, Write};
 

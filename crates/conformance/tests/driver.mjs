@@ -73,7 +73,32 @@ async function exercise() {
   if (mode === 'failed') process.exitCode = 3
 }
 
-switch (mode) {
+async function interactive() {
+  if (mode === 'bad-record') return process.stdout.write('unreadable\n')
+  if (mode === 'bad-start') return output({ op: 'bad-start' })
+  if (mode === 'controller-error') return output({ op: 'error', message: 'controller fault' })
+  if (config.fault) {
+    const reason = mode === 'bad-reason' ? 'unknown' : 'invalid-hello'
+    return complete({ reason, frameRemoved: true, attempts: 0, answered: false })
+  }
+  output({ op: 'hello' })
+  assert.equal(await next(), true)
+  for (;;) {
+    const action = await next()
+    if (action.op === 'close') break
+    if (mode === 'bad-response') return complete()
+    const events = []
+    if (action.op === 'deliver') {
+      for (const message of action.messages) {
+        if (message.type === 'shell.init') events.push(message)
+      }
+    }
+    output({ op: 'observed', evidence: { events, requests: action.requests } })
+  }
+}
+
+if (config.interactive) await interactive()
+else switch (mode) {
   case 'unprepared': output({ op: 'retire', reason: 'host', frameRemoved: true }); break
   case 'unordered': output({ op: 'prepare', trial: 'navigation' }); break
   case 'error': output({ op: 'error', message: 'driver fault' }); break

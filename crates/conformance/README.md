@@ -79,6 +79,32 @@ An unregistered sibling attempts its own handoff and requests. A passing
 browser result requires evidence of the unknown source, a completed probe,
 no replies and no dispatch. The sibling has no Rust registration or grants.
 
+## Drive a signed probe
+
+Pass a session, a `ProbeSpec`, a `ProbePlan` and your `RunOptions` to
+`ProbeRun::load`. The run holds one endpoint until you drop it. Rust sends
+requests through the host bridge and forwards replies to the signed fixture
+when a browser is attached. The plan never changes the signed HTML.
+
+| Step | What it does |
+| --- | --- |
+| `send` | Sends one envelope and queues replies for this endpoint. |
+| `expect` | Removes the first reply with matching top-level fields. Records `null` if none matches. |
+| `quiet` | Records all remaining replies in arrival order and clears the queue. |
+| `mark` | Records a name that `wait_mark` can stop at. |
+| `waitSignal` | Pauses until the host calls `signal` with the same name. |
+
+`ProbeRun::report` returns `None` while waiting for a signal. Call it again
+after signalling to continue. The Rust plan supports these five steps.
+It rejects unknown fields, JavaScript method calls, property access and
+timer instructions. Use a host-specific browser test for those operations.
+
+With Chromium attached, `ProbeRun::forge` posts a diagnostic message from
+the private harness parent or a sibling. `TargetSession::load_rogue` runs
+a separate unregistered frame with a send-and-quiet plan.
+`TargetSession::load_faulted_probe` tries one `BootstrapFault` in a fresh
+document. Both session methods return `None` without a browser.
+
 ## Embed the live report
 
 `cli::start_live_ui_with` accepts an installed `kehto` path, CLI options and

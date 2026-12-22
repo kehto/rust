@@ -13,10 +13,12 @@ pub use reporters::*;
 
 mod anchor;
 mod engine;
+mod probe;
 mod target;
 
 pub use anchor::*;
 pub use engine::*;
+pub use probe::*;
 pub use target::*;
 
 pub mod cli;

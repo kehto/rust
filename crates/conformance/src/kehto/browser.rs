@@ -180,7 +180,7 @@ impl KehtoSession {
         Ok(document)
     }
 
-    fn retire_trial(
+    pub(super) fn retire_trial(
         &mut self,
         frame: FrameId,
         endpoint: &str,

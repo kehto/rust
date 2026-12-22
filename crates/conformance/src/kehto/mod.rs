@@ -33,6 +33,7 @@ mod policy;
 use mutations::Tamper;
 pub use mutations::{MUTATIONS, Mutation, MutationSpec, create_mutation};
 mod signer;
+mod window;
 
 /// Signed probe HTML. The trusted projection is injected only after verification.
 pub const PROBE_HTML: &str = include_str!("../../fixtures/probe.html");
@@ -235,9 +236,8 @@ impl KehtoSession {
         &mut self,
         spec: &ProbeSpec,
         artifact: &VerifiedArtifact,
-        mut document: kehto_shell::PreparedNapplet,
+        document: kehto_shell::PreparedNapplet,
     ) -> ProbeEndpoint {
-        self.tamper.srcdoc(&mut document.srcdoc, spec);
         if !self.bridge.accept_hello(document.frame_id) {
             return ProbeEndpoint::Rejected("port binding was refused".into());
         }
@@ -282,14 +282,29 @@ impl TargetSession for KehtoSession {
             self.bridge.destroy_window(&spec.label);
         }
         let artifact = verified_probe(spec.manifest);
-        let document = match self
+        let mut document = match self
             .bridge
             .prepare_napplet(&spec.label, &artifact, &spec.grants)
         {
             Ok(document) => document,
             Err(error) => return Ok(ProbeEndpoint::Rejected(error.to_string())),
         };
+        self.tamper.srcdoc(&mut document.srcdoc, spec);
         Ok(self.bind_document(spec, &artifact, document))
+    }
+
+    fn open_probe(&mut self, spec: &ProbeSpec) -> Result<crate::OpenedProbe, String> {
+        self.open_window(spec)
+    }
+    fn load_rogue(&mut self, plan: &crate::ProbePlan) -> Result<Option<Value>, String> {
+        self.rogue(plan)
+    }
+    fn load_faulted_probe(
+        &mut self,
+        spec: &ProbeSpec,
+        fault: crate::BootstrapFault,
+    ) -> Result<Option<Value>, String> {
+        self.faulted(spec, fault)
     }
 
     fn prepare_request(

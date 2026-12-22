@@ -135,6 +135,10 @@ async function checkFault(fault) {
 
 try {
   checkCli()
+  execFileSync('cargo', ['test', '--locked', '-p', 'kehto-conformance', '--test', 'mutations',
+    'custom_browser_plan_runs_in_an_isolated_signed_document'], {
+    cwd: root, env: { ...measure, KEHTO_TEST_CHROMIUM: '1' }, stdio: 'inherit',
+  })
   await checkFault('theme')
   await checkFault('hello')
   await inspectUi(exe, env)

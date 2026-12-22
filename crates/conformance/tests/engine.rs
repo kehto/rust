@@ -321,3 +321,24 @@ fn strongest_coverage_counts_once_and_web_summary_is_reproducible() {
         "NIP-5D core and selected NAP checks passed (3 passed, 0 warning-severity failures, 0 skipped); 2 operations exercised against a pinned NAP revision; 4 operations have wire-contract coverage only; no semantic spec gaps recorded. This is not a claim of full NAP conformance."
     );
 }
+
+#[test]
+fn a_native_driver_can_use_the_default_windowless_admission() {
+    let mut host = Driver::default();
+    let mut session = host
+        .boot(TargetVariant {
+            profile: ConformanceProfile::Minimal,
+            shell: ShellMode::ShellAbsent,
+        })
+        .unwrap();
+    let spec = ProbeSpec::new("test", ["theme"]);
+    assert!(session.load_rogue(&ProbePlan::default()).unwrap().is_none());
+    assert!(
+        session
+            .load_faulted_probe(&spec, BootstrapFault::WindowMessage)
+            .unwrap()
+            .is_none()
+    );
+    let (_, window) = session.open_probe(&spec).unwrap();
+    assert!(window.is_none());
+}

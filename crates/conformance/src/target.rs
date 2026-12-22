@@ -150,6 +150,27 @@ pub trait TargetSession {
     /// Verify the signed probe and bind the actual host's transport.
     fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String>;
 
+    /// Open a signed document for a user-defined plan. A native target may
+    /// leave the optional window controller absent.
+    fn open_probe(&mut self, spec: &ProbeSpec) -> Result<OpenedProbe, String> {
+        Ok((self.load_probe(spec)?, None))
+    }
+
+    /// Load an unregistered sibling and run its send steps on its own port.
+    /// A target without an isolated browser returns `None`.
+    fn load_rogue(&mut self, _plan: &crate::ProbePlan) -> Result<Option<Value>, String> {
+        Ok(None)
+    }
+
+    /// Commit one bootstrap fault before the signed fixture's real handoff.
+    fn load_faulted_probe(
+        &mut self,
+        _spec: &ProbeSpec,
+        _fault: crate::BootstrapFault,
+    ) -> Result<Option<Value>, String> {
+        Ok(None)
+    }
+
     /// Bind host-assigned fixture data, such as a prior opaque session id.
     /// The actual request is recorded in the transcript after this step.
     fn prepare_request(
@@ -202,3 +223,6 @@ pub trait TargetSession {
         self.release_endpoints();
     }
 }
+
+/// Admission evidence and an optional isolated test window.
+pub type OpenedProbe = (ProbeEndpoint, Option<Box<dyn crate::ProbeWindow>>);
