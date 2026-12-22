@@ -70,6 +70,8 @@ Retire host-only routing after all relay providers supply immutable, approved de
 
 `tests/resolver.rs` checks warning frequency and failed resolutions. `tests/aggregate.rs` checks the aggregate format. Retire the reader after supported publishers have republished and old caches have migrated. Retire the getter after host callers adopt the artifact name.
 
+**Entry text** · `kehto-nip` verifies and retains original entry bytes in both decoding modes. Choose `EntryDecoding::Utf8Replacement` up front when a reader depends on the [Web default](./parity.md#differences-to-account-for). The usual resolvers and custom decoder hook require valid UTF-8. A host can return to strict decoding once publishers have corrected malformed entries and readers no longer need replacement. `tests/resolver.rs` and `tests/async.rs` exercise the signed byte and cache boundary.
+
 ## Reference services
 
 **Owner** · `kehto-services`. Each host-only authorization path lets a host keep its existing policy while migrating to verified principals and scoped approvals. `src/approval.rs` routes a diagnostic once per service instance on actual use. `tests/host/approval.rs` covers the shared path. The [service register](https://github.com/kehto/rust/blob/main/crates/services/COMPATIBILITY.md) gives the specific warning sites, tests and removal prerequisites.

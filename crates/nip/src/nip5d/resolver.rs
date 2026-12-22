@@ -1,3 +1,4 @@
+use super::decoding::{Decoder, EntryDecoding, TextDecode};
 use super::legacy::{index_path, warn_legacy_manifest};
 use super::{
     ManifestFormat, NappletArtifactCache, NappletManifest, NappletResolutionError as Error,
@@ -156,8 +157,6 @@ fn no_matching_server(sha256_hex: &str, mismatched: &[&str]) -> Error {
     Error::new(Code::BlobUnavailable, message)
 }
 
-type TextDecode<'a> = Box<dyn FnOnce(&[u8]) -> ResolutionResult<String> + Send + 'a>;
-
 /// Resolution inputs. The host resolves the event from a relay and controls
 /// all network access. No cache is required.
 pub struct ResolveNappletOptions<'a, F> {
@@ -267,31 +266,11 @@ fn cached_blob(cache: &mut Option<&mut dyn NappletArtifactCache>, hash: &str) ->
     None
 }
 
-fn decode_entry(bytes: &[u8], text_decode: Option<TextDecode<'_>>) -> ResolutionResult<String> {
-    // The web projection executes index_html(). A host decoder can reject
-    // input but cannot replace the signed bytes with a different document.
-    let original =
-        std::str::from_utf8(bytes).map_err(|_| Error::invalid("index.html is not valid UTF-8"))?;
-    let canonical = original.strip_prefix('\u{feff}').unwrap_or(original);
-    if let Some(decode) = text_decode {
-        let decoded = decode(bytes)?;
-        if decoded == canonical {
-            return Ok(decoded);
-        }
-        if decoded != original {
-            return Err(Error::invalid(
-                "text decoder changed the signed entry document",
-            ));
-        }
-    }
-    Ok(canonical.to_owned())
-}
-
 fn finish(
     event: &NostrEvent,
     manifest: NappletManifest,
     files: IndexMap<String, Vec<u8>>,
-    text_decode: Option<TextDecode<'_>>,
+    decoder: Decoder<'_>,
     cache: Option<&mut dyn NappletArtifactCache>,
 ) -> ResolutionResult<VerifiedArtifact> {
     let (path, bytes) = files
@@ -299,7 +278,7 @@ fn finish(
         .find(|(path, _)| index_path(path))
         .ok_or_else(|| Error::new(Code::MissingIndex, "manifest has no /index.html entry"))?;
     let index = path.clone();
-    let html = decode_entry(bytes, text_decode)?;
+    let html = decoder.decode(bytes)?;
     let result = VerifiedArtifact(Arc::new(Resolution {
         event: event.clone(),
         manifest,
@@ -326,7 +305,7 @@ pub fn verify_artifact(event: &NostrEvent, bytes: &[u8]) -> ResolutionResult<Ver
     }
     check_blob(bytes, &manifest.artifact_hash, "/index.html")?;
     let files = IndexMap::from([("/index.html".into(), bytes.to_vec())]);
-    finish(event, manifest, files, None, None)
+    finish(event, manifest, files, Decoder::default(), None)
 }
 
 /// Resolve a signed artifact or legacy aggregate. Verification precedes
@@ -349,13 +328,31 @@ pub fn resolve_napplet<F>(
 where
     F: FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
 {
+    resolve_napplet_with_decoding(options, EntryDecoding::Strict)
+}
+
+/// Like [`resolve_napplet`], with an explicit policy for the verified entry.
+/// Use [`EntryDecoding::Utf8Replacement`] to match the Web `TextDecoder`
+/// default. A custom [`ResolveNappletOptions::with_text_decode`] callback
+/// requires [`EntryDecoding::Strict`].
+pub fn resolve_napplet_with_decoding<F>(
+    options: ResolveNappletOptions<'_, F>,
+    policy: EntryDecoding,
+) -> ResolutionResult<ResolvedNapplet>
+where
+    F: FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
+{
     let ResolveNappletOptions {
         event,
         mut fetch_blob,
         text_decode,
         cache,
     } = options;
-    resolve(event, &mut fetch_blob, text_decode, cache)
+    let decoder = Decoder {
+        policy,
+        custom: text_decode,
+    };
+    resolve(event, &mut fetch_blob, decoder, cache)
 }
 
 type Fetcher<'a> = dyn FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>> + 'a;
@@ -363,7 +360,7 @@ type Fetcher<'a> = dyn FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>> + 'a;
 fn resolve(
     event: &NostrEvent,
     fetch_blob: &mut Fetcher<'_>,
-    text_decode: Option<TextDecode<'_>>,
+    decoder: Decoder<'_>,
     mut cache: Option<&mut dyn NappletArtifactCache>,
 ) -> ResolutionResult<ResolvedNapplet> {
     let manifest = authenticate(event)?;
@@ -379,7 +376,7 @@ fn resolve(
         };
         files.insert(entry.path.clone(), bytes);
     }
-    finish(event, manifest, files, text_decode, cache)
+    finish(event, manifest, files, decoder, cache)
 }
 
 /// Resolve a signed artifact with an asynchronous host fetcher. Just like
@@ -404,12 +401,28 @@ pub async fn resolve_napplet_async<F>(
 where
     F: AsyncFnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
 {
+    resolve_napplet_async_with_decoding(options, EntryDecoding::Strict).await
+}
+
+/// Asynchronous [`resolve_napplet_with_decoding`]. The decoding policy only
+/// applies after the entire artifact passes verification, including cache hits.
+pub async fn resolve_napplet_async_with_decoding<F>(
+    options: ResolveNappletOptions<'_, F>,
+    policy: EntryDecoding,
+) -> ResolutionResult<ResolvedNapplet>
+where
+    F: AsyncFnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
+{
     let ResolveNappletOptions {
         event,
         mut fetch_blob,
         text_decode,
         mut cache,
     } = options;
+    let decoder = Decoder {
+        policy,
+        custom: text_decode,
+    };
     let manifest = authenticate(event)?;
     let mut files = IndexMap::new();
     for entry in &manifest.paths {
@@ -423,5 +436,5 @@ where
         };
         files.insert(entry.path.clone(), bytes);
     }
-    finish(event, manifest, files, text_decode, cache)
+    finish(event, manifest, files, decoder, cache)
 }

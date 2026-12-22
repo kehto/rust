@@ -39,6 +39,14 @@ await assert.rejects(
 const tampered = { ...event('named'), content: 'altered' }
 await assert.rejects(nip.resolveNapplet({ event: tampered, fetchBlob }), { code: 'invalid-signature' })
 
+// The Web default replaces malformed input after verifying the original byte.
+const malformed = await nip.resolveNapplet({
+  event: event('badutf'),
+  fetchBlob: async () => Uint8Array.of(0xff),
+})
+assert.equal(malformed.indexHtml, '\uFFFD')
+assert.deepEqual(malformed.files.get('/index.html'), Uint8Array.of(0xff))
+
 const records = new Map()
 const cacheStorage = {
   async open() {

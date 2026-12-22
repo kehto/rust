@@ -1,10 +1,11 @@
 //! Async fallback order, cache revalidation and cancellation.
 
 use kehto_nip::{
-    CacheStorageNappletArtifactCache as Cache, MemoryCacheStorage, NappletResolutionError,
-    NappletResolutionErrorCode as Code, NostrEvent, OpenNappletArtifactCacheOptions,
-    ResolutionResult, ResolveNappletOptions, VerifiedArtifact, fetch_blob_async,
-    open_napplet_artifact_cache, resolve_napplet_async, verify_artifact,
+    CacheStorageNappletArtifactCache as Cache, EntryDecoding, MemoryCacheStorage,
+    NappletResolutionError, NappletResolutionErrorCode as Code, NostrEvent,
+    OpenNappletArtifactCacheOptions, ResolutionResult, ResolveNappletOptions, VerifiedArtifact,
+    fetch_blob_async, open_napplet_artifact_cache, resolve_napplet_async,
+    resolve_napplet_async_with_decoding, verify_artifact,
 };
 use std::{
     collections::VecDeque,
@@ -146,4 +147,28 @@ fn cancellation_and_failed_legacy_downloads_never_commit_partial_results() {
         cache.snapshot_index().blobs[warm.artifact_hash()].ref_count,
         2
     );
+}
+
+#[test]
+fn asynchronous_web_decoding_matches_text_decoder_after_verification() {
+    let web = EntryDecoding::Utf8Replacement;
+    let bad: NostrEvent = serde_json::from_str(include_str!("fixtures/badutf.json")).unwrap();
+    let options = ResolveNappletOptions::new_async(&bad, async |_, _| Ok(vec![0xff]));
+    let proof = ready(poll_once(resolve_napplet_async_with_decoding(options, web))).unwrap();
+    assert_eq!(proof.bytes(), &[0xff]);
+    assert_eq!(proof.index_html(), "\u{fffd}");
+    let strict = ResolveNappletOptions::new_async(&bad, async |_, _| Ok(vec![0xff]));
+    assert_eq!(
+        ready(poll_once(resolve_napplet_async(strict)))
+            .unwrap_err()
+            .code,
+        Code::InvalidManifest
+    );
+
+    let bom: NostrEvent = serde_json::from_str(include_str!("fixtures/bom.json")).unwrap();
+    let bytes = [b"\xef\xbb\xbf".as_slice(), HTML].concat();
+    let options = ResolveNappletOptions::new_async(&bom, async |_, _| Ok(bytes.clone()));
+    let proof = ready(poll_once(resolve_napplet_async_with_decoding(options, web))).unwrap();
+    assert_eq!(proof.index_html().as_bytes(), HTML);
+    assert_eq!(proof.bytes(), bytes);
 }

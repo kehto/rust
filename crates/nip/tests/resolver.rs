@@ -1,10 +1,10 @@
 //! Trust and life cycle tests for the verified artifact boundary.
 
 use kehto_nip::{
-    CacheStorage, CacheStorageNappletArtifactCache, ManifestFormat, MemoryCacheStorage,
-    NappletResolutionError, NappletResolutionErrorCode as Code, NostrEvent,
+    CacheStorage, CacheStorageNappletArtifactCache, EntryDecoding, ManifestFormat,
+    MemoryCacheStorage, NappletResolutionError, NappletResolutionErrorCode as Code, NostrEvent,
     OpenNappletArtifactCacheOptions, ResolveNappletOptions, fetch_blob,
-    open_napplet_artifact_cache, resolve_napplet, verify_artifact,
+    open_napplet_artifact_cache, resolve_napplet, resolve_napplet_with_decoding, verify_artifact,
 };
 use std::{
     io,
@@ -379,4 +379,50 @@ fn decoder_errors_and_substituted_documents_cannot_reach_the_cache_or_shell() {
             .with_text_decode(|_| panic!("untrusted or malformed bytes reached the decoder"));
         assert_eq!(resolve_napplet(options).unwrap_err().code, code);
     }
+}
+
+#[test]
+fn web_decoding_preserves_verified_bytes_and_strict_cache_reads() {
+    let bad = event(include_str!("fixtures/badutf.json"));
+    let (mut cache, history) = observed_cache(None);
+    let options = ResolveNappletOptions::new(&bad, |_, _| Ok(vec![0xff])).with_cache(&mut cache);
+    let proof = resolve_napplet_with_decoding(options, EntryDecoding::Utf8Replacement).unwrap();
+    assert_eq!(proof.bytes(), &[0xff]);
+    assert_eq!(proof.artifact_hash(), bad.tags[0][1]);
+    assert_eq!(proof.index_html(), "\u{fffd}");
+    assert_eq!(*history.lock().unwrap(), ["read", "write"]);
+
+    let strict =
+        ResolveNappletOptions::new(&bad, |_, _| panic!("cache hit")).with_cache(&mut cache);
+    assert_eq!(
+        resolve_napplet(strict).unwrap_err().code,
+        Code::InvalidManifest
+    );
+    let warm = ResolveNappletOptions::new(&bad, |_, _| panic!("cache hit")).with_cache(&mut cache);
+    let second = resolve_napplet_with_decoding(warm, EntryDecoding::Utf8Replacement).unwrap();
+    assert_eq!(second.index_html(), proof.index_html());
+    assert_eq!(second.bytes(), proof.bytes());
+}
+
+#[test]
+fn web_decoding_keeps_signature_digest_and_custom_decoder_boundaries() {
+    let web = EntryDecoding::Utf8Replacement;
+    let mut bad = event(include_str!("fixtures/badutf.json"));
+    let wrong = ResolveNappletOptions::new(&bad, |_, _| Ok(vec![0xfe]));
+    assert_eq!(
+        resolve_napplet_with_decoding(wrong, web).unwrap_err().code,
+        Code::BlobHashMismatch
+    );
+
+    let custom = ResolveNappletOptions::new(&bad, |_, _| Ok(vec![0xff]))
+        .with_text_decode(|_| panic!("custom decoder received malformed UTF-8"));
+    let error = resolve_napplet_with_decoding(custom, web).unwrap_err();
+    assert!(error.message.contains("custom decoder"));
+
+    bad.content.push('!');
+    let forged = ResolveNappletOptions::new(&bad, |_, _| panic!("invalid signature"));
+    assert_eq!(
+        resolve_napplet_with_decoding(forged, web).unwrap_err().code,
+        Code::InvalidSignature
+    );
 }
