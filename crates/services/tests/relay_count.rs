@@ -1,0 +1,229 @@
+//! NAP-COUNT #69 at 9353a0c. A count must never carry events or an unrequested estimate.
+
+use kehto_runtime::ServiceHandler;
+use kehto_services::{
+    CountRequest, CountResult, CountServiceOptions, CountTask, create_count_service,
+};
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex, mpsc};
+
+fn query(filters: Value) -> Value {
+    json!({"type":"count.query","id":"c1","filters":filters})
+}
+
+fn send(service: &mut dyn ServiceHandler, msg: Value) -> Vec<Value> {
+    let mut replies = vec![];
+    service.handle_message("feed", &msg, &mut |m| replies.push(m));
+    replies
+}
+
+fn drain(service: &mut dyn ServiceHandler) -> Vec<Value> {
+    let mut replies = vec![];
+    service.drain_messages(&mut |w, m| {
+        assert_eq!(w, "feed");
+        replies.push(m)
+    });
+    replies
+}
+
+#[test]
+fn rejects_empty_or_invalid_lists_tags_and_options_before_counting() {
+    let mut service = create_count_service(|_: &CountRequest<'_>| panic!("must not count"));
+    assert_eq!(service.descriptor().name, "count");
+    assert!(send(&mut service, json!({"type":"count.query.result"})).is_empty());
+    for filters in [
+        json!([]),
+        json!([[]]),
+        json!([null]),
+        json!({"kinds":[1]}),
+        json!([{"kinds":[]}]),
+        json!([{"kinds":[1.5]}]),
+        json!([{"ids":[]}]),
+        json!([{"authors":[1]}]),
+        json!([{"#p":[]}]),
+        json!([{"#ab":["x"]}]),
+        json!([{"#9":["x"]}]),
+        json!([{"until":-1}]),
+        json!([{"limit":false}]),
+    ] {
+        let reply = send(&mut service, query(filters));
+        assert_eq!(reply[0]["error"], "invalid-filter");
+    }
+    for options in [
+        json!([]),
+        json!(false),
+        json!({"hll":1}),
+        json!({"approximate":"false"}),
+    ] {
+        let mut m = query(json!([{}]));
+        m["options"] = options;
+        assert_eq!(send(&mut service, m)[0]["error"], "invalid-filter");
+    }
+    let many = Value::Array(vec![json!({}); 17]);
+    assert_eq!(send(&mut service, query(many))[0]["error"], "too-expensive");
+}
+
+#[test]
+fn exact_zero_and_or_filters_pass_through_one_aggregated_count() {
+    let mut service = create_count_service(|request: &CountRequest<'_>| {
+        assert_eq!(request.window_id, "feed");
+        assert!(request.signal.is_some());
+        assert_eq!(request.filters.len(), 2);
+        Ok(0_u64.into())
+    });
+    let filters = json!([{"kinds":[1],"authors":["a"],"since":0,"limit":1},{"#E":["x"],"until":1}]);
+    assert_eq!(
+        send(&mut service, query(filters)),
+        [json!({"type":"count.query.result","id":"c1","ok":true,"count":0,"approximate":false})]
+    );
+}
+
+#[test]
+fn estimate_and_hll_are_separately_opt_in() {
+    // All-zero NIP-45 registers are the empty-set sketch.
+    let mut service = create_count_service(|_: &CountRequest<'_>| {
+        Ok(CountTask::Ready(CountResult::Success {
+            count: 0,
+            approximate: true,
+            hll: Some("00".repeat(256)),
+            relays: vec!["wss://count.example".into()],
+        }))
+    });
+    let mut m = query(json!([{"kinds":[3],"#p":["f".repeat(64)]}]));
+    for options in [json!({}), json!({"hll":true})] {
+        m["options"] = options;
+        assert_eq!(
+            send(&mut service, m.clone()),
+            [
+                json!({"type":"count.query.result","id":"c1","ok":false,"error":"exact-count-unavailable"})
+            ]
+        );
+    }
+    m["options"] = json!({"approximate":true});
+    let answers = send(&mut service, m.clone());
+    assert_eq!(answers[0]["approximate"], true);
+    assert_eq!(answers[0]["relays"], json!(["wss://count.example"]));
+    assert!(answers[0].get("hll").is_none());
+    m["options"]["hll"] = json!(true);
+    assert_eq!(send(&mut service, m.clone())[0]["hll"], "00".repeat(256));
+    let mut invalid = create_count_service(|_: &CountRequest<'_>| {
+        Ok(CountTask::Ready(CountResult::Success {
+            count: 1,
+            approximate: false,
+            hll: Some("zz".repeat(256)),
+            relays: vec![],
+        }))
+    });
+    assert!(send(&mut invalid, m)[0].get("hll").is_none());
+}
+
+struct Plan(Vec<String>);
+
+impl CountServiceOptions for Plan {
+    fn plan_count(&mut self, req: &CountRequest<'_>) -> Result<Vec<String>, String> {
+        assert!(req.relays.is_empty());
+        assert!(req.signal.is_none());
+        if self.0.is_empty() {
+            return Err("no relay reachable".into());
+        }
+        Ok(self.0.clone())
+    }
+    fn count(&mut self, req: &CountRequest<'_>) -> Result<CountTask, String> {
+        assert_eq!(req.relays, self.0);
+        Ok((req.relays.len() as u64).into())
+    }
+    fn is_filter_supported(&self, filter: &Value, _: usize) -> Result<(), String> {
+        if filter == &json!({}) {
+            return Err("empty filters are too expensive".into());
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn legacy_uses_the_same_plan_and_warns_only_at_execution() {
+    let warnings = Arc::new(Mutex::new(Vec::new()));
+    let capture = warnings.clone();
+    let mut service = create_count_service(Plan(vec!["wss://count.example".into()]))
+        .with_warning_sink(move |warning| capture.lock().unwrap().push(warning.to_owned()));
+    assert_eq!(
+        send(&mut service, query(json!([{}])))[0]["error"],
+        "unsupported-filter"
+    );
+    assert!(warnings.lock().unwrap().is_empty());
+    let m = query(json!([{"kinds":[7]}]));
+    for _ in 0..2 {
+        assert_eq!(send(&mut service, m.clone())[0]["count"], 1);
+    }
+    let warnings = warnings.lock().unwrap();
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains("FW-COUNT-LEGACY-001"));
+    assert!(warnings[0].contains("RuntimeAdapter.permissions"));
+    assert!(warnings[0].contains("once per service instance"));
+    assert!(!warnings[0].contains("count.example"));
+    assert_eq!(
+        send(&mut create_count_service(Plan(vec![])), m)[0]["error"],
+        "count-unavailable"
+    );
+}
+
+#[test]
+fn failures_exclude_success_fields_and_reject_empty_error_codes() {
+    let m = query(json!([{}]));
+    let mut failed = create_count_service(|_: &CountRequest<'_>| {
+        Ok(CountTask::Ready(CountResult::Failure {
+            error: String::new(),
+            reason: None,
+        }))
+    });
+    assert_eq!(
+        send(&mut failed, m.clone()),
+        [json!({"type":"count.query.result","id":"c1","ok":false,"error":"count-unavailable"})]
+    );
+    let mut failed = create_count_service(|_: &CountRequest<'_>| Err("relay refused".into()));
+    assert_eq!(send(&mut failed, m)[0]["reason"], "relay refused");
+}
+
+#[test]
+fn retires_async_work_on_replacement_revocation_or_unregistration() {
+    let (outputs, observer) = mpsc::channel();
+    let mut service = create_count_service(move |request: &CountRequest<'_>| {
+        let (sender, receiver) = mpsc::channel();
+        outputs
+            .send((sender, request.signal.unwrap().clone()))
+            .unwrap();
+        Ok(CountTask::Pending(receiver))
+    });
+    let m = query(json!([{}]));
+    assert!(send(&mut service, m.clone()).is_empty());
+    let (old, signal) = observer.recv().unwrap();
+    assert!(drain(&mut service).is_empty());
+    send(&mut service, m.clone());
+    assert!(signal.aborted());
+    assert!(old.send(2_u64.into()).is_err());
+    let (live, _) = observer.recv().unwrap();
+    service.on_capability_revoked("feed", Some("relay:write"));
+    live.send(3_u64.into()).unwrap();
+    assert_eq!(drain(&mut service)[0]["count"], 3);
+    for mode in 0..4 {
+        send(&mut service, m.clone());
+        let (tx, signal) = observer.recv().unwrap();
+        tx.send(4_u64.into()).unwrap();
+        match mode {
+            0 => service.on_permission_revoked("feed"),
+            1 => service.on_capability_revoked("feed", Some("relay:read")),
+            2 => signal.cancel(),
+            _ => service.on_unregistered(),
+        }
+        assert!(signal.aborted());
+        assert!(drain(&mut service).is_empty());
+    }
+    send(&mut service, m.clone());
+    drop(observer.recv().unwrap());
+    assert_eq!(drain(&mut service)[0]["error"], "count-unavailable");
+    let mut cancelled = create_count_service(|request: &CountRequest<'_>| {
+        request.signal.unwrap().cancel();
+        Ok(1_u64.into())
+    });
+    assert!(send(&mut cancelled, m).is_empty());
+}

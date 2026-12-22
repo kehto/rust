@@ -17,3 +17,27 @@ pub use delivery::*;
 
 mod pool;
 pub use pool::*;
+
+use kehto_firewall::{PermissionCategory, PermissionRequirement, PermissionScope};
+
+fn network_requirements(
+    domain: &str,
+    operation: &str,
+    urls: &[String],
+) -> Result<Vec<PermissionRequirement>, &'static str> {
+    let mut requests = vec![PermissionRequirement::interface(domain)];
+    requests.extend(
+        relay_origins(urls)?
+            .into_iter()
+            .map(|origin| PermissionRequirement {
+                category: PermissionCategory::Network,
+                domain: domain.into(),
+                operation: operation.into(),
+                scope: PermissionScope::origin(origin),
+            }),
+    );
+    Ok(requests)
+}
+
+mod count;
+pub use count::*;
