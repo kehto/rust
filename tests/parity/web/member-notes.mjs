@@ -18,7 +18,7 @@ const conformance = [
   ['ProbeEndpoint', 'evidence',
     'Match ProbeEndpoint::Bound(evidence) for FrameEvidence or Rejected(reason) for a failed admission.'],
   ['ProbeEndpoint', 'report',
-    'CollectContext::send returns the deliveries for an operation. Read ConformanceRun.transcript for the recorded traffic across scenarios.'],
+    'Read replies from CollectContext::send and the recorded traffic in ConformanceRun.transcript. Query the browser.observations control for browser evidence.'],
   ['ProbeEndpoint', 'waitMark signal forge',
     'The browser driver runs the built-in synchronization and forgery checks. For a custom probe, implement TargetSession::control or trigger and drive it through CollectContext.'],
   ['RunOptions', 'onCheck',
@@ -26,9 +26,9 @@ const conformance = [
   ['Scenario', 'coverage',
     'Populate ScenarioEvidence.coverage in the collect function that records the check results.'],
   ['TargetSession', 'loadRogue',
-    'Send to an unregistered label to test native routing. A separate browser probe is needed to exercise an unregistered iframe handshake.'],
+    'Run kehto conformance --browser to exercise a second, unregistered iframe. Inspect unregistered in the browser.observations control for its attempted handshake and replies.'],
   ['TargetSession', 'loadFaultedProbe',
-    'Run the browser target to exercise malformed handoff. Custom browser scenarios can supply a process through BrowserOptions.driver.'],
+    'Run kehto conformance --browser. Inspect bootstrapFaults and replacements in the browser.observations control for malformed handshakes and changes after binding.'],
   ['TargetSession', 'revocations',
     'Read TargetSession::revocations or CollectContext::revocations in observation order. Native records omit frame_removed.'],
   ['TargetSession', 'transcript',
@@ -113,7 +113,7 @@ const shared = [
   ['NapEnforceConfig', 'checkAcl resolveIdentityByWindowId onAclCheck',
     'Pass NapEnforceConfig to kehto_runtime::create_nap_enforce_gate_with. Resolve the identity from the authenticated window ID.'],
   ['PendingUpdate', 'resolve',
-    'Observe changes through RuntimeAdapter.on_pending_update. Resolve the user decision in the host and call Runtime::clear_pending_update with the original session token.'],
+    'Attach a callback with PendingUpdate::with_resolver before set_pending_update. Resolve once with PendingUpdateAction::Accept or Block. Check the original session token and clear the proposal in the host.'],
 ]
 
 function hostHooks(suffix) {
