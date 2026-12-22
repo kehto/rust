@@ -1,11 +1,12 @@
 //! Runtime ownership, session retirement and service attachment.
 
 use crate::{
-    ALL_CAPABILITIES, AclPersistence, AclStateContainer, DefaultPolicy, EnforceResult, Identity,
-    IncRuntime, ManifestCache, ManifestPersistence, PermissionAdmission, PermissionPrincipal,
-    RelayHandler, RuntimePermissions, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
-    SessionEntry, SessionRegistry, SessionToken, StatePersistence, UnrecognizedTypeDiagnostic,
-    service::ServicePolicy,
+    ALL_CAPABILITIES, AclPersistence, AclStateContainer, DefaultPolicy, EnforceResult,
+    FirewallObserver, FocusContextProvider, Identity, IncRuntime, LegacyFirewallAdapter,
+    ManifestCache, ManifestPersistence, PermissionAdmission, PermissionPrincipal, RelayHandler,
+    RuntimePermissions, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext, SessionEntry,
+    SessionRegistry, SessionToken, StatePersistence, UnrecognizedTypeDiagnostic,
+    legacy::LegacyGate, service::ServicePolicy,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -64,6 +65,12 @@ pub struct RuntimeAdapter {
     pub state_persistence: Box<dyn StatePersistence>,
     /// Optional manager for document admission, operation prompts and time budgets.
     pub permissions: Option<RuntimePermissions>,
+    /// Host-attested focus for temporal policies.
+    pub get_focus_context: Option<FocusContextProvider>,
+    /// Behavioral migration adapter for hosts without scoped approvals.
+    pub legacy_firewall: Option<Box<dyn LegacyFirewallAdapter>>,
+    /// Observe legacy blocks, questions and flags.
+    pub on_firewall_event: Option<FirewallObserver>,
     /// Relay pool, signing, cache, time and event delivery configuration.
     pub relay: RelayHandler,
     /// Endpoint generator and channel router.
@@ -84,6 +91,8 @@ pub struct Runtime {
     pub(crate) pending: BTreeMap<String, PermissionPrincipal>,
     pub(crate) admissions: BTreeMap<String, PermissionAdmission>,
     pub(crate) permissions: Option<Arc<Mutex<RuntimePermissions>>>,
+    pub(crate) focus: Option<FocusContextProvider>,
+    pub(crate) legacy: Option<LegacyGate>,
     pub(crate) services: ServiceRegistry,
     pub(crate) contexts: BTreeMap<String, ServiceRuntimeContext>,
     pub(crate) acl: AclStateContainer,
@@ -140,11 +149,19 @@ impl Runtime {
         if cache.load().is_err() {
             warn("[KEHTO_MANIFEST_CACHE] Ignored unreadable manifest metadata.");
         }
+        let legacy = LegacyGate::new(
+            adapter.permissions.is_some(),
+            adapter.legacy_firewall,
+            adapter.on_firewall_event,
+            &mut warn,
+        );
         let mut runtime = Self {
             sessions: SessionRegistry::default(),
             pending: BTreeMap::new(),
             admissions: BTreeMap::new(),
             permissions: adapter.permissions.map(|p| Arc::new(Mutex::new(p))),
+            focus: adapter.get_focus_context,
+            legacy,
             services: BTreeMap::new(),
             contexts: BTreeMap::new(),
             acl,
@@ -179,7 +196,7 @@ impl Runtime {
     }
 
     /// Attach a fresh verified source. With scoped permissions, use
-    /// [`Self::prepare_admission`] and [`Self::register_admitted_session`] to prompt
+    /// [`Self::prepare_admission_for`] and [`Self::register_admitted_session`] to prompt
     /// before running the document. Failed registrations return an inactive token.
     pub fn register_session(&mut self, entry: SessionEntry) -> SessionToken {
         let id = &entry.window_id;
@@ -207,6 +224,9 @@ impl Runtime {
     }
 
     pub(crate) fn bind(&mut self, entry: SessionEntry) -> SessionToken {
+        if let Some(adapter) = self.legacy_firewall() {
+            adapter.reset_init_budget(&entry.window_id);
+        }
         self.relay.register_pubkey(&entry.window_id, &entry.pubkey);
         let token = self.sessions.register(entry);
         self.refresh_window(token.window_id());
@@ -376,6 +396,9 @@ impl Runtime {
         self.outgoing.clear();
         let _ = self.manifest_cache.persist();
         self.acl.persist();
+        if let Some(gate) = &mut self.legacy {
+            gate.adapter.persist();
+        }
     }
 }
 

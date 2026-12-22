@@ -385,6 +385,30 @@ fn host_identity_hook_and_safe_fallbacks_preserve_the_request_id() {
 }
 
 #[test]
+fn notifications_without_a_host_service_report_their_actual_status() {
+    let mut runtime = Runtime::default();
+    runtime.register_session(session("tab").with_domains(["notify"]));
+    let permission = json!({"type":"notify.permission.request","id":"p1"});
+    let denied = json!({"type":"notify.permission.result","id":"p1","granted":false});
+    assert_eq!(
+        runtime.handle_message("tab", &permission)[0].message,
+        denied
+    );
+    let request = json!({"type":"notify.send","id":"n3","notification":{"title":"Hi"}});
+    let failed =
+        json!({"type":"notify.send.result","id":"n3","error":"notification service unavailable"});
+    assert_eq!(runtime.handle_message("tab", &request)[0].message, failed);
+    assert!(
+        runtime
+            .handle_message(
+                "tab",
+                &json!({"type":"notify.dismiss","notificationId":"unknown"})
+            )
+            .is_empty()
+    );
+}
+
+#[test]
 fn native_inc_and_relay_dispatch_apply_source_target_and_revocation_checks() {
     let mut runtime = Runtime::default();
     let mut sender = session("from");

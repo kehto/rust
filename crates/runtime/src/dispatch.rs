@@ -54,6 +54,11 @@ impl Runtime {
         if action.is_empty() || !self.live_source(id, domain) {
             return vec![];
         }
+        if let (Some(provider), Some(policy)) = (&self.focus, &self.permissions)
+            && let Ok(mut manager) = policy.try_lock()
+        {
+            manager.set_focused(id, provider(id).focused);
+        }
         let mut responses = Vec::new();
         if request_actions(domain).is_some() {
             if !is_nap_request(kind) {
@@ -65,12 +70,15 @@ impl Runtime {
             if domain != "link" && !self.can_access(id, domain) {
                 return vec![];
             }
-            if let Some(cap) = resolve_capabilities_nap(kind).sender_cap
+            let sender_cap = resolve_capabilities_nap(kind).sender_cap;
+            if let Some(cap) = sender_cap
                 && !self.enforce(id, cap)
             {
                 responses.extend(denial(message, &format_denial_reason(cap)));
             } else if let Some(reason) = self.charge(id, domain, kind) {
                 responses.extend(denial(message, reason));
+            } else if let Some(reason) = self.legacy_denial(id, message, sender_cap) {
+                responses.extend(denial(message, &reason));
             } else {
                 self.dispatch(id, domain, message, &mut responses);
             }
@@ -145,6 +153,9 @@ impl Runtime {
         if let Some(cap) = cap
             && (!ALL_CAPABILITIES.contains(&cap.as_str()) || !self.enforce(id, cap))
         {
+            return;
+        }
+        if self.legacy_denial(id, message, cap.as_deref()).is_some() {
             return;
         }
         if let Some(policy) = &self.permissions {
@@ -234,7 +245,7 @@ impl Runtime {
                         }
                     }
                     responses.push(response);
-                } else if self.unrouted.insert(domain.into()) {
+                } else if domain != "notify" && self.unrouted.insert(domain.into()) {
                     (self.warn)(&format!(
                         "[KEHTO_UNROUTED_SERVICE_DOMAIN] Register the {domain} service before exposing it. Warned once per domain per runtime."
                     ));

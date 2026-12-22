@@ -1,6 +1,5 @@
 //! Denials use each NAP's own result shape. Unknown types receive no reply.
 
-use crate::is_nap_request;
 use serde_json::{Value, json};
 
 pub(crate) fn field<'a>(msg: &'a Value, name: &str) -> &'a str {
@@ -52,9 +51,6 @@ fn intent(message: &Value, denied: bool) -> Value {
 
 pub(crate) fn denial(message: &Value, reason: &str) -> Option<Value> {
     let kind = field(message, "type");
-    if !is_nap_request(kind) {
-        return None;
-    }
     if let Some(reply) = canonical(message) {
         return Some(reply);
     }
@@ -101,7 +97,11 @@ pub(crate) fn denial(message: &Value, reason: &str) -> Option<Value> {
         ("link", "open") => json!({"status":"denied","error":reason}),
         ("cvm", _) => json!({"error":"policy denied"}),
         ("resource", "info" | "bytes" | "bytesMany") => {
-            return Some(json!({"type":format!("{kind}.error"),"id":id,"error":reason}));
+            // NAP-RESOURCE #80 defines a fixed machine code. A diagnostic
+            // belongs in message. There is no response to resource.cancel.
+            return Some(
+                json!({"type":format!("{kind}.error"),"id":id,"error":"blocked-by-policy","message":reason}),
+            );
         }
         ("inc", "subscribe" | "channel.open")
         | ("notify", "send")
@@ -124,6 +124,11 @@ pub(crate) fn fallback(message: &Value) -> Option<Value> {
             return Some(intent(message, false));
         }
         "keys.registerAction" => json!({"actionId":field(&message["action"],"id")}),
+        // A runtime with no notification backend cannot claim a delivery or
+        // grant. NAP-NOTIFY #11 still requires the correlated result.
+        "notify.permission.request" | "notify.send" => {
+            return denial(message, "notification service unavailable");
+        }
         "media.session.create" => match field(message, "owner") {
             "napplet" => json!({"owner":"napplet","error":"media service unavailable"}),
             "shell" => json!({"owner":"shell","error":"unsupported owner mode"}),
