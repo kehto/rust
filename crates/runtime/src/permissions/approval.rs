@@ -67,6 +67,7 @@ pub enum ApprovalAnswer {
 pub struct ApprovalSignal {
     request: Arc<AtomicBool>,
     generation: Arc<AtomicBool>,
+    endpoint: Option<Arc<AtomicBool>>,
 }
 
 impl ApprovalSignal {
@@ -77,9 +78,20 @@ impl ApprovalSignal {
         }
     }
 
-    /// Whether either the request or the endpoint has been cancelled.
+    /// A scoped service operation also ends when its service detaches.
+    pub(crate) fn bound_to(mut self, lease: Arc<AtomicBool>) -> Self {
+        self.endpoint = Some(lease);
+        self
+    }
+
+    /// Whether the request, its permission generation or its service has been cancelled.
     pub fn aborted(&self) -> bool {
-        self.request.load(Ordering::Acquire) || self.generation.load(Ordering::Acquire)
+        self.request.load(Ordering::Acquire)
+            || self.generation.load(Ordering::Acquire)
+            || self
+                .endpoint
+                .as_ref()
+                .is_some_and(|lease| lease.load(Ordering::Acquire))
     }
 
     /// Return [`ApprovalFailure::Cancelled`] when the operation must stop.
@@ -161,4 +173,38 @@ pub fn snapshot_approval_envelope(message: &Value) -> Option<Value> {
     }
     visit(message, 0, &mut 8192, &mut 1_048_576)?;
     Some(message.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retiring_a_service_ends_only_its_bound_operation() {
+        let policy = Arc::new(AtomicBool::new(false));
+        let lease = Arc::new(AtomicBool::new(false));
+        let original = ApprovalSignal::issued(policy.clone());
+        let bound = original.clone().bound_to(lease.clone());
+        let copy = bound.clone();
+        assert!(bound.check().is_ok());
+        lease.store(true, Ordering::Release);
+        assert!(copy.aborted() && bound.aborted());
+        assert!(!original.aborted());
+        let replacement = original.clone().bound_to(Arc::default());
+        assert!(!replacement.aborted());
+        policy.store(true, Ordering::Release);
+        assert!(original.aborted() && replacement.aborted());
+    }
+
+    #[test]
+    fn an_individual_abort_propagates_through_a_lease_without_revoking_a_sibling() {
+        let policy = Arc::new(AtomicBool::new(false));
+        let lease = Arc::new(AtomicBool::new(false));
+        let original = ApprovalSignal::issued(policy.clone());
+        let first = original.clone().bound_to(lease.clone());
+        let sibling = ApprovalSignal::issued(policy).bound_to(lease);
+        first.cancel();
+        assert!(first.aborted() && original.aborted());
+        assert!(!sibling.aborted());
+    }
 }
