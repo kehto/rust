@@ -123,6 +123,13 @@ fn channel_lifecycle_notices_survive_acl_withdrawal_and_end_with_the_port() {
     let open = json!({"type":"inc.channel.open","id":"x","target":endpoint});
     let delivery = runtime.handle_bound_message(&sender, &open);
     assert_eq!(delivery[0].message["type"], "inc.channel.opened");
+    assert_eq!(delivery[1].message["type"], "inc.channel.open.result");
+    assert_eq!(delivery[1].message["id"], "x");
+    assert_eq!(
+        delivery[1].message["channelId"],
+        delivery[0].message["channelId"]
+    );
+    assert!(runtime.revoke(&source("one").identity(), "relay:read"));
     assert!(runtime.revoke(&who, "relay:read"));
     let terminal = runtime.poll();
     assert_eq!(terminal.len(), 2);
@@ -132,6 +139,15 @@ fn channel_lifecycle_notices_survive_acl_withdrawal_and_end_with_the_port() {
         .unwrap();
     assert_eq!(close.message["type"], "inc.channel.closed");
     assert!(!delivery[0].is_revoked());
+    assert!(!delivery[1].is_revoked());
+    assert!(terminal.iter().all(|notice| !notice.is_revoked()));
+    assert!(
+        terminal
+            .iter()
+            .all(|notice| notice.message["channelId"] == delivery[1].message["channelId"])
+    );
+    runtime.destroy_bound_window(&sender);
+    assert!(delivery[1].is_revoked());
     runtime.grant(&who, "relay:read");
     runtime.revoke(&who, "relay:read");
     assert!(!close.is_revoked());

@@ -78,16 +78,20 @@ impl Scope {
             .or_else(|| kind.strip_suffix(".error"))
             .unwrap_or(kind);
         let caps = resolve_capabilities_nap(operation);
+        // NAP-INC requires both endpoints to see handle creation before
+        // terminal closure, including a close caused by ACL withdrawal.
+        let lifecycle = matches!(
+            kind,
+            "inc.channel.opened" | "inc.channel.open.result" | "inc.channel.closed"
+        );
         let capability = match kind {
             "keys.action" | "keys.bindings" => Some("keys:bind"),
-            "inc.channel.opened" | "inc.channel.closed" => None,
+            _ if lifecycle => None,
             _ => caps.sender_cap.or(caps.recipient_cap),
         };
         Self {
             window: window.into(),
-            // These ordered channel lifecycle notices must survive an ACL
-            // withdrawal. A replacement transport still invalidates them.
-            domain: if matches!(kind, "inc.channel.opened" | "inc.channel.closed") {
+            domain: if lifecycle {
                 String::new()
             } else {
                 domain.into()
