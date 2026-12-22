@@ -16,6 +16,10 @@ use kehto_shell::{
 };
 use serde_json::{Value, json};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::{Duration, Instant};
 
 const SCOPED: &str = "wss://relay.example.com";
@@ -55,6 +59,7 @@ struct Subscription {
 }
 
 struct Pool {
+    fail_planning: Arc<AtomicBool>,
     selected: Sender<Vec<Value>>,
     subscribed: Sender<Subscription>,
     release: Option<Receiver<()>>,
@@ -63,6 +68,10 @@ struct Pool {
 
 impl RelayPoolServiceOptions for Pool {
     fn select_relay_tier(&mut self, filters: &[Value]) -> Vec<String> {
+        assert!(
+            !self.fail_planning.load(Ordering::Acquire),
+            "relay actor failed"
+        );
         self.selected.send(filters.to_vec()).unwrap();
         if let Some(release) = self.release.take() {
             release.recv_timeout(TIMEOUT).unwrap();
@@ -119,6 +128,7 @@ impl CacheServiceOptions for Cache {
 }
 
 struct Host {
+    fail_planning: Arc<AtomicBool>,
     worker: RuntimeWorker,
     token: SessionToken,
     selected: Receiver<Vec<Value>>,
@@ -153,7 +163,9 @@ impl Host {
         let (sub, subscribed) = mpsc::channel();
         let (cache, cached) = mpsc::channel();
         let (close, closed) = mpsc::channel();
+        let fail_planning = Arc::new(AtomicBool::new(false));
         let pool = Pool {
+            fail_planning: fail_planning.clone(),
             selected: select,
             subscribed: sub,
             release,
@@ -180,6 +192,7 @@ impl Host {
         let mut worker = start_runtime_worker(runtime, options).unwrap();
         let token = register(&mut worker);
         Self {
+            fail_planning,
             worker,
             token,
             selected,
@@ -337,4 +350,34 @@ fn reused_window_cannot_receive_old_events_and_only_read_revocation_ends_the_str
     );
     assert!(!(next.callback)(RelayDelivery::event(event())));
     assert!(host.worker.drain_deliveries().is_empty());
+}
+
+#[test]
+fn service_failure_ends_live_work_once_and_keeps_the_runtime_bound() {
+    let mut host = Host::new(false, None);
+    let (active, replies) = host.open(&subscribe("manifest"));
+    assert!(replies.is_empty());
+    let query = |id: &str| json!({"type":"relay.query","id":id,"filters":[{"kinds":[35129]}]});
+    let (reading, replies) = host.open(&query("reading"));
+    assert!(replies.is_empty());
+    assert!((reading.callback)(RelayDelivery::event(event())));
+    host.fail_planning.store(true, Ordering::Release);
+    let first = host.dispatch(&query("planning"));
+    let terminal = host.collect(first, 3);
+    assert!(terminal.contains(
+        &json!({"type":"relay.closed","subId":"manifest","reason":"relay service unavailable"})
+    ));
+    assert!(terminal.contains(
+        &json!({"type":"relay.query.result","id":"planning","error":"relay service unavailable"})
+    ));
+    // Web relay-query.ts ends an executing query on relay.closed without
+    // disclosing the transport reason or the partial event list.
+    assert!(terminal.contains(
+        &json!({"type":"relay.query.result","id":"reading","error":"relay query closed"})
+    ));
+    assert!(host.worker.is_current(&host.token));
+    assert!(host.worker.get_service_worker_stats().is_empty());
+    assert!(host.worker.drain_deliveries().is_empty());
+    assert!(!(active.callback)(RelayDelivery::Eose));
+    assert!(!(reading.callback)(RelayDelivery::Eose));
 }

@@ -95,7 +95,7 @@ Use `RuntimeWorkerOptions::policy` to adjust the defaults. The worker applies th
 
 A zero RPC, startup or planning timeout disables that timer. A zero revocation deadline allows no waiting. The ordinary route limit has a minimum of one. At the limit, the oldest reply can use the same live window's latest route. The service reports `KEHTO_SERVICE_WORKER_ROUTES_EVICTED` once.
 
-When a service thread fails, the runtime ends its outstanding relay work with `relay service unavailable`. Other services remain usable. A failed runtime exchange, missed revocation deadline or overflowing runtime queue closes the runtime link. The bridge revokes remaining bindings on its next availability check. Keep polling and remove the corresponding mounts before starting a replacement.
+When a service thread fails, open subscriptions, pending publications, and requests still waiting for a plan report `relay service unavailable`. A query already collecting results reports `relay query closed` and discards partial results, matching the web runtime. Other services remain usable. A failed runtime exchange, missed revocation deadline or overflowing runtime queue closes the runtime link. The bridge revokes remaining bindings on its next availability check. Keep polling and remove the corresponding mounts before starting a replacement.
 
 ## What changes from Kehto web
 
