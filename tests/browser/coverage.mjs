@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { counters, merge } from './lib/coverage.mjs';
+import { changedLines, counters, localChanges, merge } from './lib/coverage.mjs';
 
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const run = spawnSync(process.execPath, [cli, 'test', '--project=chromium'], {
@@ -13,12 +13,18 @@ const run = spawnSync(process.execPath, [cli, 'test', '--project=chromium'], {
 if (run.error) throw run.error;
 if (run.status !== 0) process.exit(run.status ?? 1);
 
-const dir = resolve('test-results');
+const dir = resolve(process.env.KEHTO_BROWSER_RESULTS ?? 'test-results');
 const totals = counters();
 for (const path of readdirSync(dir, { recursive: true })) {
   if (!path.endsWith('projection-lines.json')) continue;
   const report = JSON.parse(readFileSync(resolve(dir, path), 'utf8'));
   for (const file of Object.keys(totals)) merge(totals[file], report[file]);
+}
+
+for (const line of changedLines) {
+  if (!Object.hasOwn(totals[localChanges], line)) {
+    throw new Error('No coverage data for locally changed prelude line ' + line);
+  }
 }
 
 const summary = {};
@@ -30,9 +36,10 @@ for (const [file, lines] of Object.entries(totals)) {
   const informational = file === 'vendor/prelude.html';
   summary[file] = { covered, total, missed, informational };
   const percentage = (100 * covered / total).toFixed(2);
-  console.log(file, covered + '/' + total, percentage + '%', informational ? '(upstream, informational)' : '');
+  const note = informational ? ' (upstream, informational)' : '';
+  process.stdout.write(`${file} ${covered}/${total} ${percentage}%${note}\n`);
   if (!informational && missed.length) {
-    console.error(file, 'uncovered lines', missed.join(', '));
+    process.stderr.write(`${file} uncovered lines ${missed.join(', ')}\n`);
     process.exitCode = 1;
   }
 }
