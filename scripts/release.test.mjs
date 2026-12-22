@@ -131,15 +131,19 @@ test('the coverage gate detects a missing public crate or omitted host', t => {
   const options = fixture(t);
   const script = join(workspace.workspace_root, 'scripts', 'coverage.mjs');
   mkdirSync(options.env.CARGO_TARGET_DIR);
-  function report(...dirs) {
+  function report(dirs, functions = { count: 1, covered: 1 }) {
     const files = dirs.map(dir => ({
       filename: join(options.cwd, dir, 'src/lib.rs'),
-      summary: { lines: { count: 1, covered: 1 } },
+      summary: { lines: { count: 1, covered: 1 }, functions },
     }));
     writeFileSync(join(options.cwd, 'target/coverage.json'), JSON.stringify({ data: [{ files }] }));
     return spawnSync(process.execPath, [script], options);
   }
-  assert.match(report('examples/host-shell').stderr, /No instrumented Rust lines for kehto-acl/);
-  assert.match(report('crates/acl').stderr, /No instrumented Rust lines for kehto-host-shell/);
-  assert.equal(report('crates/acl', 'examples/host-shell').status, 0);
+  assert.match(report(['examples/host-shell']).stderr, /No instrumented Rust lines for kehto-acl/);
+  assert.match(report(['crates/acl']).stderr, /No instrumented Rust lines for kehto-host-shell/);
+  const complete = ['crates/acl', 'examples/host-shell'];
+  assert.match(report(complete, { count: 0, covered: 0 }).stderr, /No instrumented Rust functions/);
+  const rounded = { count: 46_052, covered: 46_051, percent: 100 };
+  assert.match(report(complete, rounded).stderr, /covered 46051\/46052 functions/);
+  assert.equal(report(complete).status, 0);
 });

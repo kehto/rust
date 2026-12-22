@@ -46,7 +46,9 @@ cargo publish --workspace --locked --registry crates-io --dry-run
 ```
 
 `scripts/coverage.sh` fails if a public crate or Field desk contributes no
-instrumented lines, or if even one instrumented Rust line goes untested.
+instrumented lines or functions. It compares the exact counts in every file
+and fails on a single uncovered line or function, even if the displayed
+percentage rounds to 100%.
 It uses cargo-llvm-cov's standard exclusions for tests and benchmarks and
 explicitly includes the example. Read `target/coverage.json` for per-file
 totals and the terminal output for missed lines.

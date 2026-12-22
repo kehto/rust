@@ -40,7 +40,7 @@ tests use local Git repositories to simulate missing or changed draft refs.
 
 The workspace job runs a [Cargo dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html)
 that builds interdependent crates together. Coverage fails on any uncovered
-instrumented Rust line. It also checks that every public crate and the host
+instrumented Rust line or function. It also checks that every public crate and the host
 example contributed lines to the report. Test harnesses and benchmarks
 follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,
 Firefox and WebKit. The macOS job also runs Field desk in a native Swift

@@ -12,7 +12,13 @@ const expected = packages.filter(pkg => pkg.publish?.length !== 0 || pkg.name ==
 for (const pkg of expected) {
   const src = join(dirname(pkg.manifest_path), 'src') + sep;
   const rows = files.filter(file => resolve(file.filename).startsWith(src));
-  const lines = rows.reduce((count, row) => count + row.summary.lines.count, 0);
-  if (!(lines > 0)) throw new Error('No instrumented Rust lines for ' + pkg.name);
-  console.log(pkg.name, lines, 'instrumented lines');
+  for (const metric of ['lines', 'functions']) {
+    const total = rows.reduce((count, row) => count + row.summary[metric].count, 0);
+    if (!(total > 0)) throw new Error('No instrumented Rust ' + metric + ' for ' + pkg.name);
+    for (const { filename, summary } of rows) {
+      const { covered, count } = summary[metric];
+      if (covered !== count) throw new Error(filename + ' covered ' + covered + '/' + count + ' ' + metric);
+    }
+    console.log(pkg.name, total, 'instrumented', metric);
+  }
 }
