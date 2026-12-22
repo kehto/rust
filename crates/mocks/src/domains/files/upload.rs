@@ -110,8 +110,10 @@ fn completed(id: &str, rail: &str, data: &[u8], mime: &str, name: &str) -> Value
         .map(|i| &name[i..])
         .filter(|ext| ext[1..].bytes().all(|b| b.is_ascii_alphanumeric()))
         .unwrap_or_else(|| extension_for_mime(mime));
+    let servers = &crate::domains::INITIAL["blossom"]["serverList"];
     let host = if rail == "nip96" { "files" } else { rail };
-    let url = format!("https://{host}.example.org/{hash}{extension}");
+    let origin = text(&servers[0]).replacen("blossom.", &format!("{host}."), 1);
+    let url = format!("{origin}/{hash}{extension}");
     let mut tags = vec![
         json!(["url", url]),
         json!(["m", mime]),
@@ -122,7 +124,8 @@ fn completed(id: &str, rail: &str, data: &[u8], mime: &str, name: &str) -> Value
     let mut result = json!({"ok":true,"uploadId":id,"status":"complete","rail":rail,
         "url":url,"sha256":hash,"originalSha256":hash,"size":data.len(),"mimeType":mime});
     if rail == "blossom" {
-        result["fallbackUrls"] = json!([format!("https://cdn.example.net/{hash}{extension}")]);
+        let fallback = text(&servers[1]);
+        result["fallbackUrls"] = json!([format!("{fallback}/{hash}{extension}")]);
     }
     if mime.starts_with("image/") {
         result["dimensions"] = json!({"width":1280,"height":720});

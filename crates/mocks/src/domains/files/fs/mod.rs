@@ -364,9 +364,10 @@ pub(super) fn destroy(state: &mut Value, window: &str) {
 }
 
 impl MockService {
-    /// Script the next file picker once. Use `"cancelled"` to model dismissal.
+    /// Script the next file picker once. Dismiss an FS picker with `"cancelled"`
+    /// or a Hashtree picker with `"cancel"`.
     pub fn set_next_pick(&self, pick: impl Into<Value>) {
-        if self.domain() == "fs" {
+        if matches!(self.domain(), "fs" | "hashtree") {
             self.mock.lock().data["nextPick"] = pick.into();
         }
     }
