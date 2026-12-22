@@ -36,6 +36,7 @@ An ACL key uses the d-tag and verified artifact hash. The runtime converts capab
 | Inspect the message mapping | `resolve_capabilities_nap`, `cap_to_bit` and `bits_to_capabilities` |
 | Set the storage allowance | `set_quota` and `get_quota`, in bytes |
 | Restore a trusted saved snapshot | `try_deserialize` with the default `json` feature |
+| Inspect a damaged Web export | `deserialize_with_report` and a host diagnostic sink. Review the result before granting access. |
 | Update live windows | [Runtime](./runtime.md) grant, block and revoke methods |
 
 The low-level `CAP_ALL` preserves an older mask. The runtime uses `RUNTIME_CAP_ALL` when seeding permissive entries. Keep capability checks and route validation separate. A missing mapping cannot establish that an envelope is a valid request.

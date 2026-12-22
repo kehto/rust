@@ -72,8 +72,10 @@ a channel and checks channel membership on subsequent sends.
    like the older `pubkey:dTag:hash` format. Counting colons alone can
    silently change the owner of a grant.
 2. Keep the original bytes and load them with `try_deserialize`. If it fails,
-   preserve the previous policy or stop the import. The compatibility reader
-   `deserialize` can recover a damaged record as an empty permissive state.
+   preserve the previous policy or stop the import. To inspect an old export
+   separately, `deserialize_with_report` emits one `KEHTO_ACL_WEB_RECOVERY`
+   warning per affected import. A damaged record can recover as an empty
+   permissive state. Never apply a recovered policy automatically.
 3. For a known publisher-prefixed store, use `migrate_acl_state_with_report`
    in place of `migrateAclState`. Review merged entries before saving.
 4. Save the new snapshot and its version together. Roll back by restoring the
