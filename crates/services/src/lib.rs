@@ -36,3 +36,6 @@ pub use notification::*;
 
 pub mod llm;
 pub use llm::*;
+
+mod media;
+pub use media::*;
