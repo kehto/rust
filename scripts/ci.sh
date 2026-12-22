@@ -14,10 +14,17 @@ cargo test --locked -p kehto-acl --no-default-features
 cargo test --locked -p kehto-conformance --no-default-features
 cargo run --locked -p kehto-cli -- conformance --profile full --reporter json --out target/full.json
 test -s target/full.json
-node --test --experimental-test-coverage \
-  --test-coverage-include=scripts/release.mjs --test-coverage-include=scripts/coverage.mjs \
-  --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \
-  scripts/*.test.mjs crates/shell/src/projection/binding.test.mjs
+# Keep the isolated guard scripts available until Node has read the V8 report.
+(
+  KEHTO_DOCS_TEST_PARENT=$(mktemp -d target/docs-checks.XXXXXXXX)
+  export KEHTO_DOCS_TEST_PARENT
+  trap 'rm -r -- "$KEHTO_DOCS_TEST_PARENT"' EXIT
+  node --test --experimental-test-coverage \
+    --test-coverage-include=scripts/release.mjs --test-coverage-include=scripts/coverage.mjs \
+    --test-coverage-include="$KEHTO_DOCS_TEST_PARENT/*/scripts/*.mjs" \
+    --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \
+    scripts/*.test.mjs crates/shell/src/projection/binding.test.mjs
+)
 scripts/quality.sh
 scripts/docs.sh
 node scripts/parity.mjs audit

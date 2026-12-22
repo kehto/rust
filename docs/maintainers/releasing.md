@@ -29,8 +29,9 @@ conformance report.
 
 The release tests package a temporary workspace offline. They exercise an
 initial upload plan and a retry against a fixture registry index. The test
-gate requires full line, branch and function coverage of the release planner
-and the script that checks Rust coverage reports.
+gate requires full line, branch and function coverage of the release planner,
+the Rust coverage report check and both documentation checks. The docs
+tests use local Git repositories to simulate missing or changed draft refs.
 
 The workspace job runs a [Cargo dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html)
 that builds interdependent crates together. Coverage fails on any uncovered

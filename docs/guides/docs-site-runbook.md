@@ -23,6 +23,7 @@ with Ctrl+C.
 | While editing | Command |
 | --- | --- |
 | Preview live Markdown changes | `npm --prefix docs run dev` |
+| Exercise the documentation and pin checks offline | `node --test scripts/ci-docs.test.mjs` |
 | Check protocol links against the local pins | `node scripts/protocols.mjs --check` |
 | Check pages, README links and navigation | `node scripts/check-docs.mjs` |
 | Compile and run Rust examples from the manual | `cargo test --locked --doc -p kehto-doc-tests` |
@@ -60,7 +61,8 @@ workspace release at 0.1.0 uses this row.
 
 For a library, link to the generated crate index. For example,
 `kehto-rate-limit` uses `/api/kehto_rate_limit/index.html`. The CLI page
-describes the executable. If a link fails, inspect the generated files in
+covers the executable and links to `/api/kehto_cli/index.html` for embedders.
+If a link fails, inspect the generated files in
 `site/api/`, correct the source Markdown and rebuild.
 
 ## Update protocol references
