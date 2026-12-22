@@ -205,6 +205,15 @@ fn ordered_sessions(state: &Value) -> Vec<String> {
     records.into_iter().map(|(id, _)| id.clone()).collect()
 }
 
+fn session_id(rng: &mut crate::SeededRng, sessions: &Value) -> String {
+    loop {
+        let id = format!("sess-{}", rng.hex(8));
+        if sessions.get(&id).is_none() {
+            return id;
+        }
+    }
+}
+
 fn open(c: &mut MockRouteContext<'_>, state: &mut Value) {
     let req = &c.message["request"];
     let scope = match request_scope(req) {
@@ -212,12 +221,7 @@ fn open(c: &mut MockRouteContext<'_>, state: &mut Value) {
         Err(reason) => return c.fail(reason),
     };
     let settings = options(c.options, "webrtc");
-    let id = loop {
-        let id = format!("sess-{}", c.rng.hex(8));
-        if state["sessions"].get(&id).is_none() {
-            break id;
-        }
-    };
+    let id = session_id(c.rng, &state["sessions"]);
     let mut session = json!({"id":id,"scope":scope,"channel":req["channel"].as_str().unwrap_or("data"),
         "state":"connecting","ordered":req["ordered"]!=false,
         "maxPayloadBytes":settings["maxPayloadBytes"].as_u64().unwrap_or(65536)});
@@ -282,11 +286,13 @@ fn send(c: &mut MockRouteContext<'_>, state: &Value, id: &str) {
     }
     c.reply(json!({}));
     fields["from"] = record["identity"].clone();
-    for other in items(&record["partners"]) {
-        let partner = &state["sessions"][text(other)];
-        if partner["session"]["state"] == "open" {
-            emit(c.mailbox, partner, event(text(other), fields.clone()));
-        }
+    let recipients = items(&record["partners"])
+        .iter()
+        .map(|id| &state["sessions"][text(id)])
+        .filter(|partner| partner["session"]["state"] == "open");
+    for partner in recipients {
+        let target = text(&partner["session"]["id"]);
+        emit(c.mailbox, partner, event(target, fields.clone()));
     }
     if record["loopback"] == true {
         fields["from"] = record["peers"][0].clone();
@@ -446,5 +452,20 @@ impl MockService {
             Some(reason.unwrap_or("peer disconnected")),
         );
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::create_seeded_rng;
+
+    #[test]
+    fn seeded_ids_do_not_replace_an_existing_session() {
+        let mut rng = create_seeded_rng(1);
+        let mut repeated = rng.clone();
+        let occupied = session_id(&mut rng, &json!({}));
+        let sessions = json!({(occupied.clone()):{"windowId":"another"}});
+        assert_ne!(session_id(&mut repeated, &sessions), occupied);
     }
 }

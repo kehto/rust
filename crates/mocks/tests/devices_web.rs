@@ -33,7 +33,11 @@ fn device_control(service: &mut MockService, domain: &str, method: &str, args: &
         "connect" => service.gamepad_connect(args[0].clone()),
         "peerAnswer" => return json!(service.webrtc_peer_answer(string(0))),
         "peerMessage" => {
-            return json!(service.webrtc_peer_message(string(0), args[1].clone(), args[2].as_str()));
+            return json!(service.webrtc_peer_message(
+                string(0),
+                args[1].clone(),
+                args[2].as_str()
+            ));
         }
         "peerBytes" => {
             return json!(service.webrtc_peer_bytes(string(0), string(1), args[2].as_str()));

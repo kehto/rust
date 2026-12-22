@@ -40,6 +40,59 @@ pub fn canonical_ble_uuid(value: impl Into<Value>) -> String {
     uuid(&value.into())
 }
 
+fn canonical_id(value: &Value) -> Option<String> {
+    let id = uuid(value);
+    let valid = id.len() == 36
+        && id.bytes().enumerate().all(|(i, b)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        });
+    valid.then_some(id)
+}
+
+fn fixture_characteristic(ch: &Value) -> Option<Value> {
+    let id = canonical_id(&ch["uuid"])?;
+    let mut props = json!({});
+    for key in [
+        "read",
+        "write",
+        "writeWithoutResponse",
+        "notify",
+        "indicate",
+    ] {
+        if let Some(flag) = ch["properties"][key].as_bool() {
+            props[key] = json!(flag);
+        }
+    }
+    let data = bytes(&ch["value"]).unwrap_or_default();
+    Some(json!({"uuid": id, "properties": props, "value": data}))
+}
+
+// A custom GATT fixture is host input. Canonicalize UUIDs and retain only
+// the characteristic properties and bytes that NAP-BLE can report.
+pub(super) fn configure(device: &mut Value, input: &Value) {
+    let services: Vec<_> = items(&input["services"])
+        .iter()
+        .filter_map(|service| {
+            let id = canonical_id(&service["uuid"])?;
+            let characteristics: Vec<_> = items(&service["characteristics"])
+                .iter()
+                .filter_map(fixture_characteristic)
+                .collect();
+            Some(json!({"uuid": id, "characteristics": characteristics}))
+        })
+        .collect();
+    device["services"] = json!(services);
+    for key in ["id", "name"] {
+        if let Some(s) = input[key].as_str() {
+            device[key] = json!(s);
+        }
+    }
+}
+
 fn matches(device: &Value, f: &Value) -> bool {
     f.is_object()
         && items(&f["manufacturerData"]).is_empty()

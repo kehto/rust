@@ -1,7 +1,7 @@
 use super::{
     Engine, Mailbox, MockRouteContext, MockService, Value, increment, items, json, options, text,
 };
-use crate::FIXTURES;
+use crate::{FIXTURES, MockOptions};
 
 /// A neutral controller with the 17 buttons and 4 axes of the standard mapping.
 ///
@@ -22,7 +22,7 @@ fn released() -> Value {
 }
 
 fn sample(pad: &Value, live: bool) -> Value {
-    if pad.is_null() {
+    if !pad["axes"].is_array() || !pad["buttons"].is_array() {
         return Value::Null;
     }
     let mut value = json!({"index":pad["index"],"id":pad["id"],"mapping":pad["mapping"],"connected":true,
@@ -92,8 +92,11 @@ pub(super) fn unsubscribe(state: &mut Value, window: &str) {
     }
 }
 
-fn interval(state: &Value) -> u64 {
-    state["tickMs"].as_u64().unwrap_or(16).max(1)
+fn interval(config: &MockOptions) -> u64 {
+    options(config, "gamepad")["tickMs"]
+        .as_u64()
+        .unwrap_or(16)
+        .max(1)
 }
 
 pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
@@ -109,7 +112,7 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
     }
     deliver(state, c.mailbox, c.window_id);
     if options(c.options, "gamepad")["autoplay"] == true && state["nextTick"].is_null() {
-        state["nextTick"] = json!(c.now_ms.checked_add(interval(state)));
+        state["nextTick"] = json!(c.now_ms.checked_add(interval(c.options)));
     }
 }
 
@@ -126,8 +129,7 @@ fn clamped(value: f64, min: f64) -> Value {
 }
 
 pub(crate) fn advance(e: &mut Engine) {
-    let state = &mut e.data;
-    let tick_ms = interval(state);
+    let tick_ms = interval(&e.options);
     while let Some(due) = e.data["nextTick"].as_u64().filter(|n| *n <= e.now_ms) {
         e.data["nextTick"] = json!(due.checked_add(tick_ms));
         let phase = increment(&mut e.data["ticks"]) as f64 / 30.0;
@@ -208,6 +210,11 @@ impl MockService {
             let Some(index) = pad["index"].as_u64().and_then(|n| usize::try_from(n).ok()) else {
                 return;
             };
+            let mut slot = sample(&pad, true);
+            if slot.is_null() {
+                return;
+            }
+            slot["timestamp"] = json!(now);
             let pads = state["pads"].as_array_mut().expect("gamepad slots");
             if index >= pads.len() {
                 let Some(len) = index.checked_add(1) else {
@@ -218,8 +225,7 @@ impl MockService {
                 }
                 pads.resize(len, Value::Null);
             }
-            pads[index] = sample(&pad, true);
-            pads[index]["timestamp"] = json!(now);
+            pads[index] = slot;
         });
     }
 

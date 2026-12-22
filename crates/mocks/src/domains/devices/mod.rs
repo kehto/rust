@@ -23,7 +23,9 @@ pub use webrtc::mock_canonical_base64_length;
 pub(crate) fn configure(domain: &str, state: &mut Value, overrides: &Value) {
     match domain {
         "serial" if overrides["ports"].is_array() => state["ports"] = overrides["ports"].clone(),
-        "ble" if overrides["device"].is_object() => state["device"] = overrides["device"].clone(),
+        "ble" if overrides["device"].is_object() => {
+            ble::configure(&mut state["device"], &overrides["device"])
+        }
         "display" => display::configure(state, overrides),
         "gamepad" => gamepad::configure(state, overrides),
         _ => {}
@@ -158,6 +160,7 @@ pub(crate) fn destroy(domain: &str, state: &mut Value, window: &str, mailbox: &M
 pub(crate) fn revoke(domain: &str, e: &mut Engine, window: &str, capability: Option<&str>) {
     match domain {
         "serial" | "ble" if capability.is_none() => {
+            e.cancel_pending(window);
             for record in e.data["sessions"]
                 .as_object_mut()
                 .expect("device sessions map")
@@ -171,9 +174,11 @@ pub(crate) fn revoke(domain: &str, e: &mut Engine, window: &str, capability: Opt
             }
         }
         "webrtc" if capability.is_none_or(|cap| cap.starts_with("webrtc")) => {
+            e.cancel_pending(window);
             webrtc::revoke(&mut e.data, window, &e.mailbox)
         }
         "gamepad" if capability.is_none() => gamepad::unsubscribe(&mut e.data, window),
+        "display" if capability.is_none() => e.cancel_pending(window),
         _ => {}
     }
 }

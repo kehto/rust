@@ -4,10 +4,21 @@ use super::{MockRouteContext, MockService, Value, bytes, increment, items, json,
 use crate::store::strings;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 
+fn dimension(value: &Value) -> Option<usize> {
+    value
+        .as_u64()
+        .and_then(|n| usize::try_from(n).ok())
+        .filter(|n| *n > 0)
+}
+
 fn size(d: &Value) -> Option<(usize, usize)> {
-    let w = usize::try_from(d["width"].as_u64()?).ok()?;
-    let h = usize::try_from(d["height"].as_u64()?).ok()?;
-    (w > 0 && h > 0).then_some((w, h))
+    Some((dimension(&d["width"])?, dimension(&d["height"])?))
+}
+
+fn framebuffer(state: &Value, id: &str) -> Vec<u8> {
+    STANDARD
+        .decode(text(&state["framebuffers"][id]))
+        .expect("fixture RGB buffer")
 }
 
 pub(super) fn configure(state: &mut Value, settings: &Value) {
@@ -64,9 +75,7 @@ fn apply(state: &mut Value, msg: &Value, settings: &Value) -> Result<(), &'stati
         return Err("too-large");
     }
     // Work on a private framebuffer so a late invalid pixel aborts the whole batch.
-    let mut buffer = STANDARD
-        .decode(text(&state["framebuffers"][id]))
-        .expect("fixture RGB buffer");
+    let mut buffer = framebuffer(state, id);
     let mut seen = BTreeSet::new();
     for pixel in pixels {
         let coordinate = |v: &Value, limit: usize| {
@@ -110,9 +119,7 @@ impl MockService {
         if x >= w || y >= h {
             return None;
         }
-        let buffer = STANDARD
-            .decode(text(&e.data["framebuffers"][display_id]))
-            .ok()?;
+        let buffer = framebuffer(&e.data, display_id);
         let i = (y * w + x) * 3;
         Some([buffer[i], buffer[i + 1], buffer[i + 2]])
     }
