@@ -14,7 +14,7 @@ use std::{
 pub use kehto_conformance::cli::{ConformanceCliIo, ConformanceRunner};
 use kehto_conformance::{
     BrowserOptions, ConformanceRun,
-    cli::{ConformanceCliOptions, run_conformance_cli, start_live_ui},
+    cli::{ConformanceCliOptions, LiveUi, run_conformance_cli, start_live_ui},
     create_kehto_target, run_conformance,
 };
 
@@ -72,20 +72,23 @@ impl ConformanceRunner for KehtoRunner {
         options: &ConformanceCliOptions,
         io: &mut ConformanceCliIo<'_>,
     ) -> Result<(), String> {
-        let mut ui = start_live_ui(&self.executable, options)?;
-        writeln!(io.stdout, "Kehto conformance UI: {}", ui.url)
-            .and_then(|_| io.stdout.flush())
-            .map_err(|error| error.to_string())?;
-        while !self.stopped.load(Ordering::Acquire)
-            && ui.try_wait().map_err(|error| error.to_string())?.is_none()
-        {
+        let ui = start_live_ui(&self.executable, options)?;
+        self.wait_for_ui(ui, io).map_err(|error| error.to_string())
+    }
+}
+
+impl KehtoRunner {
+    fn wait_for_ui(&self, mut ui: LiveUi, io: &mut ConformanceCliIo<'_>) -> std::io::Result<()> {
+        writeln!(io.stdout, "Kehto conformance UI: {}", ui.url)?;
+        io.stdout.flush()?;
+        while !self.stopped.load(Ordering::Acquire) && ui.try_wait()?.is_none() {
             thread::sleep(Duration::from_millis(100));
         }
-        let status = ui.close().map_err(|error| error.to_string())?;
+        let status = ui.close()?;
         if status.success() {
             Ok(())
         } else {
-            Err(format!("UI exited with {status}"))
+            Err(std::io::Error::other(format!("UI exited with {status}")))
         }
     }
 }
@@ -124,5 +127,35 @@ pub fn run_kehto_cli(
             );
             1
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kehto_conformance::cli::start_harness_server;
+    use std::{path::Path, process::Command};
+
+    #[test]
+    fn child_failure_after_startup_is_a_harness_error() {
+        let options = ConformanceCliOptions::default();
+        let process = Command::new("node");
+        let mut command = process;
+        command.args([
+            "--eval",
+            r#"require('node:readline').createInterface({input:process.stdin}).once('line',()=>{
+            process.stdout.write('ready local-test\n')
+            process.exitCode = 3
+            process.stdin.destroy()
+        })"#,
+        ]);
+        let ui = start_harness_server(&mut command, Path::new("kehto"), &options).unwrap();
+        let runner = KehtoRunner::new("kehto");
+        let mut io = ConformanceCliIo {
+            stdout: &mut Vec::new(),
+            stderr: &mut Vec::new(),
+        };
+        let error = runner.wait_for_ui(ui, &mut io).unwrap_err();
+        assert!(error.to_string().contains("UI exited with"));
     }
 }

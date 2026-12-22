@@ -134,3 +134,55 @@ fn out_writes_the_full_report_to_a_file_and_prints_a_summary() {
     assert!(stdout.starts_with("NOT conformant:"));
     assert!(stdout.ends_with(&format!("Wrote junit report to {path}\n")));
 }
+
+#[test]
+fn the_ui_reports_startup_failures_without_returning_a_dead_handle() {
+    use std::{path::Path, process::Command};
+    for (mode, reason) in [
+        ("failed", "port in use"),
+        ("closed", "exited during startup"),
+        ("bad-encoding", "startup pipe failed"),
+    ] {
+        let mut command = Command::new("node");
+        command.args([
+            "--eval",
+            r#"require('node:readline').createInterface({input:process.stdin}).once('line',()=>{
+            if(process.argv[1]==='failed') process.stdout.write('port in use\n')
+            if(process.argv[1]==='bad-encoding') process.stdout.write(Buffer.from([0xff,10]))
+            process.stdin.destroy()
+        })"#,
+            mode,
+        ]);
+        let result = start_harness_server(
+            &mut command,
+            Path::new("kehto"),
+            &ConformanceCliOptions::default(),
+        )
+        .unwrap_err();
+        assert!(result.contains(reason), "{result}");
+    }
+}
+
+#[test]
+fn file_output_reports_a_failed_terminal_write_even_when_the_file_is_complete() {
+    let path = std::env::temp_dir().join(format!("kehto-silent-{}.xml", std::process::id()));
+    let mut errors = Vec::new();
+    let mut io = ConformanceCliIo {
+        stdout: &mut [].as_mut_slice(),
+        stderr: &mut errors,
+    };
+    let status = run_conformance_cli(
+        &["--reporter", "junit", "--out", path.to_str().unwrap()],
+        &mut io,
+        &mut Runner::default(),
+    );
+    let saved = fs::read_to_string(&path).unwrap();
+    fs::remove_file(path).unwrap();
+    assert_eq!(status, 2);
+    assert!(saved.starts_with("<?xml"));
+    assert!(
+        String::from_utf8(errors)
+            .unwrap()
+            .contains("cannot write report")
+    );
+}

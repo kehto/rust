@@ -42,6 +42,10 @@ impl Drop for LiveUi {
     }
 }
 
+fn startup_error(error: std::io::Error) -> String {
+    format!("UI startup pipe failed: {error}")
+}
+
 /// Start the trusted loopback service with a host-supplied Node command.
 /// The command receives startup configuration over a private pipe, including
 /// the path of the executable to rerun when the user requests fresh results.
@@ -71,13 +75,13 @@ pub fn start_harness_server(
             .expect("piped startup configuration"),
         "{config}"
     )
-    .map_err(|error| error.to_string())?;
+    .map_err(startup_error)?;
     let stream = server.process.stdout.take().expect("piped server status");
     let status = BufReader::new(stream)
         .lines()
         .next()
         .transpose()
-        .map_err(|error| error.to_string())?
+        .map_err(startup_error)?
         .ok_or("UI server exited during startup")?;
     let Some(url) = status.strip_prefix("ready ") else {
         return Err(status);
