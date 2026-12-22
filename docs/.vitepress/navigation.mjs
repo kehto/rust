@@ -47,10 +47,17 @@ export const navigation = [
     ['Rust API', '/reference/api'],
     ['Protocol revisions', '/reference/protocols'],
     ['Compatibility register', '/compatibility'],
-    ['Migration from web', '/migrations/'],
     ['Media playback', '/media'],
     ['Gamepads', '/gamepad'],
     ['Model providers', '/llm'],
+  ], true),
+  section('Migration', [
+    ['Moving a host from web', '/migrations/'],
+    ['Event schema', '/migrations/NIP-5D-EVENT-SCHEMA'],
+    ['ACL and saved state', '/migrations/ACL-MIGRATION'],
+    ['Runtime', '/migrations/RUNTIME-MIGRATION'],
+    ['Service handlers', '/migrations/SERVICES-MIGRATION'],
+    ['Shell integration', '/migrations/SHELL-MIGRATION'],
   ], true),
   section('Policies', [
     ['Host responsibilities', '/policies/'],
