@@ -64,15 +64,17 @@
 
   // INC uses the common JSON value model that reaches both web and native
   // recipients unchanged. Snapshot getters before measuring or delivering.
+  const loneSurrogate = /[\uD800-\uDFFF]/u;
   function checkValue(value, seen) {
-    if (value === null || typeof value === "boolean" || typeof value === "string"
+    if (value === null || typeof value === "boolean" || typeof value === "string" && !loneSurrogate.test(value)
       || Number.isFinite(value)) return;
-    if (typeof value !== "object" || seen.has(value)) {
-      throw new TypeError("INC expects acyclic JSON data");
+    // Reserve room for the native IPC envelope in serde_json's depth budget.
+    if (typeof value !== "object" || seen.has(value) || seen.size >= 120) {
+      throw new TypeError("INC expects acyclic JSON data up to 120 levels deep");
     }
     const keys = Object.keys(value);
-    if (Array.isArray(value) ? keys.length !== value.length
-      : Object.getPrototypeOf(value) !== Object.prototype) {
+    if (Array.isArray(value) ? keys.length !== value.length || keys.some((key, i) => key !== String(i))
+      : Object.getPrototypeOf(value) !== Object.prototype || keys.some(key => loneSurrogate.test(key))) {
       throw new TypeError("INC expects plain objects and dense arrays");
     }
     seen.add(value);

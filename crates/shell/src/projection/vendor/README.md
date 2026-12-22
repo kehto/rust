@@ -6,7 +6,7 @@ The synchronizer checks the revision and the digest of the original output befor
 
 - Use the private channel adapter in `../port.js`. It captures the port operations before authored scripts run and dispatches a separate local event after the browser event finishes.
 - Keep each operation's wire type and request ID under the binding's control when projecting user-supplied fields.
-- Validate JSON payloads for INC. A topic payload may use up to 1 MiB of compact UTF-8 JSON. Larger payloads throw before sending. Each call to `inc.on` creates an independent registration.
+- Validate JSON payloads for INC. Strings and keys must be valid Unicode. Use plain objects, dense arrays and at most 120 nested containers, leaving room for the native IPC envelope. A topic payload may use up to 1 MiB of compact UTF-8 JSON. Invalid and oversized topic payloads throw before sending. Each call to `inc.on` creates an independent registration.
 - Keep the host-only LLM utilities outside the exposed namespace.
 - State the compatibility warning frequency in the legacy intent listener diagnostic.
 

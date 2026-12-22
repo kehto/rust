@@ -158,7 +158,13 @@ test("INC transposes convention queries and validates complete payloads before p
   assert.throws(() => inc.on("napplet:feed/open?k=1", assert.fail), TypeError);
   const cycle = {};
   cycle.self = cycle;
-  for (const value of [cycle, NaN, 1n, new Date(), new Array(2), [undefined], { bad: Infinity }]) {
+  const sparse = Object.assign(new Array(1), { named: "lost in JSON" });
+  let deep = true;
+  for (let i = 0; i < 121; i++) deep = [deep];
+  for (const value of [
+    cycle, NaN, 1n, new Date(), new Array(2), [undefined], { bad: Infinity },
+    sparse, deep, "\ud800", { "\udfff": true },
+  ]) {
     assert.throws(() => inc.emit("feed", value), TypeError);
   }
   // UTF-8 bytes plus the two JSON quotes, including a multi-byte code point.
