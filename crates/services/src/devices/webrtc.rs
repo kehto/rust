@@ -160,6 +160,7 @@ impl WebrtcService {
             .options
             .open
             .as_mut()
+            .filter(|_| self.options.close.is_some() || self.options.revoke_window.is_some())
             .ok_or(DeviceError("webrtc.open unavailable"))?;
         let req: WebrtcOpenRequest = parse(&msg["request"]).map_err(|_| NO_APPROVAL)?;
         if !req.scope.valid() || !permissions_enabled(self.runtime.as_ref()) {
@@ -176,7 +177,7 @@ impl WebrtcService {
         let session = open(&req, &ctx, &plan).inspect_err(|_| ctx.events.close())?;
         let id = &session.id;
         let entries = self.sessions.entry(window.into()).or_default();
-        entries.retain(|_, entry| entry.context.events.live());
+        entries.retain(|_, entry| !entry.context.events.ended());
         if id.is_empty() || entries.contains_key(id) || ctx.signal.aborted() {
             ctx.events.close();
             if let Some(close) = &mut self.options.close {
@@ -186,10 +187,10 @@ impl WebrtcService {
         }
         let mut public = json!(session);
         public["scope"] = json!(req.scope);
-        ctx.establish(&session);
         ctx.events
             .publish(id, reply(msg, Ok(json!({"session":public}))), send);
-        if ctx.events.live() && session.state != WebrtcState::Closed {
+        if !ctx.events.ended() && session.state != WebrtcState::Closed {
+            ctx.establish(&session);
             entries.insert(
                 session.id,
                 Entry {
@@ -269,11 +270,13 @@ impl WebrtcService {
 
     fn retire(&mut self, window: &str, revoked: bool) {
         for (id, entry) in self.sessions.remove(window).unwrap_or_default() {
+            let ended = entry.context.events.ended();
             if revoked {
                 entry.context.events.revoke(&id);
             }
             entry.context.events.close();
-            if self.options.revoke_window.is_none()
+            if !ended
+                && self.options.revoke_window.is_none()
                 && let Some(close) = &mut self.options.close
             {
                 let _ = close(

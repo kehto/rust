@@ -122,7 +122,7 @@ impl From<&WebrtcSession> for WebrtcDelivery {
 }
 
 struct Peer {
-    lease: Arc<()>,
+    lease: Option<Arc<()>>,
     last_stats: Option<u64>,
 }
 
@@ -167,6 +167,11 @@ impl WebrtcServiceContext {
         self.channel.delivery.get_or_init(|| session.into());
     }
 
+    /// Whether this session can still receive events from the host.
+    pub fn active(&self) -> bool {
+        self.events.live()
+    }
+
     /// Report a connection state, including early progress from the open hook.
     pub fn emit_state(&self, state: WebrtcState) -> bool {
         self.events.emit(json!({"type":"state","state":state}))
@@ -207,7 +212,7 @@ impl WebrtcServiceContext {
         peers.insert(
             pubkey.into(),
             Peer {
-                lease: lease.clone(),
+                lease: Some(lease.clone()),
                 last_stats,
             },
         );
@@ -236,10 +241,11 @@ impl WebrtcPeer {
             .peers
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let Some(peer) = peers
-            .get_mut(&self.key)
-            .filter(|p| Arc::ptr_eq(&p.lease, &self.lease))
-        else {
+        let Some(peer) = peers.get_mut(&self.key).filter(|p| {
+            p.lease
+                .as_ref()
+                .is_some_and(|lease| Arc::ptr_eq(lease, &self.lease))
+        }) else {
             return false;
         };
         if let Some(now) = time {
@@ -250,9 +256,19 @@ impl WebrtcPeer {
                 return false;
             }
             peer.last_stats = Some(now);
-        }
-        if event["type"] == "peer" && event["state"] == "left" {
-            peers.remove(&self.key);
+            // Keep a departing peer's throttle through fast reconnects. Drop
+            // expired records as the next reporting interval begins.
+            peers.retain(|_, p| {
+                p.lease.is_some()
+                    || p.last_stats
+                        .is_some_and(|last| now.saturating_sub(last) < 1_000)
+            });
+        } else if event["type"] == "peer" && event["state"] == "left" {
+            if peer.last_stats.is_some() {
+                peer.lease = None;
+            } else {
+                peers.remove(&self.key);
+            }
         }
         self.context.events.emit(event)
     }

@@ -304,3 +304,6 @@ mod serial;
 
 #[path = "devices/ble.rs"]
 mod ble;
+
+#[path = "devices/webrtc.rs"]
+mod webrtc;

@@ -130,3 +130,41 @@ fn failed_subscription_cannot_keep_a_notification_callback() {
     assert!(!callback.emit_notification(BATTERY, LEVEL, &[58]));
     assert!(host.drain_deliveries().is_empty());
 }
+
+#[test]
+fn failed_open_retires_its_context_and_closed_session_ids_can_be_reassigned() {
+    let mut host = runtime();
+    let contexts = Arc::new(Mutex::new(Vec::new()));
+    let captured = contexts.clone();
+    let options = BleServiceOptions {
+        open: Some(Box::new(move |_, ctx| {
+            let mut list = captured.lock().unwrap();
+            list.push(ctx.clone());
+            match list.len() {
+                1 => Err(DeviceError::DEVICE_UNAVAILABLE),
+                2 => Ok(BleSession {
+                    state: DeviceState::Closed,
+                    ..ble_session()
+                }),
+                _ => Ok(ble_session()),
+            }
+        })),
+        ..ble_options()
+    };
+    host.register_service("ble", create_ble_service(options));
+    let attempt = |runtime: &mut Runtime, id: &str| {
+        let mut request = reference()["ble"][1]["request"].clone();
+        request["id"] = json!(id);
+        one(runtime, request)
+    };
+    assert_eq!(attempt(&mut host, "failed")["error"], "device unavailable");
+    assert_eq!(attempt(&mut host, "closed")["session"]["state"], "closed");
+    assert_eq!(attempt(&mut host, "accepted")["session"]["state"], "open");
+    assert_eq!(attempt(&mut host, "collision")["error"], "policy denied");
+    let list = contexts.lock().unwrap();
+    assert!(!list[0].active() && !list[1].active() && !list[3].active());
+    assert!(list[2].emit_closed(Some("device disconnected")));
+    host.drain_deliveries();
+    drop(list);
+    assert_eq!(attempt(&mut host, "reuse")["session"]["state"], "open");
+}
