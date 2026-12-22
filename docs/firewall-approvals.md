@@ -207,6 +207,8 @@ Call `signal.listen()` before handing a request to a worker. Each `ApprovalListe
 
 Use `wait()` or `wait_timeout(duration)` on a worker thread. Release locks the cancelling code might need before waiting. A timeout leaves the listener active. On an event loop, use `try_wait()` or have the worker post a message to the UI. The listener uses a channel, so it never calls your UI from the cancelling thread. The channel disconnects after delivery or when all cancellation sources disappear.
 
+If cancellation wakes a synchronous prompt, discard the answer. Kehto reports `Cancelled` even if the cancelling thread still holds the policy lock.
+
 For a mounted frame, `Runtime::is_live` lets the host keep the frame during brief policy contention. Require `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()` before sending a queued result. A later grant cannot revive a revoked result. If you encode the payload in advance, keep its `delivery.lease()` for this check.
 
 An operation from a detached service cannot spend the replacement’s budget. Kehto checks the service registration before charging an operation and again before opening a dialog. A prompt already on screen shares the same cancellation signal.

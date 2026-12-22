@@ -129,6 +129,9 @@ impl Access<'_> {
                 display.signal.check()?;
                 let answer = catch_unwind(AssertUnwindSafe(|| callback(&display)));
                 drop(callback);
+                // Cancellation can wake the dialog while the cancelling
+                // thread still owns the policy lock. Its answer is stale.
+                display.signal.check()?;
                 let Ok(answer) = answer else {
                     ticket.cancel();
                     return Err(ApprovalFailure::Unavailable);

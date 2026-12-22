@@ -71,8 +71,7 @@ fn read(
 const SESSION: ApprovalAnswer = ApprovalAnswer::Allow(PermissionLifetime::Session);
 const DEADLINE: Duration = Duration::from_secs(10);
 
-#[test]
-fn a_dialog_worker_wakes_on_service_removal_without_holding_the_policy_lock() {
+fn dialog_runtime() -> (Runtime, mpsc::Receiver<()>) {
     let (opened, shown) = mpsc::channel();
     let manager = RuntimePermissions::new(PermissionAdapter {
         prompt: Some(Box::new(move |prompt| {
@@ -84,10 +83,37 @@ fn a_dialog_worker_wakes_on_service_removal_without_holding_the_policy_lock() {
         ..Default::default()
     })
     .unwrap();
-    let mut runtime = Runtime::new(RuntimeAdapter {
+    let runtime = Runtime::new(RuntimeAdapter {
         permissions: Some(manager),
         ..Default::default()
     });
+    (runtime, shown)
+}
+
+#[test]
+fn an_aborted_dialog_settles_before_the_canceller_releases_the_policy_lock() {
+    let (mut runtime, shown) = dialog_runtime();
+    let context = service(&mut runtime);
+    runtime.register_session(entry("reader"));
+    let (finish, result) = mpsc::channel();
+    let worker = std::thread::spawn(move || finish.send(read(&context, "reader")).unwrap());
+    shown.recv_timeout(DEADLINE).unwrap();
+    runtime
+        .with_permissions(|policy| {
+            policy.cancel_window("reader");
+            assert_eq!(
+                result.recv_timeout(DEADLINE).unwrap().unwrap_err(),
+                ApprovalFailure::Cancelled
+            );
+            assert!(policy.grants().is_empty());
+        })
+        .unwrap();
+    worker.join().unwrap();
+}
+
+#[test]
+fn a_dialog_worker_wakes_on_service_removal_without_holding_the_policy_lock() {
+    let (mut runtime, shown) = dialog_runtime();
     let context = service(&mut runtime);
     let source = runtime.register_session(entry("reader"));
     let approval = std::thread::spawn(move || {
