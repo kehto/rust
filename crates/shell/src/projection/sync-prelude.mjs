@@ -48,6 +48,7 @@ replace("current.handlers.delete(callback);", "current.handlers.delete(registrat
 replace("Migrate to window.napplet.intent.onDelivery.", "Migrate to window.napplet.intent.onDelivery. Warned once per iframe.");
 assert.equal(source.match(/<\/script/gi)?.length, 1);
 assert.equal(source.match(/__KEHTO_DOMAINS__/g)?.length, 1);
+assert.equal(source.match(/\{"intentOverInc":true\}/g)?.length, 1);
 if (process.argv.includes("--check")) {
   assert.equal(readFileSync(output, "utf8"), source);
 } else {

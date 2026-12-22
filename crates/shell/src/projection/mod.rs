@@ -20,6 +20,7 @@ pub use csp::*;
 pub use markup::{napplet_markup_has_frame, napplet_markup_has_resource_hint};
 
 use kehto_nip::{ManifestFormat, VerifiedArtifact};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// The only sandbox token applied to napplet frames.
@@ -54,6 +55,28 @@ pub const SUPPORTED_DOMAINS: &[&str] = &[
     "keys", "link", "lists", "media", "notify", "outbox", "relay", "resource", "serial", "shell",
     "storage", "theme", "upload", "webrtc",
 ];
+
+/// Per-document compatibility settings for the injected namespace.
+///
+/// These never add a domain or grant authority. Configure each frame before
+/// launch. See `docs/compatibility.md` for the migration and warning policy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct NappletCompatOptions {
+    /// With both intent and INC granted, an exact-topic legacy listener can
+    /// consume delivery when no `intent.onDelivery` handler exists. The first
+    /// such use warns once per frame. Set to false to reserve all deliveries
+    /// for the canonical handler. Defaults to true for Kehto Web parity.
+    pub intent_over_inc: bool,
+}
+
+impl Default for NappletCompatOptions {
+    fn default() -> Self {
+        Self {
+            intent_over_inc: true,
+        }
+    }
+}
 
 /// A failure while preparing browser policy or a verified document.
 ///
@@ -108,6 +131,14 @@ pub enum ProjectionError {
 /// # Ok::<(), kehto_shell::ProjectionError>(())
 /// ```
 pub fn render_napplet_namespace_prelude(domains: &[String]) -> Result<String, ProjectionError> {
+    render_napplet_namespace_prelude_with_options(domains, &NappletCompatOptions::default())
+}
+
+/// Render the locked browser binding with an explicit compatibility policy.
+pub fn render_napplet_namespace_prelude_with_options(
+    domains: &[String],
+    options: &NappletCompatOptions,
+) -> Result<String, ProjectionError> {
     let mut selected = Vec::new();
     for domain in domains {
         if !SUPPORTED_DOMAINS.contains(&domain.as_str()) {
@@ -119,14 +150,18 @@ pub fn render_napplet_namespace_prelude(domains: &[String]) -> Result<String, Pr
     }
     // Only the ASCII literals above reach this JSON array.
     let encoded = serde_json::to_string(&selected).expect("domain names serialize as strings");
-    Ok(include_str!("vendor/prelude.html").replace(r#"["__KEHTO_DOMAINS__"]"#, &encoded))
+    let template =
+        include_str!("vendor/prelude.html").replace(r#"["__KEHTO_DOMAINS__"]"#, &encoded);
+    if options.intent_over_inc {
+        Ok(template)
+    } else {
+        Ok(template.replace(r#"{"intentOverInc":true}"#, r#"{"intentOverInc":false}"#))
+    }
 }
 
-fn project(
-    artifact: &VerifiedArtifact,
-    domains: &[String],
-    policy: &str,
-) -> Result<String, ProjectionError> {
+/// Reject non-executable manifests and prohibited markup before asking for
+/// browser permissions. Document preparation always repeats these checks.
+pub fn validate_napplet_markup(artifact: &VerifiedArtifact) -> Result<(), ProjectionError> {
     if artifact.manifest().format != ManifestFormat::Current {
         return Err(ProjectionError::LegacyManifest);
     }
@@ -138,9 +173,21 @@ fn project(
     if scan.hint.get() {
         return Err(ProjectionError::ResourceHint);
     }
+    Ok(())
+}
+
+fn project(
+    artifact: &VerifiedArtifact,
+    domains: &[String],
+    policy: &str,
+    options: &NappletCompatOptions,
+) -> Result<String, ProjectionError> {
+    validate_napplet_markup(artifact)?;
     let mut head = csp::meta(&format!("{policy}; {TRUSTED_TYPES_DIRECTIVES}"));
-    head.push_str(&render_napplet_namespace_prelude(domains)?);
-    Ok(markup::insert_head(html, &head))
+    head.push_str(&render_napplet_namespace_prelude_with_options(
+        domains, options,
+    )?);
+    Ok(markup::insert_head(artifact.index_html(), &head))
 }
 
 /// Assemble the baseline CSP and prelude ahead of every authored script.
@@ -152,7 +199,12 @@ pub fn prepare_napplet_srcdoc(
     artifact: &VerifiedArtifact,
     domains: &[String],
 ) -> Result<String, ProjectionError> {
-    project(artifact, domains, NAPPLET_CSP)
+    project(
+        artifact,
+        domains,
+        NAPPLET_CSP,
+        &NappletCompatOptions::default(),
+    )
 }
 
 /// Prepare an admitted document after the host has approved the exact
@@ -163,6 +215,22 @@ pub fn prepare_napplet_srcdoc_with_sources(
     domains: &[String],
     sources: &[BrowserRemoteSource],
 ) -> Result<String, ProjectionError> {
+    prepare_napplet_srcdoc_with_options(
+        artifact,
+        domains,
+        sources,
+        &NappletCompatOptions::default(),
+    )
+}
+
+/// Prepare an admitted document with explicit grants and per-frame
+/// compatibility settings. Pass an empty source slice for isolated mode.
+pub fn prepare_napplet_srcdoc_with_options(
+    artifact: &VerifiedArtifact,
+    domains: &[String],
+    sources: &[BrowserRemoteSource],
+    options: &NappletCompatOptions,
+) -> Result<String, ProjectionError> {
     let mode = if sources.is_empty() {
         BrowserLaunchMode::Isolated
     } else {
@@ -172,5 +240,6 @@ pub fn prepare_napplet_srcdoc_with_sources(
         artifact,
         domains,
         &build_approved_napplet_csp(mode, sources)?,
+        options,
     )
 }

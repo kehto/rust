@@ -10,9 +10,10 @@ const template = readFileSync(new URL("./vendor/prelude.html", import.meta.url),
 const { bindings } = JSON.parse(readFileSync(new URL("../../tests/projection-vectors.json", import.meta.url)));
 const timeout = { timeout: 5000 };
 
-function endpoint(t, domains) {
+function endpoint(t, domains, options = { intentOverInc: true }) {
   const script = template.slice(template.indexOf(">") + 1, template.lastIndexOf("</script>"))
-    .replace('["__KEHTO_DOMAINS__"]', JSON.stringify(domains));
+    .replace('["__KEHTO_DOMAINS__"]', JSON.stringify(domains))
+    .replace('{"intentOverInc":true}', JSON.stringify(options));
   const warnings = [];
   let port;
   let queue;
@@ -268,6 +269,25 @@ test("canonical intent delivery buffers until registration and wins over the leg
   // A delivery already consumed by the compatibility handler is not replayed.
   api.intent.onDelivery(item => canonical.push(item));
   assert.equal(canonical.length, 2);
+});
+
+test("strict intent mode buffers for onDelivery and leaves ordinary INC alone", timeout, async t => {
+  const { api, warnings, read, send, flush } =
+    endpoint(t, ["inc", "intent", "theme"], { intentOverInc: false });
+  const messages = [];
+  api.inc.on(request.convention, message => messages.push(message));
+  const { id } = await read("inc.subscribe");
+  send({ type: "inc.subscribe.result", id });
+  const delivery = { ...request, sender: "writer", payload };
+  send({ type: "intent.deliver", delivery });
+  const event = { topic: request.convention, sender: "writer" };
+  send({ type: "inc.event", ...event });
+  await flush();
+  assert.deepEqual(messages, [event]);
+  const canonical = [];
+  api.intent.onDelivery(item => canonical.push(item));
+  assert.deepEqual(canonical, [delivery]);
+  assert.deepEqual(warnings, []);
 });
 
 test("media uses object commands and issues one warning per legacy call shape", timeout, async t => {

@@ -113,6 +113,36 @@ fn only_real_bindings_can_be_granted() {
 }
 
 #[test]
+fn host_can_reserve_intent_delivery_for_the_canonical_handler() {
+    let doc = vectors().documents.remove(0);
+    let artifact = verify_artifact(&doc.event, doc.html.as_bytes()).unwrap();
+    assert_eq!(validate_napplet_markup(&artifact), Ok(()));
+    let domains = ["intent".to_owned(), "inc".to_owned()];
+    let defaults: NappletCompatOptions = serde_json::from_str("{}").unwrap();
+    assert!(defaults.intent_over_inc);
+    let strict = NappletCompatOptions {
+        intent_over_inc: false,
+    };
+    assert_eq!(
+        serde_json::to_string(&strict).unwrap(),
+        r#"{"intentOverInc":false}"#
+    );
+    let compatible =
+        prepare_napplet_srcdoc_with_options(&artifact, &domains, &[], &defaults).unwrap();
+    let canonical = prepare_napplet_srcdoc_with_options(&artifact, &domains, &[], &strict).unwrap();
+    assert_eq!(
+        compatible,
+        prepare_napplet_srcdoc_with_sources(&artifact, &domains, &[]).unwrap()
+    );
+    assert!(compatible.contains(r#"{"intentOverInc":true});</script>"#));
+    assert_eq!(
+        canonical,
+        compatible.replace(r#"{"intentOverInc":true}"#, r#"{"intentOverInc":false}"#)
+    );
+    assert_ne!(canonical, compatible);
+}
+
+#[test]
 fn host_scans_decode_html_entities_but_skip_non_markup() {
     for name in [
         "iframe",
