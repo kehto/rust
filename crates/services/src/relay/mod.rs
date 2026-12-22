@@ -47,3 +47,7 @@ pub use outbox_types::*;
 mod router;
 pub use router::*;
 mod readers;
+
+mod outbox;
+mod outbox_wire;
+pub use outbox::*;
