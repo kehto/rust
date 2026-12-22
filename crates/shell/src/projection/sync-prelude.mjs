@@ -43,25 +43,41 @@ splice("  const channel = new target.MessageChannel();", "  function request(",
 
 // Operation names and correlation IDs belong to the binding. Callers may
 // supply optional fields, but cannot reinterpret a request as another NAP.
-replace("const requestId = message.id ?? id();", "const requestId = id();");
-replace('{ type: "notify.send", ...notification }', '{ ...notification, type: "notify.send" }');
-replace('{ type: "notify.channel.register", ...channel2 }',
+// Track every changed executable line in the finished script, independent
+// of upstream line shifts. The port adapter has its own coverage target.
+const mark = "__KEHTO_LOCAL_EDIT__";
+assert(!source.includes(mark));
+function patch(before, after, count = 1) {
+  assert.equal(source.split(before).length - 1, count, "Unexpected number of binding edits");
+  source = source.replaceAll(before, () => mark + after.replaceAll("\n", "\n" + mark));
+}
+patch("const requestId = message.id ?? id();", "const requestId = id();");
+patch('{ type: "notify.send", ...notification }', '{ ...notification, type: "notify.send" }');
+patch('{ type: "notify.channel.register", ...channel2 }',
   '{ ...channel2, type: "notify.channel.register" }');
-replace('{ type: "config.openSettings", ...options && typeof options === "object" ? options : {} }',
+patch('{ type: "config.openSettings", ...options && typeof options === "object" ? options : {} }',
   '{ ...options && typeof options === "object" ? options : {}, type: "config.openSettings" }');
-assert.equal(source.match(/\{ type, \.\.\.payload \}/g)?.length, 6);
-source = source.replaceAll("{ type, ...payload }", "{ ...payload, type }");
+patch("{ type, ...payload }", "{ ...payload, type }", 6);
 
 // Each subscription owns one registration even for a repeated callback.
-replace("state.handlers.add(callback);",
+patch("state.handlers.add(callback);",
   "const registration = event => callback(event);\n        state.handlers.add(registration);");
-replace("current.handlers.delete(callback);", "current.handlers.delete(registration);");
-replace("Migrate to window.napplet.intent.onDelivery.", "Migrate to window.napplet.intent.onDelivery. Warned once per iframe.");
+patch("current.handlers.delete(callback);", "current.handlers.delete(registration);");
+patch("Migrate to window.napplet.intent.onDelivery.", "Migrate to window.napplet.intent.onDelivery. Warned once per iframe.");
+const lines = [];
+source = source.split("\n").map((line, index) => {
+  if (line.includes(mark)) lines.push(index + 1);
+  return line.replaceAll(mark, "");
+}).join("\n");
 assert.equal(source.match(/<\/script/gi)?.length, 1);
 assert.equal(source.match(/__KEHTO_DOMAINS__/g)?.length, 1);
 assert.equal(source.match(/\{"intentOverInc":true\}/g)?.length, 1);
-if (process.argv.includes("--check")) {
-  assert.equal(readFileSync(output, "utf8"), source);
-} else {
-  writeFileSync(output, source);
+const sha256 = createHash("sha256").update(source).digest("hex");
+const metadata = new URL("./vendor/patch-lines.json", import.meta.url);
+for (const [file, text] of [[output, source], [metadata, JSON.stringify({ sha256, lines }, null, 2) + "\n"]]) {
+  if (process.argv.includes("--check")) {
+    assert.equal(readFileSync(file, "utf8"), text);
+  } else {
+    writeFileSync(file, text);
+  }
 }

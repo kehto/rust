@@ -18,4 +18,4 @@ To verify the template, build the pinned web checkout with `pnpm install --froze
 node crates/shell/src/projection/sync-prelude.mjs /path/to/kehto-web --check
 ```
 
-Omit `--check` to regenerate the file. Review any upstream differences before changing the pinned revision and digest. Run the browser and binding tests after each update.
+Omit `--check` to regenerate the template and `patch-lines.json`. This manifest records the finished file's SHA-256 and one-based line numbers of local edits for browser coverage. The separate `port.js` adapter has its own coverage target. Review any upstream differences before changing the pinned revision and digest. Run the browser and binding tests after each update.
