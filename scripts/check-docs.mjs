@@ -54,7 +54,6 @@ function checkPackage(pkg) {
   if (!existsSync(resolve(root, guide))) return fail('Missing ' + guide)
   const page = read(guide)
   if (!page.includes('| Version | `' + pkg.version + '` |')) fail('Check version in ' + guide)
-  if (id === 'cli') return
   const destination = '/api/' + rustdoc(id) + '/index.html'
   if (!page.includes('](' + destination + ')')) fail('Add Rust API link to ' + guide)
   if (built) requireFile('site' + destination, pkg.name)

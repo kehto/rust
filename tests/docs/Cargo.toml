@@ -15,6 +15,7 @@ workspace = true
 
 [dev-dependencies]
 kehto-acl.workspace = true
+kehto-cli.workspace = true
 kehto-conformance.workspace = true
 kehto-firewall.workspace = true
 kehto-mocks.workspace = true
