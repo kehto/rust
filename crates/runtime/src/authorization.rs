@@ -336,6 +336,9 @@ impl Runtime {
                     AclChange::Withdraw(cap) => Some(cap),
                     _ => None,
                 };
+                if cap.is_none() {
+                    self.sessions.forget_update(&window);
+                }
                 self.leases.revoke(&window, cap);
                 if let Some(manager) = &self.permissions {
                     if cap.is_some() {

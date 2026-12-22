@@ -68,11 +68,7 @@ fn replacement_clears_a_pending_update_without_replaying_its_notification() {
     let log = notifications.clone();
     let mut registry = create_session_registry();
     registry.set_notifier(Box::new(move |id| log.lock().unwrap().push(id.to_owned())));
-    let update = PendingUpdate {
-        window_id: "one".into(),
-        old_hash: "a".into(),
-        new_hash: "b".into(),
-    };
+    let update = PendingUpdate::new(&SessionEntry::new("one", "feed", "a"), "b");
     registry.register(SessionEntry::new("one", "feed", "a"));
     registry.set_pending_update(update.clone());
     assert_eq!(registry.get_pending_update("one"), Some(&update));
@@ -95,11 +91,7 @@ fn pending_updates_belong_to_one_verified_build_and_source_token() {
         ..Default::default()
     });
     let old = runtime.register_session(SessionEntry::new("one", "feed", "a"));
-    let update = PendingUpdate {
-        window_id: "one".into(),
-        old_hash: "a".into(),
-        new_hash: "b".into(),
-    };
+    let update = PendingUpdate::new(&SessionEntry::new("one", "feed", "a"), "b");
     assert!(runtime.set_pending_update(&old, update.clone()));
     assert_eq!(
         runtime.session_registry().get_pending_update("one"),
@@ -115,11 +107,7 @@ fn pending_updates_belong_to_one_verified_build_and_source_token() {
     let current = runtime.register_session(SessionEntry::new("one", "feed", "b"));
     assert!(!runtime.set_pending_update(&current, update.clone()));
     assert!(!runtime.set_pending_update(&old, update));
-    let next = PendingUpdate {
-        window_id: "one".into(),
-        old_hash: "b".into(),
-        new_hash: "c".into(),
-    };
+    let next = PendingUpdate::new(&SessionEntry::new("one", "feed", "b"), "c");
     assert!(runtime.set_pending_update(&current, next.clone()));
     assert!(!runtime.clear_pending_update(&old));
     assert_eq!(
@@ -174,4 +162,71 @@ fn a_service_on_another_thread_wakes_the_event_loop_without_entering_the_runtime
     assert!(runtime.poll().is_empty());
     runtime.destroy();
     assert!(runtime.delivery_waker().is_none());
+}
+
+#[test]
+fn an_update_callback_requires_a_live_proposal_and_can_run_once_on_another_thread() {
+    use kehto_runtime::{PendingUpdateAction, Runtime};
+    use std::sync::mpsc;
+    for action in [PendingUpdateAction::Accept, PendingUpdateAction::Block] {
+        let (tx, rx) = mpsc::channel();
+        let mut source = SessionEntry::new("one", "feed", "a");
+        source.pubkey = "owner".into();
+        let mut runtime = Runtime::default();
+        let token = runtime.register_session(source.clone());
+        let update = PendingUpdate::new(&source, "b")
+            .with_resolver(move |decision| tx.send(decision).unwrap());
+        assert!(!update.resolve(action));
+        let mut foreign = update.clone();
+        foreign.pubkey.clear();
+        assert!(!runtime.set_pending_update(&token, foreign));
+        assert!(runtime.set_pending_update(&token, update.clone()));
+        assert!(!create_session_registry().set_pending_update(update.clone()));
+        let prompt = runtime
+            .session_registry()
+            .get_pending_update("one")
+            .unwrap()
+            .clone();
+        assert_eq!(prompt, update);
+        assert!(format!("{prompt:?}").contains("UpdateResolver"));
+        assert!(
+            std::thread::spawn(move || prompt.resolve(action))
+                .join()
+                .unwrap()
+        );
+        assert_eq!(rx.recv().unwrap(), action);
+        assert!(!update.resolve(action));
+        assert!(rx.try_recv().is_err());
+        // Decisions never implicitly launch, grant, or block a registration.
+        assert!(runtime.is_current(&token));
+        assert!(runtime.clear_pending_update(&token));
+        assert!(!runtime.set_pending_update(&token, update));
+    }
+}
+
+#[test]
+fn obsolete_update_dialogs_cannot_run_their_continuations() {
+    use kehto_runtime::{PendingUpdateAction, Runtime};
+    let source = SessionEntry::new("one", "feed", "a");
+    let candidate = || PendingUpdate::new(&source, "b").with_resolver(|_| panic!("late answer"));
+    let mut runtime = Runtime::default();
+    let token = runtime.register_session(source.clone());
+    let first = candidate();
+    let second = candidate();
+    assert!(runtime.set_pending_update(&token, first.clone()));
+    assert!(runtime.set_pending_update(&token, second.clone()));
+    assert!(!first.resolve(PendingUpdateAction::Accept));
+    runtime.block(&source.identity());
+    runtime.unblock(&source.identity());
+    assert!(!second.resolve(PendingUpdateAction::Accept));
+    let third = candidate();
+    assert!(runtime.set_pending_update(&token, third.clone()));
+    runtime.register_session(source.clone());
+    assert!(!third.resolve(PendingUpdateAction::Block));
+    let last = candidate();
+    let mut registry = create_session_registry();
+    registry.register(source);
+    assert!(registry.set_pending_update(last.clone()));
+    drop(registry);
+    assert!(!last.resolve(PendingUpdateAction::Block));
 }

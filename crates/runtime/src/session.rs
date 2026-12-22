@@ -5,7 +5,7 @@ use kehto_acl::Identity;
 use kehto_firewall::PermissionPrincipal;
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// One registration, including the case where a window ID is reused. Keep the
 /// token next to the bound transport and compare it before delivering replies.
@@ -126,15 +126,114 @@ impl SessionEntry {
     }
 }
 
-/// Pending update to a verified applet. Hosts decide whether to register the new build.
+/// Host decision for a proposed artifact. Only the host can install any build.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PendingUpdateAction {
+    /// Ask the host to verify the candidate and prepare a replacement.
+    Accept,
+    /// Ask the host to reject this candidate.
+    Block,
+}
+
+type UpdateCallback = Box<dyn FnOnce(PendingUpdateAction) + Send>;
+
+struct UpdateState {
+    bound: bool,
+    callback: Option<UpdateCallback>,
+}
+
+#[derive(Clone)]
+struct UpdateResolver(Arc<Mutex<UpdateState>>);
+
+impl std::fmt::Debug for UpdateResolver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("UpdateResolver")
+    }
+}
+
+impl PartialEq for UpdateResolver {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for UpdateResolver {}
+
+impl UpdateResolver {
+    fn activate(&self) -> bool {
+        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        !std::mem::replace(&mut state.bound, true)
+    }
+
+    fn take(&self) -> Option<UpdateCallback> {
+        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if state.bound {
+            state.callback.take()
+        } else {
+            None
+        }
+    }
+}
+
+/// Pending update to a verified applet. Clones share one optional callback.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PendingUpdate {
     /// Source registration whose build is changing.
     pub window_id: String,
+    /// Host-assigned public key, empty for NIP-5D sessions.
+    pub pubkey: String,
+    /// Host-verified applet name.
+    pub d_tag: String,
     /// Build currently approved by the host.
     pub old_hash: String,
     /// Candidate replacement digest.
     pub new_hash: String,
+    resolver: Option<UpdateResolver>,
+}
+
+impl PendingUpdate {
+    /// Capture the current source and candidate digest for a host dialog.
+    pub fn new(entry: &SessionEntry, new_hash: impl Into<String>) -> Self {
+        Self {
+            window_id: entry.window_id.clone(),
+            pubkey: entry.pubkey.clone(),
+            d_tag: entry.d_tag.clone(),
+            old_hash: entry.aggregate_hash.clone(),
+            new_hash: new_hash.into(),
+            resolver: None,
+        }
+    }
+
+    /// Attach a one-shot host continuation. It activates on successful
+    /// registration and expires when the proposal is replaced or cleared.
+    #[must_use]
+    pub fn with_resolver(
+        mut self,
+        callback: impl FnOnce(PendingUpdateAction) + Send + 'static,
+    ) -> Self {
+        self.resolver = Some(UpdateResolver(Arc::new(Mutex::new(UpdateState {
+            bound: false,
+            callback: Some(Box::new(callback)),
+        }))));
+        self
+    }
+
+    /// Invoke the continuation once, returning false for a stale or already
+    /// answered proposal. The host remains responsible for clearing the
+    /// proposal and checking the source token before taking any action.
+    pub fn resolve(&self, action: PendingUpdateAction) -> bool {
+        let Some(callback) = self.resolver.as_ref().and_then(UpdateResolver::take) else {
+            return false;
+        };
+        callback(action);
+        true
+    }
+
+    fn cancel(&self) {
+        if let Some(resolver) = &self.resolver {
+            resolver.take();
+        }
+    }
 }
 
 /// Window ID callback for changes to pending updates.
@@ -183,7 +282,7 @@ impl SessionRegistry {
 
     /// Remove only mappings still owned by this window.
     pub fn unregister(&mut self, window_id: &str) -> Option<SessionEntry> {
-        self.pending.remove(window_id);
+        self.forget_update(window_id);
         let (entry, _) = self.windows.shift_remove(window_id)?;
         if self
             .keys
@@ -254,13 +353,21 @@ impl SessionRegistry {
             .map(|entry| entry.instance_id.as_str())
     }
 
-    /// Store the proposed update and notify the host.
-    pub fn set_pending_update(&mut self, update: PendingUpdate) {
+    /// Store the proposed update and notify the host. Refuse a continuation
+    /// already attached to another proposal.
+    pub fn set_pending_update(&mut self, update: PendingUpdate) -> bool {
+        if let Some(resolver) = &update.resolver
+            && !resolver.activate()
+        {
+            return false;
+        }
         let window_id = update.window_id.clone();
+        self.forget_update(&window_id);
         self.pending.insert(window_id.clone(), update);
         if let Some(notify) = &mut self.notify {
             notify(&window_id);
         }
+        true
     }
 
     /// Inspect a pending update.
@@ -270,9 +377,15 @@ impl SessionRegistry {
 
     /// Forget a pending update and notify the host.
     pub fn clear_pending_update(&mut self, window_id: &str) {
-        self.pending.remove(window_id);
+        self.forget_update(window_id);
         if let Some(notify) = &mut self.notify {
             notify(window_id);
+        }
+    }
+
+    pub(crate) fn forget_update(&mut self, window_id: &str) {
+        if let Some(update) = self.pending.remove(window_id) {
+            update.cancel();
         }
     }
 
@@ -280,6 +393,14 @@ impl SessionRegistry {
     pub fn clear(&mut self) {
         self.windows.clear();
         self.keys.clear();
-        self.pending.clear();
+        for (_, update) in std::mem::take(&mut self.pending) {
+            update.cancel();
+        }
+    }
+}
+
+impl Drop for SessionRegistry {
+    fn drop(&mut self) {
+        self.clear();
     }
 }

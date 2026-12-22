@@ -241,7 +241,7 @@ without blocking the host.
 | `HotkeyAdapter.executeHotkeyFromForward` | Set `RuntimeAdapter.hotkeys` for the six keyboard fields and source window. Use the keys service for action bindings. |
 | `RelayConfigAdapter`, `RelayPoolAdapter` | The host owns relay lists and suggestions. Select destinations with `select_relay_tier`. Pass the approved URLs to `subscribe_to_relays` and `publish_to_relays`. Dropping `RelaySubscriptionHandle` unsubscribes. |
 | `cache`, `relay-pool` | Supply `RelayOptions.cache` for the direct pool. Compose both providers with `kehto_services::create_coordinated_relay` for service-backed reads. |
-| `ConfigAdapter.getNappUpdateBehavior`, `PendingUpdate.resolve` | Choose update behavior in the host. Clear the proposal, block the identity or verify and register a replacement. `get_config_overrides` controls relay settings separately. |
+| `ConfigAdapter.getNappUpdateBehavior`, `PendingUpdate.resolve` | Attach a host callback with `PendingUpdate::new(&entry, new_hash).with_resolver(callback)`. Register the proposal with `runtime.set_pending_update(&token, proposal)`, then call `resolve` with `PendingUpdateAction::Accept` or `Block`. |
 | `WindowManagerAdapter`, `DmAdapter` | Create windows in your UI layer and use `kehto-wm` for window state. Register a `dm` service for messaging. |
 | `EnforceConfig`, `NapEnforceConfig`, `onAclCheck` | Use `create_enforce_gate_with` or `create_nap_enforce_gate_with` for custom lookup, policy and audit callbacks. The standalone hook can inspect an optional message. `RuntimeAdapter.on_acl_check` receives the verified identity and `EnforceResult` without the payload. |
 | `ConsentRequest.resolve`, `ApprovalSignal` | A legacy consent handler returns the decision. For scoped approvals use `ApprovalAnswer` and check `signal.aborted()` before deferred effects. |
@@ -253,6 +253,11 @@ with `with_instance_id` if it needs to survive a reload. Legacy AUTH arrays
 and shell secrets have no role in NIP-5D registration. When migrating
 older permission stores, `DEFAULT_RULE_GRANT_PREFIX` identifies historical
 rule grants. New policies use `PermissionAdapter.default_decision`.
+
+An update decision runs the attached callback once. The host checks the
+original session token, clears the proposal and decides whether to block
+the candidate or verify and launch the new build. Clearing the proposal
+or retiring the original document disables stale dialog callbacks.
 
 Run `cargo doc -p kehto-runtime --no-deps --open` for signatures and
 `cargo test -p kehto-runtime` for the contract tests. The direction table in

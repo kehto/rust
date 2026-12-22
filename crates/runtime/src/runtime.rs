@@ -242,12 +242,15 @@ impl Runtime {
             || !self
                 .sessions
                 .get_entry_by_window_id(token.window_id())
-                .is_some_and(|entry| entry.aggregate_hash == update.old_hash)
+                .is_some_and(|entry| {
+                    entry.pubkey == update.pubkey
+                        && entry.d_tag == update.d_tag
+                        && entry.aggregate_hash == update.old_hash
+                })
         {
             return false;
         }
-        self.sessions.set_pending_update(update);
-        true
+        self.sessions.set_pending_update(update)
     }
 
     /// Clear a proposed update only when its original transport still owns the
