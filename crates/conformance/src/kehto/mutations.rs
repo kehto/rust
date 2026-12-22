@@ -12,11 +12,11 @@ use std::{
     },
 };
 
-use kehto_shell::CapabilityHooks;
+use kehto_shell::{NappletMessageDecision, ShellBridgeOptions};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{Advertisement, ProbeMessage};
+use crate::{Advertisement, KehtoTamper, ProbeMessage, ProbeSpec};
 
 /// One named negative control from `@kehto/conformance/mutations`.
 #[derive(Debug, Deserialize)]
@@ -91,14 +91,16 @@ pub fn create_mutation(name: &str) -> Result<Mutation, String> {
 
 pub(super) struct Tamper {
     mutation: Option<Mutation>,
+    custom: Option<Arc<dyn KehtoTamper>>,
     waiting: BTreeSet<String>,
     retained: BTreeSet<String>,
 }
 
 impl Tamper {
-    pub(super) fn new(mutation: Option<Mutation>) -> Self {
+    pub(super) fn new(mutation: Option<Mutation>, custom: Option<Arc<dyn KehtoTamper>>) -> Self {
         Self {
             mutation,
+            custom,
             waiting: BTreeSet::new(),
             retained: BTreeSet::new(),
         }
@@ -116,12 +118,26 @@ impl Tamper {
         control.applied.fetch_add(1, Ordering::Relaxed);
     }
 
-    pub(super) fn configure(&self, hooks: &mut CapabilityHooks) {
+    pub(super) fn configure(&self, options: &mut ShellBridgeOptions) {
+        let hooks = &mut options.capabilities;
         if self.name() == "advertise-disabled-backend"
             && hooks.disabled_domains.iter().any(|d| d == "relay")
         {
             hooks.disabled_domains.retain(|d| d != "relay");
             self.changed();
+        }
+        if let Some(custom) = self.custom.clone() {
+            custom.hooks(options);
+            let mut filter = options.filter_napplet_message.take();
+            options.filter_napplet_message = Some(Box::new(move |window, request| {
+                if let Some(previous) = &mut filter {
+                    let verdict = previous(window, request);
+                    if verdict != NappletMessageDecision::Dispatch {
+                        return verdict;
+                    }
+                }
+                custom.filter_message(window, request)
+            }));
         }
     }
 
@@ -130,7 +146,33 @@ impl Tamper {
             live.domains.push("conformance-fake".into());
             self.changed();
         }
+        if let Some(custom) = &self.custom {
+            custom.advertised(&mut live);
+        }
         live
+    }
+
+    pub(super) fn srcdoc(&self, document: &mut String, spec: &ProbeSpec) {
+        if let Some(custom) = &self.custom {
+            custom.srcdoc(document, spec);
+        }
+    }
+
+    pub(super) fn rewrite(&self, messages: &mut Vec<ProbeMessage>) {
+        if let Some(custom) = &self.custom {
+            *messages = messages
+                .drain(..)
+                .flat_map(|message| {
+                    custom
+                        .outbound(&message.endpoint, message.envelope)
+                        .into_iter()
+                        .map(move |envelope| ProbeMessage {
+                            endpoint: message.endpoint.clone(),
+                            envelope,
+                        })
+                })
+                .collect();
+        }
     }
 
     // Only change the transient copy passed to the test process. The signed
@@ -195,10 +237,15 @@ impl Tamper {
             self.changed();
             return Some(vec![]);
         }
-        if self.name() == "accept-forged-source" && endpoint == "unregistered" {
+        let standard = self.name() == "accept-forged-source";
+        if endpoint == "unregistered"
+            && (standard || self.custom.as_ref().is_some_and(|c| c.adopt_rogue()))
+        {
             // Model a reply to the isolated, unregistered test sender without
             // ever registering that sender or granting it a real capability.
-            self.changed();
+            if standard {
+                self.changed();
+            }
             let reply = if kind == "shell.ready" {
                 json!({"type":"shell.init"})
             } else {
@@ -244,9 +291,17 @@ impl Tamper {
 
     pub(super) fn retain(&mut self, name: &str) -> bool {
         self.waiting.remove(name);
-        if self.name() == "retain-state-after-destroy" {
+        let standard = self.name() == "retain-state-after-destroy";
+        if standard
+            || self
+                .custom
+                .as_ref()
+                .is_some_and(|c| c.keep_runtime_state_on_destroy(name))
+        {
             self.retained.insert(name.into());
-            self.changed();
+            if standard {
+                self.changed();
+            }
             true
         } else {
             false

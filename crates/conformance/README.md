@@ -116,6 +116,14 @@ extension is outside this port's tracked contract set.
 
 ## Check the suite itself
 
+Use `KehtoTarget::with_tamper` for a custom negative control. Implement
+`KehtoTamper` to change the reported capabilities, inspect the prepared
+document, filter requests or alter replies on a disposable test host.
+The signed input stays unchanged. Release deferred messages with
+`session.trigger("frame.releaseDeferred", &json!({"endpoint": "test"}))`.
+`TargetSession::revocations` lists actual host revocations in order.
+Native records omit `frameRemoved` because they have no DOM.
+
 `create_mutation` selects one of 14 named faults. Apply it with
 `KehtoTarget::with_mutation` and inspect `Mutation::applied`. Each control
 must produce exactly the failure set recorded by the web suite. Run all 14,

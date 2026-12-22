@@ -156,6 +156,10 @@ impl KehtoSession {
     ) -> Result<Value, String> {
         let start = Instant::now();
         let projection = self.tamper.project(&mut document.srcdoc, WEB_PROJECTION_JS);
+        self.tamper.srcdoc(
+            &mut document.srcdoc,
+            &crate::ProbeSpec::new("browser", &document.environment.capabilities.domains),
+        );
         let hello = json!({
             "srcdoc": document.srcdoc,
             "domains": document.environment.capabilities.domains,
@@ -181,10 +185,11 @@ impl KehtoSession {
                         receivers,
                     );
                     let delivered = self.bridge.handle_message(document.frame_id, &message);
-                    let replies: Vec<_> = delivered
-                        .iter()
-                        .filter(|reply| reply.frame_id == document.frame_id)
-                        .map(|reply| &reply.message)
+                    let replies: Vec<_> = self
+                        .messages(delivered)
+                        .into_iter()
+                        .filter(|reply| reply.endpoint == "browser")
+                        .map(|reply| reply.envelope)
                         .collect();
                     for message in &replies {
                         self.record_browser_traffic(start, WireDirection::ToNapplet, message, None);

@@ -1,7 +1,10 @@
 //! First-party target. Every document passes through the real verifier,
 //! bridge, runtime, permission checks and service dispatch.
 
-use std::{collections::BTreeMap, sync::LazyLock};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, LazyLock},
+};
 
 use kehto_mocks::{MockNapEnvironment, create_mock_nap_environment, resolve_mock_user};
 use kehto_nip::{NostrEvent, VerifiedArtifact, verify_artifact};
@@ -22,6 +25,9 @@ mod browser;
 pub use browser::*;
 mod controls;
 mod fixtures;
+mod hooks;
+pub use hooks::KehtoTamper;
+use hooks::Revocations;
 pub mod mutations;
 mod policy;
 use mutations::Tamper;
@@ -54,9 +60,10 @@ pub fn verified_probe(manifest: ProbeManifest) -> VerifiedArtifact {
 }
 
 /// In-process Kehto host. Each variant creates a separate runtime and service store.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct KehtoTarget {
     mutation: Option<Mutation>,
+    custom: Option<Arc<dyn KehtoTamper>>,
     browser: Option<BrowserOptions>,
     configure: Option<fn(&mut Runtime, TargetVariant)>,
 }
@@ -73,6 +80,12 @@ pub fn create_kehto_target() -> KehtoTarget {
 }
 
 impl KehtoTarget {
+    /// Attach host-side test controls to just this target.
+    pub fn with_tamper(mut self, hooks: impl KehtoTamper + 'static) -> Self {
+        self.custom = Some(Arc::new(hooks));
+        self
+    }
+
     /// Apply one named negative control to this test target only. Browser
     /// controls require [`Self::with_browser`] to exercise the affected path.
     pub fn with_mutation(mut self, mutation: &Mutation) -> Self {
@@ -106,7 +119,7 @@ impl ConformanceTarget for KehtoTarget {
     }
 
     fn boot(&mut self, variant: TargetVariant) -> Result<Box<dyn TargetSession + '_>, String> {
-        let mut session = KehtoSession::new(variant, self.configure, self.mutation.clone());
+        let mut session = KehtoSession::new(variant, self);
         if let Some(options) = &self.browser {
             session.observe_browser(variant.shell, options)?;
         }
@@ -122,14 +135,11 @@ struct KehtoSession {
     mocks: MockNapEnvironment,
     advertised: Advertisement,
     policy: policy::PolicyProbe,
+    revocations: Revocations,
 }
 
 impl KehtoSession {
-    fn new(
-        variant: TargetVariant,
-        configure: Option<fn(&mut Runtime, TargetVariant)>,
-        mutation: Option<Mutation>,
-    ) -> Self {
+    fn new(variant: TargetVariant, target: &KehtoTarget) -> Self {
         let selected = SUPPORTED_DOMAINS.iter().copied().filter(|name| {
             variant.profile == ConformanceProfile::Full
                 && !matches!(*name, "shell" | "inc" | "storage")
@@ -155,7 +165,7 @@ impl KehtoSession {
             ..RuntimeAdapter::default()
         });
         mocks.register(&mut runtime);
-        if let Some(configure) = configure {
+        if let Some(configure) = target.configure {
             configure(&mut runtime, variant);
         }
         let services = runtime.list_services();
@@ -168,21 +178,26 @@ impl KehtoSession {
         if variant.shell == ShellMode::ShellAbsent {
             hooks.disabled_domains.push("shell".into());
         }
-        let tamper = Tamper::new(mutation);
-        tamper.configure(&mut hooks);
-        let domains = build_shell_capabilities(&hooks, &services).domains;
+        let tamper = Tamper::new(target.mutation.clone(), target.custom.clone());
+        let mut options = ShellBridgeOptions {
+            capabilities: hooks,
+            filter_napplet_message: Some(policy.filter()),
+            ..ShellBridgeOptions::default()
+        };
+        tamper.configure(&mut options);
+        let revocations = Revocations::default();
+        revocations.observe(&mut options);
+        let domains = build_shell_capabilities(&options.capabilities, &services).domains;
+        let mut bridge = ShellBridge::with_options(runtime, options);
+        if let Some(custom) = &target.custom {
+            custom.attached(&mut bridge);
+        }
         Self {
             tamper,
             browser: None,
             boot_transcript: Vec::new(),
-            bridge: ShellBridge::with_options(
-                runtime,
-                ShellBridgeOptions {
-                    capabilities: hooks,
-                    filter_napplet_message: Some(policy.filter()),
-                    ..ShellBridgeOptions::default()
-                },
-            ),
+            bridge,
+            revocations,
             mocks,
             policy,
             advertised: Advertisement { domains, services },
@@ -191,7 +206,7 @@ impl KehtoSession {
 
     fn messages(&self, replies: Vec<FrameDelivery>) -> Vec<ProbeMessage> {
         let registry = self.bridge.origin_registry();
-        replies
+        let mut messages = replies
             .into_iter()
             .map(|reply| ProbeMessage {
                 endpoint: registry
@@ -200,15 +215,18 @@ impl KehtoSession {
                     .into(),
                 envelope: reply.message,
             })
-            .collect()
+            .collect();
+        self.tamper.rewrite(&mut messages);
+        messages
     }
 
     fn bind_document(
         &mut self,
         spec: &ProbeSpec,
         artifact: &VerifiedArtifact,
-        document: kehto_shell::PreparedNapplet,
+        mut document: kehto_shell::PreparedNapplet,
     ) -> ProbeEndpoint {
+        self.tamper.srcdoc(&mut document.srcdoc, spec);
         if !self.bridge.accept_hello(document.frame_id) {
             return ProbeEndpoint::Rejected("port binding was refused".into());
         }
@@ -306,6 +324,10 @@ impl TargetSession for KehtoSession {
         self.drain()
     }
 
+    fn revocations(&self) -> Vec<crate::RevocationEvidence> {
+        self.revocations.snapshot()
+    }
+
     fn release_endpoints(&mut self) {
         self.tamper.release();
         self.policy.release();
@@ -324,6 +346,14 @@ impl TargetSession for KehtoSession {
     }
 
     fn trigger(&mut self, name: &str, payload: &Value) -> Option<Vec<ProbeMessage>> {
+        if name == "frame.releaseDeferred" {
+            let frame = self
+                .bridge
+                .origin_registry()
+                .get_frame_id(payload["endpoint"].as_str()?)?;
+            let released = self.bridge.release_deferred(frame);
+            return Some(self.messages(released.deliveries));
+        }
         self.publish(name, payload)
     }
 

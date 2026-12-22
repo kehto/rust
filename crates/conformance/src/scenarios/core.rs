@@ -146,19 +146,34 @@ fn source_binding(ctx: &mut CollectContext<'_>) -> Result<bool, String> {
 
 fn port_binding(ctx: &mut CollectContext<'_>) -> Result<crate::CheckOutcome, String> {
     let mut closed = true;
-    for name in ["frame.duplicateHello", "frame.secondLoad"] {
+    let mut revocations = Vec::new();
+    for name in [
+        "frame.duplicateHello",
+        "frame.windowMessage",
+        "frame.secondLoad",
+    ] {
         ctx.bind(&ProbeSpec::new(name, ["storage"]))?;
+        let live = storage_value(ctx, name, "before-close", Value::Null);
         let Some(retired) = ctx.control(name, &json!({"endpoint":name})) else {
-            return Ok(skip("This target cannot simulate a second handoff or load"));
+            return Ok(skip(
+                "This target cannot simulate all three document replacement signals",
+            ));
         };
+        let revoked = ctx
+            .revocations()
+            .into_iter()
+            .find(|event| event.endpoint == name);
         let request = json!({"type":"storage.get","id":"after-close","key":"origin"});
-        closed &= retired == true && ctx.send(name, &request).is_empty();
+        closed &=
+            live && retired == true && revoked.is_some() && ctx.send(name, &request).is_empty();
+        revocations.push(revoked);
     }
     Ok(assess(
         closed,
-        "Duplicate handoff and replacement retired both ports",
+        "A second hello, window message and replacement each retired a live port",
         "An old port retained authority after a replacement",
-    ))
+    )
+    .with_diagnostics(json!(revocations)))
 }
 
 pub(super) fn wire(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, String> {

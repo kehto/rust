@@ -35,6 +35,9 @@ impl KehtoSession {
             "frame.duplicateHello" => {
                 !self.bridge.accept_hello(frame) && !self.bridge.is_bound(frame)
             }
+            "frame.windowMessage" => self
+                .bridge
+                .revoke_napplet(frame, NappletRevocationReason::WindowMessage),
             "frame.secondLoad" => self
                 .bridge
                 .revoke_napplet(frame, NappletRevocationReason::SecondLoad),

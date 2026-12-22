@@ -11,8 +11,7 @@ fn session() -> KehtoSession {
             profile: ConformanceProfile::Full,
             shell: ShellMode::ShellPresent,
         },
-        None,
-        None,
+        &KehtoTarget::default(),
     )
 }
 
@@ -106,7 +105,7 @@ fn browser_controls_change_only_the_temporary_projection() {
         kehto_shell::render_napplet_namespace_prelude(&["shell".into(), "theme".into()]).unwrap();
     for spec in MUTATIONS.iter() {
         let control = create_mutation(&spec.name).unwrap();
-        let tamper = Tamper::new(Some(control.clone()));
+        let tamper = Tamper::new(Some(control.clone()), None);
         let mut document = original.clone();
         let projection = tamper.project(&mut document, WEB_PROJECTION_JS);
         let changes =

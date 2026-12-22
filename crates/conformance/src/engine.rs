@@ -108,6 +108,11 @@ impl CollectContext<'_> {
         self.capture(deliveries)
     }
 
+    /// Host revocations in observation order, including previous scenarios.
+    pub fn revocations(&self) -> Vec<crate::RevocationEvidence> {
+        self.session.revocations()
+    }
+
     /// Use a target's optional named control without exposing host handles to the applet.
     pub fn control(&mut self, name: &str, payload: &Value) -> Option<Value> {
         self.session.control(name, payload)

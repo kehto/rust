@@ -112,7 +112,16 @@ impl TargetSession for PartialSession {
 
 #[test]
 fn incomplete_targets_keep_each_failure_and_its_wire_evidence() {
-    let run = run_conformance(&mut IncompleteTarget, RunOptions::default()).unwrap();
+    let mut target = IncompleteTarget;
+    let unsupported = target
+        .boot(TargetVariant {
+            shell: ShellMode::ShellPresent,
+            profile: ConformanceProfile::Minimal,
+        })
+        .unwrap();
+    assert!(unsupported.revocations().is_empty());
+    drop(unsupported);
+    let run = run_conformance(&mut target, RunOptions::default()).unwrap();
     assert!(!run.ok);
     let diagnostics = |id: &str| {
         let rows: Vec<_> = run

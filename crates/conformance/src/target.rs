@@ -1,5 +1,6 @@
 //! Boundary between the evidence collector and the host being tested.
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{ConformanceProfile, RunOptions, ShellMode, TargetInfo};
@@ -118,6 +119,19 @@ pub struct ProbeMessage {
     pub envelope: Value,
 }
 
+/// An actual host revocation in the order the shell reported it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RevocationEvidence {
+    /// Label of the retired probe.
+    pub endpoint: String,
+    /// Host-specific reason, retained for diagnostics.
+    pub reason: String,
+    /// DOM observation when a browser was attached. Native sessions omit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frame_removed: Option<bool>,
+}
+
 /// The target's observable behavior in one variant.
 ///
 /// The engine records traffic for each call to `send` and releases live
@@ -155,6 +169,12 @@ pub trait TargetSession {
 
     /// Close one endpoint and return any resulting peer notifications.
     fn destroy_endpoint(&mut self, endpoint: &str) -> Vec<ProbeMessage>;
+
+    /// Revocations since boot, oldest first. A target without an observer
+    /// returns an empty history.
+    fn revocations(&self) -> Vec<RevocationEvidence> {
+        Vec::new()
+    }
 
     /// Release every endpoint left behind by a scenario.
     fn release_endpoints(&mut self);
