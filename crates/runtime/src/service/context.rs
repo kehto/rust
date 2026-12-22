@@ -49,10 +49,16 @@ impl Target {
     }
 }
 
+struct PendingDelivery {
+    token: SessionToken,
+    message: Value,
+    signal: Option<ApprovalSignal>,
+}
+
 #[derive(Default)]
 struct Attachment {
     targets: BTreeMap<String, Target>,
-    pending: Vec<(SessionToken, Value)>,
+    pending: Vec<PendingDelivery>,
 }
 
 impl Attachment {
@@ -61,7 +67,7 @@ impl Attachment {
             target.lease.store(true, Ordering::Release);
         }
         self.pending
-            .retain(|(token, _)| token.window_id() != window_id);
+            .retain(|delivery| delivery.token.window_id() != window_id);
     }
 }
 
@@ -146,7 +152,12 @@ impl ServiceRuntimeContext {
     }
 
     pub(crate) fn drain(&self) -> Vec<(SessionToken, Value)> {
-        std::mem::take(&mut self.state().pending)
+        let pending = std::mem::take(&mut self.state().pending);
+        pending
+            .into_iter()
+            .filter(|item| !item.signal.as_ref().is_some_and(ApprovalSignal::aborted))
+            .map(|item| (item.token, item.message))
+            .collect()
     }
 
     /// The authenticated applet identifier, if the window is live.
@@ -293,16 +304,25 @@ impl ServiceEndpoint {
 
     /// Queue a declared host push under current interface and recipient ACL checks.
     pub fn push(&self, message: Value) -> bool {
-        self.enqueue(message, true)
+        self.enqueue(message, true, None)
+    }
+
+    /// Queue a push tied to an operation that can end before the next drain.
+    ///
+    /// Closing a device session can cancel a pending read without retiring
+    /// the applet window. Cancellation stops new enqueues and drops any
+    /// queued events for this operation when the runtime drains the queue.
+    pub fn push_with_signal(&self, message: Value, signal: &ApprovalSignal) -> bool {
+        !signal.aborted() && self.enqueue(message, true, Some(signal.clone()))
     }
 
     /// Queue a response to an already admitted request. Only use this for
     /// request-specific responses. Unsolicited events go through [`Self::push`].
     pub fn reply(&self, message: Value) -> bool {
-        self.enqueue(message, false)
+        self.enqueue(message, false, None)
     }
 
-    fn enqueue(&self, message: Value, push: bool) -> bool {
+    fn enqueue(&self, message: Value, push: bool, signal: Option<ApprovalSignal>) -> bool {
         let Some(kind) = message.get("type").and_then(Value::as_str) else {
             return false;
         };
@@ -338,7 +358,11 @@ impl ServiceEndpoint {
             return false;
         }
         let token = target.token.clone();
-        state.pending.push((token, message));
+        state.pending.push(PendingDelivery {
+            token,
+            message,
+            signal,
+        });
         true
     }
 }

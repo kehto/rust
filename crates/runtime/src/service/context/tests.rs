@@ -90,6 +90,23 @@ fn grants_cannot_resurrect_a_revoked_endpoint_or_a_pending_message() {
 }
 
 #[test]
+fn cancelling_an_operation_suppresses_only_its_undelivered_events() {
+    let c = context();
+    let (_, token) = active(&c);
+    let endpoint = c.endpoint("tab").unwrap();
+    let first = c.authorize_with_signal("tab", "theme.get", &[]).unwrap();
+    let next = c.authorize_with_signal("tab", "theme.get", &[]).unwrap();
+    let mut later = changed();
+    later["theme"]["colors"]["primary"] = json!("#206349");
+    assert!(endpoint.push_with_signal(changed(), &first));
+    assert!(endpoint.push_with_signal(later.clone(), &next));
+    first.cancel();
+    assert!(!endpoint.push_with_signal(changed(), &first));
+    assert!(endpoint.is_current());
+    assert_eq!(c.drain(), [(token, later)]);
+}
+
+#[test]
 fn a_new_document_cannot_inherit_deferred_replies() {
     let c = context();
     let (_, token) = active(&c);
