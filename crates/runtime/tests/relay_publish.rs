@@ -99,6 +99,7 @@ impl RelaySigner for MissingEncryptor {
 
 #[derive(Default)]
 struct Publisher {
+    signals: Vec<kehto_runtime::ApprovalSignal>,
     executed: Vec<(String, Value)>,
     responses: Vec<Value>,
     unwind: bool,
@@ -126,8 +127,11 @@ impl ServiceHandler for Publisher {
         window: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &kehto_runtime::ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
+        assert!(!signal.aborted());
+        self.signals.push(signal.clone());
         assert_eq!(window, WINDOW);
         self.executed
             .push((plan.operation.clone(), message.clone()));
@@ -344,6 +348,7 @@ fn timeout_replacement_and_document_retirement_release_only_pending_reservations
     });
     let mut publisher = Publisher::default();
     assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());
+    assert!(!publisher.signals[0].aborted());
     now.store(138, Ordering::Release);
     assert_eq!(
         handler.poll(Some(&mut publisher)),
@@ -362,6 +367,7 @@ fn timeout_replacement_and_document_retirement_release_only_pending_reservations
     assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());
     assert_eq!(receive(&mut handler, WINDOW, &accepted())[0]["ok"], true);
     assert_eq!(publisher.executed.len(), 4);
+    assert!(publisher.signals.iter().all(|signal| signal.aborted()));
 }
 
 #[test]
@@ -373,6 +379,7 @@ fn write_revocation_correlates_encrypted_results_and_suppresses_stale_acks() {
     assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());
     assert!(dispatch(&mut handler, &mut publisher, &request).is_empty());
     assert!(handler.revoke_relay_publishes("other").is_empty());
+    assert!(publisher.signals.iter().all(|signal| !signal.aborted()));
     assert_eq!(
         handler.revoke_relay_publishes(WINDOW),
         [
@@ -380,6 +387,7 @@ fn write_revocation_correlates_encrypted_results_and_suppresses_stale_acks() {
             json!({"type":"relay.publishEncrypted.result","id":"pe2","ok":false,"error":"denied: relay:write"}),
         ]
     );
+    assert!(publisher.signals.iter().all(|signal| signal.aborted()));
     assert!(handler.revoke_relay_publishes(WINDOW).is_empty());
     assert!(receive(&mut handler, WINDOW, &accepted()).is_empty());
     assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());

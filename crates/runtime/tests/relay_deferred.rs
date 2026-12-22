@@ -41,8 +41,10 @@ impl ServiceHandler for Worker {
         _: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &kehto_runtime::ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
+        assert!(!signal.aborted());
         self.executed.push((message.clone(), plan.clone()));
         send(json!({"type":"relay.eose","subId":message["subId"]}));
     }

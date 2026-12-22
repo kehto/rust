@@ -17,6 +17,13 @@ pub(super) struct PendingPublish {
     signed: Value,
 }
 
+// Settlement, timeout and teardown all retire the service's execution lease.
+impl Drop for PendingPublish {
+    fn drop(&mut self) {
+        self.signal.cancel();
+    }
+}
+
 impl PendingPublish {
     pub(super) fn result_type(&self) -> &'static str {
         if self.encrypted {
@@ -166,12 +173,19 @@ impl RelayHandler {
             // Preserve a service's own storage, publisher echo and scoped fan-out.
             let message =
                 json!({"type":"relay.publish","id":id,"event":self.publishes[&target].signed});
+            let signal = self.publishes[&target].signal.clone();
             let executed = service_call(|| {
-                handler.execute_relay_operation(&target.0, &message, &plan, &mut |response| {
-                    if text(&response, "id") == id {
-                        self.publish_response(&target, &response, send);
-                    }
-                })
+                handler.execute_relay_operation(
+                    &target.0,
+                    &message,
+                    &plan,
+                    &signal,
+                    &mut |response| {
+                        if text(&response, "id") == id {
+                            self.publish_response(&target, &response, send);
+                        }
+                    },
+                )
             });
             if let Err(reason) = executed {
                 self.settle_publish(&target, Err(reason), false, send);

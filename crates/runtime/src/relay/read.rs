@@ -87,6 +87,13 @@ pub(super) struct Reader {
     inbox: Option<Inbox>,
 }
 
+// Dropping the standalone handler or clearing its table also stops workers.
+impl Drop for Reader {
+    fn drop(&mut self) {
+        self.signal.cancel();
+    }
+}
+
 impl Reader {
     pub(super) fn query_id(&self) -> Option<&str> {
         self.query.as_ref().map(|q| q.id.as_str())
@@ -221,8 +228,9 @@ impl RelayHandler {
             self.close_read(&target, service);
         } else if let Some(handler) = service {
             let mut finished = false;
+            let signal = self.reads[&target].signal.clone();
             let executed = service_call(|| {
-                handler.execute_relay_operation(window, &message, &plan, &mut |reply| {
+                handler.execute_relay_operation(window, &message, &plan, &signal, &mut |reply| {
                     if !finished && text(&reply, "subId") == sub_id {
                         finished = self.service_delivery(&target, &reply, send);
                     }

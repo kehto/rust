@@ -49,6 +49,7 @@ fn plan(relays: &[&str]) -> RelayOperationPlan {
 
 #[derive(Default)]
 struct Planned {
+    signals: Vec<kehto_runtime::ApprovalSignal>,
     response: Option<Result<RelayOperationPlan, String>>,
     executions: Vec<(Value, RelayOperationPlan)>,
     closes: Vec<String>,
@@ -82,8 +83,11 @@ impl ServiceHandler for Planned {
         _: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &kehto_runtime::ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
+        assert!(!signal.aborted());
+        self.signals.push(signal.clone());
         self.executions.push((message.clone(), plan.clone()));
         if !self.defer_replies {
             send(json!({"type":"relay.eose","subId":message["subId"]}));
@@ -190,7 +194,9 @@ fn approvals_see_the_exact_origin_and_services_execute_only_immutable_destinatio
         .unwrap()
         .id
         .clone();
+    assert!(!service.signals[0].aborted());
     authority.lock().unwrap().revoke(&network);
+    assert!(service.signals[0].aborted());
     assert!(handler.poll(Some(&mut service)).is_empty());
     assert_eq!(service.closes, ["subscription"]);
     assert!(handler.get_subscriptions().is_empty());
@@ -712,4 +718,21 @@ fn a_live_service_push_racing_revocation_is_discarded_before_delivery() {
     });
     assert_eq!(service.closes, ["subscription"]);
     assert!(handler.get_subscriptions().is_empty());
+}
+
+#[test]
+fn retiring_a_reader_cancels_the_service_signal_without_affecting_a_replacement() {
+    let mut handler = RelayHandler::default();
+    let mut service = Planned::new(&[]);
+    let request = subscription();
+    dispatch(&mut handler, &mut service, &request, None);
+    assert!(!service.signals[0].aborted());
+    dispatch(&mut handler, &mut service, &request, None);
+    assert!(service.signals[0].aborted());
+    assert!(!service.signals[1].aborted());
+    handler.clear();
+    assert!(service.signals[1].aborted());
+    dispatch(&mut handler, &mut service, &request, None);
+    drop(handler);
+    assert!(service.signals[2].aborted());
 }
