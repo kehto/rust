@@ -135,8 +135,14 @@ impl Events {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// A closed transport needs no further native teardown. An aborted
+    /// permission alone still requires the host to release its resource.
+    pub(super) fn ended(&self) -> bool {
+        self.state().closed
+    }
+
     pub(super) fn live(&self) -> bool {
-        !self.state().closed && !self.signal.aborted() && self.endpoint.is_current()
+        !self.ended() && !self.signal.aborted() && self.endpoint.is_current()
     }
 
     fn envelope(&self, session_id: &str, mut event: Value) -> Value {
@@ -187,7 +193,9 @@ impl Events {
     }
 
     pub(super) fn close(&self) {
-        self.state().closed = true;
+        let mut state = self.state();
+        state.closed = true;
+        state.pending.clear();
         self.signal.cancel();
     }
 

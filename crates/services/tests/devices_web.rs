@@ -272,3 +272,32 @@ fn gamepad_reference_focus_transitions() {
     host.unregister_service("gamepad");
     assert!(!poll.should_poll());
 }
+
+fn one(host: &mut Runtime, request: Value) -> Value {
+    let mut replies = host.handle_message("one", &request);
+    assert_eq!(replies.len(), 1, "{request} returned {replies:?}");
+    let delivery = replies.remove(0);
+    assert_eq!(delivery.window_id, "one");
+    assert!(host.is_current(&delivery.token));
+    assert_eq!(delivery.message["id"], request["id"]);
+    delivery.message
+}
+
+fn denied_scope(scope: &'static str) -> Runtime {
+    runtime_with(PermissionAdapter {
+        default_decision: Some(Box::new(move |_, missing| {
+            if missing.iter().any(|req| req.scope.value == scope) {
+                PermissionRuleAction::Deny
+            } else {
+                PermissionRuleAction::Allow
+            }
+        })),
+        ..Default::default()
+    })
+}
+
+#[path = "devices/gamepad.rs"]
+mod gamepad;
+
+#[path = "devices/serial.rs"]
+mod serial;

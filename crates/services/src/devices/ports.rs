@@ -223,7 +223,7 @@ fn open<H: Peripheral>(
         .open(&request, &ctx)
         .inspect_err(|_| ctx.events.close())?;
     let sessions = service.sessions.entry(window.into()).or_default();
-    sessions.retain(|_, entry| entry.context.active());
+    sessions.retain(|_, entry| !entry.context.events.ended());
     if id.is_empty() || sessions.contains_key(&id) || ctx.signal.aborted() {
         ctx.events.close();
         if let Some(close) = service.hooks.close() {
@@ -231,9 +231,12 @@ fn open<H: Peripheral>(
         }
         return Err(DeviceError::POLICY_DENIED);
     }
+    let closed = session["state"] == "closed";
     ctx.events
         .publish(&id, reply(msg, Ok(json!({"session":session}))), send);
-    if ctx.active() {
+    if closed || ctx.events.ended() {
+        ctx.events.close();
+    } else {
         sessions.insert(
             id,
             Connection {
@@ -280,12 +283,10 @@ fn session_action<H: Peripheral>(
 
 fn retire<H: Peripheral>(service: &mut PeripheralService<H>, window: &str, reason: &str) {
     for (id, live) in service.sessions.remove(window).unwrap_or_default() {
-        let active = live.context.events.live();
+        let ended = live.context.events.ended();
         live.stop();
-        if let Some(close) = service.hooks.close() {
-            // Even an already-cancelled permission signal requires transport
-            // teardown. A native disconnect may make close idempotent.
-            let _ = close(&id, if active { Some(reason) } else { None }, &live.context);
+        if !ended && let Some(close) = service.hooks.close() {
+            let _ = close(&id, Some(reason), &live.context);
         }
     }
 }
