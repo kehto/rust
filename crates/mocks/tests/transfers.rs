@@ -24,6 +24,8 @@ fn execute(command: &str, args: &Value, service: &mut MockService) -> Value {
             }
         }
         "approveNext" => service.approve_next(args[0] == true),
+        "setAccountState" => assert!(service.set_account_state(string(0))),
+        "setReadAuthorization" => service.set_read_authorization(args[0] == true),
         "settle" => return json!(service.settle(args[0].as_str())),
         "failTransfer" => return json!(service.fail_transfer(string(0), args[1].as_str())),
         "onWindowDestroyed" => service.on_window_destroyed(string(0)),
@@ -74,6 +76,8 @@ fn control_methods_leave_other_domains_untouched() {
     let pow = create_mock_pow_service(MockOptions::default());
     let before = pow.mock.state();
     pow.approve_next(true);
+    pow.set_read_authorization(true);
+    assert!(!pow.set_account_state("online"));
     assert!(!pow.fail_transfer("value-1", None));
     assert!(pow.settle(None).is_empty());
     assert_eq!(pow.mock.state(), before);

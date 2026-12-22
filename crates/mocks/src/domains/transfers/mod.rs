@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 mod nzb;
 mod pow;
+mod soulseek;
 mod value;
 pub use nzb::{mock_nzb_document, mock_nzb_url};
 pub use pow::leading_zero_bits;
@@ -102,6 +103,13 @@ fn ordered_keys(value: &Value) -> Vec<String> {
 
 pub(crate) fn initial(domain: &str, state: &mut Value, options: &MockOptions) {
     let config = config(options, domain);
+    if domain == "soulseek" {
+        for key in ["readsAuthorized", "accountState"] {
+            if let Some(value) = config.get(key) {
+                state[key] = value.clone();
+            }
+        }
+    }
     if domain == "value" {
         state["balanceMsat"] = json!(
             config["balanceSats"]
@@ -119,6 +127,7 @@ pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
         "value" => return value::handle(c, state),
         "pow" => pow::handle(c, state),
         "nzb" => nzb::handle(c, state),
+        "soulseek" => soulseek::handle(c, state),
         _ => return,
     }
     arm(domain, state, c.options, c.now_ms);
@@ -127,6 +136,8 @@ pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
 pub(crate) fn revoke(domain: &str, engine: &mut Engine, window: &str) {
     if domain == "pow" {
         pow::destroy(engine, window);
+    } else if domain == "soulseek" {
+        soulseek::destroy(&mut engine.data, window, false);
     }
 }
 
@@ -134,6 +145,7 @@ pub(crate) fn destroy(domain: &str, engine: &mut Engine, window: &str) {
     match domain {
         "value" => value::destroy(&mut engine.data, window),
         "pow" => pow::destroy(engine, window),
+        "soulseek" => soulseek::destroy(&mut engine.data, window, true),
         _ => {}
     }
 }
@@ -146,6 +158,7 @@ fn arm(domain: &str, state: &mut Value, options: &MockOptions, now: u64) {
     let active = match domain {
         "pow" => pow::active(state),
         "nzb" => nzb::active(state),
+        "soulseek" => soulseek::active(state),
         _ => false,
     };
     if active {
@@ -162,6 +175,10 @@ fn arm(domain: &str, state: &mut Value, options: &MockOptions, now: u64) {
 fn advance(domain: &str, engine: &mut Engine, steps: u32) -> Vec<String> {
     let finished = match domain {
         "pow" => pow::advance(engine, steps),
+        "soulseek" => {
+            soulseek::advance(engine, steps);
+            vec![]
+        }
         "nzb" => {
             nzb::advance(&mut engine.data, steps);
             vec![]
