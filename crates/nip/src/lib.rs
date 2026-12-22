@@ -64,3 +64,6 @@ pub fn verify_blob_hash(bytes: &[u8], sha256_hex: &str) -> bool {
 
 pub mod nip5a;
 pub use nip5a::*;
+
+mod auxiliary;
+pub use auxiliary::*;
