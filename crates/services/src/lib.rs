@@ -17,3 +17,7 @@ mod cache;
 pub use cache::*;
 mod theme;
 pub use theme::*;
+mod identity;
+pub use identity::*;
+pub mod files;
+pub use files::*;

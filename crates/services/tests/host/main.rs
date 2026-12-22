@@ -2,6 +2,7 @@
 
 mod approval;
 mod cache;
+mod identity;
 mod theme;
 
 use kehto_runtime::ServiceHandler;
