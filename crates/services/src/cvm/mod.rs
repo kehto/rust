@@ -11,3 +11,11 @@ mod types;
 pub use message::*;
 pub use schema::*;
 pub use types::*;
+
+mod admission;
+mod registry;
+mod service;
+mod transport;
+
+pub use service::*;
+pub use transport::*;
