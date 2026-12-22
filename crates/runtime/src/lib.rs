@@ -16,6 +16,12 @@ pub mod inc;
 pub use inc::*;
 pub mod permissions;
 pub use permissions::*;
+
+/// Prefix used by older web hosts for grants synthesized from permission rules.
+/// Inspect it only when migrating persisted records. New approvals consult
+/// [`PermissionAdapter::default_decision`] without persisting a rule grant.
+pub const DEFAULT_RULE_GRANT_PREFIX: &str = "rule:";
+
 mod routing;
 pub use routing::*;
 

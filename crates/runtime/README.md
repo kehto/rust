@@ -117,6 +117,11 @@ A handler receives a `ServiceRuntimeContext` when attached. Capture
 host push. Preserve the endpoint across callbacks so queued work cannot reach
 a replacement document.
 
+Relay services receive the approved destinations and an `ApprovalSignal`
+in `execute_relay_operation`. Keep a clone for deferred work. Check it
+before opening a connection or publishing an event. Closing a reader,
+settling a publish or retiring the provider cancels its signal.
+
 Declare extension requests and pushes by exact type in `message_capabilities`
 and `push_capabilities`. Expose the extension explicitly on the session.
 Extensions cannot add actions to built-in domains. A host-specific `llm`
@@ -211,6 +216,29 @@ migrating from `createNappKeyRegistry`. A service returns an optional plan
 from `plan_relay_operation` or `plan_relay_operation_async` in place of
 JavaScript's `isRelayPlanningServiceHandler` check.
 
+### Map a web host to Rust
+
+| Web adapter | Rust integration |
+| --- | --- |
+| `sendToNapplet`, `isDomainAllowed` | Bind `SessionEntry::with_domains` to the verified transport. Dispatch returns ordered `Delivery` values. |
+| `AuthAdapter.getSigner`, `Signer` | Supply `RuntimeAdapter.identity` for public key and relay queries or register an identity service. Implement `RelaySigner` for signing and encryption. Both paths receive the trusted window ID. |
+| `CryptoAdapter`, `HashVerifierAdapter` | Verify document bytes in `kehto-nip` and incoming events in the relay transport. For deterministic IDs use `RelayOptions.random_id`, `PermissionAdapter.random_id` and `IncRuntime::with_id_source`. |
+| `HotkeyAdapter.executeHotkeyFromForward` | Set `RuntimeAdapter.hotkeys` for the six keyboard fields and source window. Use the keys service for action bindings. |
+| `RelayConfigAdapter`, `RelayPoolAdapter` | The host owns relay lists and suggestions. Select destinations with `select_relay_tier`. Pass the approved URLs to `subscribe_to_relays` and `publish_to_relays`. Dropping `RelaySubscriptionHandle` unsubscribes. |
+| `cache`, `relay-pool` | Supply `RelayOptions.cache` for the direct pool. Compose both providers with `kehto_services::create_coordinated_relay` for service-backed reads. |
+| `ConfigAdapter.getNappUpdateBehavior`, `PendingUpdate.resolve` | Choose update behavior in the host. Clear the proposal, block the identity or verify and register a replacement. `get_config_overrides` controls relay settings separately. |
+| `WindowManagerAdapter`, `DmAdapter` | Create windows in your UI layer and use `kehto-wm` for window state. Register a `dm` service for messaging. |
+| `EnforceConfig`, `NapEnforceConfig`, `onAclCheck` | The gate constructors take a `SessionRegistry` and `AclStateContainer`. The runtime sends the verified identity and `EnforceResult` to `on_acl_check`, omitting the request payload. |
+| `ConsentRequest.resolve`, `ApprovalSignal` | A legacy consent handler returns the decision. For scoped approvals use `ApprovalAnswer` and check `signal.aborted()` before deferred effects. |
+| `onFirewallEvent`, `getFocusContext`, `onPendingUpdate` | Supply the corresponding snake-case callbacks on `RuntimeAdapter`. Clock, storage-error and rate-limit callbacks live on `PermissionAdapter`. |
+
+The shell checks required interfaces and reports launch errors. A failed
+artifact check stops launch before registration. Store a stable host slot
+with `with_instance_id` if it needs to survive a reload. Legacy AUTH arrays
+and shell secrets have no role in NIP-5D registration. When migrating
+older permission stores, `DEFAULT_RULE_GRANT_PREFIX` identifies historical
+rule grants. New policies use `PermissionAdapter.default_decision`.
+
 Run `cargo doc -p kehto-runtime --no-deps --open` for signatures and
 `cargo test -p kehto-runtime` for the contract tests. The direction table in
 `tests/fixtures/nap-directions.tsv` records each NAP revision. The denial
@@ -220,6 +248,11 @@ use a machine code and diagnostic message, and cancellation sends no reply.
 NAP-STORAGE draft #3 at `4f4cf0c` requires manifest isolation. To recognize
 successful writes, check for absence of `error`. The additional `ok` field
 preserves the web output.
+
+The ten steps in `tests/fixtures/config.jsonl` compare the web host's
+settings reads, relay writes, publish results and local history with Rust.
+Rust enforces a smaller ring limit on the next insertion even when the
+previous history was larger than the new limit.
 
 ## License
 
