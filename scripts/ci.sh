@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Local counterpart to the Linux workspace job. Install docs dependencies first.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export RUSTDOCFLAGS="${RUSTDOCFLAGS:-} -D warnings"
+
+cargo fmt --all -- --check
+cargo build --workspace --locked
+cargo check --workspace --locked --all-features --all-targets
+cargo clippy --workspace --locked --all-features --all-targets -- -D warnings
+cargo test --workspace --locked --all-features
+cargo test --locked -p kehto-acl --no-default-features
+node --test scripts/release.test.mjs crates/shell/src/projection/binding.test.mjs
+scripts/quality.sh
+scripts/docs.sh
+node scripts/parity.mjs audit
+node scripts/release.mjs check
+cargo publish --workspace --locked --registry crates-io --dry-run
