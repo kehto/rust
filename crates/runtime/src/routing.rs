@@ -183,9 +183,17 @@ pub fn eligible_push(
     if !is_nap_response(message_type) {
         return false;
     }
-    resolve_capabilities_nap(message_type)
-        .recipient_cap
-        .is_some_and(|cap| capabilities.contains(cap))
+    // Callbacks on the web carry the request ACL implicitly. Queued device and
+    // notification events need the same check at delivery in a native host.
+    let cap = match (domain, action) {
+        ("keys", "action" | "bindings") => Some("keys:bind"),
+        ("notify", "action" | "clicked" | "dismissed" | "controls") => Some("notify:send"),
+        ("media", "session.ended" | "state" | "capabilities" | "command" | "controls") => {
+            Some("media:control")
+        }
+        _ => resolve_capabilities_nap(message_type).recipient_cap,
+    };
+    cap.is_some_and(|cap| capabilities.contains(cap))
 }
 
 /// Test whether an exact envelope belongs to the host-to-applet side.

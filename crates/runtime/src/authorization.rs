@@ -1,0 +1,316 @@
+//! Scope validation, cancellation and scoped permission admission.
+
+use crate::{
+    AclStateContainer, ApprovalFailure, ApprovalSignal, Delivery, Identity, PermissionAdmission,
+    PermissionAdmissionRequest, PermissionPrincipal, PermissionRequirement, Runtime,
+    RuntimePermissions, ServiceHandler, SessionEntry, SessionToken, is_extension_domain,
+    request_actions, resolve_capabilities_nap, runtime::policy_guard, service::ServicePolicy,
+};
+use std::collections::BTreeSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::{Mutex, TryLockError};
+
+enum AclChange<'a> {
+    Refresh,
+    Withdraw(&'a str),
+    Block,
+}
+
+fn uses_capability(service: &dyn ServiceHandler, domain: &str, cap: &str) -> bool {
+    if let Some(actions) = request_actions(domain) {
+        return actions.iter().any(|action| {
+            let caps = resolve_capabilities_nap(format!("{domain}.{action}"));
+            caps.sender_cap == Some(cap) || caps.recipient_cap == Some(cap)
+        });
+    }
+    service
+        .message_capabilities()
+        .into_values()
+        .chain(service.push_capabilities().into_values())
+        .any(|value| value.as_deref() == Some(cap))
+}
+
+impl ServicePolicy for Mutex<RuntimePermissions> {
+    fn authorize(
+        &self,
+        window_id: &str,
+        operation: &str,
+        requirements: &[PermissionRequirement],
+    ) -> Result<ApprovalSignal, ApprovalFailure> {
+        self.try_lock()
+            .map_err(|error| match error {
+                TryLockError::WouldBlock => ApprovalFailure::Busy,
+                TryLockError::Poisoned(_) => ApprovalFailure::Unavailable,
+            })?
+            .authorize(window_id, operation, requirements)
+    }
+
+    fn max_requirements(&self) -> usize {
+        self.try_lock().map_or(0, |p| p.max_requirements())
+    }
+
+    fn has_interface(&self, window_id: &str, domain: &str) -> bool {
+        self.try_lock()
+            .is_ok_and(|p| p.has_interface(window_id, domain))
+    }
+}
+
+fn artifact_hash(principal: &PermissionPrincipal) -> &str {
+    match principal {
+        PermissionPrincipal::Verified { artifact_hash, .. }
+        | PermissionPrincipal::Development { artifact_hash, .. } => artifact_hash,
+    }
+}
+
+impl Runtime {
+    /// Is this exact document live and its launch authorization still current?
+    pub fn is_current(&self, token: &SessionToken) -> bool {
+        let id = token.window_id();
+        self.sessions.is_current(token)
+            && self.permissions.as_ref().is_none_or(|manager| {
+                manager.try_lock().is_ok_and(|p| {
+                    p.is_source_active(id)
+                        && self
+                            .admissions
+                            .get(id)
+                            .is_none_or(|a| p.is_admission_current(id, a))
+                })
+            })
+    }
+
+    /// Return whether the host supplied scoped approval policy.
+    pub fn has_permissions(&self) -> bool {
+        self.permissions.is_some()
+    }
+
+    /// Apply a host-side permission management operation. Retire affected live
+    /// work before the next request can use any revoked grants.
+    pub fn with_permissions<T>(
+        &mut self,
+        mutate: impl FnOnce(&mut RuntimePermissions) -> T,
+    ) -> Option<T> {
+        let value = mutate(&mut *self.permissions.as_ref()?.lock().ok()?);
+        self.apply_invalidations();
+        Some(value)
+    }
+
+    /// Decide a document's allowed domains before creating its iframe.
+    /// No source is eligible for service delivery until registration succeeds.
+    pub fn prepare_admission(
+        &mut self,
+        window_id: &str,
+        principal: PermissionPrincipal,
+        request: &PermissionAdmissionRequest,
+    ) -> Option<PermissionAdmission> {
+        if self.destroyed || self.sessions.is_registered(window_id) {
+            return None;
+        }
+        let mut policy = self.permissions.as_ref()?.lock().ok()?;
+        self.pending.remove(window_id);
+        policy
+            .register(window_id, principal.clone(), artifact_hash(&principal))
+            .ok()?;
+        let admission = policy.admit(window_id, request);
+        if admission.is_admitted() {
+            self.pending.insert(window_id.into(), principal);
+        } else {
+            policy.retire(window_id);
+        }
+        Some(admission)
+    }
+
+    /// Cancel only the preparation that issued this proof. A stale cancellation
+    /// cannot remove its replacement, even for the same manifest.
+    pub fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission) {
+        if let (Some(manager), Some(principal)) = (&self.permissions, self.pending.get(window_id)) {
+            let mut policy = policy_guard(manager);
+            if policy.owns_admission(window_id, principal, admission) {
+                policy.retire(window_id);
+                self.pending.remove(window_id);
+            }
+        }
+    }
+
+    /// Bind an already admitted document without rotating its approval lifetime.
+    /// NAP-SHELL readiness lives in the projection and confers no runtime authority.
+    pub fn register_admitted_session(
+        &mut self,
+        entry: SessionEntry,
+        admission: &PermissionAdmission,
+    ) -> Option<SessionToken> {
+        let id = &entry.window_id;
+        let principal = entry.permission_principal.as_ref()?;
+        let domains = entry.domains.as_ref()?;
+        let visible = |d: &&String| d.as_str() != "shell";
+        if self.is_blocked(&entry.identity())
+            || self.pending.get(id) != Some(principal)
+            || artifact_hash(principal) != entry.aggregate_hash
+            || domains.iter().filter(visible).collect::<BTreeSet<_>>()
+                != admission.domains.iter().filter(visible).collect()
+            || !self
+                .permissions
+                .as_ref()?
+                .lock()
+                .ok()?
+                .is_admission_for(id, principal, admission)
+        {
+            return None;
+        }
+        self.pending.remove(id);
+        self.admissions.insert(id.clone(), admission.clone());
+        Some(self.bind(entry))
+    }
+
+    pub(crate) fn can_access(&self, id: &str, domain: &str) -> bool {
+        self.live_source(id, domain)
+            && self
+                .permissions
+                .as_ref()
+                .is_none_or(|manager| manager.has_interface(id, domain))
+    }
+
+    pub(crate) fn live_source(&self, id: &str, domain: &str) -> bool {
+        self.sessions
+            .token(id)
+            .is_some_and(|token| self.is_current(&token))
+            && self
+                .sessions
+                .get_entry_by_window_id(id)
+                .is_some_and(|entry| {
+                    entry.allows_domain(domain)
+                        && (!is_extension_domain(domain) || entry.domains.is_some())
+                        && !self.acl.is_blocked(&entry.identity())
+                })
+    }
+
+    /// Inspect live ACL policy. Mutations go through the runtime so active
+    /// subscriptions and service leases are cancelled synchronously.
+    pub fn acl_state(&self) -> &AclStateContainer {
+        &self.acl
+    }
+
+    /// Check a capability in the current snapshot.
+    pub fn check_acl(&self, id: &Identity, capability: &str) -> bool {
+        self.acl.check(id, capability)
+    }
+
+    /// Return the explicit suspension flag for this identity.
+    pub fn is_blocked(&self, id: &Identity) -> bool {
+        self.acl.is_blocked(id)
+    }
+
+    /// Grant one capability. Unknown capability names return false.
+    pub fn grant(&mut self, id: &Identity, capability: &str) -> bool {
+        if !self.acl.grant(id, capability) {
+            return false;
+        }
+        self.update_identity(id, AclChange::Refresh);
+        true
+    }
+
+    /// Revoke one grant for every active window of the principal.
+    pub fn revoke(&mut self, id: &Identity, capability: &str) -> bool {
+        if !self.acl.revoke(id, capability) {
+            return false;
+        }
+        self.update_identity(id, AclChange::Withdraw(capability));
+        true
+    }
+
+    /// Block every live window and retire pending operations and channels.
+    pub fn block(&mut self, id: &Identity) {
+        self.acl.block(id);
+        self.update_identity(id, AclChange::Block);
+    }
+
+    /// Allow previously held grants without reviving old subscriptions or leases.
+    pub fn unblock(&mut self, id: &Identity) {
+        self.acl.unblock(id);
+        self.update_identity(id, AclChange::Refresh);
+    }
+
+    /// Update the live aggregate quota without deleting existing data.
+    pub fn set_state_quota(&mut self, id: &Identity, bytes: u64) -> Result<(), &'static str> {
+        self.acl.set_state_quota(id, bytes)
+    }
+
+    /// Persist the live ACL. A failure leaves current authorization intact.
+    pub fn persist_acl(&mut self) -> bool {
+        self.acl.persist()
+    }
+
+    fn update_identity(&mut self, id: &Identity, change: AclChange<'_>) {
+        let windows: Vec<_> = self
+            .sessions
+            .get_all_entries()
+            .into_iter()
+            .filter(|entry| entry.identity() == *id)
+            .map(|entry| entry.window_id.clone())
+            .collect();
+        for window in windows {
+            if !matches!(change, AclChange::Refresh) {
+                let cap = match change {
+                    AclChange::Withdraw(cap) => Some(cap),
+                    _ => None,
+                };
+                if let Some(manager) = &self.permissions {
+                    if cap.is_some() {
+                        policy_guard(manager).cancel_pending_for(&window);
+                    } else {
+                        policy_guard(manager).cancel_window(&window);
+                    }
+                }
+                for (domain, service) in &mut self.services {
+                    if cap.is_none_or(|value| uses_capability(service.as_ref(), domain, value)) {
+                        self.contexts[domain].retire_window(&window);
+                    }
+                    let _ = catch_unwind(AssertUnwindSafe(|| {
+                        service.on_capability_revoked(&window, cap);
+                    }));
+                }
+                if cap.is_none() || cap == Some("relay:read") {
+                    self.revoke_routes(&window);
+                }
+            }
+            self.refresh_window(&window);
+        }
+    }
+
+    fn revoke_routes(&mut self, window: &str) {
+        let responses = self
+            .relay
+            .revoke_relay_subscriptions(window, self.services.get_mut("relay").map(Box::as_mut));
+        if let Some(token) = self.sessions.token(window) {
+            self.outgoing.extend(
+                responses
+                    .into_iter()
+                    .map(|message| Delivery::new(&token, message)),
+            );
+        }
+        let terminal = self.inc.revoke_window(window);
+        self.queue(terminal);
+    }
+
+    pub(crate) fn apply_invalidations(&mut self) {
+        let Some(manager) = &self.permissions else {
+            return;
+        };
+        let affected = policy_guard(manager).take_invalidations();
+        for window in affected {
+            for context in self.contexts.values() {
+                context.retire_window(&window);
+            }
+            for service in self.services.values_mut() {
+                let _ = catch_unwind(AssertUnwindSafe(|| service.on_permission_revoked(&window)));
+            }
+            self.revoke_routes(&window);
+            if self
+                .sessions
+                .token(&window)
+                .is_some_and(|token| self.is_current(&token))
+            {
+                self.refresh_window(&window);
+            }
+        }
+    }
+}

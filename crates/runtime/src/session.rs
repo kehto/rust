@@ -13,6 +13,9 @@ use std::sync::Arc;
 pub struct SessionToken(Arc<str>);
 
 impl SessionToken {
+    pub(crate) fn inactive(window_id: &str) -> Self {
+        Self(Arc::from(window_id))
+    }
     /// Return the internal window ID, which is not an INC endpoint identifier.
     pub fn window_id(&self) -> &str {
         &self.0

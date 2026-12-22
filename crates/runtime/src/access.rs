@@ -42,6 +42,11 @@ pub fn create_acl_state(
 }
 
 impl AclStateContainer {
+    pub(crate) fn restrict_on_load_failure(&mut self) {
+        self.state = kehto_acl::create_state(DefaultPolicy::Restrictive);
+        self.default_policy = DefaultPolicy::Restrictive;
+        self.persistence = None;
+    }
     /// Start with empty live state. Call [`Self::load`] before serving requests.
     pub fn new(
         default_policy: DefaultPolicy,
