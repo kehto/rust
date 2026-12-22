@@ -32,13 +32,25 @@ pub use storage::*;
 // as its factories. Their implementations stay in the owning crates.
 pub use kehto_nip::{NostrEvent, VerifiedArtifact};
 pub use kehto_runtime::{
-    ALL_CAPABILITIES, AclStateContainer as AclStore, ApprovalAnswer, ApprovalCancellation,
-    ApprovalFailure, ApprovalPrompt, ApprovalSignal, ConsentHandler, DefaultPolicy, EnforceResult,
-    FirewallEvent, Identity, ManifestCache, ManifestCacheEntry, MemoryStorage, NappletMessage,
-    PendingUpdate, PermissionAdapter, PermissionAdmission, PermissionAdmissionRequest,
-    PermissionLifetime, PermissionPersistence, PermissionPrincipal, PermissionRateEvent,
-    PermissionStorageFailure, Runtime, RuntimeAdapter as ShellAdapter, RuntimePermissions,
-    ServiceDescriptor, ServiceHandler, ServiceRegistry, SessionEntry, SessionRegistry,
-    StatePersistence as StorageLike, TemporalDecision, TemporalObservation, TemporalPolicy,
-    create_enforce_gate, create_nap_enforce_gate, format_denial_reason,
+    ALL_CAPABILITIES, AclCheckEvent, AclCheckHook, AclCheckIdentity, AclChecker,
+    AclStateContainer as AclStore, DefaultPolicy, EnforceConfig, EnforceResult, Identity,
+    IdentityResolver, NapEnforceConfig, create_enforce_gate, create_enforce_gate_with,
+    create_nap_enforce_gate, create_nap_enforce_gate_with, format_denial_reason,
+};
+pub use kehto_runtime::{
+    ApprovalAnswer, ApprovalCancellation, ApprovalFailure, ApprovalListener, ApprovalPrompt,
+    ApprovalSignal, ConsentHandler, FirewallEvent, PermissionAdapter, PermissionAdmission,
+    PermissionAdmissionRequest, PermissionLifetime, PermissionPersistence, PermissionPrincipal,
+    PermissionRateEvent, PermissionStorageFailure, RuntimePermissions, TemporalDecision,
+    TemporalObservation, TemporalPolicy,
+};
+pub use kehto_runtime::{
+    ManifestCache, ManifestCacheEntry, MemoryStorage, NappletMessage, PendingUpdate,
+    PendingUpdateAction, PendingUpdateNotifier, Runtime, RuntimeAdapter as ShellAdapter,
+    SessionEntry, SessionRegistry, SessionToken, StatePersistence as StorageLike,
+};
+pub use kehto_runtime::{
+    RelayOperationPlan, RelayPlanPoller, RelayPlanningServiceHandler, ServiceDescriptor,
+    ServiceEndpoint, ServiceHandler, ServiceRegistry, ServiceRuntimeContext,
+    is_relay_planning_service_handler,
 };

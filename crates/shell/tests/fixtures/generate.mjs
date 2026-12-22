@@ -67,19 +67,23 @@ save('web-shell.json', {
 });
 const artifact = '<!doctype html><html><head><title>Shell test</title></head><body>Verified</body></html>\n';
 const nested = artifact.replace('Verified', '<iframe></iframe>');
+const update = artifact.replace('Verified', 'Updated');
 output('artifact.html', artifact);
 output('nested.html', nested);
+output('theme-update.html', update);
 for (const [name, required, extra = [], html = artifact, roles = []] of [
-  ['theme', ['theme']], ['empty', []], ['resource', ['resource']], ['two', ['theme', 'config']],
+  ['theme', ['theme']], ['theme-update', ['theme'], [], update],
+  ['empty', []], ['resource', ['resource']], ['two', ['theme', 'config']],
   ['peer', ['inc']],
   ['receiver', ['intent'], [], artifact, [['z', 'note'], ['i', 'napplet:note/open', 'event']]],
   ['optional', [], ['resource']], ['nested', ['theme'], [], nested],
 ]) {
   const hash = createHash('sha256').update(html).digest('hex');
-  const tags = [['x', hash], ['d', name], ...required.map(d => ['R', d]), ['O', 'shell'], ['O', 'storage']];
+  const revision = name === 'theme-update';
+  const tags = [['x', hash], ['d', revision ? 'theme' : name], ...required.map(d => ['R', d]), ['O', 'shell'], ['O', 'storage']];
   tags.push(...extra.map(d => ['O', d]));
   tags.push(...roles);
-  const template = { kind: 35129, created_at: 1700000000, content: 'Shell test', tags };
+  const template = { kind: 35129, created_at: revision ? 1700000001 : 1700000000, content: 'Shell test', tags };
   const secret = new Uint8Array(32).fill(17);
   if (check) {
     const event = JSON.parse(input(name + '.json'));

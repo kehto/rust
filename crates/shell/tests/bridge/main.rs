@@ -321,6 +321,7 @@ fn disconnected_native_worker_retires_pending_and_committed_mounts() {
 
 mod admission;
 mod dispatch;
+mod gates;
 mod launch;
 mod proxy;
 
@@ -363,6 +364,7 @@ mod contention;
 mod consent;
 mod intent;
 mod observer;
+mod update;
 
 #[test]
 fn parent_replacement_consumes_old_handles_without_destroying_the_runtime() {

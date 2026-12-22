@@ -7,6 +7,7 @@ use kehto_runtime::{
     PermissionRequirement, Runtime, RuntimeAdapter, RuntimePermissions,
 };
 use kehto_shell::{
+    ApprovalListener,
     BrowserAdmissionProgress::{Prepared, Prompt, Waiting},
     BrowserAdmissionRequest, BrowserAdmissionTicket, CapabilityHooks, OriginIdentity, ShellBridge,
     ShellBridgeOptions, ShellError, create_shell_bridge,
@@ -114,8 +115,20 @@ fn queued_optional_decision_resumes_after_an_equivalent_prompt_is_cancelled() {
 #[test]
 fn replacing_or_cancelling_a_pending_launch_invalidates_old_answers() {
     let mut host = create_shell_bridge(runtime());
-    let first = start(&mut host);
+    let Prompt {
+        ticket: first,
+        prompt,
+    } = host.begin_browser_admission(request()).unwrap()
+    else {
+        panic!("missing approval")
+    };
+    let pending: ApprovalListener = prompt.signal.listen();
+    assert_eq!(
+        pending.try_wait(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    );
     let latest = start(&mut host);
+    assert_eq!(pending.try_wait(), Ok(()));
     assert!(matches!(
         host.answer_browser_admission(first, ALLOW),
         Err(ShellError::AdmissionUnavailable)

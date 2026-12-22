@@ -182,8 +182,9 @@ and retain the original prompt and ticket in Rust. Validate the returned
 `BrowserApprovalReply` with `answer_for` before `answer_browser_admission`.
 Launch prompts omit standing rules. For operation prompts that offer standing
 rules, use `BrowserApprovalUi::answer_approval` to apply the choice to the
-original ticket. Abort the dialog when the ticket expires. Destroy the UI
-when its parent closes.
+original ticket. Use `prompt.signal.listen()` to get an `ApprovalListener`.
+Dismiss the dialog when it reports cancellation. Destroy the UI when its
+parent closes.
 
 ## Compose a host
 
@@ -192,6 +193,7 @@ when its parent closes.
 | Persistent state | `adapt_hooks(adapter, FileStorage::open(private_profile_directory)?)` stores scoped state, ACL and manifest snapshots. Keep the directory private. `MemoryStorage` lasts for the process. |
 | Stable applet instances | `prepare_instance(window_id, instance_id, &artifact, grants)` keeps a host-owned storage slot across window changes. `prepare_napplet` uses the window ID as the instance ID. Storage also distinguishes signed manifest identities. |
 | Service routing | Register handlers on `Runtime` before preparation. Use `create_identity_proxy`, `create_theme_proxy`, `create_keys_proxy`, `create_media_proxy` or `create_notify_proxy` for domain-specific routing. |
+| Relay services | Implement `RelayPlanningServiceHandler` and expose it through `ServiceHandler::relay_planner`. Use `is_relay_planning_service_handler` to check that a provider supports both planning and execution. |
 | Host events | Use `publish_theme` and `publish_identity_changed` for protected updates. `inject_event` and `TOPICS` support host event delivery. |
 | Host records | `ManifestCache` tracks verified versions. `AudioManager` tracks each player and its mute state. The host applies those choices to its audio backend. |
 | Worker placement | Pass `start_runtime_worker(runtime, options)?` to `create_shell_bridge`. Arrange a wake-up to drain asynchronous replies. |
@@ -201,6 +203,23 @@ For [controller input](https://github.com/kehto/rust/blob/main/docs/gamepad.md),
 register the gamepad service and route focus through the host. The projection
 blocks direct controller access. [Model providers](https://github.com/kehto/rust/blob/main/docs/llm.md)
 are host utilities. The pinned protocol set has no LLM namespace.
+
+### Offer an update
+
+Check that the verified candidate and the bound document have the same
+catalog ID. Keep the frame ID and its original `SessionToken` while the host
+asks about the new hash. Attach a callback with
+`PendingUpdate::new(entry, candidate.artifact_hash()).with_resolver(callback)`,
+then call `runtime.set_pending_update(&token, update)`. Use
+`ShellAdapter::on_pending_update` to refresh the host UI. Read the active
+proposal with `runtime.session_registry().get_pending_update(window_id).cloned()`.
+
+The dialog can call `update.resolve(PendingUpdateAction::Accept)` or choose
+`Block` once. Clearing or replacing the proposal or closing the frame expires
+its callback. Recheck the frame and token before acting on the answer and
+clear the proposal with `runtime.clear_pending_update(&token)`. Accepting keeps the
+current document running until the host closes it and prepares the new
+artifact with fresh grants and a new private port.
 
 ### Observe message delivery
 
@@ -245,6 +264,7 @@ delay. Rechecking leaves the observer count unchanged.
 | `postToNapplet`, `getNappletTarget` | Use the registered destination of each `FrameDelivery` and the trusted mount's `send`. Check `can_deliver` to catch grants withdrawn while a reply waited. |
 | Proxy methods | All five proxy types share `DomainProxy::dispatch`. Keys, media and notifications also expose `emit`. Direct theme and identity emits fail to compile. Use the bridge's checked publish methods. |
 | `ShellAdapter` callbacks | Keep `on_acl_check`, `get_focus_context` and `on_firewall_event` on the runtime adapter. Set `on_napplet_message`, `filter_napplet_message`, `on_napplet_revoked` and `capabilities` in `ShellBridgeOptions`. Handle a hash mismatch at `verify_artifact`, before preparing a frame. |
+| Standalone ACL checks | Pass `EnforceConfig` to `create_enforce_gate_with` or `NapEnforceConfig` to `create_nap_enforce_gate_with`. Authenticate the source first. Reject unresolved identities in the checker. |
 | `RuntimeWorkerSetup.onSendToNapplet` | Set `ShellBridgeOptions::on_send_to_napplet` to observe checked deliveries for a native or worker runtime. |
 | `registerConsentHandler` | For older behavioral firewall policies, call `bridge.register_consent_handler` before launch. The callback changes future policy. The original request stays denied. New hosts use scoped approvals. |
 | Service and worker hooks | Supply native handlers from `kehto-services` or implement `ServiceHandler`. Set `ShellAdapter::on_deliveries_pending` to wake the host loop. Worker setup uses native channels and supports ordered updates through `RuntimeWorker::sync_host_state`. |
