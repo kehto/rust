@@ -335,3 +335,48 @@ fn rejects_unsafe_download_urls_and_unverified_transforms() {
     assert_eq!(messages.len(), 1);
     assert_eq!(messages[0]["result"]["ok"], true);
 }
+
+#[test]
+fn typed_upload_request_round_trips_without_nulls_and_invalid_final_status_fails_closed() {
+    let request = UploadRequest {
+        data: vec![0, 1, 2, 255],
+        ..Default::default()
+    };
+    assert_eq!(json!(request), json!({"data":[0,1,2,255]}));
+    let backend = Deferred::default();
+    let mut service = create_upload_service(UploadServiceOptions::new(backend.clone()));
+    let accepted = deliver(&mut service, "w", upload("a", json!(request)));
+    assert_eq!(accepted[0]["result"]["status"], "uploading");
+    let ctx = backend.latest();
+    let mut result = UploadResult::complete("memory", "https://example.com/image", &request.data);
+    result.size = Some(5);
+    ctx.on_status(UploadStatus::new(result));
+    let messages = deliver(&mut service, "w", query(&ctx.upload_id));
+    assert_eq!(messages[0]["type"], "upload.status.changed");
+    assert_eq!(messages[0]["status"]["status"], "failed");
+    assert_eq!(messages[0]["status"], messages[1]["status"]);
+    assert!(messages[0]["status"].get("url").is_none());
+}
+
+#[test]
+fn terminal_callback_before_upload_returns_cannot_be_overwritten_by_progress() {
+    struct Quick;
+    impl Uploader for Quick {
+        fn upload(
+            &mut self,
+            request: &UploadRequest,
+            ctx: &mut UploaderContext,
+        ) -> Result<UploadResult, String> {
+            ctx.on_status(UploadStatus::new(UploadResult::complete(
+                "memory",
+                "https://example.com/image",
+                &request.data,
+            )));
+            Ok(UploadResult::new("memory", UploadState::Uploading))
+        }
+    }
+    let mut service = create_upload_service(UploadServiceOptions::new(Quick));
+    let messages = deliver(&mut service, "w", upload("a", json!({"data":[1]})));
+    assert_eq!(messages[0]["status"]["status"], "complete");
+    assert_eq!(messages[1]["result"]["status"], "complete");
+}

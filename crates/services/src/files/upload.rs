@@ -11,8 +11,8 @@ use url::Url;
 
 const LEGACY: &str = "[FW-UPLOAD-LEGACY-001] Configure RuntimeAdapter.permissions and Uploader::plan_upload. Host-only uploads are deprecated. Warning once per service instance.";
 const MAX_REQUESTS: usize = 4096;
-
 const MAX_PROGRESS: usize = 64;
+const INVALID_RESULT: &str = "server returned invalid upload result";
 
 pub(super) fn destination(value: &str) -> Option<Url> {
     let url = Url::parse(value).ok()?;
@@ -30,6 +30,7 @@ pub(super) fn valid_hash(value: &str) -> bool {
 
 struct Integrity {
     original: String,
+    length: u64,
     preserve: bool,
 }
 
@@ -58,6 +59,7 @@ impl Integrity {
         result.ok
             && result.url.is_some()
             && (!transformed || (!self.preserve && result.original_sha256.is_some()))
+            && (transformed || result.size.is_none_or(|size| size == self.length))
             && result
                 .original_sha256
                 .as_ref()
@@ -84,7 +86,9 @@ fn valid_request(value: &Value, max: usize) -> Option<UploadRequest> {
             }
         }
     }
-    if value.get("noTransform").is_some_and(|v| !v.is_boolean()) {
+    if value.get("noTransform").is_some_and(|v| !v.is_boolean())
+        || value.get("metadata").is_some_and(|v| !v.is_object())
+    {
         return None;
     }
     let mut request: UploadRequest = serde::Deserialize::deserialize(value).ok()?;
@@ -201,8 +205,16 @@ impl Entry {
             if self.signal.aborted() || self.status.result.status.terminal() {
                 break;
             }
-            if !self.integrity.valid(&status.result) {
-                continue;
+            if status.result.rail != self.status.result.rail
+                || !self.integrity.valid(&status.result)
+            {
+                if !status.result.status.terminal() {
+                    continue;
+                }
+                // A malformed terminal cannot leave the upload stuck in progress.
+                let mut failed = UploadResult::new(&self.status.result.rail, UploadState::Failed);
+                failed.error = Some(INVALID_RESULT.into());
+                status = UploadStatus::new(failed);
             }
             status
                 .result
@@ -327,7 +339,11 @@ impl UploadService {
             };
             ctx.signal = approve(runtime, &ctx.window_id, &plan, request, integrity)?;
             ctx.signal.check().map_err(|_| "approval cancelled")?;
-            (plan.execute)(request, ctx)
+            let result = (plan.execute)(request, ctx)?;
+            if result.rail != plan.rail {
+                return Err(INVALID_RESULT.into());
+            }
+            Ok(result)
         } else {
             self.warning.warn_once(LEGACY);
             uploader.upload(request, ctx)
@@ -362,6 +378,7 @@ impl UploadService {
         let mut ctx = UploaderContext::new(&upload_id, window, move |status| writer.push(status));
         let integrity = Integrity {
             original: hex::encode(Sha256::digest(&request.data)),
+            length: request.data.len() as u64,
             preserve: request.no_transform == Some(true),
         };
         let mut result = self
@@ -369,7 +386,7 @@ impl UploadService {
             .inspect_err(|_| ctx.signal.cancel())?;
         if !integrity.valid(&result) {
             ctx.signal.cancel();
-            return Err("server returned invalid upload result".into());
+            return Err(INVALID_RESULT.into());
         }
         result.upload_id.clone_from(&upload_id);
         let mut start = UploadResult::new(&result.rail, UploadState::Pending);
@@ -383,7 +400,9 @@ impl UploadService {
         };
         let now = &self.options.now;
         entry.report(now, send);
-        if !entry.status.result.status.terminal() {
+        if entry.status.result.status.terminal() {
+            result = entry.status.result.clone();
+        } else {
             entry.status = UploadStatus::new(result.clone());
             entry.status.updated_at = now();
         }

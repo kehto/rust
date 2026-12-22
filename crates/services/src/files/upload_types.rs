@@ -52,18 +52,24 @@ pub struct UploadDimensions {
 #[serde(rename_all = "camelCase")]
 pub struct UploadRequest {
     /// Optional preference. The host chooses the actual endpoint.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub rail: Option<UploadRail>,
     /// Original bytes.
     pub data: Vec<u8>,
     /// Advisory media type.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub mime_type: Option<String>,
     /// Suggested file name.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub filename: Option<String>,
     /// Optional alternative text.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
     /// Request that the storage provider preserve the original bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub no_transform: Option<bool>,
     /// Host-defined metadata. This cannot select a server or supply credentials.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<Map<String, Value>>,
 }
 

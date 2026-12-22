@@ -541,3 +541,13 @@ fn aggregate_decoded_byte_budget_can_be_lower_than_a_single_operation_limit() {
     assert_eq!(permitted["result"]["bytesRead"], 2);
     assert_eq!(permitted["result"]["data"], "SGU=");
 }
+
+#[test]
+fn serialized_defaults_preserve_absent_range_and_picker_options() {
+    assert_eq!(json!(FsReadOptions::default()), json!({"offset":0}));
+    assert_eq!(
+        json!(FsWriteOptions::default()),
+        json!({"mode":"replace","ifAbsent":false})
+    );
+    assert_eq!(json!(FsPickOptions::default()), json!({}));
+}

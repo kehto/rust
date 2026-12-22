@@ -331,3 +331,75 @@ fn upload_approval_binds_exact_endpoint_content_metadata_and_signer() {
         );
     }
 }
+
+struct FaultyPlan(&'static str);
+
+impl Uploader for FaultyPlan {
+    fn plan_upload(
+        &mut self,
+        request: &UploadRequest,
+        ctx: &UploaderContext,
+    ) -> Result<Option<UploadExecutionPlan>, String> {
+        let mut plan = Planned.plan_upload(request, ctx)?.unwrap();
+        match self.0 {
+            "target" => plan.destination = "https://user@example.com/upload".into(),
+            "key" => plan.signing_pubkey = None,
+            "rail" => plan.rail = "nip96".into(),
+            _ => panic!("unexpected case"),
+        }
+        Ok(Some(plan))
+    }
+    fn upload(
+        &mut self,
+        _: &UploadRequest,
+        _: &mut UploaderContext,
+    ) -> Result<UploadResult, String> {
+        panic!("no unplanned execution")
+    }
+}
+
+#[test]
+fn malformed_plans_are_rejected_before_prompt_and_results_must_match_the_selected_rail() {
+    for (condition, error) in [
+        ("target", "upload destination unavailable"),
+        ("key", "upload signing identity unavailable"),
+        ("rail", "server returned invalid upload result"),
+    ] {
+        let (mut rt, scopes) = runtime("upload", |_| Action::Allow);
+        rt.register_service(
+            "upload",
+            create_upload_service(UploadServiceOptions::new(FaultyPlan(condition))),
+        );
+        assert_eq!(send(&mut rt, upload("u"))["error"], error);
+        assert_eq!(scopes.try_recv().is_ok(), condition == "rail");
+    }
+}
+
+#[test]
+fn network_denial_prevents_http_signing_and_transfer() {
+    let (mut rt, scopes) = runtime("upload", |_| Action::Deny);
+    let mut config = HttpUploaderOptions::new(
+        HttpUploaderRails {
+            nip96: Some(RailServerConfig {
+                servers: vec![HOST.into()],
+            }),
+            ..Default::default()
+        },
+        |_| panic!("must not sign a denied operation"),
+        |_| panic!("must not transmit a denied operation"),
+    );
+    config.signing_pubkey = Some(PUBKEY.into());
+    let backend = create_http_uploader(config);
+    rt.register_service(
+        "upload",
+        create_upload_service(UploadServiceOptions::new(backend)),
+    );
+    assert_eq!(send(&mut rt, upload("a"))["error"], "policy denied");
+    assert!(
+        scopes
+            .try_recv()
+            .unwrap()
+            .iter()
+            .any(|r| r.category == PermissionCategory::Network)
+    );
+}

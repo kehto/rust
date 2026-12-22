@@ -138,12 +138,16 @@ pub struct FsAcceptRule {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FsPickOptions {
     /// Permissions the applet intends to request.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub permissions: Option<Vec<FsPermission>>,
     /// Optional filters for the native picker.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub accept: Option<Vec<FsAcceptRule>>,
     /// Suggested file name for saving.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub suggested_name: Option<String>,
     /// Short explanation shown to the user.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 }
 
@@ -224,6 +228,7 @@ pub struct FsReadOptions {
     #[serde(default)]
     pub offset: u64,
     /// Read cap, defaulting to the host's maximum chunk.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<usize>,
 }
 
@@ -259,8 +264,10 @@ pub struct FsWriteOptions {
     #[serde(default)]
     pub mode: FsWriteMode,
     /// Required for patches only.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
     /// Require this revision on the stored object.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub if_revision: Option<String>,
     /// Require an absent destination.
     #[serde(default)]
