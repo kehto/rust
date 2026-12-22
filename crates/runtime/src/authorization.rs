@@ -94,22 +94,25 @@ impl Runtime {
         Some(value)
     }
 
-    /// Decide a document's allowed domains before creating its iframe.
+    /// Check the verified ACL identity before prompting. A later ACL block
+    /// invalidates the proof, even if the host unblocks the identity before bind.
     /// No source is eligible for service delivery until registration succeeds.
-    pub fn prepare_admission(
+    pub fn prepare_admission_for(
         &mut self,
         window_id: &str,
+        identity: &Identity,
         principal: PermissionPrincipal,
         request: &PermissionAdmissionRequest,
     ) -> Option<PermissionAdmission> {
-        if self.destroyed || self.sessions.is_registered(window_id) {
+        if self.destroyed || self.sessions.is_registered(window_id) || self.is_blocked(identity) {
             return None;
         }
         let mut policy = self.permissions.as_ref()?.lock().ok()?;
         self.pending.remove(window_id);
         policy
-            .register(window_id, principal.clone(), artifact_hash(&principal))
+            .register(window_id, principal.clone(), &identity.hash)
             .ok()?;
+        policy.pin_preparation(window_id, identity);
         let admission = policy.admit(window_id, request);
         if admission.is_admitted() {
             self.pending.insert(window_id.into(), principal);
@@ -142,20 +145,19 @@ impl Runtime {
         let principal = entry.permission_principal.as_ref()?;
         let domains = entry.domains.as_ref()?;
         let visible = |d: &&String| d.as_str() != "shell";
+        let mut policy = self.permissions.as_ref()?.lock().ok()?;
         if self.is_blocked(&entry.identity())
+            || !admission.matches_identity(&entry.identity())
             || self.pending.get(id) != Some(principal)
             || artifact_hash(principal) != entry.aggregate_hash
             || domains.iter().filter(visible).collect::<BTreeSet<_>>()
                 != admission.domains.iter().filter(visible).collect()
-            || !self
-                .permissions
-                .as_ref()?
-                .lock()
-                .ok()?
-                .is_admission_for(id, principal, admission)
+            || !policy.is_admission_for(id, principal, admission)
         {
             return None;
         }
+        policy.finish_preparation(id);
+        drop(policy);
         self.pending.remove(id);
         self.admissions.insert(id.clone(), admission.clone());
         Some(self.bind(entry))
@@ -220,6 +222,11 @@ impl Runtime {
     /// Block every live window and retire pending operations and channels.
     pub fn block(&mut self, id: &Identity) {
         self.acl.block(id);
+        if let Some(manager) = &self.permissions {
+            for window in policy_guard(manager).cancel_preparations_for(id) {
+                self.pending.remove(&window);
+            }
+        }
         self.update_identity(id, AclChange::Block);
     }
 
@@ -268,18 +275,25 @@ impl Runtime {
                         service.on_capability_revoked(&window, cap);
                     }));
                 }
-                if cap.is_none() || cap == Some("relay:read") {
-                    self.revoke_routes(&window);
-                }
+                self.revoke_routes(&window, cap);
             }
             self.refresh_window(&window);
         }
     }
 
-    fn revoke_routes(&mut self, window: &str) {
-        let responses = self
-            .relay
-            .revoke_relay_subscriptions(window, self.services.get_mut("relay").map(Box::as_mut));
+    fn revoke_routes(&mut self, window: &str, cap: Option<&str>) {
+        let mut responses = Vec::new();
+        if matches!(cap, None | Some("relay:read")) {
+            responses = self.relay.revoke_relay_subscriptions(
+                window,
+                self.services.get_mut("relay").map(Box::as_mut),
+            );
+            let terminal = self.inc.revoke_window(window);
+            self.queue(terminal);
+        }
+        if matches!(cap, None | Some("relay:write")) {
+            responses.extend(self.relay.revoke_relay_publishes(window));
+        }
         if let Some(token) = self.sessions.token(window) {
             self.outgoing.extend(
                 responses
@@ -287,8 +301,6 @@ impl Runtime {
                     .map(|message| Delivery::new(&token, message)),
             );
         }
-        let terminal = self.inc.revoke_window(window);
-        self.queue(terminal);
     }
 
     pub(crate) fn apply_invalidations(&mut self) {
@@ -303,7 +315,7 @@ impl Runtime {
             for service in self.services.values_mut() {
                 let _ = catch_unwind(AssertUnwindSafe(|| service.on_permission_revoked(&window)));
             }
-            self.revoke_routes(&window);
+            self.revoke_routes(&window, None);
             if self
                 .sessions
                 .token(&window)

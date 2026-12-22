@@ -271,7 +271,7 @@ impl Runtime {
     fn relay_eligible(&self, window: &str, message: &Value) -> bool {
         let cap = if matches!(
             field(message, "type"),
-            "relay.publish.result" | "relay.publishEncrypted.result"
+            "relay.publish.result" | "relay.publishEncrypted.result" | "relay.publish.error"
         ) {
             "relay:write"
         } else {
@@ -314,14 +314,15 @@ impl Runtime {
         }
         for (domain, token, message, validated) in queued {
             let id = token.window_id();
-            if !self.is_current(&token)
-                || !self.can_access(id, &domain)
-                || !valid_response(&domain, &message)
-            {
+            if !self.is_current(&token) || !self.can_access(id, &domain) {
                 continue;
             }
             if domain == "relay" {
-                if self.relay_eligible(id, &message) {
+                // Only the relay adapter can consume the retained service error.
+                // It projects the error onto a canonical publish result.
+                if (valid_response(&domain, &message) || message["type"] == "relay.publish.error")
+                    && self.relay_eligible(id, &message)
+                {
                     self.relay.receive(
                         id,
                         &message,
@@ -329,6 +330,8 @@ impl Runtime {
                         &mut |v| self.outgoing.push(Delivery::new(&token, v)),
                     );
                 }
+            } else if !valid_response(&domain, &message) {
+                continue;
             } else if validated {
                 self.outgoing.push(Delivery::new(&token, message));
             } else if let Some(delivery) = self.send_to_eligible_napplet(id, &message) {
