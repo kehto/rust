@@ -25,10 +25,23 @@ pub(super) const SERVICE_WARNING: &str = "[FW-RELAY-SERVICE-LEGACY-001] Implemen
 pub fn relay_requirements(
     plan: &RelayOperationPlan,
 ) -> Result<Vec<PermissionRequirement>, &'static str> {
+    scoped_requirements(plan, None)
+}
+
+fn scoped_requirements(
+    plan: &RelayOperationPlan,
+    requested: Option<&str>,
+) -> Result<Vec<PermissionRequirement>, &'static str> {
     let mut origins = BTreeSet::new();
     let mut requirements = vec![PermissionRequirement::interface("relay")];
     for raw in &plan.relay_urls {
         let url = relay_url(raw)?;
+        // A provider cannot turn a scoped subscription into a different connection.
+        if let Some(value) = requested
+            && (plan.relay_urls.len() != 1 || relay_url(value)? != url)
+        {
+            return Err(INVALID_DESTINATION);
+        }
         let origin = url.origin().ascii_serialization();
         if origins.insert(origin.clone()) {
             requirements.push(PermissionRequirement {
@@ -123,17 +136,11 @@ impl RelayHandler {
     ) -> Result<ApprovalSignal, &'static str> {
         let mut seen = HashSet::new();
         plan.relay_urls.retain(|url| seen.insert(url.clone()));
-        let requirements = relay_requirements(plan)?;
         let operation = message["type"].as_str().unwrap_or_default();
         let network = !plan.relay_urls.is_empty();
         let requested =
             hint(message).filter(|_| matches!(operation, "relay.subscribe" | "relay.query"));
-        if let Some(value) = requested.filter(|_| network) {
-            // A provider cannot turn a scoped subscription into a different connection.
-            if plan.relay_urls.len() != 1 || relay_url(value)? != relay_url(&plan.relay_urls[0])? {
-                return Err(INVALID_DESTINATION);
-            }
-        }
+        let requirements = scoped_requirements(plan, requested)?;
         let Some(manager) = permissions else {
             if requested.is_some() && network {
                 return Err(REFUSED);

@@ -40,8 +40,12 @@ fn encryption(message: &Value) -> Result<RelayEncryption, String> {
 }
 
 impl RelayHandler {
-    pub(super) fn prepare_publish(&self, window: &str, message: &mut Value) -> Result<(), String> {
-        if message["type"] == "relay.publishEncrypted" {
+    pub(super) fn prepare_publish(
+        &self,
+        window: &str,
+        message: &mut Value,
+    ) -> Result<Option<RelayEncryption>, String> {
+        let scheme = if message["type"] == "relay.publishEncrypted" {
             let recipient = text(message, "recipient");
             if recipient.is_empty() {
                 return Err("missing recipient".into());
@@ -55,7 +59,10 @@ impl RelayHandler {
                 return Err(format!("encryption unavailable: {}", scheme.as_str()));
             }
             message["encryption"] = json!(scheme.as_str());
-        }
+            Some(scheme)
+        } else {
+            None
+        };
         if !message["event"].is_object() {
             return Err("invalid event template".into());
         }
@@ -71,7 +78,7 @@ impl RelayHandler {
         {
             return Err("publish already pending".into());
         }
-        Ok(())
+        Ok(scheme)
     }
 
     fn sign_for_publish(
@@ -81,11 +88,10 @@ impl RelayHandler {
     ) -> Result<Value, &'static str> {
         let signer = self.options.signer.as_mut().ok_or("no signer configured")?;
         let mut template = request.message["event"].clone();
-        let encrypted = request.operation == "publishEncrypted";
-        if encrypted {
+        let encrypted = request.encryption.is_some();
+        if let Some(scheme) = request.encryption {
             // NAP-RELAY #2 at 9f30b35 names NIP-04 as an explicit alternative.
             // Omitting the scheme never permits a silent downgrade from NIP-44.
-            let scheme = encryption(&request.message).map_err(|_| "encryption unavailable")?;
             let recipient = text(&request.message, "recipient");
             let plaintext = text(&template, "content");
             let ciphertext = signer
@@ -140,7 +146,7 @@ impl RelayHandler {
         let pending = PendingPublish {
             signal,
             deadline: (self.options.now)().saturating_add(TIMEOUT_SECONDS),
-            encrypted: request.operation == "publishEncrypted",
+            encrypted: request.encryption.is_some(),
             signed,
         };
         if pending.signal.aborted() {

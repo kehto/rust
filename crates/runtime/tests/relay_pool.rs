@@ -569,3 +569,20 @@ fn unavailable_or_unwinding_cache_does_not_interrupt_a_live_reader() {
         }
     }
 }
+
+#[test]
+fn network_observation_before_publish_acknowledgement_suppresses_duplicate_echo() {
+    let pool = Pool::default();
+    let mut handler = RelayHandler::new(pool.options());
+    handler.handle_message("reader", &subscription(), None, &mut |_| unreachable!());
+    assert!(pool.send(0, RelayItem::Event(event())));
+    assert_eq!(
+        handler.poll(None),
+        [("reader".into(), reader_reply(event()))]
+    );
+    let publish = json!({"type":"relay.publish","id":"p","event":{
+        "kind":1,"content":"runtime coordinated","tags":[],"created_at":NOW
+    }});
+    assert_eq!(dispatch(&mut handler, publish, None)[0]["ok"], true);
+    assert!(handler.poll(None).is_empty());
+}

@@ -125,3 +125,17 @@ fn rejection_keeps_correlation_and_drops_reverse_direction_or_unknown_types() {
         "relay operation requires explicit planned execution"
     );
 }
+
+#[test]
+fn oversized_approval_snapshots_never_reach_a_planner() {
+    let mut handler = RelayHandler::default();
+    let mut nested = json!(1);
+    for _ in 0..33 {
+        nested = json!({"field":nested});
+    }
+    let message = json!({"type":"relay.query","filters":[nested],"id":"q"});
+    assert_eq!(
+        request(&mut handler, message),
+        [json!({"type":"relay.query.result","id":"q","error":"invalid relay query"})]
+    );
+}

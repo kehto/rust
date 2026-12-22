@@ -38,10 +38,8 @@ impl RelaySubscriptionHandle {
 
 impl Drop for RelaySubscriptionHandle {
     fn drop(&mut self) {
-        if let Some(close) = self.0.take() {
-            // A failed cleanup must not prevent retirement of sibling subscriptions.
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(close));
-        }
+        // A failed cleanup must not prevent retirement of sibling subscriptions.
+        let _ = self.0.take().map(super::failure::service_call);
     }
 }
 

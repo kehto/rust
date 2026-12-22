@@ -33,6 +33,7 @@ fn delivery() -> Value {
 struct Service {
     reader: String,
     closed: Vec<String>,
+    immediate: Vec<Value>,
 }
 
 impl ServiceHandler for Service {
@@ -52,12 +53,17 @@ impl ServiceHandler for Service {
         }))
     }
 
-    fn handle_message(&mut self, window: &str, message: &Value, _: &mut dyn FnMut(Value)) {
+    fn handle_message(&mut self, window: &str, message: &Value, send: &mut dyn FnMut(Value)) {
         assert_eq!(window, WINDOW);
         let id = message["subId"].as_str().unwrap();
         match message["type"].as_str() {
             Some("relay.close") => self.closed.push(id.into()),
-            Some("relay.subscribe") => self.reader = id.into(),
+            Some("relay.subscribe") => {
+                self.reader = id.into();
+                for reply in &self.immediate {
+                    send(reply.clone());
+                }
+            }
             _ => panic!("unexpected service operation"),
         }
     }
@@ -274,4 +280,20 @@ fn delayed_query_overflow_terminates_the_subscription_once_with_no_partial_data(
             .is_empty()
     );
     assert_eq!(service.closed.len(), 1);
+}
+
+#[test]
+fn immediate_service_delivery_ignores_other_readers_and_messages_after_close() {
+    let mut handler = RelayHandler::default();
+    let closed = json!({"type":"relay.closed","subId":"sub-1","reason":"offline"});
+    let mut service = Service {
+        immediate: vec![
+            json!({"type":"relay.eose","subId":"other"}),
+            closed.clone(),
+            delivery(),
+        ],
+        ..Default::default()
+    };
+    assert_eq!(service.dispatch(&mut handler, &subscribe()), [closed]);
+    assert_eq!(service.closed, ["sub-1"]);
 }

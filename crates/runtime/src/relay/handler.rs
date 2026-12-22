@@ -10,7 +10,8 @@ use super::plan::{NO_PUBLISH_PLAN, SERVICE_WARNING, UNPLANNED, filters};
 use super::publish::PendingPublish;
 use super::read::Reader;
 use super::{
-    EventBuffer, RelayOptions, SubscriptionEntry, is_shell_kind_query, relay_plan_failure_reason,
+    EventBuffer, RelayEncryption, RelayOptions, SubscriptionEntry, is_shell_kind_query,
+    relay_plan_failure_reason,
 };
 use crate::permissions::{ApprovalSignal, RuntimePermissions, snapshot_approval_envelope};
 use crate::{RelayOperationPlan, ReplayDetector, ServiceHandler};
@@ -45,6 +46,7 @@ pub struct PendingRelayPlan {
     pub(super) window_id: String,
     pub(super) message: Value,
     pub(super) operation: &'static str,
+    pub(super) encryption: Option<RelayEncryption>,
     token: Arc<()>,
 }
 
@@ -236,9 +238,8 @@ impl RelayHandler {
             "relay.publishEncrypted" => "publishEncrypted",
             _ => return None,
         };
-        let validation = self.prepare(window_id, message, operation);
-        let message = match validation {
-            Ok(message) => message,
+        let (message, encryption) = match self.prepare(window_id, message, operation) {
+            Ok(prepared) => prepared,
             Err(reason) => {
                 send(failure(message, &reason));
                 return None;
@@ -248,6 +249,7 @@ impl RelayHandler {
             window_id: window_id.into(),
             message,
             operation,
+            encryption,
             token: Arc::new(()),
         };
         self.pending.retain(|_, token| token.strong_count() > 0);
@@ -257,14 +259,19 @@ impl RelayHandler {
         Some(request)
     }
 
-    fn prepare(&self, window_id: &str, message: &Value, operation: &str) -> Result<Value, String> {
+    fn prepare(
+        &self,
+        window_id: &str,
+        message: &Value,
+        operation: &str,
+    ) -> Result<(Value, Option<RelayEncryption>), String> {
         let invalid = match operation {
             "subscribe" => "invalid relay subscription",
             "query" => "invalid relay query",
             _ => "invalid event template",
         };
         let mut captured = snapshot_approval_envelope(message).ok_or(invalid)?;
-        if matches!(operation, "query" | "subscribe") {
+        let encryption = if matches!(operation, "query" | "subscribe") {
             let sub_id = text(message, "subId");
             if operation == "subscribe" && (sub_id.is_empty() || self.is_query(window_id, sub_id)) {
                 return Err(invalid.into());
@@ -279,10 +286,11 @@ impl RelayHandler {
             if message.get("relay").is_some_and(|value| !value.is_string()) {
                 return Err(INVALID_DESTINATION.into());
             }
+            None
         } else {
-            self.prepare_publish(window_id, &mut captured)?;
-        }
-        Ok(captured)
+            self.prepare_publish(window_id, &mut captured)?
+        };
+        Ok((captured, encryption))
     }
 
     fn service_plan(

@@ -577,3 +577,39 @@ fn reentrant_or_poisoned_permission_locks_refuse_work_without_blocking() {
     assert_eq!(responses[0]["reason"], "approval unavailable");
     assert!(service.executions.is_empty());
 }
+
+#[test]
+fn invalid_scoped_or_planned_destinations_cannot_prompt_for_another_origin() {
+    let manager = authority(allow());
+    let mut handler = RelayHandler::default();
+    for (hint, planned) in [
+        ("https://bad.example", vec![HINT]),
+        (HINT, vec!["wss://user@bad.example"]),
+        (HINT, vec![HINT, "wss://other.example"]),
+    ] {
+        let mut service = Planned::new(&planned);
+        let mut message = subscription();
+        message["relay"] = json!(hint);
+        let replies = dispatch(&mut handler, &mut service, &message, Some(&manager));
+        assert_eq!(replies[0]["reason"], "invalid relay destination");
+        assert!(service.executions.is_empty());
+    }
+    assert!(manager.lock().unwrap().grants().is_empty());
+}
+
+#[test]
+fn a_live_service_push_racing_revocation_is_discarded_before_delivery() {
+    let manager = authority(allow());
+    let mut handler = RelayHandler::default();
+    let mut service = Planned::new(&[]);
+    let responses = dispatch(&mut handler, &mut service, &subscription(), Some(&manager));
+    assert_eq!(responses[0]["type"], "relay.eose");
+    manager.lock().unwrap().cancel_window(WINDOW);
+    let response =
+        json!({"type":"relay.event","subId":"subscription","event":{"kind":1,"id":"event"}});
+    handler.receive(WINDOW, &response, Some(&mut service), &mut |_| {
+        panic!("stale service push")
+    });
+    assert_eq!(service.closes, ["subscription"]);
+    assert!(handler.get_subscriptions().is_empty());
+}
