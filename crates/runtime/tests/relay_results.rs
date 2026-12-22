@@ -171,3 +171,17 @@ fn ring_bounded_replay_size_and_live_delivery_are_independent() {
             .is_empty()
     );
 }
+
+#[test]
+fn remote_planning_distinguishes_validation_from_transport() {
+    use kehto_runtime::{RELAY_SERVICE_UNAVAILABLE, relay_plan_failure_reason};
+    for message in ["too many relays", "invalid relay destination"] {
+        assert_eq!(relay_plan_failure_reason(message), message);
+    }
+    for message in ["disconnected", "denied"] {
+        assert_eq!(
+            relay_plan_failure_reason(message),
+            RELAY_SERVICE_UNAVAILABLE
+        );
+    }
+}
