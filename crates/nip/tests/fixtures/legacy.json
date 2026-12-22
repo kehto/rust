@@ -1,0 +1,38 @@
+{
+  "kind": 35129,
+  "created_at": 1,
+  "content": "",
+  "tags": [
+    [
+      "d",
+      "legacy"
+    ],
+    [
+      "path",
+      "/index.html",
+      "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+    ],
+    [
+      "path",
+      "/about.txt",
+      "4efca0d10c5feb8e9b35eb1d994f2905bb71714e6a271f511d713b539ea5faa1"
+    ],
+    [
+      "x",
+      "3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca",
+      "aggregate"
+    ],
+    [
+      "requires",
+      "relay"
+    ],
+    [
+      "archetype",
+      "feed",
+      "napplet:note/open"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "0f314801e2114f5269e6f7e8fefcdd2b388f7dd5b750fc2eba6f11fdaefe0cba",
+  "sig": "e62c17b6c0359e37acb87960d4dc2764ff3d1a49658c4ed950b78558f81a422495bc8e4e06d5bad38b21dae6d9089c58b33764257b90d3e15b681f6c69bd6f0a"
+}

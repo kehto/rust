@@ -1,0 +1,39 @@
+{
+  "kind": 5129,
+  "created_at": 1,
+  "content": "Verified snapshot",
+  "tags": [
+    [
+      "x",
+      "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+    ],
+    [
+      "R",
+      "relay"
+    ],
+    [
+      "O",
+      "theme"
+    ],
+    [
+      "i",
+      "napplet:feed/open",
+      "filters"
+    ],
+    [
+      "z",
+      "feed"
+    ],
+    [
+      "server",
+      "https://blossom.example.com"
+    ],
+    [
+      "a",
+      "35129:abababababababababababababababababababababababababababababababab:parent"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "18554c46656e586260a61f40950db2433a4e7c1b121848582dbcd6261f213df7",
+  "sig": "636b1c780adb7a0a534be70ac4ee78c2583a6ee4f25d5dc8cba0a368598d3f262f2356342571b3e0a95707b4164a8ebbdc68127ac4211f95c145b9604e95530f"
+}

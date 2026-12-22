@@ -1,0 +1,191 @@
+{
+  "named": {
+    "format": "current",
+    "kind": 35129,
+    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "dTag": "verified",
+    "catalogId": "nip5d:35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:verified",
+    "artifactHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+    "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+    "paths": [
+      {
+        "path": "/index.html",
+        "sha256": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      }
+    ],
+    "servers": [
+      "https://blossom.example.com"
+    ],
+    "requires": [
+      "relay"
+    ],
+    "optional": [
+      "theme"
+    ],
+    "archetypeSlugs": [
+      "feed"
+    ],
+    "intents": [
+      {
+        "identity": "napplet:feed/open",
+        "parameters": [
+          "filters"
+        ]
+      }
+    ],
+    "archetypes": [
+      {
+        "slug": "feed",
+        "convention": "napplet:feed/open",
+        "params": [
+          "filters"
+        ]
+      }
+    ],
+    "description": "<b>Plain text description</b>",
+    "screenshots": []
+  },
+  "root": {
+    "format": "current",
+    "kind": 15129,
+    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "dTag": "",
+    "catalogId": "nip5d:15129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "artifactHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+    "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+    "paths": [
+      {
+        "path": "/index.html",
+        "sha256": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      }
+    ],
+    "servers": [
+      "https://blossom.example.com"
+    ],
+    "requires": [
+      "relay"
+    ],
+    "optional": [
+      "theme"
+    ],
+    "archetypeSlugs": [
+      "feed"
+    ],
+    "intents": [
+      {
+        "identity": "napplet:feed/open",
+        "parameters": [
+          "filters"
+        ]
+      }
+    ],
+    "archetypes": [
+      {
+        "slug": "feed",
+        "convention": "napplet:feed/open",
+        "params": [
+          "filters"
+        ]
+      }
+    ],
+    "description": "Unnamed root",
+    "screenshots": []
+  },
+  "snapshot": {
+    "format": "current",
+    "kind": 5129,
+    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "dTag": "",
+    "catalogId": "nip5d:5129:18554c46656e586260a61f40950db2433a4e7c1b121848582dbcd6261f213df7",
+    "artifactHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+    "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+    "paths": [
+      {
+        "path": "/index.html",
+        "sha256": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      }
+    ],
+    "servers": [
+      "https://blossom.example.com"
+    ],
+    "requires": [
+      "relay"
+    ],
+    "optional": [
+      "theme"
+    ],
+    "archetypeSlugs": [
+      "feed"
+    ],
+    "intents": [
+      {
+        "identity": "napplet:feed/open",
+        "parameters": [
+          "filters"
+        ]
+      }
+    ],
+    "archetypes": [
+      {
+        "slug": "feed",
+        "convention": "napplet:feed/open",
+        "params": [
+          "filters"
+        ]
+      }
+    ],
+    "description": "Verified snapshot",
+    "screenshots": [],
+    "parent": "35129:abababababababababababababababababababababababababababababababab:parent"
+  },
+  "legacy": {
+    "format": "legacy",
+    "artifactHash": "3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca",
+    "optional": [],
+    "kind": 35129,
+    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "dTag": "legacy",
+    "catalogId": "nip5d:35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:legacy",
+    "paths": [
+      {
+        "path": "/index.html",
+        "sha256": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      },
+      {
+        "path": "/about.txt",
+        "sha256": "4efca0d10c5feb8e9b35eb1d994f2905bb71714e6a271f511d713b539ea5faa1"
+      }
+    ],
+    "aggregateHash": "3b0c7022ac615ece83b71bf65276827ceb93ad205dc7198291aadf9df8f053ca",
+    "servers": [],
+    "requires": [
+      "relay"
+    ],
+    "archetypes": [
+      {
+        "slug": "feed",
+        "convention": "napplet:note/open",
+        "params": []
+      }
+    ]
+  },
+  "alias": {
+    "format": "legacy",
+    "artifactHash": "76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784",
+    "optional": [],
+    "kind": 35129,
+    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "dTag": "alias",
+    "catalogId": "nip5d:35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:alias",
+    "paths": [
+      {
+        "path": "/",
+        "sha256": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+      }
+    ],
+    "aggregateHash": "76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784",
+    "servers": [],
+    "requires": [],
+    "archetypes": []
+  }
+}

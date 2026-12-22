@@ -1,0 +1,22 @@
+{
+  "kind": 35129,
+  "created_at": 1,
+  "content": "Invalid duplicate",
+  "tags": [
+    [
+      "d",
+      "invalid"
+    ],
+    [
+      "x",
+      "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+    ],
+    [
+      "x",
+      "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "4472eecf6dc421a78ada4ba68ce3fce8a9908b4b439de7281a505f199a956b53",
+  "sig": "6de62766a00f124917c2daf2ba4c89771e4fc902dd3ba3fafa0925e99b2527d5ab4977015c2f7395638da09f23b72a976763ce62deb4c6ada552bfc3bcb26b47"
+}

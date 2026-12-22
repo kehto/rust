@@ -67,3 +67,6 @@ pub use nip5a::*;
 
 mod auxiliary;
 pub use auxiliary::*;
+
+pub mod nip5d;
+pub use nip5d::*;
