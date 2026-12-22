@@ -650,6 +650,7 @@ dependencies = [
 name = "kehto-browser-fixture"
 version = "0.1.0"
 dependencies = [
+ "kehto-mocks",
  "kehto-nip",
  "kehto-runtime",
  "kehto-services",
@@ -671,11 +672,13 @@ dependencies = [
 name = "kehto-conformance"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "jiff",
  "kehto-mocks",
  "kehto-nip",
  "kehto-runtime",
  "kehto-shell",
+ "nostr",
  "serde",
  "serde_json",
  "sha2",
