@@ -13,6 +13,13 @@ pub use context::{ServiceEndpoint, ServiceRuntimeContext};
 /// and type before dispatch. Each service validates its own payload.
 pub type NappletMessage = Value;
 
+/// A payload-free signal to schedule a delivery drain on the host's event loop.
+///
+/// The callback may run on a provider thread. Post an event and return without
+/// entering the runtime synchronously. A wake is a hint, as revocation can
+/// empty a queue before the event loop handles it.
+pub type DeliveryWaker = std::sync::Arc<dyn Fn() + Send + Sync>;
+
 /// Metadata exposed to the host when it lists registered services.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ServiceDescriptor {

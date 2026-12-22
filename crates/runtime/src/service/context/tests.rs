@@ -90,6 +90,48 @@ fn grants_cannot_resurrect_a_revoked_endpoint_or_a_pending_message() {
 }
 
 #[test]
+fn background_producers_wake_once_per_batch_after_releasing_the_queue_lock() {
+    let c = context();
+    assert!(c.delivery_waker().is_none());
+    let attachment = Arc::downgrade(&c.attachment);
+    let (sender, events) = std::sync::mpsc::channel();
+    let c = c.with_waker(Some(Arc::new(move || {
+        let queue = attachment.upgrade().unwrap();
+        let ready = queue
+            .try_lock()
+            .is_ok_and(|state| !state.pending.is_empty());
+        sender.send(ready).unwrap();
+    })));
+    assert!(c.delivery_waker().is_some());
+    let (_, token) = active(&c);
+    let endpoint = c.endpoint("tab").unwrap();
+    std::thread::spawn(move || {
+        assert!(endpoint.push(changed()));
+        assert!(endpoint.push(changed()));
+    })
+    .join()
+    .unwrap();
+    assert!(events.try_recv().unwrap());
+    assert!(events.try_recv().is_err());
+    assert_eq!(c.drain().len(), 2);
+    assert!(c.send_to_eligible_napplet("tab", changed()));
+    assert!(events.try_recv().unwrap());
+    assert_eq!(c.drain(), [(token, changed())]);
+    c.detach();
+    assert!(!c.send_to_eligible_napplet("tab", changed()));
+    assert!(events.try_recv().is_err());
+}
+
+#[test]
+fn a_panicking_waker_cannot_lose_a_committed_reply_or_poison_the_queue() {
+    let c = context().with_waker(Some(Arc::new(|| panic!("event loop closed"))));
+    let (_, token) = active(&c);
+    let reply = json!({"type":"theme.get.result","id":"a","theme":changed()["theme"]});
+    assert!(c.endpoint("tab").unwrap().reply(reply.clone()));
+    assert_eq!(c.drain(), [(token, reply)]);
+}
+
+#[test]
 fn cancelling_an_operation_suppresses_only_its_undelivered_events() {
     let c = context();
     let (_, token) = active(&c);

@@ -1,4 +1,4 @@
-use super::MessageCapabilities;
+use super::{DeliveryWaker, MessageCapabilities};
 use crate::{ApprovalFailure, ApprovalSignal, SessionEntry, SessionToken};
 use kehto_firewall::{PermissionPrincipal, PermissionRequirement};
 use serde_json::Value;
@@ -79,6 +79,7 @@ impl Attachment {
 #[derive(Clone)]
 pub struct ServiceRuntimeContext {
     attachment: Arc<Mutex<Attachment>>,
+    waker: Option<DeliveryWaker>,
     permissions: Option<Arc<dyn ServicePolicy>>,
     push_capabilities: Arc<MessageCapabilities>,
     service_domain: Arc<str>,
@@ -92,9 +93,32 @@ impl ServiceRuntimeContext {
     ) -> Self {
         Self {
             attachment: Arc::default(),
+            waker: None,
             permissions,
             push_capabilities: Arc::new(push_capabilities),
             service_domain: Arc::from(service_domain),
+        }
+    }
+
+    pub(crate) fn with_waker(mut self, waker: Option<DeliveryWaker>) -> Self {
+        self.waker = waker;
+        self
+    }
+
+    /// Get the host's wake callback for an independent provider queue.
+    /// Endpoint pushes and replies already wake the host on an empty-to-ready
+    /// transition. A wake conveys no message or authority to the recipient.
+    pub fn delivery_waker(&self) -> Option<DeliveryWaker> {
+        self.waker.clone()
+    }
+
+    /// Ask the host to poll this service after a provider reports new work.
+    /// Release any provider lock before calling this method. Without a host
+    /// callback the runtime relies on the next explicit drain.
+    pub fn wake(&self) {
+        if let Some(wake) = &self.waker {
+            // A failed host notification cannot undo an accepted delivery.
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| wake()));
         }
     }
 
@@ -358,11 +382,16 @@ impl ServiceEndpoint {
             return false;
         }
         let token = target.token.clone();
+        let notify = state.pending.is_empty();
         state.pending.push(PendingDelivery {
             token,
             message,
             signal,
         });
+        drop(state);
+        if notify {
+            self.context.wake();
+        }
         true
     }
 }
