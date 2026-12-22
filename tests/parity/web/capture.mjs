@@ -32,6 +32,6 @@ export async function capture(web) {
     policies: ['permissive', 'restrictive'].map(policy => aclTrace(acl, principal, policy)),
     replay: replayTrace(runtime, event),
     relay: relayTrace(runtime, event),
-    host: await hostTrace(runtime, services, artifacts),
+    ...await hostTrace(runtime, services, artifacts),
   }
 }

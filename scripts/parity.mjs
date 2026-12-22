@@ -35,18 +35,25 @@ function packageCaptures(web) {
   const scripts = [
     ['acl/tests/capture-web.mjs'],
     ['firewall/tests/web-vectors.mjs', 'web-vectors.json'],
+    ['mocks/scripts/capture.mjs'],
     ['nip/tests/auxiliary.mjs', 'auxiliary.json'],
     ['nip/tests/manifests.mjs'],
     ['rate-limit/tests/web.mjs', 'web.json'],
     ['runtime/tests/inc-web.mjs', 'inc-web.json'],
+    ['runtime/tests/permissions-web.mjs', 'permissions-web.json', '--experimental-strip-types'],
     ['services/tests/devices-web.mjs', 'devices-web.json'],
     ['services/tests/files-web.mjs', 'files-web.json'],
+    ['services/tests/host/web-fixtures.mjs'],
+    ['shell/src/projection/sync-prelude.mjs'],
+    ['shell/tests/fixtures/generate.mjs'],
     ['shell/tests/placement-web.mjs', 'placement-vectors.json'],
+    ['shell/tests/projection-web.mjs'],
     ['wm/tests/web.mjs', 'web.json', '--experimental-strip-types'],
   ]
   for (const [script, file, ...flags] of scripts) {
     const path = join(root, 'crates', script)
-    const emitted = execFileSync(process.execPath, [...flags, path, web], {
+    const args = file ? [path, web] : [path, web, '--check']
+    const emitted = execFileSync(process.execPath, [...flags, ...args], {
       encoding: 'utf8', cwd: root, maxBuffer: 8 * 1024 * 1024,
     })
     if (file) deepStrictEqual(JSON.parse(emitted), readJson(join(dirname(path), file)))

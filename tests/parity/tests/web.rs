@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 mod policy;
 #[path = "traces/relay.rs"]
 mod relay;
+#[path = "traces/storage.rs"]
+mod storage;
 
 const HTML: &[u8] = include_bytes!("../../../crates/nip/tests/fixtures/named.html");
 

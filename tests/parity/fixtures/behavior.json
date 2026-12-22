@@ -2157,5 +2157,52 @@
         }
       ]
     }
+  ],
+  "storageScope": [
+    {
+      "register": "snapshot",
+      "artifact": "snapshot",
+      "domains": [
+        "relay",
+        "storage"
+      ]
+    },
+    {
+      "windowId": "root",
+      "message": {
+        "type": "storage.set",
+        "id": "root-set",
+        "key": "mode",
+        "value": "root"
+      },
+      "sent": [
+        {
+          "windowId": "root",
+          "message": {
+            "type": "storage.set.result",
+            "id": "root-set",
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "snapshot",
+      "message": {
+        "type": "storage.get",
+        "id": "snapshot-read",
+        "key": "mode"
+      },
+      "sent": [
+        {
+          "windowId": "snapshot",
+          "message": {
+            "type": "storage.get.result",
+            "id": "snapshot-read",
+            "value": "root"
+          }
+        }
+      ]
+    }
   ]
 }

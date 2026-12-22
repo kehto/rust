@@ -83,6 +83,7 @@ export async function hostTrace(web, services, artifacts) {
     main: ['relay', 'theme', 'storage', 'identity', 'config', 'notify'],
     view: ['relay', 'storage'],
     root: ['relay', 'storage'],
+    snapshot: ['relay', 'storage'],
   }
   const sent = []
   const runtime = web.createRuntime({
@@ -124,5 +125,11 @@ export async function hostTrace(web, services, artifacts) {
   await dispatch('main', { type: 'storage.keys', id: 'retired' })
   register('main', 'named')
   await dispatch('main', { type: 'storage.get', id: 'reopened', key: 'name', scope: 'instance' })
-  return steps
+  // This trace records a known web difference separately. NAP-STORAGE
+  // requires distinct manifest keys even with identical bytes and empty d tags.
+  const host = steps.splice(0)
+  register('snapshot', 'snapshot')
+  await dispatch('root', { type: 'storage.set', id: 'root-set', key: 'mode', value: 'root' })
+  await dispatch('snapshot', { type: 'storage.get', id: 'snapshot-read', key: 'mode' })
+  return { host, storageScope: steps }
 }
