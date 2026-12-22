@@ -51,6 +51,11 @@ pub struct RelayOperationPlan {
     pub local_only: bool,
 }
 
+/// Poll a pending relay destination decision without blocking the host loop.
+/// `None` means the planner is still working. Drop the poller to cancel it.
+/// The runtime discards the poller after the first result.
+pub type RelayPlanPoller = Box<dyn FnMut() -> Option<Result<RelayOperationPlan, String>> + Send>;
+
 /// Map from an exact envelope type to its required ACL capability.
 /// A present `None` requires the domain grant alone. Omitted types are ignored.
 pub type MessageCapabilities = BTreeMap<String, Option<String>>;
@@ -133,6 +138,16 @@ pub trait ServiceHandler: Send {
     /// Poll host events. Discard pending events when their registration ends.
     fn drain_messages(&mut self, _send: &mut dyn FnMut(&str, Value)) {}
 
+    /// Begin asynchronous relay planning if this handler uses another thread
+    /// or executor. The runtime prefers this path when it returns a poller.
+    fn plan_relay_operation_async(
+        &mut self,
+        _window_id: &str,
+        _message: &Value,
+    ) -> Option<RelayPlanPoller> {
+        None
+    }
+
     /// Select relay destinations before approval. Absence means no planner.
     fn plan_relay_operation(
         &mut self,
@@ -204,6 +219,14 @@ impl<T: ServiceHandler + ?Sized> ServiceHandler for Box<T> {
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
         (**self).drain_messages(send);
+    }
+
+    fn plan_relay_operation_async(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+    ) -> Option<RelayPlanPoller> {
+        (**self).plan_relay_operation_async(window_id, message)
     }
 
     fn plan_relay_operation(

@@ -219,6 +219,7 @@ fn boxed_services_preserve_hook_defaults_and_callbacks() {
         panic!("unexpected denial payload")
     });
     handler.drain_messages(&mut |_, _| panic!("unexpected event"));
+    assert!(handler.plan_relay_operation_async("t", &msg).is_none());
     assert!(handler.plan_relay_operation("t", &msg).is_none());
     let mut received = Vec::new();
     handler.handle_message("t", &msg, &mut |v| received.push(v));
