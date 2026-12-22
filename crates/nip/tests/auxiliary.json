@@ -1005,5 +1005,472 @@
         }
       ]
     }
+  },
+  "nip89": {
+    "infoKind": 31990,
+    "recommendationKind": 31989,
+    "platforms": [
+      "web",
+      "ios",
+      "android",
+      "macos",
+      "windows",
+      "linux"
+    ],
+    "announcements": [
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "d",
+              "my-reader"
+            ],
+            [
+              "k",
+              "1"
+            ],
+            [
+              "k",
+              "30023"
+            ],
+            [
+              "web",
+              "https://app.example/e/<bech32>",
+              "nevent"
+            ],
+            [
+              "web",
+              "https://app.example/a/<bech32>",
+              "naddr"
+            ],
+            [
+              "ios",
+              "myapp://<raw>"
+            ]
+          ],
+          "content": "{\"name\":\"My Reader\",\"about\":\"reads things\"}",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "my-reader",
+          "address": "31990:app-pubkey:my-reader",
+          "kinds": [
+            1,
+            30023
+          ],
+          "metadata": {
+            "name": "My Reader",
+            "about": "reads things"
+          },
+          "platforms": {
+            "web": [
+              {
+                "url": "https://app.example/e/<bech32>",
+                "entity": "nevent"
+              },
+              {
+                "url": "https://app.example/a/<bech32>",
+                "entity": "naddr"
+              }
+            ],
+            "ios": [
+              {
+                "url": "myapp://<raw>"
+              }
+            ]
+          }
+        },
+        "handlesNote": true
+      },
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "k",
+              "1"
+            ],
+            [
+              "k",
+              "1"
+            ],
+            [
+              "k",
+              "notakind"
+            ],
+            [
+              "k",
+              "7"
+            ]
+          ],
+          "content": "not json{",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "",
+          "address": "31990:app-pubkey:",
+          "kinds": [
+            1,
+            7
+          ],
+          "metadata": {},
+          "platforms": {}
+        },
+        "handlesNote": true
+      },
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "k",
+              ""
+            ],
+            [
+              "k",
+              " "
+            ],
+            [
+              "k",
+              "0x10"
+            ],
+            [
+              "k",
+              "0b111"
+            ],
+            [
+              "k",
+              "0o11"
+            ],
+            [
+              "k",
+              "1.1"
+            ],
+            [
+              "k",
+              "1e3"
+            ],
+            [
+              "k",
+              "0x-1"
+            ],
+            [
+              "k",
+              "12xx"
+            ],
+            [
+              "k"
+            ],
+            [],
+            [
+              "d",
+              "stale"
+            ],
+            [
+              "d"
+            ],
+            [
+              "web",
+              ""
+            ],
+            [
+              "unknown",
+              "ignored"
+            ]
+          ],
+          "content": "[1,2,3]",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "",
+          "address": "31990:app-pubkey:",
+          "kinds": [
+            0,
+            16,
+            7,
+            9,
+            1000
+          ],
+          "metadata": {},
+          "platforms": {}
+        },
+        "handlesNote": false
+      },
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "d",
+              "7d8a1f"
+            ],
+            [
+              "k",
+              "35129"
+            ],
+            [
+              "k",
+              "5129"
+            ],
+            [
+              "N",
+              "relay"
+            ],
+            [
+              "N",
+              "storage"
+            ],
+            [
+              "N",
+              "theme"
+            ],
+            [
+              "web",
+              "https://shell.example.com/open/<bech32>",
+              "naddr"
+            ],
+            [
+              "web",
+              "https://shell.example.com/open/<bech32>",
+              "nevent"
+            ]
+          ],
+          "content": "{\"name\":\"Example Shell\",\"picture\":\"https://shell.example.com/icon.png\"}",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "7d8a1f",
+          "address": "31990:app-pubkey:7d8a1f",
+          "kinds": [
+            35129,
+            5129
+          ],
+          "metadata": {
+            "name": "Example Shell",
+            "picture": "https://shell.example.com/icon.png"
+          },
+          "platforms": {
+            "web": [
+              {
+                "url": "https://shell.example.com/open/<bech32>",
+                "entity": "naddr"
+              },
+              {
+                "url": "https://shell.example.com/open/<bech32>",
+                "entity": "nevent"
+              }
+            ]
+          }
+        },
+        "handlesNote": false
+      }
+    ],
+    "recommendations": [
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [
+            [
+              "d",
+              "1"
+            ],
+            [
+              "a",
+              "31990:handler-pk:reader",
+              "wss://relay.example",
+              "web"
+            ],
+            [
+              "a",
+              "31990:other-pk:viewer"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendedKind": 1,
+          "recommendations": [
+            {
+              "address": "31990:handler-pk:reader",
+              "handlerPubkey": "handler-pk",
+              "identifier": "reader",
+              "relay": "wss://relay.example",
+              "platform": "web"
+            },
+            {
+              "address": "31990:other-pk:viewer",
+              "handlerPubkey": "other-pk",
+              "identifier": "viewer"
+            }
+          ]
+        }
+      },
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [
+            [
+              "d",
+              "30023"
+            ],
+            [
+              "a",
+              "30023:someone:article"
+            ],
+            [
+              "a",
+              "31990:handler:x"
+            ],
+            [
+              "a",
+              "31990:handler:with:colon",
+              "",
+              ""
+            ],
+            [
+              "a",
+              "31990::"
+            ],
+            [
+              "a",
+              "31990:"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendedKind": 30023,
+          "recommendations": [
+            {
+              "address": "31990:handler:x",
+              "handlerPubkey": "handler",
+              "identifier": "x"
+            },
+            {
+              "address": "31990:handler:with:colon",
+              "handlerPubkey": "handler",
+              "identifier": "with"
+            },
+            {
+              "address": "31990::",
+              "identifier": ""
+            },
+            {
+              "address": "31990:"
+            }
+          ]
+        }
+      },
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [
+            [
+              "d",
+              "1"
+            ],
+            [
+              "d",
+              "notakind"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendations": []
+        }
+      },
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendations": []
+        }
+      }
+    ],
+    "templates": [
+      {
+        "target": "https://app/e/<bech32>",
+        "values": {
+          "bech32": "nevent1abc"
+        },
+        "url": "https://app/e/nevent1abc"
+      },
+      {
+        "target": "myapp://<raw>",
+        "values": {
+          "raw": "deadbeef"
+        },
+        "url": "myapp://deadbeef"
+      },
+      {
+        "target": "x/<bech32>/<raw>/<bech32>",
+        "values": {
+          "bech32": "B",
+          "raw": "R"
+        },
+        "url": "x/B/R/B"
+      },
+      {
+        "target": "https://app/<bech32>",
+        "values": {
+          "raw": "r"
+        }
+      },
+      {
+        "target": "myapp://<raw>",
+        "values": {
+          "bech32": "b"
+        }
+      },
+      {
+        "target": "https://app/open",
+        "values": {},
+        "url": "https://app/open"
+      }
+    ]
   }
 }

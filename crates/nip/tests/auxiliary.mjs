@@ -7,7 +7,7 @@ const web = process.argv[2]
 if (!web) throw new Error('Pass the path to a built kehto/web checkout')
 const nip = await import(pathToFileURL(resolve(web, 'packages/nip/dist/index.js')))
 
-// These parser fixtures follow packages/nip/src/{51,65,66}/index.test.ts. Their
+// These parser fixtures follow packages/nip/src/{51,65,66,89}/index.test.ts. Their
 // signatures are intentionally empty. Signature verification has its own tests.
 function event(kind, pubkey, tags, content = '') {
   return { kind, pubkey, tags, content, created_at: 0, sig: '', id: '' }
@@ -101,6 +101,58 @@ function monitorVectors() {
   }
 }
 
+function handlerVectors() {
+  const infoKind = nip.HANDLER_INFORMATION_KIND
+  const recommendationKind = nip.HANDLER_RECOMMENDATION_KIND
+  const announcements = [
+    event(infoKind, 'app-pubkey', [
+      ['d', 'my-reader'], ['k', '1'], ['k', '30023'],
+      ['web', 'https://app.example/e/<bech32>', 'nevent'],
+      ['web', 'https://app.example/a/<bech32>', 'naddr'], ['ios', 'myapp://<raw>'],
+    ], JSON.stringify({ name: 'My Reader', about: 'reads things' })),
+    event(infoKind, 'app-pubkey', [['k', '1'], ['k', '1'], ['k', 'notakind'], ['k', '7']], 'not json{'),
+    event(infoKind, 'app-pubkey', [
+      ['k', ''], ['k', ' '], ['k', '0x10'], ['k', '0b111'], ['k', '0o11'],
+      ['k', '1.1'], ['k', '1e3'], ['k', '0x-1'], ['k', '12xx'], ['k'], [],
+      ['d', 'stale'], ['d'], ['web', ''], ['unknown', 'ignored'],
+    ], '[1,2,3]'),
+    // Shell example from NIP-5D PR 2303 at c56ab13d448b9995db58885813e9901569a96218.
+    event(infoKind, 'app-pubkey', [
+      ['d', '7d8a1f'], ['k', '35129'], ['k', '5129'],
+      ['N', 'relay'], ['N', 'storage'], ['N', 'theme'],
+      ['web', 'https://shell.example.com/open/<bech32>', 'naddr'],
+      ['web', 'https://shell.example.com/open/<bech32>', 'nevent'],
+    ], JSON.stringify({ name: 'Example Shell', picture: 'https://shell.example.com/icon.png' })),
+  ]
+  const recommendations = [
+    event(recommendationKind, 'user-pubkey', [
+      ['d', '1'], ['a', '31990:handler-pk:reader', 'wss://relay.example', 'web'], ['a', '31990:other-pk:viewer'],
+    ]),
+    event(recommendationKind, 'user-pubkey', [
+      ['d', '30023'], ['a', '30023:someone:article'], ['a', '31990:handler:x'],
+      ['a', '31990:handler:with:colon', '', ''], ['a', '31990::'], ['a', '31990:'], ['a'],
+    ]),
+    event(recommendationKind, 'user-pubkey', [['d', '1'], ['d', 'notakind']]),
+    event(recommendationKind, 'user-pubkey', []),
+  ]
+  const templates = [
+    ['https://app/e/<bech32>', { bech32: 'nevent1abc' }],
+    ['myapp://<raw>', { raw: 'deadbeef' }],
+    ['x/<bech32>/<raw>/<bech32>', { bech32: 'B', raw: 'R' }],
+    ['https://app/<bech32>', { raw: 'r' }], ['myapp://<raw>', { bech32: 'b' }],
+    ['https://app/open', {}],
+  ]
+  return {
+    infoKind, recommendationKind, platforms: nip.HANDLER_PLATFORMS,
+    announcements: announcements.map(input => {
+      const parsed = nip.parseHandlerInformation(input)
+      return { input, parsed, handlesNote: nip.handlesKind(parsed, 1) }
+    }),
+    recommendations: recommendations.map(input => ({ input, parsed: nip.parseHandlerRecommendation(input) })),
+    templates: templates.map(([target, values]) => ({ target, values, url: nip.buildHandlerUrl(target, values) })),
+  }
+}
+
 const fixtures = {
   nip51: {
     lists: nip.LIST_KINDS, sets: nip.SET_KINDS, itemTags: nip.ITEM_TAGS,
@@ -111,5 +163,6 @@ const fixtures = {
     write: registry.resolveOutboxRelays(authors),
   },
   nip66: monitorVectors(),
+  nip89: handlerVectors(),
 }
 process.stdout.write(JSON.stringify(fixtures, null, 2) + '\n')
