@@ -1,0 +1,7 @@
+//! List, relay and application discovery helpers.
+
+pub mod nip51;
+pub mod nip65;
+
+pub use nip51::*;
+pub use nip65::*;

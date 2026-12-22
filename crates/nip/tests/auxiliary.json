@@ -1,0 +1,527 @@
+{
+  "nip51": {
+    "lists": {
+      "10000": "mute",
+      "10001": "pinned-notes",
+      "10003": "bookmarks",
+      "10004": "communities",
+      "10005": "public-chats",
+      "10006": "blocked-relays",
+      "10007": "search-relays",
+      "10009": "simple-groups",
+      "10012": "relay-feeds",
+      "10015": "interests",
+      "10020": "media-follows",
+      "10030": "emojis",
+      "10050": "dm-relays",
+      "10101": "good-wiki-authors",
+      "10102": "good-wiki-relays"
+    },
+    "sets": {
+      "30000": "follow-sets",
+      "30002": "relay-sets",
+      "30003": "bookmark-sets",
+      "30004": "curation-sets",
+      "30005": "video-curation-sets",
+      "30007": "kind-mute-sets",
+      "30015": "interest-sets",
+      "30019": "release-sets",
+      "30020": "release-artifact-sets",
+      "30030": "emoji-sets",
+      "30063": "release-artifact-sets",
+      "30267": "app-curation-sets"
+    },
+    "itemTags": [
+      "e",
+      "p",
+      "a",
+      "t",
+      "r",
+      "word",
+      "emoji",
+      "relay",
+      "g",
+      "i",
+      "k"
+    ],
+    "cases": [
+      {
+        "input": {
+          "kind": 10000,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "p",
+              "spammer1"
+            ],
+            [
+              "p",
+              "spammer2"
+            ],
+            [
+              "word",
+              "crypto"
+            ],
+            [
+              "t",
+              "nsfw"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 10000,
+          "family": "list",
+          "type": "mute",
+          "pubkey": "author1",
+          "identifier": "",
+          "publicItems": [
+            [
+              "p",
+              "spammer1"
+            ],
+            [
+              "p",
+              "spammer2"
+            ],
+            [
+              "word",
+              "crypto"
+            ],
+            [
+              "t",
+              "nsfw"
+            ]
+          ]
+        },
+        "pubkeys": [
+          "spammer1",
+          "spammer2"
+        ]
+      },
+      {
+        "input": {
+          "kind": 10003,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "e",
+              "note1"
+            ],
+            [
+              "a",
+              "30023:author:slug"
+            ],
+            [
+              "r",
+              "https://example.com"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 10003,
+          "family": "list",
+          "type": "bookmarks",
+          "pubkey": "author1",
+          "identifier": "",
+          "publicItems": [
+            [
+              "e",
+              "note1"
+            ],
+            [
+              "a",
+              "30023:author:slug"
+            ],
+            [
+              "r",
+              "https://example.com"
+            ]
+          ]
+        },
+        "pubkeys": []
+      },
+      {
+        "input": {
+          "kind": 30000,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "d",
+              "close-friends"
+            ],
+            [
+              "title",
+              "Close Friends"
+            ],
+            [
+              "image",
+              "https://img.example/x.png"
+            ],
+            [
+              "description",
+              "people I trust"
+            ],
+            [
+              "p",
+              "friend1"
+            ],
+            [
+              "p",
+              "friend2"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 30000,
+          "family": "set",
+          "type": "follow-sets",
+          "pubkey": "author1",
+          "identifier": "close-friends",
+          "address": "30000:author1:close-friends",
+          "title": "Close Friends",
+          "image": "https://img.example/x.png",
+          "description": "people I trust",
+          "publicItems": [
+            [
+              "p",
+              "friend1"
+            ],
+            [
+              "p",
+              "friend2"
+            ]
+          ]
+        },
+        "pubkeys": [
+          "friend1",
+          "friend2"
+        ]
+      },
+      {
+        "input": {
+          "kind": 30030,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "d",
+              "gnostr"
+            ],
+            [
+              "emoji",
+              "gleeful",
+              "https://cdn.example/gleeful.png"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 30030,
+          "family": "set",
+          "type": "emoji-sets",
+          "pubkey": "author1",
+          "identifier": "gnostr",
+          "address": "30030:author1:gnostr",
+          "publicItems": [
+            [
+              "emoji",
+              "gleeful",
+              "https://cdn.example/gleeful.png"
+            ]
+          ]
+        },
+        "pubkeys": []
+      },
+      {
+        "input": {
+          "kind": 39999,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "p",
+              "x"
+            ],
+            [
+              "d",
+              "whatever"
+            ],
+            [
+              "other",
+              "ignored"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 39999,
+          "family": "unknown",
+          "pubkey": "author1",
+          "identifier": "whatever",
+          "publicItems": [
+            [
+              "p",
+              "x"
+            ]
+          ]
+        },
+        "pubkeys": [
+          "x"
+        ]
+      },
+      {
+        "input": {
+          "kind": 10000,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "p",
+              "public1"
+            ],
+            [
+              "p"
+            ],
+            []
+          ],
+          "content": "CIPHERTEXT",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 10000,
+          "family": "list",
+          "type": "mute",
+          "pubkey": "author1",
+          "identifier": "",
+          "publicItems": [
+            [
+              "p",
+              "public1"
+            ],
+            [
+              "p"
+            ]
+          ],
+          "encryptedContent": "CIPHERTEXT"
+        },
+        "pubkeys": [
+          "public1"
+        ]
+      }
+    ],
+    "plaintext": "[[\"p\",\"secret-mute\"],[\"word\",\"hidden\"]]",
+    "decrypted": {
+      "kind": 10000,
+      "family": "list",
+      "type": "mute",
+      "pubkey": "author1",
+      "identifier": "",
+      "publicItems": [
+        [
+          "p",
+          "public1"
+        ],
+        [
+          "p"
+        ]
+      ],
+      "encryptedContent": "CIPHERTEXT",
+      "privateItems": [
+        [
+          "p",
+          "secret-mute"
+        ],
+        [
+          "word",
+          "hidden"
+        ]
+      ]
+    }
+  },
+  "nip65": {
+    "cases": [
+      {
+        "input": {
+          "kind": 10002,
+          "pubkey": "alice",
+          "tags": [
+            [
+              "r",
+              "wss://shared.example"
+            ],
+            [
+              "r",
+              "wss://alice-write.example",
+              "write"
+            ],
+            [
+              "r",
+              "wss://alice-read.example",
+              "read"
+            ],
+            [
+              "r",
+              "wss://shared.example"
+            ],
+            [
+              "r"
+            ],
+            [
+              "r",
+              ""
+            ],
+            [
+              "p",
+              "other"
+            ],
+            []
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "entries": [
+          {
+            "url": "wss://shared.example",
+            "read": true,
+            "write": true
+          },
+          {
+            "url": "wss://alice-write.example",
+            "read": false,
+            "write": true
+          },
+          {
+            "url": "wss://alice-read.example",
+            "read": true,
+            "write": false
+          },
+          {
+            "url": "wss://shared.example",
+            "read": true,
+            "write": true
+          }
+        ],
+        "read": [
+          "wss://shared.example",
+          "wss://alice-read.example"
+        ],
+        "write": [
+          "wss://shared.example",
+          "wss://alice-write.example"
+        ]
+      },
+      {
+        "input": {
+          "kind": 10002,
+          "pubkey": "bob",
+          "tags": [
+            [
+              "r",
+              "wss://shared.example"
+            ],
+            [
+              "r",
+              "wss://bob-write.example",
+              "write"
+            ],
+            [
+              "r",
+              "wss://x.example",
+              "bogus"
+            ],
+            [
+              "r",
+              "wss://dup.example",
+              "read"
+            ],
+            [
+              "r",
+              "wss://dup.example",
+              "write"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "entries": [
+          {
+            "url": "wss://shared.example",
+            "read": true,
+            "write": true
+          },
+          {
+            "url": "wss://bob-write.example",
+            "read": false,
+            "write": true
+          },
+          {
+            "url": "wss://x.example",
+            "read": true,
+            "write": true
+          },
+          {
+            "url": "wss://dup.example",
+            "read": true,
+            "write": false
+          },
+          {
+            "url": "wss://dup.example",
+            "read": false,
+            "write": true
+          }
+        ],
+        "read": [
+          "wss://shared.example",
+          "wss://x.example",
+          "wss://dup.example"
+        ],
+        "write": [
+          "wss://shared.example",
+          "wss://bob-write.example",
+          "wss://x.example",
+          "wss://dup.example"
+        ]
+      }
+    ],
+    "authors": [
+      "alice",
+      "nobody",
+      "bob",
+      "alice"
+    ],
+    "read": [
+      "wss://shared.example",
+      "wss://alice-read.example",
+      "wss://x.example",
+      "wss://dup.example"
+    ],
+    "write": [
+      "wss://shared.example",
+      "wss://alice-write.example",
+      "wss://bob-write.example",
+      "wss://x.example",
+      "wss://dup.example"
+    ]
+  }
+}
