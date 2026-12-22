@@ -16,7 +16,7 @@ function checkCoverage(checkout) {
   const directory = mkdtempSync(join(tmpdir(), "kehto-projection-"));
   try {
     mkdirSync(join(directory, "vendor"));
-    for (const name of ["sync-prelude.mjs", "port.js"]) {
+    for (const name of ["sync-prelude.mjs", "port.js", "inc.js"]) {
       copyFileSync(here(name), join(directory, name));
     }
     copyFileSync(here("../../tests/projection-web.mjs"), join(directory, "projection-web.mjs"));

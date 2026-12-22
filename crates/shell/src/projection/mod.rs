@@ -18,9 +18,11 @@
 
 mod csp;
 mod markup;
+mod typed_inc;
 
 pub use csp::*;
 pub use markup::{napplet_markup_has_frame, napplet_markup_has_resource_hint};
+pub use typed_inc::{TypedInc, WEB_INC_JS};
 
 use kehto_nip::{ManifestFormat, VerifiedArtifact};
 use serde::{Deserialize, Serialize};
@@ -159,6 +161,14 @@ pub fn render_napplet_namespace_prelude_with_options(
     domains: &[String],
     options: &NappletCompatOptions,
 ) -> Result<String, ProjectionError> {
+    render_namespace(domains, options, None)
+}
+
+fn render_namespace(
+    domains: &[String],
+    options: &NappletCompatOptions,
+    typed_inc: Option<TypedInc>,
+) -> Result<String, ProjectionError> {
     let mut selected = Vec::new();
     for domain in domains {
         if !SUPPORTED_DOMAINS.contains(&domain.as_str()) {
@@ -172,11 +182,11 @@ pub fn render_napplet_namespace_prelude_with_options(
     let encoded = serde_json::to_string(&selected).expect("domain names serialize as strings");
     let template =
         include_str!("vendor/prelude.html").replace(r#"["__KEHTO_DOMAINS__"]"#, &encoded);
-    if options.intent_over_inc {
-        Ok(template)
-    } else {
-        Ok(template.replace(r#"{"intentOverInc":true}"#, r#"{"intentOverInc":false}"#))
+    let mut compat = serde_json::to_value(options).expect("compatibility settings serialize");
+    if let Some(model) = typed_inc {
+        compat["typedIncLimit"] = model.max_payload_bytes().into();
     }
+    Ok(template.replace(r#"{"intentOverInc":true}"#, &compat.to_string()))
 }
 
 /// Reject non-executable manifests and prohibited markup before asking for
@@ -227,11 +237,10 @@ impl<'a> NappletCspDocument<'a> {
         &self,
         domains: &[String],
         options: &NappletCompatOptions,
+        typed_inc: Option<TypedInc>,
     ) -> Result<String, ProjectionError> {
         let mut head = csp::meta(&format!("{}; {TRUSTED_TYPES_DIRECTIVES}", self.policy));
-        head.push_str(&render_napplet_namespace_prelude_with_options(
-            domains, options,
-        )?);
+        head.push_str(&render_namespace(domains, options, typed_inc)?);
         Ok(markup::insert_head(self.verified_html, &head))
     }
 }
@@ -264,7 +273,7 @@ pub fn inject_napplet_namespace_prelude(
     document: &NappletCspDocument<'_>,
     domains: &[String],
 ) -> Result<String, ProjectionError> {
-    document.with_namespace(domains, &NappletCompatOptions::default())
+    document.with_namespace(domains, &NappletCompatOptions::default(), None)
 }
 
 /// Assemble the baseline CSP and prelude ahead of every authored script.
@@ -304,11 +313,18 @@ pub fn prepare_napplet_srcdoc_with_options(
     sources: &[BrowserRemoteSource],
     options: &NappletCompatOptions,
 ) -> Result<String, ProjectionError> {
+    admitted_document(artifact, sources)?.with_namespace(domains, options, None)
+}
+
+fn admitted_document<'a>(
+    artifact: &'a VerifiedArtifact,
+    sources: &[BrowserRemoteSource],
+) -> Result<NappletCspDocument<'a>, ProjectionError> {
     let mode = if sources.is_empty() {
         BrowserLaunchMode::Isolated
     } else {
         BrowserLaunchMode::DirectNetwork
     };
     let policy = build_approved_napplet_csp(mode, sources)?;
-    NappletCspDocument::new(artifact, policy)?.with_namespace(domains, options)
+    NappletCspDocument::new(artifact, policy)
 }

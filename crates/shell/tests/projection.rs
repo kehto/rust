@@ -49,6 +49,39 @@ fn vectors() -> Vectors {
 }
 
 #[test]
+fn typed_inc_is_an_explicit_value_model_on_a_checked_document() {
+    let defaults = TypedInc::default();
+    assert_eq!(defaults.max_payload_bytes(), 1 << 20);
+    assert_eq!(TypedInc::new(0), None);
+    assert_eq!(TypedInc::new(u32::MAX), None);
+    let model = TypedInc::new(2 << 20).unwrap();
+    let options = NappletCompatOptions {
+        intent_over_inc: false,
+    };
+    let domains = ["inc".into()];
+    let prelude = model.render_prelude(&domains, &options).unwrap();
+    assert!(prelude.contains(r#""typedIncLimit":2097152"#));
+    assert!(prelude.contains(r#""intentOverInc":false"#));
+    assert!(WEB_INC_JS.contains("export function prepareIncMessage"));
+    assert!(!prelude.contains("export function prepareIncMessage"));
+    let strict = render_napplet_namespace_prelude_with_options(&domains, &options).unwrap();
+    assert!(!strict.contains(r#""typedIncLimit":"#));
+    for doc in vectors().documents {
+        let artifact = verify_artifact(&doc.event, doc.html.as_bytes()).unwrap();
+        let prepared = model.prepare_srcdoc(&artifact, &domains, &[], &options);
+        if doc.expected.is_some() {
+            let html = prepared.unwrap();
+            let expected =
+                prepare_napplet_srcdoc_with_options(&artifact, &domains, &[], &options).unwrap();
+            assert_eq!(html.replace(&prelude, &strict), expected);
+            assert_eq!(artifact.bytes(), doc.html.as_bytes());
+        } else {
+            assert!(prepared.is_err());
+        }
+    }
+}
+
+#[test]
 fn signed_documents_match_the_reference_outside_the_independently_verified_binding() {
     let domains = ["theme".to_string()];
     let binding = render_napplet_namespace_prelude(&domains).unwrap();

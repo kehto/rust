@@ -32,6 +32,83 @@
     if (target.crypto?.randomUUID) return target.crypto.randomUUID();
     return `napplet-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   }
+// Shared by the private binding and the trusted receiving adapter.
+let incEncoder;
+function incTextBytes(value) {
+  // Most routing metadata is printable ASCII. Include the quotes without
+  // allocating an encoded copy of every object key on every message.
+  if (!/[\x00-\x1f"\\\x7f-\uffff]/.test(value)) return value.length + 2;
+  if (/[\uD800-\uDFFF]/u.test(value)) throw new TypeError("Invalid INC string");
+  incEncoder ??= new TextEncoder();
+  return incEncoder.encode(JSON.stringify(value)).length;
+}
+
+// Count compact UTF-8 JSON with a null slot per view, plus each reachable
+// backing store once. Never enumerate numeric properties of typed arrays.
+function incPayloadBytes(payload, typed) {
+  const active = new Set();
+  const costs = [];
+  const buffers = new Set();
+  let storage = 0;
+
+  function viewBytes(view) {
+    const buffer = view.buffer;
+    if (view instanceof DataView || !(buffer instanceof ArrayBuffer) || buffer.detached) {
+      throw new TypeError("INC expects typed arrays backed by ordinary ArrayBuffers");
+    }
+    if (!buffers.has(buffer)) {
+      buffers.add(buffer);
+      storage += buffer.byteLength;
+    }
+    return 4;
+  }
+
+  function bytes(value) {
+    if (value === null || typeof value === "boolean" || Number.isFinite(value)) return JSON.stringify(value).length;
+    if (typeof value === "string") return incTextBytes(value);
+    if (ArrayBuffer.isView(value)) {
+      if (!typed) throw new TypeError("INC expects plain objects and dense arrays");
+      return viewBytes(value);
+    }
+    // Reserve room for the native IPC envelope in serde_json's depth budget.
+    if (typeof value !== "object" || active.has(value) || active.size >= 120) {
+      throw new TypeError("INC expects acyclic JSON data up to 120 levels deep");
+    }
+    // Aliases can expand exponentially in JSON. Reuse their encoded size at
+    // this depth without skipping the depth check on a longer path.
+    const known = costs[active.size] ??= new Map();
+    if (known.has(value)) return known.get(value);
+    const keys = Object.keys(value);
+    const array = Array.isArray(value);
+    if (array ? keys.length !== value.length || keys.some((key, i) => key !== String(i))
+      : Object.getPrototypeOf(value) !== Object.prototype) {
+      throw new TypeError("INC expects plain objects and dense arrays");
+    }
+    active.add(value);
+    let size = 2 + Math.max(0, keys.length - 1);
+    for (const key of keys) size += (array ? 0 : incTextBytes(key) + 1) + bytes(value[key]);
+    active.delete(value);
+    known.set(value, size);
+    return size;
+  }
+
+  // Saturate above every supported limit. An oversized channel must still
+  // reach the router for terminal handling, including on 32-bit hosts.
+  return Math.min(0xffffffff, bytes(payload) + storage);
+}
+
+function incEmission(type) {
+  return type === "inc.emit" || type === "inc.channel.emit" || type === "inc.channel.broadcast";
+}
+
+function measureIncMessage(message, typedLimit) {
+  const size = incPayloadBytes(message.payload, typedLimit !== 0);
+  if (message.type === "inc.emit" && size > (typedLimit || 1048576)) {
+    throw new RangeError(typedLimit ? "INC topic payload exceeds the configured limit" : "INC topic payload exceeds 1 MiB");
+  }
+  return size;
+}
+
   // Bind operations while this is still the only script in the realm.
   // Never run application code on a real MessageEvent. Its target and the
   // legacy window.event would otherwise expose the private MessagePort.
@@ -62,35 +139,13 @@
   port.start();
   target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
 
-  // INC uses the common JSON value model that reaches both web and native
-  // recipients unchanged. Snapshot getters before measuring or delivering.
-  const loneSurrogate = /[\uD800-\uDFFF]/u;
-  function checkValue(value, seen) {
-    if (value === null || typeof value === "boolean" || typeof value === "string" && !loneSurrogate.test(value)
-      || Number.isFinite(value)) return;
-    // Reserve room for the native IPC envelope in serde_json's depth budget.
-    if (typeof value !== "object" || seen.has(value) || seen.size >= 120) {
-      throw new TypeError("INC expects acyclic JSON data up to 120 levels deep");
-    }
-    const keys = Object.keys(value);
-    if (Array.isArray(value) ? keys.length !== value.length || keys.some((key, i) => key !== String(i))
-      : Object.getPrototypeOf(value) !== Object.prototype || keys.some(key => loneSurrogate.test(key))) {
-      throw new TypeError("INC expects plain objects and dense arrays");
-    }
-    seen.add(value);
-    for (const key of keys) checkValue(value[key], seen);
-    seen.delete(value);
-  }
-
+  // Snapshot getters once, before measurement and delivery. A host must
+  // explicitly select a typed value model before any authored code runs.
+  const typedLimit = Object.hasOwn(compat, "typedIncLimit") ? compat.typedIncLimit : 0;
   function post(message) {
-    const { type } = message;
-    if ((type === "inc.emit" || type === "inc.channel.emit" || type === "inc.channel.broadcast")
-      && Object.hasOwn(message, "payload")) {
+    if (incEmission(message.type) && Object.hasOwn(message, "payload")) {
       message.payload = structuredClone(message.payload);
-      checkValue(message.payload, new Set());
-      if (type === "inc.emit" && new TextEncoder().encode(JSON.stringify(message.payload)).length > 1048576) {
-        throw new RangeError("INC topic payload exceeds 1 MiB");
-      }
+      measureIncMessage(message, typedLimit);
     }
     postToHost(message);
   }
