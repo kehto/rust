@@ -210,6 +210,16 @@ mod tests {
         let bytes = [0; 32];
         let npub = encode_bech32("npub", &bytes).unwrap();
         assert_eq!(decode_nhash(&npub), None);
+        let short = encode_bech32("nhash", &[0, 1, 0]).unwrap();
+        assert_eq!(decode_nhash(&short), None);
+        let hash = hex::encode(bytes);
+        let secret = hex::encode([1; 32]);
+        for key in [None, Some(secret.as_str())] {
+            let encoded = cid(&hash, key).unwrap();
+            let decoded = decode_nhash(encoded["nhash"].as_str().unwrap()).unwrap();
+            assert_eq!(decoded["hash"], hash);
+            assert_eq!(decoded["key"].as_str(), key);
+        }
         assert!(parse_tlv(&[0, 32, 1]).is_empty());
         assert_eq!(parse_tlv(&[0, 1, 1, 2, 4, 0])[&0], vec![&[1]]);
     }

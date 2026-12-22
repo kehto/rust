@@ -135,3 +135,6 @@ fn unpin(c: &MockRouteContext<'_>, state: &mut Value) -> Outcome {
         .ok_or("not-found")?;
     Ok(json!({"ok":true,"pin":pins.remove(index)}))
 }
+
+#[cfg(test)]
+mod tests;
