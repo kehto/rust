@@ -96,14 +96,16 @@ The [Playwright CI guide](https://playwright.dev/docs/ci) lists the prerequisite
   npm run coverage
 )
 cargo run --locked -p kehto-cli -- conformance --profile minimal --browser --reporter json --out target/minimal-browser.json
+KEHTO_TEST_CHROMIUM=1 cargo test --locked -p kehto-conformance --test mutations
 ```
 
 Run Chromium coverage last because Playwright clears the results directory
 at the start of each run. Open `tests/browser/test-results/projection-coverage.json`.
-Every executable line in the authored browser scripts, local prelude edits,
-example UI and bundled applet must run. The report lists unchanged upstream
-prelude code separately for information. The minimal conformance run writes
-its own evidence to `target/minimal-browser.json`.
+Every executable line in the browser scripts, upstream prelude, local edits,
+example UI and bundled applet must run. The minimal conformance run writes
+its own evidence to `target/minimal-browser.json`. The final test injects
+14 faults, including six that require Chromium. Each fault must trigger
+exactly the expected failures.
 
 ## Check portability and dependencies
 

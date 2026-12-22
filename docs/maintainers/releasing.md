@@ -37,10 +37,10 @@ that builds interdependent crates together. Coverage fails on any uncovered
 instrumented Rust line. It also checks that every public crate and the host
 example contributed lines to the report. Test harnesses and benchmarks
 follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,
-Firefox and WebKit. Chromium measures every executable line in the authored
-projection scripts, local prelude edits, example UI and bundled applet. It
-reports upstream prelude code separately. The CLI runs the full native profile
-and the minimal browser profile. CI rebuilds the pinned Web reference and
+Firefox and WebKit. Chromium requires every executable line in the projection,
+upstream prelude, local edits, example UI and bundled applet to run. The CLI
+runs the full native profile and the minimal browser profile. Negative controls
+check the failures from 14 faults. CI rebuilds the pinned Web reference and
 compares its output with the committed vectors. It also regenerates the prelude
 and signed test fixtures in a temporary directory, checking coverage of both
 generators.
