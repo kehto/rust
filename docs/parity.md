@@ -66,7 +66,7 @@ Open `target/parity-report.md` or download it from the `quality-and-parity` arti
 
 Each fraction shows how many web declarations have a candidate in rustdoc. The detail tables display the Rust path and signature beside each web declaration. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
 
-The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. For unmatched members, a TypeScript callback may be a Rust field, and a trait implementation can supply a method absent from a type's inherent methods.
+The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. The member comparison includes public Rust callback fields. Methods supplied by trait implementations and callbacks inside another adapter may appear unmatched.
 
 | Web | Rust |
 | --- | --- |
@@ -74,7 +74,7 @@ The report groups unmatched functions under **Functions without a direct match**
 | `isRelayPlanningServiceHandler` | The `ServiceHandler` methods `plan_relay_operation_async` and `plan_relay_operation` return `None` when the service offers no such planner. |
 | `MockDmService.receive` | Domain-specific mock controls share the `MockService` receiver. Call `receive_dm` on a direct-message mock. |
 | `isMockWorkerData` | Pass raw JSON bytes to `kehto_mocks::is_mock_worker_data`. The decoded `MockWorkerData` type already rules out functions and cycles. |
-| `createBrowserApprovalUi` | The optional `WEB_APPROVAL_JS` module exports the browser controls. Use `connectBrowserApprovalUi` in a trusted parent document to connect an asynchronous host. |
+| `createBrowserApprovalUi` | Use `kehto_shell::create_browser_approval_ui` to connect your permission manager. The optional `WEB_APPROVAL_JS` module exports `connectBrowserApprovalUi` for the trusted parent document. |
 | `dedicatedWorkerScope` | Start a worker with `kehto_shell::start_runtime_worker` or `kehto_shell::start_service_worker`. These use channels on native threads. |
 | `isDirectCli` | Node checks the entry script's filename. Rust separates the executable from the library so importing it never runs the command. |
 | `runKehtoCli` | Use `kehto_cli::run_kehto_cli` or run the `kehto` executable. The conformance argument parser belongs to `kehto-conformance`. |

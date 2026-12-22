@@ -29,7 +29,7 @@ test('the inventory rejects missing, non-module and unresolved public declaratio
   assert.throws(() => inventory(scratch), /Unresolved export Unresolved/)
 })
 
-test('recording into a temporary directory reproduces both checked-in snapshots', async t => {
+test('recording reproduces both snapshots and a changed delivery fails the comparison', async t => {
   const fixtures = mkdtempSync(join(tmpdir(), 'kehto-capture-'))
   t.after(() => rmSync(fixtures, { recursive: true }))
   await runParity({ mode: 'record', checkout, fixtures })
@@ -37,6 +37,13 @@ test('recording into a temporary directory reproduces both checked-in snapshots'
     const expected = new URL('../fixtures/' + name, import.meta.url)
     assert.equal(readFileSync(join(fixtures, name), 'utf8'), readFileSync(expected, 'utf8'))
   }
+  const path = join(fixtures, 'behavior.json')
+  const edited = JSON.parse(readFileSync(path, 'utf8'))
+  const request = edited.host.find(step => step.message?.id === 'early')
+  request.sent = []
+  writeFileSync(path, JSON.stringify(edited))
+  await assert.rejects(runParity({ mode: 'check', checkout, fixtures }), { code: 'ERR_ASSERTION' })
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), edited)
 })
 
 test('the command checks all package captures against the pinned web checkout', () => {
@@ -47,9 +54,15 @@ test('the command checks all package captures against the pinned web checkout', 
 test('the workspace report identifies both host-side and browser-side APIs', async () => {
   const path = await runParity({ mode: 'audit' })
   const report = readFileSync(path, 'utf8')
-  assert.match(report, /MockDmService\.receive\(.*kehto_mocks::MockService::receive_dm/)
-  assert.match(report, /assertNappletFramePolicy\(.*WEB_PROJECTION_JS\.assertNappletFramePolicy/)
-  assert.match(report, /createNappKeyRegistry.*create_session_registry/)
+  for (const pair of [
+    /MockDmService\.receive\(.*kehto_mocks::MockService::receive_dm/,
+    /MockServiceDefinition\.initialState.*\.state_factory.*pub type MockStateFactory = fn\(/,
+    /MockServiceDefinition\.onWindowDestroyed.*\.on_window_destroyed.*Option<fn\(/,
+    /ConfigServiceOptions\.onSubscribe.*\.on_subscribe.*FnMut\(/,
+    /assertNappletFramePolicy\(.*WEB_PROJECTION_JS\.assertNappletFramePolicy/,
+    /createBrowserApprovalUi\(.*kehto_shell::.*create_browser_approval_ui/,
+    /createNappKeyRegistry.*create_session_registry/,
+  ]) assert.ok(pair.test(report), 'Missing API mapping for ' + pair)
   const unreviewed = report.split('\n').filter(line => line.includes('Needs review.'))
   assert.deepEqual(unreviewed, [], 'Review missing web functions in tests/parity/web/differences.mjs')
 })

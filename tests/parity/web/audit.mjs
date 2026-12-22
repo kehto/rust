@@ -12,6 +12,7 @@ function snake(name) {
 }
 
 function findMethod(name, methods) {
+  if (name === 'MockServiceDefinition.initialState') return methods.get('MockServiceDefinition.state_factory')
   const members = name.split('.')
   const prop = members.pop()
   const method = prop === 'constructor' ? 'new' : snake(prop)
@@ -50,31 +51,72 @@ function methods(page, key, owner, kind, output) {
   }
 }
 
+const callable = /\b(?:fn|Fn|FnMut|FnOnce)\s*\(/
+
+// Rustdoc lists type aliases after many of the structs that refer to them.
+// Resolve them after the full crate has been scanned. A same-named data field
+// alone is insufficient evidence of a callback.
+function callbacks(fields, aliases, output) {
+  for (const { owner, key, name, signature } of fields) {
+    const typeName = /^\w+: (?:Option<)?(\w+)>?$/.exec(signature)?.[1]
+    const alias = aliases.get(typeName)
+    if (!alias && !callable.test(signature)) continue
+    output.methods.set(key + '.' + name, {
+      path: owner + '.' + name,
+      signature: alias ? signature + ' (' + alias + ')' : signature,
+    })
+  }
+}
+
 function inspectRustdoc(target, pkg) {
   const crate = 'kehto_' + pkg.replaceAll('-', '_')
   const base = join(target, 'doc', crate)
   const result = { functions: new Map(), methods: new Map(), types: new Map(), values: new Map() }
   const listing = readFileSync(join(base, 'all.html'), 'utf8')
+  const fields = []
+  const aliases = new Map()
   for (const [, path, kind, name] of listing.matchAll(
     /<a href="((?:\w+\/)*(fn|type|struct|enum|trait|constant|static)\.(\w+)\.html)">/g,
   )) {
     const page = readFileSync(join(base, path), 'utf8')
     const full = [crate, ...path.split('/').slice(0, -1), name].join('::')
-    if (kind === 'fn') {
+    if (kind === 'fn' || kind === 'type') {
       const match = page.match(/<pre class="rust item-decl"><code>(.*?)<\/code>/s)
       if (!match) throw new Error('Cannot read ' + path + ' from rustdoc')
-      result.functions.set(name, { path: full, signature: declaration(match[1]) })
+      const signature = declaration(match[1])
+      if (kind === 'fn') result.functions.set(name, { path: full, signature })
+      else {
+        result.types.set(name, { path: full })
+        if (callable.test(signature)) aliases.set(name, signature)
+      }
     } else if (kind === 'constant' || kind === 'static') {
       result.values.set(name, { path: full })
     } else {
       result.types.set(name, { path: full })
-      if (kind !== 'type') methods(page, name, full, kind, result)
+      methods(page, name, full, kind, result)
+      for (const [, field, header] of page.matchAll(
+        /<span id="structfield\.(\w+)"[^>]*>.*?<code>(.*?)<\/code><\/span>/gs,
+      )) {
+        fields.push({ owner: full, key: name, name: field, signature: declaration(header) })
+      }
     }
   }
   if (!result.functions.size && !result.types.size) {
     throw new Error('No public library items read for ' + crate + '. Check the rustdoc output format.')
   }
+  callbacks(fields, aliases, result)
   return result
+}
+
+function summaryRow(label, rows) {
+  function count(kind) {
+    const items = rows.filter(row => row.kind === kind)
+    if (!items.length) return '—'
+    return items.filter(row => row.candidate).length + '/' + items.length
+  }
+  const browser = rows.filter(row => row.binding && !row.candidate).length
+  const counts = [count('Function'), count('Member'), count('Type'), count('Value'), browser]
+  return '| ' + label + ' | ' + counts.join(' | ') + ' |'
 }
 
 function compare(entry, web, rust) {
@@ -92,13 +134,6 @@ function compare(entry, web, rust) {
   }
   for (const name of web.classes.concat(web.types)) add('Type', name, '', rust.types.get(name))
   for (const name of web.values) add('Value', name, '', rust.values.get(name))
-  const count = items => {
-    if (!items.length) return '—'
-    return items.filter(row => row.candidate).length + '/' + items.length
-  }
-  const group = kind => count(rows.filter(row => row.kind === kind))
-  const projectionOnly = rows.filter(row => row.binding && !row.candidate).length
-  const counts = [group('Function'), group('Member'), group('Type'), group('Value'), projectionOnly]
   const detail = rows.map(({kind, declaration, candidate, binding}) => {
     const path = candidate?.path ?? binding
     const location = path ? code(path) : 'Unmatched'
@@ -106,7 +141,7 @@ function compare(entry, web, rust) {
     return '| ' + kind + ' | ' + code(declaration) + ' | ' + location + ' | ' + signature + ' |'
   })
   return {
-    summary: '| ' + code('@kehto/' + entry) + ' | ' + counts.join(' | ') + ' |',
+    rows,
     unmatched: rows.filter(row => row.kind === 'Function' && !row.candidate && !row.binding)
       .map(row => row.name),
     detail: ['## ' + code('@kehto/' + entry), '',
@@ -122,15 +157,18 @@ export function audit(target, api) {
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ]
   const details = []
+  const allRows = []
   const unmatched = new Map()
   for (const [entry, symbols] of Object.entries(api.entries)) {
     const pkg = entry.split('/')[0]
     if (!crates.has(pkg)) crates.set(pkg, inspectRustdoc(target, pkg))
     const result = compare(entry, symbols, crates.get(pkg))
-    summary.push(result.summary)
+    allRows.push(...result.rows)
+    summary.push(summaryRow(code('@kehto/' + entry), result.rows))
     unmatched.set(entry, result.unmatched)
     details.push(...result.detail)
   }
+  summary.push(summaryRow('**All entry points**', allRows))
   const gaps = differences(unmatched).map(({ entry, names, disposition }) =>
     '| ' + code('@kehto/' + entry) + ' | ' + names.map(code).join(', ') + ' | ' + disposition + ' |')
   const path = join(target, 'parity-report.md')
@@ -146,8 +184,9 @@ export function audit(target, api) {
     'It matches snake_case functions, methods on the same named type, and exact type and value names.',
     'Nested WM methods use the borrowing view returned by the Rust service.',
     'Mock controls also match methods on MockService with a domain prefix or suffix.',
-    'The member search inspects inherent methods and trait declarations. Trait implementations',
-    'on a specific type and callbacks represented by Rust fields may appear unmatched.',
+    'Members include inherent methods, trait declarations and public callback fields.',
+    'Field signatures include the callback type alias when available. Trait implementations',
+    'on a specific type and callbacks inside nested adapters may appear unmatched.',
     'A missing match may indicate a renamed operation, host responsibility or missing feature.',
     'The CLI ships as a library and the kehto executable. Browser assets and metadata lack typed entry points.', '',
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',

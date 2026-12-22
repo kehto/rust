@@ -7,8 +7,6 @@ const groups = [
     'Deprecated web alias for createSessionRegistry. Use kehto_runtime::create_session_registry.'],
   ['runtime', ['isRelayPlanningServiceHandler'],
     'The web guard tests methods at runtime. ServiceHandler returns an optional plan or poller from plan_relay_operation or plan_relay_operation_async.'],
-  ['shell', ['createBrowserApprovalUi'],
-    'The optional parent module WEB_APPROVAL_JS exposes the web controls. Use connectBrowserApprovalUi to connect an asynchronous Rust host.'],
   ['shell', ['dedicatedWorkerScope'],
     'The web function returns a worker global. Native hosts use start_runtime_worker and start_service_worker with channels. See tests/parity/tests/placement_services.rs.'],
   ['shell', ['resolveNappletRealmLocks'],
