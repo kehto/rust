@@ -79,7 +79,9 @@ pub(super) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
                 "hashtree.pin" => pin(c, state),
                 "hashtree.unpin" => unpin(c, state),
                 "hashtree.pickFiles" => jobs::pick(c, state),
-                _ => read::read(c, state),
+                "hashtree.parseRef" | "hashtree.resolve" | "hashtree.stat" | "hashtree.list"
+                | "hashtree.read" => read::read(c, state),
+                _ => Err("unsupported"),
             }
             .unwrap_or_else(|code| failure(route, code));
             c.reply(json!({"result":result}));

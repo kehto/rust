@@ -1,8 +1,8 @@
 //! Replay references and the immutable object store independently of service routing.
 
 use kehto_mocks::{
-    DEFAULT_GIT_IDENTITY, FIXTURES, GitObjectKind, GitObjectStore, GitTreeEntryRaw, GitTreeMode,
-    parse_hashtree_ref, seed_distro_notes_repo,
+    DEFAULT_GIT_IDENTITY, FIXTURES, GIT_OPERATIONS, GitObjectKind, GitObjectStore, GitTreeEntryRaw,
+    GitTreeMode, parse_hashtree_ref, seed_distro_notes_repo,
 };
 use serde_json::{Value, json};
 
@@ -35,6 +35,7 @@ fn rebuild_each_web_object_and_both_reference_histories() {
     let source: Value = serde_json::from_str(include_str!("../src/fixtures/git.json")).unwrap();
     let repo = seed_distro_notes_repo(None);
     assert_eq!(DEFAULT_GIT_IDENTITY, FIXTURES["DEFAULT_GIT_IDENTITY"]);
+    assert_eq!(json!(GIT_OPERATIONS), FIXTURES["GIT_OPERATIONS"]);
     assert_eq!(json!(repo.store), source["store"]);
     assert_eq!(json!(repo.refs), source["refs"]);
     assert_eq!(
