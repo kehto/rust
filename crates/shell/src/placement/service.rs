@@ -4,8 +4,8 @@ use super::channel::{LINK_CAPACITY, Monitor, Worker, deadline};
 use super::media::{self, MediaSender};
 use super::routes::{Origin, Routes, Ticket, UNAVAILABLE};
 use super::{
-    MediaPort, NamedMediaPort, RuntimeWorkerPolicy, SERVICE_WORKER_FAILED_WARNING_ID,
-    ServicePlacement, ServiceWorkerStats, WorkerError, relay_execution_failure,
+    MediaPort, RuntimeWorkerPolicy, SERVICE_WORKER_FAILED_WARNING_ID, ServicePlacement,
+    ServiceWorkerStats, WorkerError, WorkerSetupContext, relay_execution_failure,
     resolve_runtime_worker_policy,
 };
 use kehto_runtime::{
@@ -17,30 +17,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
-
-/// Resources handed to a trusted native worker factory.
-pub struct WorkerSetupContext {
-    /// Registered service name, or `runtime` for the kernel.
-    pub name: String,
-    /// Resolved worker policy.
-    pub policy: RuntimeWorkerPolicy,
-    /// Named media channels. Ports sent before the first read stay queued.
-    pub media_ports: Receiver<NamedMediaPort>,
-}
-
-impl WorkerSetupContext {
-    pub(super) fn channel(name: &str, policy: RuntimeWorkerPolicy) -> (Self, MediaSender) {
-        let (sender, media_ports) = mpsc::sync_channel(32);
-        (
-            Self {
-                name: name.into(),
-                policy,
-                media_ports,
-            },
-            sender,
-        )
-    }
-}
 
 /// Context passed to a dedicated service factory.
 pub type ServiceWorkerSetupContext = WorkerSetupContext;
@@ -378,6 +354,8 @@ impl ServiceHandler for ForwardedService {
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
         // The native attachment is Send. Capability checks and authorizations
         // consult the runtime's live view even after a thread boundary.
+        // The handler may have served a different host before this attachment.
+        self.routes.retire_all();
         self.context = Some(context.clone());
         // The host may use a retained service controller as soon as setup
         // returns. Wait for attachment before exposing that controller.

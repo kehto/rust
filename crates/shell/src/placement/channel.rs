@@ -1,6 +1,6 @@
 //! An ordered, bounded mailbox shared by the runtime and service workers.
 
-use super::WorkerError;
+use super::{NamedMediaPort, RuntimeWorkerPolicy, WorkerError, media::MediaSender};
 use serde::Serialize;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -17,6 +17,30 @@ pub(super) fn milliseconds(ms: f64) -> Duration {
 
 pub(super) fn deadline(ms: f64) -> Option<Duration> {
     (ms > 0.0).then(|| milliseconds(ms))
+}
+
+/// Resources handed to a trusted native worker factory.
+pub struct WorkerSetupContext {
+    /// Registered service name, or `runtime` for the kernel.
+    pub name: String,
+    /// Resolved worker policy.
+    pub policy: RuntimeWorkerPolicy,
+    /// Named media channels. Ports sent before the first read stay queued.
+    pub media_ports: Receiver<NamedMediaPort>,
+}
+
+impl WorkerSetupContext {
+    pub(super) fn channel(name: &str, policy: RuntimeWorkerPolicy) -> (Self, MediaSender) {
+        let (sender, media_ports) = mpsc::sync_channel(32);
+        (
+            Self {
+                name: name.into(),
+                policy,
+                media_ports,
+            },
+            sender,
+        )
+    }
 }
 
 /// Time spent processing a worker's ordered link.

@@ -496,3 +496,41 @@ fn polled_pushes_only_reach_the_original_recipient() {
         [("active".into(), json!({"type":"echo.changed"}))]
     );
 }
+
+#[test]
+fn closing_a_relay_is_control_traffic_even_if_the_backend_replies() {
+    let mut worker = echo(ServiceWorkerOptions::new(Echo::default()), 1);
+    ask(&mut worker, "w", "original");
+    worker.handle_message(
+        "w",
+        &json!({"type":"relay.close","id":"close","subId":"s"}),
+        &mut |_| panic!(),
+    );
+    worker.flush().unwrap();
+    assert_eq!(
+        drain(&mut worker),
+        [("w".into(), json!({"type":"echo.result","id":"original"}))]
+    );
+}
+
+#[test]
+fn fallback_cannot_cross_an_attachment_or_a_replaced_endpoint() {
+    let (capture, context) = mpsc::channel();
+    let mut runtime = kehto_runtime::Runtime::default();
+    runtime.register_service("echo", Capture(capture));
+    let entry =
+        kehto_runtime::SessionEntry::new("tab", "chat", "a".repeat(64)).with_domains(["echo"]);
+    runtime.register_session(entry.clone());
+    let mut worker = echo(ServiceWorkerOptions::new(Echo::default()), 1);
+    ask(&mut worker, "tab", "before-attachment");
+    worker.on_registered(context.recv_timeout(Duration::from_secs(2)).unwrap());
+    ask(&mut worker, "tab", "before-replacement");
+    worker.flush().unwrap();
+    runtime.register_session(entry);
+    ask(&mut worker, "tab", "current");
+    worker.flush().unwrap();
+    assert!(drain(&mut worker).is_empty());
+    let replies = runtime.drain_deliveries();
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0].message["id"], "current");
+}

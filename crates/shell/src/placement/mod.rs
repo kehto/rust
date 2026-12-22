@@ -17,7 +17,7 @@ mod routes;
 mod runtime;
 mod service;
 
-pub use channel::{RuntimeWorkerStats, ServiceWorkerStats, WorkerStats};
+pub use channel::{RuntimeWorkerStats, ServiceWorkerStats, WorkerSetupContext, WorkerStats};
 pub use media::*;
 pub use runtime::*;
 pub use service::*;

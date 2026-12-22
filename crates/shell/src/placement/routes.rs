@@ -177,6 +177,15 @@ impl Routes {
                 earliest: sequence,
                 recipient: None,
             });
+            // A lease can expire before its lifecycle callback is processed.
+            // Never use a fresh endpoint for a ticket issued to an earlier one.
+            if latest
+                .recipient
+                .as_ref()
+                .is_some_and(|origin| !origin.endpoint.is_current())
+            {
+                latest.earliest = sequence;
+            }
             latest.recipient = recipient.clone();
         }
         self.requests.insert(
@@ -232,7 +241,7 @@ impl Routes {
             send(window, response);
             return;
         }
-        if ticket.execution.is_some() {
+        if !ticket.fallback {
             return;
         }
         let direct = self
