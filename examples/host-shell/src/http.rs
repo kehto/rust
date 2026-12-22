@@ -4,7 +4,7 @@
 
 use crate::desk::{Command, Desk};
 use kehto_shell::WEB_PROJECTION_JS;
-use std::io::Cursor;
+use std::io::{Cursor, Read};
 use tiny_http::{Header, Method, Request, Response};
 
 const CSP: &str = concat!(
@@ -46,10 +46,8 @@ impl Access {
         if !exact_header(request, "Content-Type", "application/json") {
             return Err(415);
         }
-        if request.body_length().is_none_or(|len| len > MAX_BODY_BYTES) {
-            return Err(413);
-        }
-        serde_json::from_reader(request.as_reader()).map_err(|_| 400)
+        let length = request.body_length();
+        read_command(request.as_reader(), length)
     }
 
     pub(crate) fn route(&self, desk: &mut Desk, request: &mut Request) -> Reply {
@@ -70,6 +68,15 @@ impl Access {
             _ => error(404),
         }
     }
+}
+
+// Bound the reader even if the transport exposes a whole connection. A
+// truncated body cannot issue a command, even when its prefix is valid JSON.
+fn read_command(reader: &mut dyn Read, length: Option<usize>) -> Result<Command, u16> {
+    let length = length.filter(|&len| len <= MAX_BODY_BYTES).ok_or(413u16)?;
+    let mut body = vec![0; length];
+    reader.read_exact(&mut body).map_err(|_| 400u16)?;
+    serde_json::from_slice(&body).map_err(|_| 400)
 }
 
 fn exact_header(request: &Request, name: &'static str, expected: &str) -> bool {
@@ -102,4 +109,28 @@ fn reply(mime: &str, body: &str) -> Reply {
         response.add_header(Header::from_bytes(name, value).expect("static response header"));
     }
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commands_require_exactly_the_advertised_bytes() {
+        let stop = br#"{"op":"stop"}"#.as_slice();
+        let mut truncated = stop;
+        assert!(matches!(read_command(&mut truncated, None), Err(413)));
+        assert_eq!(truncated, stop);
+        assert!(matches!(
+            read_command(&mut truncated, Some(stop.len() + 1)),
+            Err(400)
+        ));
+        let stream = [stop, stop].concat();
+        let mut reader = stream.as_slice();
+        assert!(matches!(
+            read_command(&mut reader, Some(stop.len())),
+            Ok(Command::Stop)
+        ));
+        assert_eq!(reader, stop);
+    }
 }
