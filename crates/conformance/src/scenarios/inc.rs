@@ -42,7 +42,7 @@ fn subscribe(ctx: &mut CollectContext<'_>, name: &str, topic: &str) -> bool {
         .is_some_and(|v| v["id"] == name && v.get("error").is_none())
 }
 
-fn topics(ctx: &mut CollectContext<'_>, source: &str) -> (bool, bool) {
+fn topics(ctx: &mut CollectContext<'_>, source: &str) -> (bool, bool, bool) {
     let mut routed = subscribe(ctx, "sender", TOPIC);
     routed &= subscribe(ctx, "peer", TOPIC);
     routed &= subscribe(ctx, "neighbor", &format!("{TOPIC}/other"));
@@ -50,19 +50,19 @@ fn topics(ctx: &mut CollectContext<'_>, source: &str) -> (bool, bool) {
     let publish = json!({"type":"inc.emit","topic":TOPIC,"sender":"forged","payload":payload});
     let messages = ctx.send("sender", &publish);
     let no_echo = event(&messages, "sender", "inc.event").is_none();
+    let source_bound = event(&messages, "peer", "inc.event").is_some_and(|v| v["sender"] == source);
     routed &= messages.len() == 1
-        && event(&messages, "peer", "inc.event").is_some_and(|v| {
-            v["sender"] == source && v["topic"] == TOPIC && v["payload"] == payload
-        });
+        && event(&messages, "peer", "inc.event")
+            .is_some_and(|v| v["topic"] == TOPIC && v["payload"] == payload);
     ctx.send("peer", &json!({"type":"inc.unsubscribe","topic":TOPIC}));
     routed &= ctx.send("sender", &publish).is_empty();
     routed &= subscribe(ctx, "temporary", TOPIC);
     ctx.destroy_endpoint("temporary");
     routed &= ctx.send("sender", &publish).is_empty();
-    (routed, no_echo)
+    (routed, no_echo, source_bound)
 }
 
-fn open(ctx: &mut CollectContext<'_>, peer: &str, source: &str) -> Option<String> {
+fn open(ctx: &mut CollectContext<'_>, peer: &str, source: &str) -> Option<(String, bool)> {
     let request = json!({"type":"inc.channel.open","id":"open","target":peer});
     let messages = ctx.send("sender", &request);
     let accepted = event(&messages, "sender", "inc.channel.open.result")?;
@@ -71,20 +71,25 @@ fn open(ctx: &mut CollectContext<'_>, peer: &str, source: &str) -> Option<String
     (messages.len() == 2
         && !channel.is_empty()
         && accepted["id"] == "open"
-        && accepted["peer"] == peer
-        && notification["channelId"] == channel
-        && notification["peer"] == source)
-        .then(|| channel.to_owned())
+        && notification["channelId"] == channel)
+        .then(|| {
+            (
+                channel.to_owned(),
+                accepted["peer"] == peer && notification["peer"] == source,
+            )
+        })
 }
 
 fn channels(ctx: &mut CollectContext<'_>, source: &str, peer: &str) -> (bool, bool) {
-    let Some(channel) = open(ctx, peer, source) else {
+    let Some((channel, identified)) = open(ctx, peer, source) else {
         return (false, false);
     };
     let list = json!({"type":"inc.channel.list","id":"list"});
     let listed = ctx.send("sender", &list);
-    let mut valid = event(&listed, "sender", "inc.channel.list.result")
-        .is_some_and(|v| v["id"] == "list" && v["channels"] == json!([{"id":channel,"peer":peer}]));
+    let mut valid = identified
+        && event(&listed, "sender", "inc.channel.list.result").is_some_and(|v| {
+            v["id"] == "list" && v["channels"] == json!([{"id":channel,"peer":peer}])
+        });
     let payload = json!(["hello", 3, {"a":false}]);
     let emit = json!({"type":"inc.channel.emit","channelId":channel,"payload":payload});
     let sent = ctx.send("sender", &emit);
@@ -110,8 +115,9 @@ fn channels(ctx: &mut CollectContext<'_>, source: &str, peer: &str) -> (bool, bo
     valid &= ctx.send("sender", &close).is_empty() && ctx.send("sender", &emit).is_empty();
     let next = open(ctx, peer, source);
     let teardown = ctx.destroy_endpoint("peer");
-    valid &= next.as_ref().is_some_and(|id| {
-        id != &channel
+    valid &= next.as_ref().is_some_and(|(id, correct)| {
+        *correct
+            && id != &channel
             && teardown.len() == 1
             && event(&teardown, "sender", "inc.channel.closed")
                 .is_some_and(|v| v["channelId"] == *id)
@@ -134,7 +140,7 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
     let peer = bind(ctx, "peer", ProbeManifest::Named)?;
     let neighbor = bind(ctx, "neighbor", ProbeManifest::Root)?;
     let temporary = bind(ctx, "temporary", ProbeManifest::Snapshot)?;
-    let (topics_ok, no_echo) = topics(ctx, &source);
+    let (topics_ok, no_echo, source_bound) = topics(ctx, &source);
     let (lifecycle, no_broadcast_echo) = channels(ctx, &source, &peer);
     let replacement = bind(ctx, "peer", ProbeManifest::Named)?;
     let ids = [&source, &peer, &neighbor, &temporary, &replacement];
@@ -152,9 +158,9 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
     evidence.record(
         CHECKS[0],
         assess(
-            opaque && ids.iter().collect::<BTreeSet<_>>().len() == ids.len(),
+            source_bound && opaque && ids.iter().collect::<BTreeSet<_>>().len() == ids.len(),
             "Named, root, snapshot and replacement endpoints had fresh opaque identifiers",
-            "An INC endpoint identifier was empty, predictable from the slot name or reused",
+            "An INC sender was incorrect or an endpoint identifier was empty, predictable or reused",
         ),
     );
     evidence.record(
@@ -165,9 +171,14 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
             "An emitter received its own event or no channel could be opened",
         ),
     );
-    evidence.record(CHECKS[2], assess(topics_ok,
-        "Exact topics, sender identity, payload, unsubscribe and destruction behaved correctly",
-        "A subscription, recipient, authenticated sender or payload differed from the expected route"));
+    evidence.record(
+        CHECKS[2],
+        assess(
+            topics_ok,
+            "Exact topics, payload, unsubscribe and destruction behaved correctly",
+            "A subscription, recipient or payload differed from the expected route",
+        ),
+    );
     evidence.record(
         CHECKS[3],
         assess(

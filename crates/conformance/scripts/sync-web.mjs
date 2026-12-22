@@ -22,6 +22,8 @@ const write = (path, data) => {
 }
 const web = await import(new URL('dist/index.js', source))
 const cli = await import(new URL('dist/cli.js', source))
+const { MUTATIONS } = await import(new URL('dist/mutations.js', source))
+write('fixtures/mutations.json', JSON.stringify(MUTATIONS, null, 2))
 
 // Node's type stripper leaves TypeScript's ESM ".js" source imports intact.
 registerHooks({

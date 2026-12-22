@@ -175,7 +175,6 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
     for domain in &ctx.advertised.domains {
         if ctx.selected(domain) && !INVENTORY.iter().any(|entry| &entry.domain == domain) {
             catalog.missing.push(domain.clone());
-            catalog.unserved.push(domain.clone());
         }
     }
     for inventory in INVENTORY.iter().filter(|row| row.domain != "shell") {

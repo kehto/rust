@@ -22,7 +22,10 @@ mod browser;
 pub use browser::*;
 mod controls;
 mod fixtures;
+pub mod mutations;
 mod policy;
+use mutations::Tamper;
+pub use mutations::{MUTATIONS, Mutation, MutationSpec, create_mutation};
 mod signer;
 
 /// Signed probe HTML. The trusted projection is injected only after verification.
@@ -53,6 +56,7 @@ pub fn verified_probe(manifest: ProbeManifest) -> VerifiedArtifact {
 /// In-process Kehto host. Each variant creates a separate runtime and service store.
 #[derive(Default)]
 pub struct KehtoTarget {
+    mutation: Option<Mutation>,
     browser: Option<BrowserOptions>,
     configure: Option<fn(&mut Runtime, TargetVariant)>,
 }
@@ -69,6 +73,13 @@ pub fn create_kehto_target() -> KehtoTarget {
 }
 
 impl KehtoTarget {
+    /// Apply one named negative control to this test target only. Browser
+    /// controls require [`Self::with_browser`] to exercise the affected path.
+    pub fn with_mutation(mut self, mutation: &Mutation) -> Self {
+        self.mutation = Some(mutation.clone());
+        self
+    }
+
     /// Include early-script, sandbox, retained channel and readiness observations
     /// from a real browser for each variant.
     pub fn with_browser(mut self, options: BrowserOptions) -> Self {
@@ -95,7 +106,7 @@ impl ConformanceTarget for KehtoTarget {
     }
 
     fn boot(&mut self, variant: TargetVariant) -> Result<Box<dyn TargetSession + '_>, String> {
-        let mut session = KehtoSession::new(variant, self.configure);
+        let mut session = KehtoSession::new(variant, self.configure, self.mutation.clone());
         if let Some(options) = &self.browser {
             session.observe_browser(variant.shell, options)?;
         }
@@ -104,6 +115,7 @@ impl ConformanceTarget for KehtoTarget {
 }
 
 struct KehtoSession {
+    tamper: Tamper,
     browser: Option<Value>,
     bridge: ShellBridge,
     mocks: MockNapEnvironment,
@@ -112,7 +124,11 @@ struct KehtoSession {
 }
 
 impl KehtoSession {
-    fn new(variant: TargetVariant, configure: Option<fn(&mut Runtime, TargetVariant)>) -> Self {
+    fn new(
+        variant: TargetVariant,
+        configure: Option<fn(&mut Runtime, TargetVariant)>,
+        mutation: Option<Mutation>,
+    ) -> Self {
         let selected = SUPPORTED_DOMAINS.iter().copied().filter(|name| {
             variant.profile == ConformanceProfile::Full
                 && !matches!(*name, "shell" | "inc" | "storage")
@@ -151,8 +167,11 @@ impl KehtoSession {
         if variant.shell == ShellMode::ShellAbsent {
             hooks.disabled_domains.push("shell".into());
         }
+        let tamper = Tamper::new(mutation);
+        tamper.configure(&mut hooks);
         let domains = build_shell_capabilities(&hooks, &services).domains;
         Self {
+            tamper,
             browser: None,
             bridge: ShellBridge::with_options(
                 runtime,
@@ -196,10 +215,13 @@ impl KehtoSession {
 
 impl TargetSession for KehtoSession {
     fn advertised(&self) -> Advertisement {
-        self.advertised.clone()
+        self.tamper.advertised(self.advertised.clone())
     }
 
     fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String> {
+        if self.tamper.replacing(&spec.label) {
+            self.bridge.destroy_window(&spec.label);
+        }
         let artifact = verified_probe(spec.manifest);
         let document = match self
             .bridge
@@ -211,6 +233,8 @@ impl TargetSession for KehtoSession {
         if !self.bridge.accept_hello(document.frame_id) {
             return Ok(ProbeEndpoint::Rejected("port binding was refused".into()));
         }
+        self.tamper
+            .bound(&spec.label, &document.environment.capabilities.domains);
         let endpoint_id = self.bridge.runtime_mut().get_inc_endpoint_id(&spec.label);
         Ok(ProbeEndpoint::Bound(FrameEvidence {
             artifact: artifact.index_html().into(),
@@ -233,9 +257,13 @@ impl TargetSession for KehtoSession {
     }
 
     fn send(&mut self, endpoint: &str, envelope: &Value, _: &RunOptions) -> Vec<ProbeMessage> {
+        if let Some(replies) = self.tamper.intercept(endpoint, envelope) {
+            return replies;
+        }
         let Some(frame) = self.bridge.origin_registry().get_frame_id(endpoint) else {
             return Vec::new();
         };
+        let rejections = self.policy.rejections();
         let mut replies = self.bridge.handle_message(frame, envelope);
         let kind = envelope["type"].as_str().unwrap_or_default();
         let held = envelope["url"] == fixtures::resource_url("resource/held-a")
@@ -246,15 +274,25 @@ impl TargetSession for KehtoSession {
             self.advance("webrtc", 5);
         }
         replies.extend(self.bridge.drain_deliveries());
-        self.messages(replies)
+        let mut messages = self.messages(replies);
+        // Change service output only. A canonical denial (including the
+        // fallback theme) comes from policy, before the service is called.
+        if self.policy.rejections() == rejections {
+            self.tamper.outbound(&mut messages);
+        }
+        messages
     }
 
     fn destroy_endpoint(&mut self, endpoint: &str) -> Vec<ProbeMessage> {
+        if self.tamper.retain(endpoint) {
+            return vec![];
+        }
         self.bridge.destroy_window(endpoint);
         self.drain()
     }
 
     fn release_endpoints(&mut self) {
+        self.tamper.release();
         self.policy.release();
         let frames: Vec<_> = self.bridge.origin_registry().frame_ids().collect();
         for frame in frames {

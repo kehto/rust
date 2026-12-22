@@ -138,10 +138,15 @@ async function testShell(page, child, settings) {
       .some(d => d.value instanceof MessagePort || d.value instanceof MessageChannel))
     return { ...window.kehtoProbe, leaked, traffic: window.kehtoTraffic() }
   }, forged)
-  const first = expected ? await request(page) : null
+  const shellProjected = [snapshots.classic, snapshots.module].every(sample =>
+    sample.domains.includes('shell') === expected)
+  const first = snapshots.classic.domains.includes('shell') ? await request(page) : null
   await queryTheme(page, child)
   const before = await child.evaluate(() => window.readyEvents.length)
   if (first) {
+    // A name present only in the retained environment must never be treated
+    // as an injected API. This tests discovery independently of the grants.
+    first.replies[0]?.capabilities?.domains.push('not-a-domain')
     await deliver(page, [...first.replies, forged])
     // Use an ordered response as a barrier after the duplicate init.
     await queryTheme(page, child)
@@ -150,6 +155,7 @@ async function testShell(page, child, settings) {
   await wait(settings.settle)
   const final = await child.evaluate(async () => ({
     events: window.readyEvents, exposed: window.portExposed,
+    invented: window.napplet.shell?.supports('not-a-domain'),
     retained: await window.ready, services: window.napplet.shell?.services,
     traffic: window.kehtoTraffic()
   }))
@@ -159,17 +165,18 @@ async function testShell(page, child, settings) {
   const firstInit = first?.replies[0]
   const environment = firstInit && { capabilities: firstInit.capabilities, services: firstInit.services }
   return {
+    shellProjected,
     sandbox: both(v => v.opaque && !v.localStorage && !v.sessionStorage),
     rtcLocked: both(v => v.unlockedRtcGlobals.length === 0),
     noNostr: both(v => !v.nostr),
     injectionOrder: both(v => domains.every(name => v.domains.includes(name))),
     injectionScope: both(v => equal(v.domains, domains)),
     portPrivate: !leaked && !final.exposed,
-    receiverOrder: !expected || (equal(first.message, { type: 'shell.ready' }) &&
+    receiverOrder: !expected || (equal(first?.message, { type: 'shell.ready' }) &&
       traffic.length === 1 && traffic[0].receivers > 0 &&
       final.traffic.filter(e => e.type === 'shell.ready').length === 1),
     localSupports: !expected || (both(v => equal(v.supports, { storage: true, theme: true, unknown: false })) &&
-      traffic.every(e => e.type === 'shell.ready')),
+      final.invented === false && traffic.every(e => e.type === 'shell.ready')),
     retainedEnvironment: !expected || (before === 0 && firstInit?.type === 'shell.init' &&
       equal(final.events, [environment]) && equal(final.retained, environment) &&
       equal(final.services, environment.services))
@@ -182,7 +189,11 @@ async function helloFault(page) {
   await page.evaluate(() => {
     const control = window.control
     control.handle.destroy()
-    const sample = '<script>parent.postMessage({type:"napplet.hello"}, "*")</script>'
+    const sample = `<script>
+      parent.postMessage({type:"napplet.hello"}, "*")
+      const channel = new MessageChannel()
+      parent.postMessage({type:"napplet.hello"}, "*", [channel.port2])
+    </script>`
     control.invalid = control.api.mountNapplet(document.querySelector('main'), sample, {
       onHello() { control.invalidAccepted = true; return false },
       onMessage() { control.invalidAccepted = true },

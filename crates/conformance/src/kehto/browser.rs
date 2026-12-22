@@ -114,15 +114,16 @@ impl KehtoSession {
 
     fn exchange(
         &mut self,
-        document: PreparedNapplet,
+        mut document: PreparedNapplet,
         options: &BrowserOptions,
         output: &mut dyn BufRead,
         mut input: impl Write,
     ) -> Result<Value, String> {
+        let projection = self.tamper.project(&mut document.srcdoc, WEB_PROJECTION_JS);
         let hello = json!({
             "srcdoc": document.srcdoc,
             "domains": document.environment.capabilities.domains,
-            "projection": WEB_PROJECTION_JS, "tap": render_wire_tap(),
+            "projection": projection, "tap": render_wire_tap(),
             "timeout":options.ready_timeout_ms, "settle":options.settle_ms, "port":options.port
         });
         transmit(&mut input, &hello)?;

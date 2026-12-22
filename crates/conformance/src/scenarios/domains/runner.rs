@@ -129,6 +129,11 @@ impl DomainRun {
             subscribed
         };
         if observed.is_none() && ctx.variant.profile == ConformanceProfile::Minimal {
+            // A minimal backend may offer no push driver. The subscription
+            // still needs its real teardown, including a one-way close.
+            if let Some(id) = &push.unsubscribe {
+                self.send(ctx, endpoint, case(id));
+            }
             return;
         }
         self.deliveries += 1;

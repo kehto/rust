@@ -164,14 +164,6 @@ fn port_binding(ctx: &mut CollectContext<'_>) -> Result<crate::CheckOutcome, Str
 pub(super) fn wire(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, String> {
     let mut evidence = ScenarioEvidence::default();
     ctx.bind(&ProbeSpec::new("primary", ["storage", "shell"]))?;
-    evidence.record(
-        "nip5d/source-binding",
-        assess(
-            source_binding(ctx)?,
-            "Payload claims could not redirect storage or replies to another publisher",
-            "A forged source affected storage isolation or reply routing",
-        ),
-    );
     evidence.record("nip5d/port-binding", port_binding(ctx)?);
     let observations = ctx.control("browser.observations", &Value::Null);
     evidence.record(
@@ -219,13 +211,24 @@ pub(super) fn wire(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, Str
             "A malformed envelope reached an active route",
         ),
     );
-    let before = storage_value(ctx, "primary", "before", json!("primary"));
+    let before = storage_value(ctx, "primary", "before", Value::Null);
     ctx.send("primary", &json!({"type":"shell.ready"}));
+    evidence.record(
+        "nip5d/source-binding",
+        assess(
+            source_binding(ctx)?,
+            "Payload claims could not redirect storage or replies to another publisher",
+            "A forged source affected storage isolation or reply routing",
+        ),
+    );
     let after = storage_value(ctx, "primary", "after", json!("primary"));
+    let projected = observations
+        .as_ref()
+        .is_none_or(|o| o["shellProjected"] == true);
     evidence.record(
         "nip5d/readiness-independent",
         assess(
-            before && after && storage_value(ctx, "secondary", "without", Value::Null),
+            before && after && projected && storage_value(ctx, "secondary", "without", Value::Null),
             "Storage worked before and after ready and without the shell domain",
             "A storage request depended on the shell lifecycle",
         ),
@@ -234,11 +237,17 @@ pub(super) fn wire(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, Str
 }
 
 fn correct_snapshot(messages: &[ProbeMessage], endpoint: &str, frame: &FrameEvidence) -> bool {
-    one(messages, endpoint, "shell.init").is_some_and(|init| {
-        init["capabilities"]["domains"] == json!(frame.environment.domains)
-            && init["services"] == json!(frame.environment.services)
-            && init.get("id").is_none()
-    })
+    // Count duplicate deliveries in once-per-lifecycle. Here each delivery
+    // must independently carry the right source and environment.
+    !messages.is_empty()
+        && messages.iter().all(|message| {
+            let init = &message.envelope;
+            message.endpoint == endpoint
+                && init["type"] == "shell.init"
+                && init["capabilities"]["domains"] == json!(frame.environment.domains)
+                && init["services"] == json!(frame.environment.services)
+                && init.get("id").is_none()
+        })
 }
 
 pub(super) fn shell(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, String> {
@@ -306,7 +315,10 @@ pub(super) fn shell(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, St
             && first.environment.domains == ["storage"]
             && second.environment.domains == ["theme"]
     } else {
-        correct_snapshot(&initial, "first", &first)
+        observations
+            .as_ref()
+            .is_none_or(|o| o["shellProjected"] == true)
+            && correct_snapshot(&initial, "first", &first)
             && correct_snapshot(&other, "second", &second)
             && first.environment.domains == ["shell", "storage"]
             && second.environment.domains == ["shell", "theme"]
@@ -314,7 +326,9 @@ pub(super) fn shell(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, St
     evidence.record(
         "shell/once-per-lifecycle",
         assess(
-            repeated.is_empty() && initial.len() == usize::from(!absent),
+            repeated.is_empty()
+                && initial.len() == usize::from(!absent)
+                && other.len() == initial.len(),
             "Ready delivered the expected number of environments",
             "Ready delivered an extra or missing initialization",
         ),

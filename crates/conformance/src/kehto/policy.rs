@@ -53,6 +53,13 @@ impl PolicyProbe {
         self.0.lock().expect("private policy observer").blocked = None;
     }
 
+    pub(super) fn rejections(&self) -> usize {
+        self.0
+            .lock()
+            .expect("private policy observer")
+            .acl_rejections
+    }
+
     pub(super) fn snapshot(&self, calls: usize) -> Value {
         let state = self.0.lock().expect("private policy observer");
         json!({
