@@ -45,8 +45,9 @@ pub(super) fn counter(value: &Value) -> Option<u64> {
 fn supported_draft(value: &str) -> bool {
     let url = value.strip_suffix('#').unwrap_or(value);
     let path = url
-        .strip_prefix("https://json-schema.org/")
-        .or_else(|| url.strip_prefix("http://json-schema.org/"));
+        .split_once("://")
+        .filter(|(scheme, _)| matches!(*scheme, "http" | "https"))
+        .and_then(|(_, rest)| rest.strip_prefix("json-schema.org/"));
     matches!(
         path,
         Some(

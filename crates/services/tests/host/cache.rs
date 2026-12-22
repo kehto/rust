@@ -47,7 +47,10 @@ fn one_shot_cache_matches_relay_result_shape_and_emits_eose_even_on_failure() {
     ] {
         assert!(dispatch(&mut service, "one", message).is_empty());
     }
-    assert_eq!(*events.lock().unwrap(), [event.clone()]);
+    assert_eq!(
+        events.lock().unwrap().as_slice(),
+        std::slice::from_ref(&event)
+    );
     let eose = json!({"type":"relay.eose","subId":"sub"});
     let request = json!({"type":"relay.subscribe","subId":"sub","filters":[{"kinds":[1]}]});
     assert_eq!(
@@ -61,7 +64,10 @@ fn one_shot_cache_matches_relay_result_shape_and_emits_eose_even_on_failure() {
         json!({"type":"relay.subscribe","subId":"sub"}),
         json!({"type":"relay.subscribe","subId":"sub","filters":[{}],"relay":"wss://groups.example.com"}),
     ] {
-        assert_eq!(dispatch(&mut service, "one", request), [eose.clone()]);
+        assert_eq!(
+            dispatch(&mut service, "one", request),
+            std::slice::from_ref(&eose)
+        );
     }
     let mut offline = create_cache_service(Cache {
         available: false,

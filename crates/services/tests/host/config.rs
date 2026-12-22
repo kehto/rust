@@ -328,10 +328,20 @@ fn durable_config_scopes_are_bound_to_the_verified_endpoint_and_orphans_are_dele
     assert!(dialog.commit(&json!({})).is_err());
     assert_eq!(config.get_values("a"), Some(resolved));
     *store.fail_write.lock().unwrap() = false;
+    // Both endpoints have a pending snapshot containing the old password.
+    // Neither may cross the boundary once a new schema is installed.
+    runtime.handle_message("a", &json!({"type":"config.subscribe"}));
+    dialog.commit(&values).unwrap();
     let replacement = json!({"type":"object","additionalProperties":true,"properties":{
         "nested":{"type":"object"},"memo":{"type":"string","x-napplet-secret":true}
     }});
-    runtime.handle_message("a", &register(replacement));
+    let deliveries = runtime.handle_message("a", &register(replacement));
+    assert_eq!(deliveries.len(), 2);
+    assert!(
+        deliveries
+            .iter()
+            .all(|delivery| !delivery.message.to_string().contains("password"))
+    );
     assert!(second.commit(&values).is_err());
     assert_eq!(
         config.get_values("a"),

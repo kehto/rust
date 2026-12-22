@@ -73,8 +73,9 @@ pub(super) fn scoped_runtime(domains: &[&str], allow_effects: bool) -> Runtime {
         .with_domains(domains.iter().copied());
     let domains: Vec<_> = domains.iter().map(|domain| domain.to_string()).collect();
     let admission = runtime
-        .prepare_admission(
+        .prepare_admission_for(
             "editor",
+            &source.identity(),
             source.permission_principal.clone().unwrap(),
             &PermissionAdmissionRequest {
                 available: domains.clone(),
