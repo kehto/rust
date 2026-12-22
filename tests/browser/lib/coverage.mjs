@@ -21,6 +21,17 @@ const template = readFileSync(new URL('vendor/prelude.html', projection), 'utf8'
 const [beforeDomains, afterDomains] = template.slice(template.indexOf('>') + 1, template.lastIndexOf('</script>'))
   .split('["__KEHTO_DOMAINS__"]');
 
+// WEB_APPROVAL_JS joins the two pinned Web modules and the Rust host adapter
+// with a newline between each file. The patch map covers the vendor pair.
+const approval = new URL('../../../crates/shell/src/approval/', import.meta.url);
+const rules = readFileSync(new URL('vendor/rules.js', approval), 'utf8');
+const ui = readFileSync(new URL('vendor/browser-approval.js', approval), 'utf8');
+const adapter = readFileSync(new URL('adapter.js', approval), 'utf8');
+const approvalVendor = rules + '\n' + ui;
+const approvalScript = approvalVendor + '\n' + adapter;
+const uiOffset = rules.split('\n').length;
+const adapterOffset = approvalVendor.split('\n').length;
+
 function changedLines(root, source) {
   const file = new URL('vendor/patch-lines.json', root);
   const patches = JSON.parse(readFileSync(file, 'utf8'));
@@ -31,13 +42,17 @@ function changedLines(root, source) {
 }
 
 const preludeEdits = 'vendor/prelude.html (local changes)';
+const approvalEdits = 'approval/vendor (local changes)';
 export const changes = {
   [preludeEdits]: changedLines(projection, template),
+  [approvalEdits]: changedLines(approval, approvalVendor),
 };
 
 export function counters() {
   return {
     'browser.js': {}, 'port.js': {}, [preludeEdits]: {}, 'vendor/prelude.html': {},
+    'approval/vendor/rules.js': {}, 'approval/vendor/browser-approval.js': {},
+    [approvalEdits]: {}, 'approval/adapter.js': {},
     'examples/host-shell/web/desk.js': {}, 'examples/host-shell/applet/index.html': {},
   };
 }
@@ -101,14 +116,25 @@ function splitPrelude(report, source, coverage) {
     line > offset && line <= end ? ['port.js', offset] : ['vendor/prelude.html']);
 }
 
-export async function collect(scripts) {
+function splitApproval(report, coverage) {
+  splitModule(report, coverage, approvalEdits, line => {
+    if (line > adapterOffset) return ['approval/adapter.js', adapterOffset];
+    if (line > uiOffset) return ['approval/vendor/browser-approval.js', uiOffset];
+    return ['approval/vendor/rules.js'];
+  });
+}
+
+async function collect(scripts, origin) {
   const report = counters();
   for (const script of scripts) {
-    if (script.url === 'https://kehto.test/projection.js' && script.source !== browser) {
+    if (script.url === origin + '/projection.js' && script.source !== browser) {
       throw new Error('Loaded projection differs from browser.js');
     }
     if (script.source === browser) {
       merge(report['browser.js'], (await coverageFor(script)).getLineCoverage());
+    } else if (script.url === origin + '/approval.js') {
+      if (script.source !== approvalScript) throw new Error('Loaded approval module differs from WEB_APPROVAL_JS');
+      splitApproval(report, await coverageFor(script));
     } else if (script.source === desk) {
       merge(report['examples/host-shell/web/desk.js'], (await coverageFor(script)).getLineCoverage());
     } else if (script.url === 'about:srcdoc' && script.source === inlineApplet) {
@@ -121,10 +147,12 @@ export async function collect(scripts) {
   return report;
 }
 
-export async function measure({ page }, use, testInfo) {
-  if (!process.env.KEHTO_BROWSER_COVERAGE) return use();
-  await page.coverage.startJSCoverage({ resetOnNavigation: false });
-  await use();
-  const report = await collect(await page.coverage.stopJSCoverage());
-  writeFileSync(testInfo.outputPath('projection-lines.json'), JSON.stringify(report));
+export function measureAt(origin) {
+  return async ({ page }, use, testInfo) => {
+    if (!process.env.KEHTO_BROWSER_COVERAGE) return use();
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    await use();
+    const report = await collect(await page.coverage.stopJSCoverage(), origin);
+    writeFileSync(testInfo.outputPath('projection-lines.json'), JSON.stringify(report));
+  };
 }

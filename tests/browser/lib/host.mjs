@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { expect, test as base } from '@playwright/test';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
-import { measure } from './coverage.mjs';
+import { measureAt } from './coverage.mjs';
 
 const parentScript = readFileSync(new URL('parent.js', import.meta.url), 'utf8');
 const hostOrigin = 'https://kehto.test';
@@ -71,6 +71,9 @@ async function installParent(page, command, unexpected) {
     }
     if (url.pathname === '/parent.js') return route.fulfill({ contentType: js, body: parentScript });
     if (url.pathname === '/projection.js') return route.fulfill({ contentType: js, body: projection });
+    if (url.pathname === '/approval.js') {
+      return route.fulfill({ contentType: js, body: await command({ op: 'approvalScript' }) });
+    }
     if (url.pathname === '/driver' && request.method() === 'POST') {
       try {
         const payload = request.postDataJSON();
@@ -128,9 +131,12 @@ function api(page, command) {
     expect(doc.artifactHash).toBe(hash);
     return doc;
   }
-  async function mount(doc, { manual, hold, deny, fail, shadow } = {}) {
+  async function mount(doc, options = {}) {
     const { slot, srcdoc } = doc;
-    await page.evaluate(input => window.harness.mount(input), { slot, srcdoc, manual, hold, deny, fail, shadow });
+    const { manual, hold, deny, fail, shadow, observer } = options;
+    await page.evaluate(input => window.harness.mount(input), {
+      slot, srcdoc, manual, hold, deny, fail, shadow, observer,
+    });
     return controls(page, slot);
   }
   return {
@@ -146,7 +152,7 @@ function api(page, command) {
 }
 
 export const test = base.extend({
-  projectionCoverage: [measure, { auto: true }],
+  projectionCoverage: [measureAt(hostOrigin), { auto: true }],
   exampleBinary: process.env.KEHTO_BROWSER_EXAMPLE,
   host: async ({ page }, use) => {
     const driver = runDriver(process.env.KEHTO_BROWSER_DRIVER);

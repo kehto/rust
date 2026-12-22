@@ -45,8 +45,26 @@ test('a queued valid hello cannot recover a rejected handoff', async ({ host, pa
   expect(await invalid.inspect()).toMatchObject({ closed: ['invalid-hello'], hellos: 0 });
 });
 
+async function observeDrops(page) {
+  await page.evaluate(() => {
+    const logs = window.drops = { reported: [], thrown: 0, rejected: 0 };
+    const { observers } = window.harness;
+    observers.set('record', info => logs.reported.push(info));
+    observers.set('throw', () => {
+      logs.thrown++;
+      throw new Error('Observer failed');
+    });
+    observers.set('reject', async () => {
+      logs.rejected++;
+      throw new Error('Async observer failed');
+    });
+  });
+  return () => page.evaluate(() => window.drops);
+}
+
 test('an unrelated window cannot hand off a port or cause a legitimate frame to close', async ({ host, page }) => {
-  const mount = await host.open();
+  const drops = await observeDrops(page);
+  const mount = await host.open({ observer: 'record' });
   const frame = await mount.frame();
   await mount.bound();
   await page.evaluate(() => new Promise(resolve => {
@@ -65,6 +83,55 @@ test('an unrelated window cannot hand off a port or cause a legitimate frame to 
   }));
   expect(await frame.evaluate(() => window.napplet.storage.keys())).toEqual([]);
   expect(await mount.inspect()).toMatchObject({ hellos: 1, closed: [], messages: [{ type: 'storage.keys' }] });
+  expect((await drops()).reported).toStrictEqual([
+    { type: 'napplet.hello', origin: 'null', reason: 'unregistered-window' },
+  ]);
+});
+
+test('drop observers share subscriptions and cannot affect sibling frames', async ({ host, page }) => {
+  const drops = await observeDrops(page);
+  const broken = await host.open({ observer: 'throw' });
+  const rejected = await host.open({ observer: 'reject' });
+  const first = await host.open({ observer: 'record' });
+  const second = await host.open({ observer: 'record' });
+  const sibling = await host.open();
+  await Promise.all([broken, rejected, first, second, sibling].map(mount => mount.bound()));
+  const frame = await sibling.frame();
+  expect(await frame.evaluate(() => window.napplet.storage.keys())).toEqual([]);
+  expect(await drops()).toEqual({ reported: [], thrown: 0, rejected: 0 });
+
+  // Match the source-less and malformed event vectors in shell-bridge.test.ts.
+  const origin = 'https://feed.example.com';
+  await page.evaluate(origin => {
+    window.dispatchEvent(new MessageEvent('message', {
+      origin, source: null, data: { type: 'outbox.subscribe', subId: 's1', filters: [] },
+    }));
+  }, origin);
+  const missing = { type: 'outbox.subscribe', origin, reason: 'no-source-window' };
+  expect(await drops()).toStrictEqual({ reported: [missing], thrown: 1, rejected: 1 });
+  expect(await page.evaluate(() => Object.isFrozen(window.drops.reported[0]))).toBe(true);
+
+  // Capture the source before a registered fault retires it. Siblings must
+  // not mistake the same event for a message from an unknown window.
+  await (await first.frame()).evaluate(() => parent.postMessage({ type: 'shell.ready' }, '*'));
+  await retired(first, 'window-message');
+  const malformed = () => page.evaluate(origin => {
+    window.dispatchEvent(new MessageEvent('message', {
+      origin, source: window, data: 'not-an-envelope',
+    }));
+  }, origin);
+  await malformed();
+  const unknown = { type: undefined, origin, reason: 'unregistered-window' };
+  expect(await drops()).toStrictEqual({ reported: [missing, unknown], thrown: 2, rejected: 2 });
+  await second.destroy();
+  await retired(second, 'host');
+  await malformed();
+  expect(await drops()).toStrictEqual({ reported: [missing, unknown], thrown: 3, rejected: 3 });
+  await broken.destroy();
+  await rejected.destroy();
+  await malformed();
+  expect(await frame.evaluate(() => window.napplet.storage.keys())).toEqual([]);
+  expect(await drops()).toStrictEqual({ reported: [missing, unknown], thrown: 3, rejected: 3 });
 });
 
 for (const [type, reason] of [['storage.get', 'window-message'], ['napplet.hello', 'second-hello']]) {

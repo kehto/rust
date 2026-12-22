@@ -8,6 +8,7 @@ MessagePort.prototype.close = function () {
 };
 
 const mounts = new Map();
+const observers = new Map();
 const failures = [];
 const violations = [];
 let previous = Promise.resolve();
@@ -59,6 +60,7 @@ function mount(options) {
     container = container.attachShadow({ mode: 'open' }).appendChild(document.createElement('section'));
   }
   const frame = mountNapplet(container, srcdoc, {
+    onUnroutedMessage: observers.get(options.observer),
     async onHello() {
       trace.hellos++;
       if (gate) await gate;
@@ -101,4 +103,4 @@ async function finish() {
   return failures;
 }
 
-window.harness = { mount, mounts, inspect, finish, violations, closedPorts };
+window.harness = { mount, mounts, observers, inspect, finish, violations, closedPorts };
