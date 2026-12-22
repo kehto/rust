@@ -165,6 +165,8 @@ pub fn create_serial_service(options: SerialServiceOptions) -> SerialService {
 impl Peripheral for SerialServiceOptions {
     type Request = SerialOpenRequest;
     const DOMAIN: &'static str = "serial";
+    const DESCRIPTION: &'static str =
+        "NAP-SERIAL reference handler for shell-mediated serial sessions";
     const EVENT: &'static str = "serial.event";
 
     fn supported(&self, action: &str) -> Option<bool> {

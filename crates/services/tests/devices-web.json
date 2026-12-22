@@ -1,5 +1,27 @@
 {
   "reference": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "descriptors": [
+    {
+      "name": "serial",
+      "version": "1.0.0",
+      "description": "NAP-SERIAL reference handler for shell-mediated serial sessions"
+    },
+    {
+      "name": "ble",
+      "version": "1.0.0",
+      "description": "NAP-BLE reference handler for shell-mediated BLE/GATT sessions"
+    },
+    {
+      "name": "webrtc",
+      "version": "1.0.0",
+      "description": "NAP-WEBRTC reference handler for shell-mediated WebRTC sessions"
+    },
+    {
+      "name": "gamepad",
+      "version": "1.0.0",
+      "description": "NAP-GAMEPAD focus-scoped controller snapshots"
+    }
+  ],
   "serial": [
     {
       "windowId": "one",

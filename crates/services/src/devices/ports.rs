@@ -115,6 +115,7 @@ impl Connection {
 pub(super) trait Peripheral: Send {
     type Request;
     const DOMAIN: &'static str;
+    const DESCRIPTION: &'static str;
     const EVENT: &'static str;
 
     fn supported(&self, action: &str) -> Option<bool>;
@@ -303,7 +304,7 @@ fn retire<H: Peripheral>(service: &mut PeripheralService<H>, window: &str, reaso
 
 impl<H: Peripheral> ServiceHandler for PeripheralService<H> {
     fn descriptor(&self) -> ServiceDescriptor {
-        ServiceDescriptor::new(H::DOMAIN, "1.0.0")
+        super::descriptor(H::DOMAIN, H::DESCRIPTION)
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {

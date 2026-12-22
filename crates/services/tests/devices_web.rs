@@ -361,3 +361,15 @@ mod approvals;
 
 #[path = "devices/pending.rs"]
 mod pending;
+
+#[test]
+fn the_host_lists_the_same_service_descriptors_as_the_web_registry() {
+    use kehto_runtime::ServiceHandler;
+    let descriptors = [
+        create_serial_service(SerialServiceOptions::default()).descriptor(),
+        create_ble_service(BleServiceOptions::default()).descriptor(),
+        create_webrtc_service(WebrtcServiceOptions::default()).descriptor(),
+        create_gamepad_service(GamepadServiceOptions::default()).descriptor(),
+    ];
+    assert_eq!(json!(descriptors), reference()["descriptors"]);
+}

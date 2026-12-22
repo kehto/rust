@@ -304,7 +304,10 @@ impl WebrtcService {
 
 impl ServiceHandler for WebrtcService {
     fn descriptor(&self) -> ServiceDescriptor {
-        ServiceDescriptor::new("webrtc", "1.0.0")
+        super::descriptor(
+            "webrtc",
+            "NAP-WEBRTC reference handler for shell-mediated WebRTC sessions",
+        )
     }
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
         self.runtime = Some(context);

@@ -314,7 +314,7 @@ impl GamepadService {
 
 impl ServiceHandler for GamepadService {
     fn descriptor(&self) -> ServiceDescriptor {
-        ServiceDescriptor::new("gamepad", "1.0.0")
+        super::descriptor("gamepad", "NAP-GAMEPAD focus-scoped controller snapshots")
     }
 
     fn on_registered(&mut self, context: ServiceRuntimeContext) {

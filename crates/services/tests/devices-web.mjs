@@ -111,4 +111,6 @@ input.refresh();
 owner = undefined;
 input.refresh();
 input.onUnregistered();
-console.log(JSON.stringify({reference, serial, ble, webrtc, gamepad}, null, 2));
+const descriptors = [createSerialService, createBleService, createWebrtcService, createGamepadService]
+  .map(create => create({}).descriptor);
+console.log(JSON.stringify({reference, descriptors, serial, ble, webrtc, gamepad}, null, 2));

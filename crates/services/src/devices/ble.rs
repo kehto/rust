@@ -129,6 +129,8 @@ fn set_notifications(
 impl Peripheral for BleServiceOptions {
     type Request = BleOpenRequest;
     const DOMAIN: &'static str = "ble";
+    const DESCRIPTION: &'static str =
+        "NAP-BLE reference handler for shell-mediated BLE/GATT sessions";
     const EVENT: &'static str = "ble.event";
 
     fn supported(&self, action: &str) -> Option<bool> {
