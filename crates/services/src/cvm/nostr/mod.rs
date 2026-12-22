@@ -120,6 +120,23 @@ pub struct NostrCvmTransport<P> {
 ///
 /// Pass the result to [`super::CvmServiceOptions::new`]. The service handles
 /// admission, approvals and deadlines for both direct and registry operations.
+///
+/// ```
+/// use kehto_runtime::Runtime;
+/// use kehto_services::{
+///     CvmRelayPool, CvmResult, CvmServiceOptions, NostrCvmTransportOptions,
+///     create_cvm_service, create_nostr_cvm_transport,
+/// };
+///
+/// fn install_cvm(runtime: &mut Runtime, pool: impl CvmRelayPool) -> CvmResult<()> {
+///     let mut options = NostrCvmTransportOptions::new(pool);
+///     options.default_relays.push("wss://relay.example".into());
+///     let transport = create_nostr_cvm_transport(options)?;
+///     let service = create_cvm_service(CvmServiceOptions::new(transport))?;
+///     runtime.register_service("cvm", service);
+///     Ok(())
+/// }
+/// ```
 pub fn create_nostr_cvm_transport<P: CvmRelayPool>(
     mut options: NostrCvmTransportOptions<P>,
 ) -> CvmResult<NostrCvmTransport<P>> {
