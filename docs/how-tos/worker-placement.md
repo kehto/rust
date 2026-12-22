@@ -84,7 +84,9 @@ assert_eq!(replies[0].message["id"], "initial");
 worker.destroy();
 ```
 
-A wake carries no payload. Several replies can share one wake, and a drain may only advance a pending relay plan. Keep a timer for timeouts, permission retries and expiry checks. Worker threads do not schedule those deadlines for the UI.
+A wake carries no payload. A runtime worker combines notifications until it processes the next drain. If a permission check is busy, the worker holds the request in order and retries it. Queuing another blocked request does not repeat a wake for earlier replies.
+
+A drain may only advance a pending relay plan. Keep a timer for host permission retries, timeouts and expiry checks. Worker threads do not schedule those deadlines for the UI.
 
 The runtime and its dedicated workers inherit this callback. `RuntimeWorkerOptions::on_deliveries_pending` and `ServiceWorkerOptions::on_deliveries_pending` override worker queue notifications. External service events still use the runtime adapter's callback.
 

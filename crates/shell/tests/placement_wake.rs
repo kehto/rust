@@ -43,9 +43,8 @@ fn deferred_responses_wake_once_per_burst_and_survive_a_failed_callback() {
     worker.submit(&token, &get("first")).unwrap();
     worker.submit(&token, &get("second")).unwrap();
     assert_ne!(hints.recv_timeout(LIMIT).unwrap(), thread::current().id());
-    assert!(worker.list_services().is_empty());
-    assert!(hints.try_recv().is_err());
     let replies = worker.drain_deliveries();
+    assert!(hints.try_recv().is_err());
     assert_eq!(replies.len(), 2);
     assert_eq!(replies[1].message["id"], "second");
     worker.submit(&token, &get("third")).unwrap();
@@ -309,12 +308,14 @@ fn exercise_contention(deferred_replies: bool) {
             assert_eq!(attempt, Err(ApprovalFailure::Busy));
             worker.submit(&token, &get("during")).unwrap();
         }
-        // This ordered request ensures the worker has attempted the queued input.
-        assert!(worker.is_live(&token));
+        // Drain immediately, even if the worker has not reached "during" yet.
+        // Only the two successful submissions should have produced a wake.
         assert!(worker.drain_deliveries().is_empty());
-        // Consume the wake from the two earlier requests while permission
-        // access is still contested. Only a retry can produce the next wake.
-        assert_eq!(hints.try_iter().count(), 1);
+        let initial_wakes = hints.try_iter().count();
+        // A second blocked submission after the drain must not signal merely
+        // because replies from the first burst are still waiting for permission.
+        worker.submit(&token, &get("later")).unwrap();
+        assert!(worker.is_live(&token));
         if deferred_replies && !retire {
             // Observe an idle retry without posting work or polling the runtime.
             // One in-progress drain may still be updating the command count.
@@ -325,10 +326,13 @@ fn exercise_contention(deferred_replies: bool) {
                 assert!(started.elapsed() < LIMIT);
                 thread::park_timeout(Duration::from_millis(1));
             }
-            assert!(hints.try_recv().is_err());
         }
+        let blocked_wakes = hints.try_iter().count();
         release.send(()).unwrap();
         operation.join().unwrap().unwrap();
+        // Finish the paused operation before reporting a failed assertion.
+        assert_eq!(initial_wakes, 1);
+        assert_eq!(blocked_wakes, 0);
         if retire {
             assert!(worker.destroy_bound_window(&token));
             assert!(worker.drain_deliveries().is_empty());
@@ -336,10 +340,11 @@ fn exercise_contention(deferred_replies: bool) {
         }
         hints.recv_timeout(LIMIT).unwrap();
         let replies = worker.drain_deliveries();
-        assert_eq!(replies.len(), 3);
+        assert_eq!(replies.len(), 4);
         assert_eq!(replies[0].message["id"], "before");
         assert_eq!(replies[1].message["id"], "next");
         assert_eq!(replies[2].message["id"], "during");
+        assert_eq!(replies[3].message["id"], "later");
         assert!(worker.drain_deliveries().is_empty());
     }
     worker.destroy();

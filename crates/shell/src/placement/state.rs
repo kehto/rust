@@ -41,9 +41,12 @@ impl State {
     }
 
     pub(super) fn submit(&mut self, token: SessionToken, message: Value) {
+        let previous = self.deferred.len();
         self.waiting.push_back((token, message));
         self.dispatch_ready();
-        if self.monitor.available() && !self.deferred.is_empty() {
+        // A blocked input has no new result, even if the previous drain
+        // retained replies while the permission check was busy.
+        if self.monitor.available() && self.deferred.len() > previous {
             self.monitor.notify();
         }
     }
@@ -81,6 +84,9 @@ impl State {
     }
 
     pub(super) fn drain(&mut self) -> Vec<Delivery> {
+        // Rearm on the worker in mailbox order. Earlier submissions belong
+        // to the burst that this drain consumes, even if the host is waiting.
+        self.monitor.rearm();
         self.dispatch_ready();
         let mut ready = Vec::new();
         while let Some(delivery) = self.deferred.pop_front() {

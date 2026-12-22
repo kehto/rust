@@ -374,7 +374,6 @@ impl ShellRuntime for RuntimeWorker {
     }
 
     fn drain_deliveries(&mut self) -> Vec<Delivery> {
-        self.worker.monitor.rearm();
         self.request(State::drain).unwrap_or_default()
     }
 
