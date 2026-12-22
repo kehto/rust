@@ -1,0 +1,43 @@
+//! Deterministic file fixtures. No operation reaches a host file, signer or network.
+
+mod bytes;
+
+pub use bytes::*;
+
+mod upload;
+
+use crate::{MockOptions, MockRouteContext, handler::Engine};
+use serde_json::Value;
+
+fn config<'a>(options: &'a MockOptions, domain: &str) -> &'a Value {
+    options.overrides.get(domain).unwrap_or(&Value::Null)
+}
+
+fn max_bytes(options: &Value) -> u64 {
+    options["maxBytes"].as_u64().unwrap_or(100 * 1024 * 1024)
+}
+
+// The native projection carries cloned byte buffers as arrays of octets.
+fn payload(value: &Value) -> Option<Vec<u8>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|n| u8::try_from(n.as_u64()?).ok())
+        .collect()
+}
+
+pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
+    upload::handle(c, state);
+}
+
+pub(crate) fn destroy(domain: &str, state: &mut Value, window: &str) {
+    if domain == "upload" {
+        upload::destroy(state, window);
+    }
+}
+
+pub(crate) fn advance_clock(domain: &str, engine: &mut Engine, _before_ms: u64) {
+    if domain == "upload" {
+        upload::advance_clock(engine);
+    }
+}
