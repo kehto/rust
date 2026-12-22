@@ -127,7 +127,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             .collect()
     }
 
-    fn route_reply(&mut self, reply: Delivery) -> Option<FrameDelivery> {
+    pub(super) fn route_reply(&mut self, reply: Delivery) -> Option<FrameDelivery> {
         let frame_id = self.registry.get_frame_id(&reply.window_id)?;
         let frame = &self.registry.frames[&frame_id];
         let kind = reply.message.get("type")?.as_str()?;
@@ -191,7 +191,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
         self.route(replies)
     }
 
-    fn eligible_push(&mut self, frame_id: FrameId, message: &Value) -> Option<Delivery> {
+    pub(super) fn eligible_push(&mut self, frame_id: FrameId, message: &Value) -> Option<Delivery> {
         if !self.is_bound(frame_id) {
             return None;
         }

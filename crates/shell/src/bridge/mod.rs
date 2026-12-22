@@ -3,11 +3,13 @@
 mod admission;
 mod dispatch;
 mod hooks;
+mod proxy;
 mod registry;
 
 pub use admission::*;
 pub use dispatch::*;
 pub use hooks::*;
+pub use proxy::*;
 pub use registry::*;
 
 use crate::{RuntimePlacement, ShellRuntime};
@@ -143,7 +145,10 @@ impl<R: ShellRuntime> ShellBridge<R> {
 
     fn check_runtime(&mut self) -> bool {
         if !self.runtime.is_available() {
-            self.revoke_all(NappletRevocationReason::RuntimeWorkerFailed);
+            self.revoke_all(match self.runtime_placement() {
+                RuntimePlacement::Main => NappletRevocationReason::Host,
+                RuntimePlacement::Worker => NappletRevocationReason::RuntimeWorkerFailed,
+            });
             return false;
         }
         !self.destroyed
