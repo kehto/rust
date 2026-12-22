@@ -265,8 +265,12 @@ pub(super) fn register(
     options: ServiceWorkerOptions,
     policy: RuntimeWorkerPolicy,
     observers: &super::failure::Observers,
+    owner: &Monitor,
 ) -> Result<ServiceHandle, WorkerError> {
     let service = launch(name, options, policy)?;
+    // The outer setup deadline can expire while a service factory runs.
+    // Do not attach its handler to a runtime that already lost its host.
+    owner.ensure_available()?;
     let handle = service.handle.clone();
     runtime.register_service(name, service);
     if !handle.available() {

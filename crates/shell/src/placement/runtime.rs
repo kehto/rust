@@ -125,7 +125,7 @@ pub fn start_runtime_worker(
             if let Some(setup) = setup {
                 setup(&mut runtime, context).map_err(WorkerError::SetupFailed)?;
             }
-            if runtime.is_destroyed() || !monitor.available() {
+            if runtime.is_destroyed() {
                 return Err(WorkerError::Unavailable);
             }
             // The setup hook may itself have registered services. Validate the
@@ -138,17 +138,20 @@ pub fn start_runtime_worker(
             )?;
             let mut handles = BTreeMap::new();
             for name in names {
+                monitor.ensure_available()?;
                 let mut options = service_workers
                     .remove(&name)
                     .expect("validated service worker");
                 if options.on_deliveries_pending.is_none() {
                     options.on_deliveries_pending = service_waker.clone();
                 }
-                let handle = super::service::register(&mut runtime, &name, options, policy, &host)
-                    .inspect_err(|error| match error {
-                        WorkerError::SetupFailed(detail) => host.service_failed(&name, detail),
-                        other => host.service_failed(&name, &other.to_string()),
-                    })?;
+                let handle =
+                    super::service::register(&mut runtime, &name, options, policy, &host, &monitor)
+                        .inspect_err(|error| {
+                            if monitor.available() {
+                                host.setup_failed(&name, error);
+                            }
+                        })?;
                 handles.insert(name, handle);
             }
             Ok((State::new(runtime, monitor), handles))

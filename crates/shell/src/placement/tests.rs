@@ -29,3 +29,30 @@ fn an_already_captured_failure_reporter_cannot_retain_a_disconnected_host() {
     pending.service_failed("relay", "late");
     assert_eq!(failures.try_recv(), Err(mpsc::TryRecvError::Disconnected));
 }
+
+#[test]
+fn a_factory_finishing_after_the_host_disconnects_cannot_attach_its_service() {
+    use super::{ServiceWorkerOptions, WorkerError, channel::Worker, service};
+
+    let (owner, ()) = Worker::start("owner", None, |_| None, |_| Ok(((), ()))).unwrap();
+    let mut runtime = Runtime::default();
+    let observers = Observers::new(&mut runtime, None, None);
+    let deadline = owner.monitor.clone();
+    let options = ServiceWorkerOptions::setup(move |_| {
+        // The service began before the deadline, but its descriptor arrives late.
+        deadline.stop(None);
+        Ok(kehto_services::create_theme_service(
+            kehto_services::Theme::default(),
+        ))
+    });
+    let result = service::register(
+        &mut runtime,
+        "theme",
+        options,
+        Default::default(),
+        &observers,
+        &owner.monitor,
+    );
+    assert_eq!(result.err(), Some(WorkerError::Unavailable));
+    assert!(!runtime.has_service("theme"));
+}

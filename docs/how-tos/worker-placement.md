@@ -172,6 +172,8 @@ Keep `storage_alerts` and `service_failures` with the host. Pass `options` to `s
 - `on_persist_error` receives a `RuntimeWorkerPersistFailure` for every backend write error, including ACL and manifest saves during orderly shutdown. It includes the key, operation (`Set` or `Remove`) and error text. Reads and quota denials do not trigger it. Without a callback, stderr reports `KEHTO_RUNTIME_WORKER_PERSIST_FAILED` once per runtime worker.
 - `on_service_worker_failed` receives a `ServiceWorkerFailure` with the registered name and diagnostic detail. It fires once when a dedicated service fails during setup or loses its link. Without a callback, stderr reports `KEHTO_SERVICE_WORKER_FAILED` once per failed service. Only live services appear in `get_service_worker_stats()`.
 
+Always handle the result of `start_runtime_worker`. If the runtime startup deadline expires first, it returns `WorkerError::Timeout` and disconnects the observers. A blocked factory can still return later. Its result is discarded.
+
 A normal unregister or shutdown does not count as a failed service. `terminate()` disconnects the observers immediately. A callback already running can finish.
 
 ## What changes from Kehto web

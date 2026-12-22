@@ -86,6 +86,12 @@ impl Monitor {
         self.0.live.load(Ordering::Acquire)
     }
 
+    pub(super) fn ensure_available(&self) -> Result<(), WorkerError> {
+        self.available()
+            .then_some(())
+            .ok_or(WorkerError::Unavailable)
+    }
+
     pub(super) fn stats(&self) -> WorkerStats {
         WorkerStats {
             busy_ms: self.0.busy_micros.load(Ordering::Relaxed) as f64 / 1000.0,
@@ -280,9 +286,7 @@ impl<T: Send + 'static> Worker<T> {
         &self,
         job: impl FnOnce(&mut T) + Send + 'static,
     ) -> Result<(), WorkerError> {
-        if !self.monitor.available() {
-            return Err(WorkerError::Unavailable);
-        }
+        self.monitor.ensure_available()?;
         self.tx
             .try_send(Some(Box::new(job)))
             .map_err(WorkerError::from)

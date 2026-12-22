@@ -1,6 +1,6 @@
 //! Host diagnostics for native worker placement.
 
-use super::SERVICE_WORKER_FAILED_WARNING_ID;
+use super::{SERVICE_WORKER_FAILED_WARNING_ID, WorkerError};
 use crate::{ACL_STORAGE_KEY, MANIFEST_STORAGE_KEY};
 pub use kehto_runtime::PersistenceOperation;
 use kehto_runtime::{PersistenceStore, Runtime};
@@ -88,6 +88,13 @@ impl Observers {
 
     pub(super) fn close(&self) {
         let _callbacks = self.0.lock().unwrap_or_else(PoisonError::into_inner).take();
+    }
+
+    pub(super) fn setup_failed(&self, name: &str, error: &WorkerError) {
+        match error {
+            WorkerError::SetupFailed(detail) => self.service_failed(name, detail),
+            other => self.service_failed(name, &other.to_string()),
+        }
     }
 
     pub(super) fn service_failed(&self, name: &str, reason: &str) {

@@ -339,3 +339,51 @@ fn native_fallback_warnings_are_bounded_and_private() {
     assert!(!stderr.contains(ACL_STORAGE_KEY));
     assert!(!stderr.contains(MANIFEST_STORAGE_KEY));
 }
+
+#[test]
+fn a_timed_out_runtime_skips_services_and_suppresses_late_write_reports() {
+    let (release, pause) = mpsc::channel();
+    let (notify, failures) = mpsc::channel();
+    let (write, writes) = mpsc::channel();
+    let (started, services) = mpsc::channel();
+    let (completed, setup) = mpsc::channel();
+    let options = RuntimeWorkerOptions {
+        policy: kehto_shell::RuntimeWorkerPolicy {
+            service_start_timeout_ms: 10.0,
+            ..Default::default()
+        },
+        setup: Some(Box::new(move |runtime, _| {
+            // Wait for the host to observe the timeout before the write.
+            pause.recv_timeout(WAIT).unwrap();
+            completed.send(runtime.persist_acl()).unwrap();
+            Ok(())
+        })),
+        on_persist_error: Some(Arc::new(move |failure| {
+            let _ = write.send(failure);
+        })),
+        on_service_worker_failed: Some(Arc::new(move |failure| {
+            let _ = notify.send(failure);
+        })),
+        ..Default::default()
+    }
+    .with_service(
+        "theme",
+        ServiceWorkerOptions::setup(move |_| {
+            started.send(()).unwrap();
+            Ok(Crash::default())
+        }),
+    );
+    let runtime = Runtime::new(adapt_hooks(RuntimeAdapter::default(), Store::default()));
+    assert_eq!(
+        start_runtime_worker(runtime, options).err(),
+        Some(WorkerError::Timeout(10))
+    );
+    assert_eq!(failures.try_recv(), Err(TryRecvError::Disconnected));
+    assert_eq!(writes.try_recv(), Err(TryRecvError::Disconnected));
+    release.send(()).unwrap();
+    assert!(!setup.recv_timeout(WAIT).unwrap());
+    assert_eq!(
+        services.recv_timeout(WAIT),
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    );
+}
