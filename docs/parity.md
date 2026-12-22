@@ -27,7 +27,7 @@ The workspace run includes each crate's own tests. The table lists examples you 
 | `firewall` | Permission scopes, principal isolation and grant decisions |
 | `rate-limit` | Operation and prompt budgets, including the legacy API |
 | `nip` | Signed named, root and snapshot manifests, invalid artifacts, list and relay metadata |
-| `runtime` | Request direction, denial envelopes, event replay, relay filters, approvals and inter-applet channels |
+| `runtime` | Request direction, denial envelopes, live configuration changes, event replay, relay filters, approvals and inter-applet channels |
 | `services` | Host callbacks, relay planning, device requests, file access, uploads, model provider streams and direct-message adapters |
 | `mocks` | Seeded accounts and clocks, ordered live deliveries, social mutations, teardown and final state |
 | `shell` | Verified HTML, content security policy, origin rules, prelude source and worker placement |
@@ -66,7 +66,7 @@ Open `target/parity-report.md` or download it from the `quality-and-parity` arti
 
 Each fraction shows how many web declarations have a candidate in rustdoc. The detail tables display the Rust path and signature beside each web declaration. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
 
-The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. The member comparison includes public Rust callback fields. Methods supplied by trait implementations and callbacks inside another adapter may appear unmatched.
+The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. The member comparison includes public Rust callback fields and methods supplied by `ServiceHandler`. Methods from other trait implementations and callbacks inside another adapter may appear unmatched.
 
 | Web | Rust |
 | --- | --- |

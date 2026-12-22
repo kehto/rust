@@ -50,6 +50,7 @@ function packageCaptures(web) {
     ['nip/tests/auxiliary.mjs', 'auxiliary.json'],
     ['nip/tests/manifests.mjs'],
     ['rate-limit/tests/web.mjs', 'web.json'],
+    ['runtime/tests/config-web.mjs', 'fixtures/config.jsonl'],
     ['runtime/tests/denials-web.mjs', 'fixtures/denials.jsonl'],
     ['runtime/tests/inc-web.mjs', 'inc-web.json'],
     ['runtime/tests/permissions-web.mjs', 'permissions-web.json', '--experimental-strip-types'],

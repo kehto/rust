@@ -59,6 +59,8 @@ test('the workspace report identifies both host-side and browser-side APIs', asy
     /MockServiceDefinition\.initialState.*\.state_factory.*pub type MockStateFactory = fn\(/,
     /MockServiceDefinition\.onWindowDestroyed.*\.on_window_destroyed.*Option<fn\(/,
     /ConfigServiceOptions\.onSubscribe.*\.on_subscribe.*FnMut\(/,
+    /DmService\.handleMessage.*DmService as kehto_runtime::ServiceHandler>::handle_message/,
+    /RelayPlanningServiceHandler\.planRelayOperation\(.*ServiceHandler::plan_relay_operation/,
     /assertNappletFramePolicy\(.*WEB_PROJECTION_JS\.assertNappletFramePolicy/,
     /createBrowserApprovalUi\(.*kehto_shell::.*create_browser_approval_ui/,
     /createNappKeyRegistry.*create_session_registry/,

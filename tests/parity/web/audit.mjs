@@ -17,10 +17,16 @@ function findMethod(name, methods) {
   const prop = members.pop()
   const method = prop === 'constructor' ? 'new' : snake(prop)
   const owner = members.join('.')
-  // Nested object APIs use borrowing views on WmService in Rust.
-  const borrow = { 'WmService.window': 'Windows', 'WmService.workspace': 'Workspaces', 'WmService.state': 'State' }
+  // The WM uses borrowing views. Optional relay planning belongs to the
+  // ServiceHandler trait in Rust and to a derived web interface.
+  const receiver = {
+    'WmService.window': 'Windows',
+    'WmService.workspace': 'Workspaces',
+    'WmService.state': 'State',
+    RelayPlanningServiceHandler: 'ServiceHandler',
+  }
   const member = owner === 'WmService.window' && method === 'move' ? 'move_to' : method
-  const exact = methods.get((borrow[owner] ?? owner) + '.' + member)
+  const exact = methods.get((receiver[owner] ?? owner) + '.' + member)
   if (exact) return exact
 
   // Domain-specific controls in the web mocks share one Rust receiver.
@@ -39,13 +45,12 @@ function declaration(html) {
     .replaceAll('&gt;', '>').replaceAll('&#39;', "'").replace(/\s+/g, ' ').trim()
 }
 
-function methods(page, key, owner, kind, output) {
-  const service = page.split('id="trait-implementations"')[0]
-  for (const [, name, header] of service.matchAll(
-    /<section id="(?:ty)?method\.([\w#]+)"[^>]*>.*?<h4 class="code-header">(.*?)<\/h4>/gs,
+function methods(section, key, owner, trait, output) {
+  for (const [, name, header] of section.matchAll(
+    /<section id="(?:ty)?method\.([\w#]+)(?:-\d+)?"[^>]*>.*?<h4 class="code-header">(.*?)<\/h4>/gs,
   )) {
     const signature = declaration(header)
-    if (kind === 'trait' || signature.startsWith('pub ')) {
+    if (trait || signature.startsWith('pub ')) {
       output.methods.set(key + '.' + name, { path: owner + '::' + name, signature })
     }
   }
@@ -93,7 +98,12 @@ function inspectRustdoc(target, pkg) {
       result.values.set(name, { path: full })
     } else {
       result.types.set(name, { path: full })
-      methods(page, name, full, kind, result)
+      // Include default handler methods only when rustdoc shows a real impl.
+      // Preserve an inherent method in case it has the same name.
+      const handler = kind === 'struct' && page.split('<section id="impl-')
+        .find(section => section.startsWith('ServiceHandler-for-'))
+      if (handler) methods(handler, name, '<' + full + ' as kehto_runtime::ServiceHandler>', true, result)
+      methods(page.split('id="trait-implementations"')[0], name, full, kind === 'trait', result)
       for (const [, field, header] of page.matchAll(
         /<span id="structfield\.(\w+)"[^>]*>.*?<code>(.*?)<\/code><\/span>/gs,
       )) {
@@ -184,9 +194,9 @@ export function audit(target, api) {
     'It matches snake_case functions, methods on the same named type, and exact type and value names.',
     'Nested WM methods use the borrowing view returned by the Rust service.',
     'Mock controls also match methods on MockService with a domain prefix or suffix.',
-    'Members include inherent methods, trait declarations and public callback fields.',
-    'Field signatures include the callback type alias when available. Trait implementations',
-    'on a specific type and callbacks inside nested adapters may appear unmatched.',
+    'Members include inherent methods, trait declarations, ServiceHandler implementations and public callback fields.',
+    'Field signatures include the callback type alias when available. Other trait implementations',
+    'and callbacks inside nested adapters may appear unmatched.',
     'A missing match may indicate a renamed operation, host responsibility or missing feature.',
     'The CLI ships as a library and the kehto executable. Browser assets and metadata lack typed entry points.', '',
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',
