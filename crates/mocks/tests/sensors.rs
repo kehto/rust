@@ -313,3 +313,124 @@ fn visibility_change_arms_or_cancels_the_simulated_location_clock() {
     svc.location_revoke("a");
     assert!(svc.mock.advance_by(1000).is_empty());
 }
+
+#[test]
+fn queued_fixes_recheck_visibility_and_precision_at_delivery() {
+    let mut svc = create_mock_location_service(MockOptions {
+        latency_ms: 25,
+        ..Default::default()
+    });
+    // Destruction is harmless even when a session never opted in.
+    svc.on_window_destroyed("a");
+    svc.dispatch("a", &json!({"type":"location.unsubscribe"}));
+    assert!(svc.mock.state()["windows"].get("a").is_none());
+    let grant = json!({"type":"location.permission","precise":true,"id":"grant"});
+    let current = json!({"type":"location.current","id":"fix"});
+    svc.dispatch("a", &grant);
+    svc.mock.advance_by(25);
+    svc.dispatch("a", &current);
+    let allowed = svc.mock.advance_by(25);
+    assert_eq!(allowed[0].message["position"]["precise"], true);
+    svc.dispatch("a", &current);
+    svc.location_set_visible("a", false);
+    let hidden = svc.mock.advance_by(25);
+    assert_eq!(
+        hidden[0].message,
+        json!({"type":"location.current.result","id":"fix","error":"inactive"})
+    );
+    svc.location_set_visible("a", true);
+    svc.dispatch("a", &current);
+    svc.location_revoke("a");
+    let revoked = svc.mock.advance_by(25);
+    assert_eq!(
+        revoked[0].message,
+        json!({"type":"location.current.result","id":"fix","error":"denied"})
+    );
+    svc.dispatch("a", &grant);
+    svc.mock.advance_by(25);
+    svc.dispatch("a", &current);
+    svc.location_revoke("a");
+    svc.dispatch("a", &json!({"type":"location.permission","id":"coarse"}));
+    let limited = svc.mock.advance_by(25);
+    assert_eq!(limited[0].message["position"]["precise"], false);
+    assert!(limited[0].message["position"]["speed"].is_null());
+}
+
+#[test]
+fn delayed_artifact_replies_cannot_survive_discard_or_retention_expiry() {
+    for discard in [true, false] {
+        let options = MockOptions {
+            latency_ms: 20,
+            ..MockOptions::default().with_override("capture", json!({"info":{"retentionMs":10}}))
+        };
+        let svc = create_mock_capture_service(options);
+        svc.dispatch("a", &start());
+        assert_eq!(
+            svc.mock.advance_by(20)[0].message["session"]["captureId"],
+            "capture-1"
+        );
+        svc.dispatch("a", &operation("stop"));
+        svc.dispatch("a", &operation("status"));
+        if discard {
+            svc.capture_user_discard("capture-1");
+        }
+        let sent = svc.mock.advance_by(20);
+        assert_eq!(sent.len(), 2);
+        for (envelope, name) in sent.iter().zip(["stop", "status"]) {
+            assert_eq!(
+                envelope.message,
+                json!({
+                    "type":format!("capture.{name}.result"),"id":name,"error":{"code":"capture-not-found"}
+                })
+            );
+        }
+        assert!(svc.mock.state()["captures"].as_object().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn status_cannot_cross_a_reused_window_and_concurrent_slots_are_bounded() {
+    let mut svc = capture_with(json!({"retentionMs":0,"maxDurationMs":-1,"sources":["camera"]}));
+    for n in 0..16 {
+        let reply = svc.dispatch(&n.to_string(), &start());
+        assert_eq!(reply[0]["session"]["source"], "microphone");
+        assert_eq!(reply[0]["session"]["retentionMs"], 300000);
+    }
+    assert_eq!(svc.dispatch("extra", &start())[0]["error"]["code"], "busy");
+    svc.on_window_destroyed("0");
+    assert_eq!(
+        svc.dispatch("0", &operation("status"))[0]["error"]["code"],
+        "capture-not-found"
+    );
+    assert_eq!(
+        svc.dispatch("extra", &start())[0]["session"]["captureId"],
+        "capture-17"
+    );
+    svc.on_capability_revoked("0", None);
+    assert_eq!(svc.mock.state()["captures"].as_object().unwrap().len(), 16);
+}
+
+#[test]
+fn closing_one_surface_keeps_the_shared_route_running_for_other_grants() {
+    let mut svc = create_mock_location_service(
+        MockOptions::default().with_override("location", json!({"autoplay":true})),
+    );
+    for window in ["z", "a"] {
+        svc.dispatch(window, &json!({"type":"location.subscribe"}));
+        svc.dispatch(window, &json!({"type":"location.permission","id":"p"}));
+    }
+    let first = svc.mock.advance_by(1000);
+    assert_eq!(
+        first
+            .iter()
+            .map(|message| message.window_id.as_str())
+            .collect::<Vec<_>>(),
+        ["z", "a"]
+    );
+    svc.on_window_destroyed("z");
+    let second = svc.mock.advance_by(1000);
+    assert_eq!(second.len(), 1);
+    assert_eq!(second[0].window_id, "a");
+    svc.on_window_destroyed("a");
+    assert!(svc.mock.advance_by(1000).is_empty());
+}
