@@ -16,6 +16,8 @@ const appletOffset = applet.slice(0, scripts[0].index).split('\n').length - 1;
 
 const projection = new URL('../../../crates/shell/src/projection/', import.meta.url);
 const browser = readFileSync(new URL('browser.js', projection), 'utf8');
+const inc = readFileSync(new URL('inc.js', projection), 'utf8');
+const [values] = inc.split('// Host adapter.');
 const port = readFileSync(new URL('port.js', projection), 'utf8');
 const template = readFileSync(new URL('vendor/prelude.html', projection), 'utf8');
 const [beforeDomains, afterDomains] = template.slice(template.indexOf('>') + 1, template.lastIndexOf('</script>'))
@@ -50,7 +52,7 @@ export const changes = {
 
 export function counters() {
   return {
-    'browser.js': {}, 'port.js': {}, [preludeEdits]: {}, 'vendor/prelude.html': {},
+    'browser.js': {}, 'port.js': {}, 'inc.js': {}, [preludeEdits]: {}, 'vendor/prelude.html': {},
     'approval/vendor/rules.js': {}, 'approval/vendor/browser-approval.js': {},
     [approvalEdits]: {}, 'approval/adapter.js': {},
     'examples/host-shell/web/desk.js': {}, 'examples/host-shell/applet/index.html': {},
@@ -108,12 +110,15 @@ function splitModule(report, coverage, edits, locate) {
 function splitPrelude(report, source, coverage) {
   // sync-prelude.mjs embeds port.js verbatim. Check the exact file and
   // attribute these lines to it once, outside the upstream template totals.
-  const start = source.indexOf(port);
-  if (start < 0 || start !== source.lastIndexOf(port)) throw new Error('Unrecognized embedded port.js');
-  const offset = source.slice(0, start).split('\n').length - 1;
+  const start = source.indexOf(values + port);
+  if (start < 0 || start !== source.lastIndexOf(values + port)) throw new Error('Unrecognized embedded binding');
+  const valuesOffset = source.slice(0, start).split('\n').length - 1;
+  const offset = valuesOffset + values.split('\n').length - 1;
   const end = offset + port.trimEnd().split('\n').length;
-  splitModule(report, coverage, preludeEdits, line =>
-    line > offset && line <= end ? ['port.js', offset] : ['vendor/prelude.html']);
+  splitModule(report, coverage, preludeEdits, line => {
+    if (line > valuesOffset && line <= offset) return ['inc.js', valuesOffset];
+    return line > offset && line <= end ? ['port.js', offset] : ['vendor/prelude.html'];
+  });
 }
 
 function splitApproval(report, coverage) {
@@ -132,6 +137,9 @@ async function collect(scripts, origin) {
     }
     if (script.source === browser) {
       merge(report['browser.js'], (await coverageFor(script)).getLineCoverage());
+    } else if (script.url === origin + '/inc.js') {
+      if (script.source !== inc) throw new Error('Loaded adapter differs from WEB_INC_JS');
+      merge(report['inc.js'], (await coverageFor(script)).getLineCoverage());
     } else if (script.url === origin + '/approval.js') {
       if (script.source !== approvalScript) throw new Error('Loaded approval module differs from WEB_APPROVAL_JS');
       splitApproval(report, await coverageFor(script));
@@ -140,7 +148,8 @@ async function collect(scripts, origin) {
     } else if (script.url === 'about:srcdoc' && script.source === inlineApplet) {
       merge(report['examples/host-shell/applet/index.html'], (await coverageFor(script)).getLineCoverage(), -appletOffset);
     } else if (script.url === 'about:srcdoc' && script.source?.startsWith(beforeDomains)
-        && script.source.endsWith(afterDomains)) {
+        && script.source.replace(/\{"intentOverInc":(?:true|false)(?:,"typedIncLimit":\d+)?\}\);$/,
+          '{"intentOverInc":true});').endsWith(afterDomains)) {
       splitPrelude(report, script.source, await coverageFor(script));
     }
   }

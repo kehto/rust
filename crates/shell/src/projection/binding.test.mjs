@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { on } from "node:events";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { compileFunction } from "node:vm";
 import { prepareIncMessage } from "./inc.js";
 
@@ -11,8 +13,8 @@ const template = readFileSync(new URL("./vendor/prelude.html", import.meta.url),
 const { bindings } = JSON.parse(readFileSync(new URL("../../tests/projection-vectors.json", import.meta.url)));
 const timeout = { timeout: 5000 };
 
-function endpoint(t, domains, options = { intentOverInc: true }) {
-  const script = template.slice(template.indexOf(">") + 1, template.lastIndexOf("</script>"))
+function endpoint(t, domains, options = { intentOverInc: true }, source = template) {
+  const script = source.slice(source.indexOf(">") + 1, source.lastIndexOf("</script>"))
     .replace('["__KEHTO_DOMAINS__"]', JSON.stringify(domains))
     .replace('{"intentOverInc":true}', JSON.stringify(options));
   const warnings = [];
@@ -211,6 +213,26 @@ test("typed INC preserves subarray bits, aliases and a single getter snapshot", 
   }
   await flush();
 });
+
+if (process.env.KEHTO_WEB) {
+  test("typed INC matches the pinned Web port on nested views", timeout, async t => {
+    const shell = resolve(process.env.KEHTO_WEB, "packages/shell/dist/index.js");
+    const { renderNappletNamespacePrelude } = await import(pathToFileURL(shell));
+    const reference = renderNappletNamespacePrelude({
+      domains: ["inc"], experimental: { nestedContextLock: true, resourceHintLock: true },
+    });
+    async function capture(source) {
+      const { api, read } = endpoint(t, ["inc"], { typedIncLimit: 1024 }, source);
+      const raw = new Uint32Array([0, 0x80000000, 0x7fc00045, 0x3f800000]);
+      api.inc.emit("series", { series: [new Float32Array(raw.buffer, 4, 3)] });
+      raw.fill(0);
+      const { payload: { series: [view] }, ...envelope } = await read("inc.emit");
+      assert(view instanceof Float32Array);
+      return { envelope, offset: view.byteOffset, length: view.length, bits: [...new Uint32Array(view.buffer)] };
+    }
+    assert.deepEqual(await capture(template), await capture(reference));
+  });
+}
 
 test("the receiving adapter measures cloned values and keeps only routing fields", () => {
   const request = { type: "inc.emit", topic: "series" };

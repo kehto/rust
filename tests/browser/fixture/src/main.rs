@@ -3,6 +3,7 @@
 //! that even a late callback cannot reach a replacement under the same window ID.
 
 mod approval;
+mod inc;
 
 use kehto_mocks::{MockOptions, create_mock_nap_environment};
 use kehto_nip::{NostrEvent, verify_artifact};
@@ -12,7 +13,8 @@ use kehto_services::{
     create_upload_service,
 };
 use kehto_shell::{
-    FrameDelivery, FrameId, ShellBridge, WEB_APPROVAL_JS, WEB_PROJECTION_JS, create_shell_bridge,
+    FrameDelivery, FrameId, ShellBridge, WEB_APPROVAL_JS, WEB_INC_JS, WEB_PROJECTION_JS,
+    create_shell_bridge,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -24,6 +26,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[serde(tag = "op", rename_all = "camelCase")]
 enum Command {
     Script,
+    IncScript,
     ApprovalScript,
     Approval {
         request: Value,
@@ -33,6 +36,8 @@ enum Command {
         event: NostrEvent,
         html: String,
         domains: Vec<String>,
+        #[serde(rename = "typedIncLimit")]
+        typed_inc_limit: Option<u32>,
     },
     Hello {
         slot: usize,
@@ -40,6 +45,8 @@ enum Command {
     Message {
         slot: usize,
         message: Value,
+        #[serde(rename = "payloadBytes")]
+        payload_bytes: Option<usize>,
     },
     Close {
         slot: usize,
@@ -68,6 +75,7 @@ struct Host {
     bridge: ShellBridge<Runtime>,
     slots: Vec<FrameId>,
     approvals: approval::Approvals,
+    inc: inc::Projection,
 }
 
 impl Host {
@@ -86,6 +94,7 @@ impl Host {
             bridge: create_shell_bridge(runtime),
             slots: Vec::new(),
             approvals: approval::Approvals::default(),
+            inc: inc::Projection::default(),
         }
     }
 
@@ -93,7 +102,7 @@ impl Host {
         self.slots.get(slot).copied().ok_or("unknown slot".into())
     }
 
-    fn route(&self, deliveries: Vec<FrameDelivery>) -> Result<Value> {
+    fn route(&self, deliveries: Vec<FrameDelivery>) -> Result<Vec<Value>> {
         let mut replies = Vec::new();
         for delivery in deliveries {
             if !self.bridge.can_deliver(&delivery) {
@@ -106,12 +115,13 @@ impl Host {
                 .ok_or("delivery for an unregistered frame")?;
             replies.push(json!({"slot": slot, "message": delivery.message}));
         }
-        Ok(Value::Array(replies))
+        Ok(replies)
     }
 
     fn execute(&mut self, line: &str) -> Result<Value> {
         match serde_json::from_str(line)? {
             Command::Script => Ok(json!(WEB_PROJECTION_JS)),
+            Command::IncScript => Ok(json!(WEB_INC_JS)),
             Command::ApprovalScript => Ok(json!(WEB_APPROVAL_JS)),
             Command::Approval { request } => self.approvals.command(request),
             Command::Prepare {
@@ -119,10 +129,14 @@ impl Host {
                 event,
                 html,
                 domains,
+                typed_inc_limit,
             } => {
                 let artifact = verify_artifact(&event, html.as_bytes())?;
-                let doc = self.bridge.prepare_napplet(&window, &artifact, domains)?;
+                let mut doc = self.bridge.prepare_napplet(&window, &artifact, domains)?;
                 let slot = self.slots.len();
+                if let Some(limit) = typed_inc_limit {
+                    self.inc.prepare(&mut doc, &artifact, slot, limit)?;
+                }
                 self.slots.push(doc.frame_id);
                 Ok(json!({
                     "slot": slot,
@@ -132,13 +146,28 @@ impl Host {
             }
             Command::Hello { slot } => Ok(json!(self.bridge.accept_hello(self.frame(slot)?))),
             Command::Close { slot } => {
-                let retired = self.bridge.close_frame(self.frame(slot)?);
+                let id = self.frame(slot)?;
+                let mut replies = self.inc.retire(&self.bridge, id);
+                let retired = self.bridge.close_frame(id);
                 let pushes = self.bridge.drain_deliveries();
-                Ok(json!({"retired":retired, "replies":self.route(pushes)?}))
+                replies.extend(self.route(pushes)?);
+                Ok(json!({"retired":retired, "replies":replies}))
             }
-            Command::Message { slot, message } => {
-                let replies = self.bridge.handle_message(self.frame(slot)?, &message);
-                self.route(replies)
+            Command::Message {
+                slot,
+                message,
+                payload_bytes,
+            } => {
+                let id = self.frame(slot)?;
+                if self.inc.uses(id)
+                    && message["type"]
+                        .as_str()
+                        .is_some_and(|name| name.starts_with("inc."))
+                {
+                    return self.inc.dispatch(&self.bridge, id, &message, payload_bytes);
+                }
+                let replies = self.bridge.handle_message(id, &message);
+                self.route(replies).map(Value::Array)
             }
         }
     }
@@ -184,6 +213,52 @@ mod tests {
         assert_eq!(response["available"], true);
         assert_eq!(response["grants"], json!([]));
         assert!(host.slots.is_empty());
+    }
+
+    #[test]
+    fn projected_inc_keeps_each_snapshot_in_its_bound_parent() {
+        let mut host = Host::new();
+        let (event, html) = signed_artifact();
+        let mut command = |input: Value| host.execute(&input.to_string());
+        assert_eq!(command(json!({"op":"incScript"})).unwrap(), WEB_INC_JS);
+        for (window, limit) in [("a", 128), ("b", 64)] {
+            let prepared = command(json!({
+                "op":"prepare", "window":window, "event":event, "html":html,
+                "domains":["relay","inc"], "typedIncLimit":limit
+            }))
+            .unwrap();
+            assert!(
+                prepared["srcdoc"]
+                    .as_str()
+                    .unwrap()
+                    .contains("typedIncLimit")
+            );
+        }
+        let subscribe = json!({"op":"message", "slot":1, "message":{
+            "type":"inc.subscribe", "id":"listen", "topic":"series"
+        }});
+        assert!(command(subscribe.clone()).is_err());
+        for slot in 0..2 {
+            assert_eq!(command(json!({"op":"hello","slot":slot})).unwrap(), true);
+        }
+        assert_eq!(command(subscribe).unwrap()[0]["withPayload"], false);
+        let emit = |size| {
+            json!({"op":"message","slot":0,"payloadBytes":size,
+            "message":{"type":"inc.emit","topic":"series"}})
+        };
+        assert_eq!(command(emit(65)).unwrap(), json!([]));
+        let delivery = command(emit(64)).unwrap();
+        assert_eq!(delivery[0]["withPayload"], true);
+        assert!(delivery[0]["message"].get("payload").is_none());
+        let endpoint = &delivery[0]["message"]["sender"];
+        let opened = command(json!({"op":"message","slot":1,"message":{
+            "type":"inc.channel.open","id":"open","target":endpoint
+        }}))
+        .unwrap();
+        assert_eq!(opened[0]["slot"], 0);
+        let closed = command(json!({"op":"close","slot":0})).unwrap();
+        assert_eq!(closed["replies"][0]["slot"], 1);
+        assert_eq!(closed["replies"][0]["message"]["reason"], "peer destroyed");
     }
 
     #[test]
@@ -235,7 +310,7 @@ mod tests {
         assert!(host.bridge.close_frame(host.slots[0]));
         host.execute(&command).unwrap();
         assert!(host.bridge.accept_hello(host.slots[1]));
-        assert_eq!(host.route(held).unwrap(), json!([]));
+        assert!(host.route(held).unwrap().is_empty());
     }
 
     #[test]
