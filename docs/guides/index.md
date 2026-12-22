@@ -118,6 +118,13 @@ The workflow linter uses Go. Install ShellCheck separately.
 ```sh
 cargo +1.95.0 test --locked --workspace --all-features
 cargo audit
+npm audit --prefix docs --audit-level=high
+npm audit --prefix tests/browser --audit-level=high
 go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 shellcheck scripts/*.sh
 ```
+
+CI checks the Rust, documentation and browser dependency lockfiles separately.
+The [npm audit threshold](https://docs.npmjs.com/cli/v10/commands/npm-audit/#audit-level)
+blocks high and critical findings. Review lower-severity findings in the same
+report. The npm checks work from a clean checkout before installing dependencies.

@@ -27,6 +27,11 @@ browser harness. Each scan must score 100/100 and run every enabled engine.
 CI saves all three reports alongside the API comparison and the full
 conformance report.
 
+The [dependency checks](../guides/index.md#check-portability-and-dependencies)
+run Cargo Audit and inspect both npm lockfiles. High and critical npm findings
+block the release. Review the affected packages and rerun their tests after a
+lockfile update.
+
 The release tests package a temporary workspace offline. They exercise an
 initial upload plan and a retry against a fixture registry index. The test
 gate requires full line, branch and function coverage of the release planner,
