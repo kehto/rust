@@ -225,6 +225,12 @@ impl ServiceHandler for Context {
 
 #[test]
 fn transient_policy_contention_neither_authorizes_nor_retires_deferred_work() {
+    for deferred_replies in [false, true] {
+        exercise_contention(deferred_replies);
+    }
+}
+
+fn exercise_contention(deferred_replies: bool) {
     // Pause a policy step at its injected clock. UI prompts may be answered
     // outside this lock, so the clock isolates the exact contested period.
     let pause = Arc::new(AtomicBool::new(false));
@@ -249,7 +255,14 @@ fn transient_policy_contention_neither_authorizes_nor_retires_deferred_work() {
     let (capture, registered) = mpsc::channel();
     runtime.register_service("observer", Context(capture));
     let context = registered.try_recv().unwrap();
-    let mut worker = start_runtime_worker(runtime, Default::default()).unwrap();
+    let mut worker = start_runtime_worker(
+        runtime,
+        RuntimeWorkerOptions {
+            deferred_replies,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     let principal = entry().permission_principal.unwrap();
     let request = PermissionAdmissionRequest {
         available: vec!["theme".into()],
@@ -287,7 +300,13 @@ fn transient_policy_contention_neither_authorizes_nor_retires_deferred_work() {
         );
         assert!(worker.is_live(&token));
         assert!(!worker.is_current(&token));
-        worker.submit(&token, &get("during")).unwrap();
+        let attempt = worker.try_handle_bound_message(&token, &get("during"));
+        if deferred_replies {
+            assert_eq!(attempt, Ok(Vec::new()));
+        } else {
+            assert_eq!(attempt, Err(ApprovalFailure::Busy));
+            worker.submit(&token, &get("during")).unwrap();
+        }
         assert!(worker.drain_deliveries().is_empty());
         release.send(()).unwrap();
         operation.join().unwrap().unwrap();
@@ -301,5 +320,11 @@ fn transient_policy_contention_neither_authorizes_nor_retires_deferred_work() {
         assert_eq!(replies[0].message["id"], "before");
         assert_eq!(replies[1].message["id"], "next");
         assert_eq!(replies[2].message["id"], "during");
+        assert!(worker.drain_deliveries().is_empty());
     }
+    worker.destroy();
+    assert_eq!(
+        worker.try_handle_bound_message(&token, &get("closed")),
+        Err(ApprovalFailure::Unavailable)
+    );
 }

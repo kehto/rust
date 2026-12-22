@@ -323,15 +323,20 @@ impl ShellRuntime for RuntimeWorker {
             .flatten()
     }
 
-    fn handle_bound_message(&mut self, token: &SessionToken, message: &Value) -> Vec<Delivery> {
+    fn try_handle_bound_message(
+        &mut self,
+        token: &SessionToken,
+        message: &Value,
+    ) -> Result<Vec<Delivery>, ApprovalFailure> {
         if self.deferred_replies {
-            let _ = self.submit(token, message);
-            return Vec::new();
+            self.submit(token, message)
+                .map_err(|_| ApprovalFailure::Unavailable)?;
+            return Ok(Vec::new());
         }
         let token = token.clone();
         let message = message.clone();
-        self.request(move |s| s.dispatch(token, message))
-            .unwrap_or_default()
+        self.request(move |s| s.dispatch(&token, &message))
+            .map_err(|_| ApprovalFailure::Unavailable)?
     }
 
     fn is_current(&self, token: &SessionToken) -> bool {

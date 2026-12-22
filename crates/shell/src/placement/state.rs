@@ -1,7 +1,7 @@
 //! Request and reply queues owned by the native runtime thread.
 
 use super::channel::{LINK_CAPACITY, Monitor};
-use kehto_runtime::{Delivery, Runtime, SessionToken};
+use kehto_runtime::{ApprovalFailure, Delivery, Runtime, SessionToken};
 use serde_json::Value;
 use std::collections::{BTreeMap, VecDeque};
 use std::time::{Duration, Instant};
@@ -27,13 +27,17 @@ impl State {
         }
     }
 
-    pub(super) fn dispatch(&mut self, token: SessionToken, message: Value) -> Vec<Delivery> {
-        if !self.runtime.is_current(&token) {
-            return Vec::new();
+    pub(super) fn dispatch(
+        &mut self,
+        token: &SessionToken,
+        message: &Value,
+    ) -> Result<Vec<Delivery>, ApprovalFailure> {
+        let deliveries = self.runtime.try_handle_bound_message(token, message)?;
+        if self.runtime.is_live(token) {
+            self.first_activity.get_or_insert_with(Instant::now);
+            self.active.insert(token.window_id().into(), token.clone());
         }
-        self.first_activity.get_or_insert_with(Instant::now);
-        self.active.insert(token.window_id().into(), token.clone());
-        self.runtime.handle_bound_message(&token, &message)
+        Ok(deliveries)
     }
 
     pub(super) fn submit(&mut self, token: SessionToken, message: Value) {
@@ -48,12 +52,12 @@ impl State {
     // the authorization check succeeds or the registration is retired.
     fn dispatch_ready(&mut self) {
         while let Some((token, message)) = self.waiting.pop_front() {
-            if !self.runtime.is_current(&token) && self.runtime.is_live(&token) {
+            let responses = self.dispatch(&token, &message);
+            if matches!(responses, Err(ApprovalFailure::Busy)) {
                 self.waiting.push_front((token, message));
                 break;
             }
-            let responses = self.dispatch(token, message);
-            self.deferred.extend(responses);
+            self.deferred.extend(responses.unwrap_or_default());
             if self.deferred.len() > LINK_CAPACITY {
                 break;
             }
