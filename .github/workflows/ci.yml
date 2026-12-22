@@ -38,6 +38,7 @@ jobs:
           name: quality-and-parity
           path: |
             target/aislop.json
+            target/aislop-example.json
             target/parity-report.md
             target/full.json
           retention-days: 14
@@ -73,6 +74,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component llvm-tools-preview
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
@@ -111,6 +116,8 @@ jobs:
       - run: pnpm --dir web-reference install --frozen-lockfile
       - run: pnpm --dir web-reference build
       - run: node scripts/parity.mjs check ../web-reference
+        working-directory: rust
+      - run: node crates/shell/src/projection/check-maintainers.mjs ../web-reference
         working-directory: rust
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - run: cargo test --locked -p kehto-parity

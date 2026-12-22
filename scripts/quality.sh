@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# Score the whole checkout, including the browser adapter.
+# AIslop ignores examples/ during a root scan. Score the sample host separately.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p target
-result=target/aislop.json
 status=0
-npx --yes aislop@0.12.0 ci > "$result" || status=$?
-node --input-type=module - "$result" <<'JS'
+npx --yes aislop@0.12.0 ci > target/aislop.json || status=$?
+npx --yes aislop@0.12.0 ci examples/host-shell > target/aislop-example.json || status=$?
+node --input-type=module - target/aislop.json target/aislop-example.json <<'JS'
 import { readFileSync } from 'node:fs';
-const report = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-for (const issue of report.diagnostics) {
-  console.log(`${issue.filePath}:${issue.line} [${issue.rule}] ${issue.message}`);
-}
-console.log(`AIslop ${report.score}/100 across ${report.coverage.supportedFiles} files`);
-if (!report.scoreable || report.score !== 100 || report.engines['ai-slop']?.skipped !== false) {
-  process.exitCode = 1;
+for (const path of process.argv.slice(2)) {
+  const report = JSON.parse(readFileSync(path, 'utf8'));
+  console.log(`${path} scored ${report.score}/100 across ${report.coverage.supportedFiles} files`);
+  for (const issue of report.diagnostics) {
+    console.log(`${issue.filePath}:${issue.line} [${issue.rule}] ${issue.message}`);
+  }
+  for (const engine of ['format', 'lint', 'code-quality', 'ai-slop', 'security']) {
+    if (report.engines[engine]?.skipped !== false) throw new Error('Missing AIslop engine ' + engine);
+  }
+  if (!report.scoreable || report.score !== 100 || report.diagnostics.length) {
+    process.exitCode = 1;
+  }
 }
 JS
 exit "$status"
