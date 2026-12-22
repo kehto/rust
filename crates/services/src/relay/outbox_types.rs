@@ -315,6 +315,8 @@ pub type RelayListReply = RelayReply<Result<BTreeMap<String, RelayListEntry>, St
 
 /// Optional host-owned background read. Return promptly and complete the
 /// supplied reply when the lists are available. An error uses the fallback tier.
+/// The lookup precedes approval, so use an existing host index without contacting
+/// any applet-selected destinations.
 pub type RelayListLoaderAsync = Arc<dyn Fn(&[String], RelayListReply) + Send + Sync>;
 
 /// Poll a pending relay plan without opening a subscription. Drop it to cancel.
@@ -459,7 +461,8 @@ pub trait OutboxRouter: Send {
         self.publish_with_plan(template, &plan, &ApprovalSignal::default())
     }
 
-    /// Begin collecting immediately. Poll and close the returned stream on the host's executor.
+    /// Begin collecting immediately. Poll once before waiting for a notification,
+    /// then poll after wakeups and at the deadline. Close the stream to cancel it.
     fn query_stream(
         &mut self,
         filters: &[Value],
