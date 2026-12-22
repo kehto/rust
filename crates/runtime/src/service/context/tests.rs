@@ -195,6 +195,7 @@ fn malformed_or_undeclared_pushes_and_queue_overflow_fail_closed() {
 
 struct Policy {
     revoke: Mutex<Option<ServiceRuntimeContext>>,
+    on_approval: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl ServicePolicy for Policy {
@@ -216,6 +217,9 @@ impl ServicePolicy for Policy {
             revoke.retire_window(window);
             assert!(lease.load(Ordering::Acquire));
         }
+        if let Some(on_approval) = self.on_approval.lock().unwrap().take() {
+            on_approval();
+        }
         let signal = ApprovalSignal::default();
         if operation != "theme.get" {
             return Err(ApprovalFailure::Denied);
@@ -231,6 +235,7 @@ impl ServicePolicy for Policy {
 fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
     let policy = Arc::new(Policy {
         revoke: Mutex::default(),
+        on_approval: Mutex::default(),
     });
     let c = ServiceRuntimeContext::new(Some(policy.clone()), MessageCapabilities::new(), "theme");
     active(&c);
@@ -260,6 +265,59 @@ fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
     );
     assert!(active.aborted());
     assert!(c.drain().is_empty());
+}
+
+#[test]
+fn service_operations_recheck_domain_and_resource_access_across_a_prompt() {
+    let policy = Arc::new(Policy {
+        revoke: Mutex::default(),
+        on_approval: Mutex::default(),
+    });
+    let c = ServiceRuntimeContext::new(Some(policy.clone()), MessageCapabilities::new(), "theme");
+    let (entry, token) = active(&c);
+    let exposed = Some(BTreeSet::from(["theme".into()]));
+    let caps = BTreeSet::from([CAP_THEME_READ.into(), "resource:fetch".into()]);
+    c.update_window(&entry, &token, caps.clone(), exposed.clone());
+
+    // Theme background artwork needs independent permission to fetch bytes.
+    let bytes = PermissionRequirement {
+        category: PermissionCategory::Resource,
+        domain: "resource".into(),
+        operation: "resource.bytes".into(),
+        scope: kehto_firewall::PermissionScope::exact("https://images.example.org/paper.png"),
+    };
+    let hidden = [PermissionRequirement::interface("resource")];
+    let request = [PermissionRequirement::interface("theme"), bytes];
+    assert_eq!(c.authorize_operation("tab", "theme.get", &request), Ok(()));
+    let host = c.clone();
+    *policy.on_approval.lock().unwrap() = Some(Box::new(move || {
+        host.update_window(
+            &entry,
+            &token,
+            BTreeSet::from([CAP_THEME_READ.into()]),
+            exposed,
+        );
+    }));
+    // An unexposed interface must never open the prompt in the first place.
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &hidden),
+        Err(ApprovalFailure::Denied)
+    );
+    assert!(policy.on_approval.lock().unwrap().is_some());
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &request),
+        Err(ApprovalFailure::Denied)
+    );
+    assert!(policy.on_approval.lock().unwrap().is_none());
+    assert!(c.has_capability("tab", CAP_THEME_READ));
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &request),
+        Err(ApprovalFailure::Denied)
+    );
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &request[..1]),
+        Ok(())
+    );
 }
 
 #[test]

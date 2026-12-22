@@ -1,6 +1,6 @@
 use super::{DeliveryWaker, MessageCapabilities};
 use crate::{ApprovalFailure, ApprovalSignal, SessionEntry, SessionToken};
-use kehto_firewall::{PermissionPrincipal, PermissionRequirement};
+use kehto_firewall::{PermissionCategory, PermissionPrincipal, PermissionRequirement};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,7 +34,19 @@ struct Target {
 
 impl Target {
     fn allows(&self, domain: &str) -> bool {
-        self.domains.as_ref().is_none_or(|set| set.contains(domain))
+        match &self.domains {
+            Some(domains) => domains.contains(domain),
+            None => !crate::is_extension_domain(domain),
+        }
+    }
+
+    fn allows_requirement(&self, requirement: &PermissionRequirement) -> bool {
+        if requirement.category == PermissionCategory::Interface {
+            return self.allows(&requirement.domain);
+        }
+        crate::resolve_capabilities_nap(&requirement.operation)
+            .sender_cap
+            .is_none_or(|cap| self.capabilities.contains(cap))
     }
 
     fn supersedes(&self, old: &Self) -> bool {
@@ -271,14 +283,18 @@ impl ServiceRuntimeContext {
         requirements: &[PermissionRequirement],
     ) -> Result<ApprovalSignal, ApprovalFailure> {
         let endpoint = self.endpoint(window_id).ok_or(ApprovalFailure::Cancelled)?;
+        endpoint.check_requirements(requirements)?;
         let Some(permissions) = &self.permissions else {
             return Ok(ApprovalSignal::issued(endpoint.lease));
         };
         let signal =
             permissions.authorize(window_id, operation, requirements, endpoint.lease.clone())?;
-        if signal.aborted() || !endpoint.is_current() {
+        if let Err(failure) = signal
+            .check()
+            .and_then(|_| endpoint.check_requirements(requirements))
+        {
             signal.cancel();
-            return Err(ApprovalFailure::Cancelled);
+            return Err(failure);
         }
         Ok(signal.bound_to(endpoint.lease))
     }
@@ -308,6 +324,24 @@ impl ServiceEndpoint {
             .targets
             .get(self.token.window_id())
             .filter(|target| Arc::ptr_eq(&target.lease, &self.lease))
+    }
+
+    // A provider can ask for more than its own domain (e.g. resource.bytes
+    // for artwork). Check the original caller before and after any prompt.
+    fn check_requirements(
+        &self,
+        requirements: &[PermissionRequirement],
+    ) -> Result<(), ApprovalFailure> {
+        let state = self.context.state();
+        let target = self.target(&state).ok_or(ApprovalFailure::Cancelled)?;
+        if requirements
+            .iter()
+            .all(|requirement| target.allows_requirement(requirement))
+        {
+            Ok(())
+        } else {
+            Err(ApprovalFailure::Denied)
+        }
     }
 
     /// Check the window registration and the service's current grant lease.
@@ -372,9 +406,6 @@ impl ServiceEndpoint {
             return false;
         }
         let extension = crate::is_extension_domain(domain);
-        if extension && target.domains.is_none() {
-            return false;
-        }
         if !push && !extension && !crate::is_nap_response(kind) {
             return false;
         }
