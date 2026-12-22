@@ -78,6 +78,7 @@ impl Runtime {
             && let Some(handler) = self.services.get_mut(name)
         {
             context.detach();
+            self.leases.detach(wire_domain(name), None);
             if wire_domain(name) == "relay" {
                 self.relay.reset_service();
             } else if name == "count" {

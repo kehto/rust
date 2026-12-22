@@ -188,12 +188,6 @@ impl Runtime {
         cap: Option<&str>,
     ) -> Option<String> {
         let gate = self.legacy.as_mut()?;
-        if matches!(
-            field(msg, "type"),
-            "inc.channel.emit" | "inc.channel.broadcast"
-        ) {
-            return None;
-        }
         let entry = self.sessions.get_entry_by_window_id(id)?;
         let focus = self.focus.as_ref().map_or(
             FocusContext {

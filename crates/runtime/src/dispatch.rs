@@ -52,7 +52,7 @@ impl Runtime {
             return vec![];
         };
         let id = token.window_id();
-        if action.is_empty() || !self.live_source(id, domain) {
+        if action.is_empty() || !self.exposes(id, domain) {
             return vec![];
         }
         let mut responses = Vec::new();
@@ -63,7 +63,22 @@ impl Runtime {
                 }
                 return vec![];
             }
-            if domain != "link" && !self.can_access(id, domain) {
+            // NAP-INC 005a70f authorizes both peers at open. Membership
+            // alone routes traffic and cleanup on that live channel. A
+            // legacy budget must never silently discard the terminal close.
+            if matches!(
+                kind,
+                "inc.channel.emit" | "inc.channel.broadcast" | "inc.channel.close"
+            ) {
+                self.dispatch(id, domain, message, &mut responses);
+                return self.drain_deliveries();
+            }
+            if domain != "link"
+                && self
+                    .permissions
+                    .as_ref()
+                    .is_some_and(|p| !p.has_interface(id, domain))
+            {
                 return vec![];
             }
             let sender_cap = resolve_capabilities_nap(kind).sender_cap;
@@ -85,7 +100,7 @@ impl Runtime {
             responses
                 .into_iter()
                 .filter(|response| valid_response(domain, response))
-                .map(|msg| Delivery::new(token, msg)),
+                .map(|msg| self.leases.issue(token, msg)),
         );
         self.drain_deliveries()
     }
@@ -106,14 +121,7 @@ impl Runtime {
     fn charge(&self, id: &str, domain: &str, kind: &str) -> Option<&'static str> {
         let policy = self.permissions.as_ref()?;
         if !matches!(domain, "storage" | "inc" | "config")
-            || matches!(
-                kind,
-                "inc.unsubscribe"
-                    | "inc.channel.close"
-                    | "config.unsubscribe"
-                    | "inc.channel.emit"
-                    | "inc.channel.broadcast"
-            )
+            || matches!(kind, "inc.unsubscribe" | "config.unsubscribe")
         {
             return None;
         }
@@ -288,6 +296,16 @@ impl Runtime {
         if !self.can_access(window_id, domain) {
             return None;
         }
+        self.eligible_push_for(window_id, domain, message)
+    }
+
+    fn eligible_push_for(
+        &self,
+        window_id: &str,
+        domain: &str,
+        message: &Value,
+    ) -> Option<Delivery> {
+        let kind = field(message, "type");
         let entry = self.sessions.get_entry_by_window_id(window_id)?;
         let policies = self
             .services
@@ -296,7 +314,7 @@ impl Runtime {
             .unwrap_or_default();
         let token = self.sessions.token(window_id)?;
         eligible_push(kind, &self.capabilities(&entry.identity()), &policies)
-            .then(|| Delivery::new(&token, message.clone()))
+            .then(|| self.leases.issue(&token, message.clone()))
     }
 
     /// Insert a host event into the local relay ring and deliver matching subscriptions.
@@ -315,7 +333,7 @@ impl Runtime {
         } else {
             "relay:read"
         };
-        self.can_access(window, "relay")
+        self.exposes(window, "relay")
             && self
                 .sessions
                 .get_entry_by_window_id(window)
@@ -327,7 +345,8 @@ impl Runtime {
             if self.relay_eligible(&window, &message)
                 && let Some(token) = self.sessions.token(&window)
             {
-                self.outgoing.push(Delivery::new(&token, message));
+                self.outgoing
+                    .push(self.leases.issue(&token, message).deferred());
             }
         }
     }
@@ -363,7 +382,7 @@ impl Runtime {
         }
         for (domain, token, message, validated) in queued {
             let id = token.window_id();
-            if !self.is_current(&token) || !self.can_access(id, &domain) {
+            if !self.sessions.is_current(&token) || !self.exposes(id, &domain) {
                 continue;
             }
             if domain == "relay" {
@@ -374,19 +393,21 @@ impl Runtime {
                 {
                     self.relay
                         .receive(id, &message, relay_service(&mut self.services), &mut |v| {
-                            self.outgoing.push(Delivery::new(&token, v))
+                            self.outgoing.push(self.leases.issue(&token, v).deferred())
                         });
                 }
             } else if !valid_response(&domain, &message) {
                 continue;
             } else if domain == "count" {
                 if let Some(result) = self.counts.receive(id, &message) {
-                    self.outgoing.push(Delivery::new(&token, result));
+                    self.outgoing
+                        .push(self.leases.issue(&token, result).deferred());
                 }
             } else if validated {
-                self.outgoing.push(Delivery::new(&token, message));
-            } else if let Some(delivery) = self.send_to_eligible_napplet(id, &message) {
-                self.outgoing.push(delivery);
+                self.outgoing
+                    .push(self.leases.issue(&token, message).deferred());
+            } else if let Some(delivery) = self.eligible_push_for(id, &domain, &message) {
+                self.outgoing.push(delivery.deferred());
             }
         }
         let relay = self.relay.poll_with_permissions(
@@ -394,10 +415,7 @@ impl Runtime {
             self.permissions.as_deref(),
         );
         self.queue_relay(relay);
-        std::mem::take(&mut self.outgoing)
-            .into_iter()
-            .filter(|delivery| self.is_current(&delivery.token))
-            .collect()
+        self.release_outgoing()
     }
 
     /// Drive queued deliveries from a native event loop.

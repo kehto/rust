@@ -1,39 +1,17 @@
 //! Runtime ownership, session retirement and service attachment.
 
 use crate::{
-    AclPersistence, AclStateContainer, DefaultPolicy, DeliveryWaker, EnforceResult,
+    AclPersistence, AclStateContainer, DefaultPolicy, Delivery, DeliveryWaker, EnforceResult,
     FirewallObserver, FocusContextProvider, Identity, IncRuntime, LegacyFirewallAdapter,
     ManifestCache, ManifestPersistence, PendingUpdate, PendingUpdateNotifier, PermissionAdmission,
     PermissionPrincipal, RelayHandler, RuntimePermissions, ServiceHandler, ServiceRuntimeContext,
     SessionEntry, SessionRegistry, SessionToken, StatePersistence, UnrecognizedTypeDiagnostic,
-    legacy::LegacyGate,
+    delivery::DeliveryLeases, legacy::LegacyGate,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
-
-/// A message queued for one particular document. Recheck [`Runtime::is_current`]
-/// immediately before crossing an asynchronous transport boundary.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Delivery {
-    /// Host transport address.
-    pub window_id: String,
-    /// Opaque registration identity, retained on the trusted side.
-    pub token: SessionToken,
-    /// Only this field goes on the NAP port.
-    pub message: Value,
-}
-
-impl Delivery {
-    pub(crate) fn new(token: &SessionToken, message: Value) -> Self {
-        Self {
-            window_id: token.window_id().into(),
-            token: token.clone(),
-            message,
-        }
-    }
-}
 
 /// One handler per exact domain.
 pub type ServiceRegistry = BTreeMap<String, Box<dyn ServiceHandler>>;
@@ -129,6 +107,7 @@ pub struct Runtime {
     pub(crate) relay: RelayHandler,
     pub(crate) counts: crate::count::CountQueries,
     pub(crate) inc: IncRuntime,
+    pub(crate) leases: DeliveryLeases,
     pub(crate) outgoing: Vec<Delivery>,
     pub(crate) seen: BTreeMap<String, BTreeSet<(String, String)>>,
     pub(crate) identity: Option<IdentityProvider>,
@@ -208,6 +187,7 @@ impl Runtime {
             relay: adapter.relay,
             counts: Default::default(),
             inc: adapter.inc,
+            leases: DeliveryLeases::default(),
             outgoing: Vec::new(),
             seen: BTreeMap::new(),
             identity: adapter.identity,
@@ -324,6 +304,7 @@ impl Runtime {
         if self.sessions.unregister(window_id).is_none() {
             return;
         }
+        self.leases.retire(window_id);
         self.admissions.remove(window_id);
         self.seen.remove(window_id);
         self.outgoing
@@ -357,7 +338,7 @@ impl Runtime {
     pub(crate) fn queue(&mut self, results: Vec<(String, Value)>) {
         for (window_id, message) in results {
             if let Some(token) = self.sessions.token(&window_id) {
-                self.outgoing.push(Delivery::new(&token, message));
+                self.outgoing.push(self.leases.issue(&token, message));
             }
         }
     }

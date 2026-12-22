@@ -92,12 +92,15 @@ impl Runtime {
             return Ok(true);
         };
         let policy = manager.try_lock().map_err(policy_error)?;
-        let id = token.window_id();
-        Ok(policy.is_source_active(id)
+        Ok(self.permission_is_current(token.window_id(), &policy))
+    }
+
+    pub(crate) fn permission_is_current(&self, id: &str, policy: &RuntimePermissions) -> bool {
+        policy.is_source_active(id)
             && self
                 .admissions
                 .get(id)
-                .is_none_or(|a| policy.is_admission_current(id, a)))
+                .is_none_or(|a| policy.is_admission_current(id, a))
     }
 
     /// Recheck a launch without blocking the host's UI. A busy result can be
@@ -243,14 +246,17 @@ impl Runtime {
         self.sessions
             .token(id)
             .is_some_and(|token| self.is_current(&token))
-            && self
-                .sessions
-                .get_entry_by_window_id(id)
-                .is_some_and(|entry| {
-                    entry.allows_domain(domain)
-                        && (!is_extension_domain(domain) || entry.domains.is_some())
-                        && !self.acl.is_blocked(&entry.identity())
-                })
+            && self.exposes(id, domain)
+    }
+
+    pub(crate) fn exposes(&self, id: &str, domain: &str) -> bool {
+        self.sessions
+            .get_entry_by_window_id(id)
+            .is_some_and(|entry| {
+                entry.allows_domain(domain)
+                    && (!is_extension_domain(domain) || entry.domains.is_some())
+                    && !self.acl.is_blocked(&entry.identity())
+            })
     }
 
     /// Inspect live ACL policy. Mutations go through the runtime so active
@@ -328,6 +334,7 @@ impl Runtime {
                     AclChange::Withdraw(cap) => Some(cap),
                     _ => None,
                 };
+                self.leases.revoke(&window, cap);
                 if let Some(manager) = &self.permissions {
                     if cap.is_some() {
                         policy_guard(manager).cancel_pending_for(&window);
@@ -342,6 +349,9 @@ impl Runtime {
                     if cap.is_none_or(|value| {
                         uses_capability(service.as_ref(), wire_domain(domain), value)
                     }) {
+                        if is_extension_domain(domain) {
+                            self.leases.detach(domain, Some(&window));
+                        }
                         context.retire_window(&window);
                     }
                     let _ = catch_unwind(AssertUnwindSafe(|| {
@@ -384,6 +394,7 @@ impl Runtime {
             Err(_) => return,
         };
         for window in affected {
+            self.leases.revoke(&window, None);
             for context in self.contexts.values() {
                 context.retire_window(&window);
             }

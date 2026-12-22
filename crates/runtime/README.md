@@ -68,9 +68,12 @@ synchronous lookup. A window ID supplied by an applet carries no authority.
   An empty set grants none. Omitting it enables the standalone runtime's
   built-in routes. The optional `shell.ready` exchange belongs to the shell.
 - Deliver each `Delivery.message` to its own destination. One call can return
-  messages for several windows. Before asynchronous handoff check
-  `runtime.is_current(&delivery.token)` and match it to the destination port.
-  Keep the token and host window ID private.
+  messages for several windows. Before asynchronous handoff check both
+  `runtime.is_current(&delivery.token)` and `!delivery.is_revoked()`, then
+  match the token to the destination port. Keep the token and host window ID
+  private. Keep `delivery.lease()` with an encoded payload if a UI queue
+  separates it from the Rust delivery. A later grant never revives a revoked
+  response. The shell bridge combines these checks in `can_deliver`.
 - Drive `runtime.poll()` when the applet is idle. Set
   `RuntimeAdapter.on_deliveries_pending` to wake the event loop when a
   service queues work. It may run on another thread. Schedule a poll and
@@ -129,6 +132,8 @@ and artifact digest. Scoped permissions and storage also distinguish the full
 manifest key, including publisher or signed snapshot ID.
 
 `MemoryStorage` preserves data across remounts in the same runtime.
+`snapshot` and `replace` operate on the whole store for all clones. Keep
+these host operations and their data off the applet port.
 `with_instance_id` selects a stable host slot for instance storage. The
 default slot is the window ID. Shared and instance scopes together default to
 524,288 bytes per artifact, counting UTF-8 bytes of scoped keys and values.
@@ -181,7 +186,9 @@ Revoking `relay:read` closes readers and affected INC channels. Revoking
 For `inc.channel.open` use an opaque live endpoint from `inc.event` or
 `get_inc_endpoint_id`. A manifest name cannot address a window. The router
 limits each window to 32 channels and each JSON payload to 1 MiB. The runtime
-hands off an ordered, in-memory delivery queue. A standalone router that must
+authorizes channel peers at open. Emission, broadcast and close depend on
+current channel membership. Even a legacy rate limit cannot suppress them.
+The host receives an ordered, in-memory queue. A standalone router that must
 observe transport failures can use `IncRuntime::handle_message_with_delivery`.
 
 ## Web parity and API reference

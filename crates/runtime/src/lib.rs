@@ -33,6 +33,8 @@ mod attachments;
 mod authorization;
 mod count;
 pub use count::is_valid_count_filter;
+mod delivery;
+pub use delivery::{Delivery, DeliveryLease};
 mod dispatch;
 mod legacy;
 mod results;
