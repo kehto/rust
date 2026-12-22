@@ -9,3 +9,12 @@ pub use intent::*;
 
 pub mod placement;
 pub use placement::*;
+
+pub mod projection;
+pub use projection::*;
+
+mod records;
+pub use records::*;
+
+mod environment;
+pub use environment::*;
