@@ -101,4 +101,4 @@ Rust line coverage measures which source lines the tests exercise. It cannot est
 
 When changing the web pin, review the affected contracts first. Update the checkout revision in CI and the capture scripts together. Run `node scripts/parity.mjs record "$web"` to refresh only `tests/parity/fixtures/api.json` and `behavior.json`. Each package script documents how to refresh its own fixtures.
 
-Inspect the diff and add a Rust regression for each change. CI flags web functions with no Rust or browser match and no migration note. Restore the missing API or document the difference in `tests/parity/web/differences.mjs`. Rerun the parity job and the workspace tests.
+Inspect the diff and add a Rust regression for each change. CI requires a migration note for every unmatched Web function and callable member. Restore the missing API or document the difference in `tests/parity/web/differences.mjs` for functions or `tests/parity/web/member-notes.mjs` for members. Rerun the parity job and the workspace tests.

@@ -71,8 +71,9 @@ test('the workspace report identifies both host-side and browser-side APIs', asy
         pages.set(href, readFileSync(join(dirname(path), 'doc', href.slice('/api/'.length)), 'utf8'))
       }
       if (anchor) assert.ok(pages.get(href).includes('id="' + anchor + '"'), row.candidate.href)
-    } else if (row.kind === 'Function' && !row.binding) {
-      assert.ok(index.notes.some(note => note.entry === row.entry && note.names.includes(row.name)), row.name)
+    } else if (['Function', 'Member'].includes(row.kind) && !row.binding) {
+      const notes = index.notes.filter(note => note.entry === row.entry && note.names.includes(row.name))
+      assert.equal(notes.length, 1, 'Expected one migration note for ' + row.entry + '/' + row.name)
     }
   }
   for (const pair of [
@@ -90,6 +91,7 @@ test('the workspace report identifies both host-side and browser-side APIs', asy
     /assertNappletFramePolicy\(.*WEB_PROJECTION_JS\.assertNappletFramePolicy/,
     /createBrowserApprovalUi\(.*kehto_shell::.*create_browser_approval_ui/,
     /createNappKeyRegistry.*create_session_registry/,
+    /SeededRng\.next.*next_fraction/,
   ]) assert.ok(pair.test(report), 'Missing API mapping for ' + pair)
   const unreviewed = report.split('\n').filter(line => line.includes('Needs review.'))
   assert.deepEqual(unreviewed, [], 'Review missing web functions in tests/parity/web/differences.mjs')

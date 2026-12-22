@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as projection from '../../../crates/shell/src/projection/browser.js'
 import { differences } from './differences.mjs'
+import { memberNotes } from './member-notes.mjs'
 
 const code = text => '`' + text.replaceAll('|', '\\|') + '`'
 
@@ -146,6 +147,18 @@ function summaryRow(label, rows) {
   return '| ' + label + ' | ' + counts.join(' | ') + ' |'
 }
 
+function memberMigrations(rows) {
+  const missing = new Set(rows.filter(row => row.kind === 'Member' && !row.candidate)
+    .map(row => row.entry + '/' + row.name))
+  return memberNotes.map(({ entry, names, disposition }) => ({
+    entry, names: names.filter(name => missing.has(entry + '/' + name)), disposition,
+  })).filter(group => group.names.length)
+}
+
+function migrationRow({ entry, names, disposition }) {
+  return '| ' + code('@kehto/' + entry) + ' | ' + names.map(code).join(', ') + ' | ' + disposition + ' |'
+}
+
 function compare(entry, web, rust) {
   const rows = []
   function add(kind, name, signature, candidate) {
@@ -196,11 +209,10 @@ export function audit(target, api) {
     details.push(...result.detail)
   }
   summary.push(summaryRow('**All entry points**', allRows))
-  const notes = differences(unmatched)
-  const gaps = notes.map(({ entry, names, disposition }) =>
-    '| ' + code('@kehto/' + entry) + ' | ' + names.map(code).join(', ') + ' | ' + disposition + ' |')
+  const functions = differences(unmatched)
+  const members = memberMigrations(allRows)
   // The manual uses the same candidates and reviewed exceptions as CI.
-  const index = { revision: api.revision, rows: allRows, notes }
+  const index = { revision: api.revision, rows: allRows, notes: [...functions, ...members] }
   writeFileSync(join(target, 'parity-index.json'), JSON.stringify(index) + '\n')
   const path = join(target, 'parity-report.md')
   writeFileSync(path, [
@@ -224,7 +236,9 @@ export function audit(target, api) {
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',
     ...summary, '', '## Functions without a direct match', '',
     '| Entry point | Web functions | Migration path or gap |', '| --- | --- | --- |',
-    ...gaps, '', ...details,
+    ...functions.map(migrationRow), '', '## Members without a direct match', '',
+    '| Entry point | Web members | Migration path or gap |', '| --- | --- | --- |',
+    ...members.map(migrationRow), '', ...details,
   ].join('\n'))
   return { path, summary: summary.join('\n') }
 }

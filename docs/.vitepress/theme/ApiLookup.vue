@@ -20,12 +20,17 @@ const notes = computed(() => {
 
 const results = computed(() => {
   const words = search.value.toLowerCase().trim().split(/\s+/)
-  return index.value.rows.filter(row => {
-    if (entry.value && row.entry !== entry.value) return false
-    if (kind.value && row.kind !== kind.value) return false
+  const scope = index.value.rows.filter(row =>
+    (!entry.value || row.entry === entry.value) && (!kind.value || row.kind === kind.value))
+  const direct = scope.filter(row => {
     const names = ['@kehto/' + row.entry, row.name, row.candidate?.path, row.binding]
     const text = names.join(' ').toLowerCase()
     return words.every(word => text.includes(word))
+  })
+  if (direct.length) return direct
+  return scope.filter(row => {
+    const note = notes.value.get(row.entry + '/' + row.name)?.toLowerCase()
+    return note && words.every(word => note.includes(word))
   })
 })
 watch([search, entry, kind], () => { limit.value = pageSize })
@@ -84,7 +89,7 @@ onMounted(async () => {
           <span v-else-if="row.binding">{{ row.binding }}</span>
           <span v-else class="missing">No direct match</span>
         </div>
-        <p v-if="!row.candidate && row.kind === 'Function' && !row.binding" class="note">
+        <p v-if="notes.has(row.entry + '/' + row.name)" class="note">
           {{ notes.get(row.entry + '/' + row.name) }}
         </p>
         <details v-if="['Function', 'Member'].includes(row.kind)">

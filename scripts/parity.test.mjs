@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { differences } from '../tests/parity/web/differences.mjs'
+import { memberNotes } from '../tests/parity/web/member-notes.mjs'
 import { memoryStore } from '../tests/parity/web/host.mjs'
 import { runParity, rustdocTarget, verifySource } from './parity.mjs'
 
@@ -122,4 +123,18 @@ test('only unresolved functions get a migration note and each appears once', () 
   assert.match(notes[1].disposition, /create_session_registry/)
   assert.match(notes[2].disposition, /CONNECT/)
   assert.match(notes[3].disposition, /LLM/)
+})
+
+test('every member note targets a real Web declaration and has a single owner', () => {
+  const { entries } = read('api')
+  const seen = new Set()
+  for (const { entry, names, disposition } of memberNotes) {
+    assert.ok(names.length && disposition.trim())
+    for (const name of names) {
+      const key = entry + '/' + name
+      assert.ok(Object.hasOwn(entries[entry].methods, name), key)
+      assert.ok(!seen.has(key), key)
+      seen.add(key)
+    }
+  }
 })
