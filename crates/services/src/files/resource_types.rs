@@ -218,7 +218,7 @@ pub type ResourceInfoResolver =
     dyn Fn(&ResourceInfoContext) -> Result<ResourceInfo, ResourceServiceError> + Send + Sync;
 /// Runtime-supplied resolver. It must enforce scheme, MIME, size and timing
 /// policy, verify Hashtree references locally, and call
-/// [`ResourceFetchInit::authorize_network`] before every real connection.
+/// [`super::AuthorizeNetwork::authorize_network`] before every real connection.
 pub type ResourceResolver = dyn Fn(&str, &mut ResourceFetchInit) -> Result<ResourceResponse, ResourceServiceError>
     + Send
     + Sync;

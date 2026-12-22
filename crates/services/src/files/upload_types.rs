@@ -295,9 +295,9 @@ pub trait Uploader: Send {
 pub type UploadPolicy = dyn FnMut(&str, &UploadRequest) -> Result<(), String> + Send;
 
 /// Options for [`super::create_upload_service`].
-pub struct UploadServiceOptions<U> {
+pub struct UploadServiceOptions {
     /// Host-selected storage adapter.
-    pub uploader: U,
+    pub uploader: Box<dyn Uploader>,
     /// Optional policy discovery for the applet.
     pub upload_info: UploadInfoProvider,
     /// Bound decoded bytes before allocating the snapshot. Capped at 100 MiB.
@@ -310,12 +310,12 @@ pub struct UploadServiceOptions<U> {
     pub now: Box<dyn Fn() -> u64 + Send>,
 }
 
-impl<U: Uploader> UploadServiceOptions<U> {
+impl UploadServiceOptions {
     /// Start with a UUID v4 generator and a system clock. By default the
     /// service discloses no rails and the backend owns per-window policy.
-    pub fn new(uploader: U) -> Self {
+    pub fn new(uploader: impl Uploader + 'static) -> Self {
         Self {
-            uploader,
+            uploader: Box::new(uploader),
             upload_info: UploadInfoProvider::Static(UploadInfo::default()),
             max_bytes: MAX_UPLOAD_BYTES,
             policy: None,

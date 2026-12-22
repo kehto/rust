@@ -44,6 +44,9 @@ fn info() -> FsInfo {
 impl FsBackend for Fixture {
     fn info(&mut self, window: &str) -> FsResult<FsInfo> {
         let mut info = info();
+        if window == "constrained" {
+            info.limits.max_in_flight_bytes = Some(2);
+        }
         if window == "bad-roots" {
             info.roots.push(FsRoot {
                 name: "Unsafe".into(),
@@ -509,4 +512,28 @@ fn unsupported_operations_are_safe_by_default() {
         );
         assert_eq!(reply["error"], "unsupported", "{op}");
     }
+}
+
+#[test]
+fn aggregate_decoded_byte_budget_can_be_lower_than_a_single_operation_limit() {
+    let backend = Fixture::default();
+    let recorded = backend.calls.clone();
+    let mut service = create_fs_service(FsServiceOptions { backend });
+    for input in [
+        json!({"type":"fs.read","path":"/f","options":{"length":3}}),
+        json!({"type":"fs.write","path":"/f","data":"AQID"}),
+    ] {
+        assert_eq!(
+            request(&mut service, "constrained", input)["error"],
+            "too-large"
+        );
+    }
+    assert!(recorded.lock().unwrap().is_empty());
+    let permitted = request(
+        &mut service,
+        "constrained",
+        json!({"type":"fs.read","path":"/f","options":{"length":2}}),
+    );
+    assert_eq!(permitted["result"]["bytesRead"], 2);
+    assert_eq!(permitted["result"]["data"], "SGU=");
 }

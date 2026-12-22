@@ -7,7 +7,11 @@ use kehto_runtime::{ServiceDescriptor, ServiceHandler, ServiceRuntimeContext};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::sync::mpsc::{Receiver, sync_channel};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+    mpsc::{Receiver, sync_channel},
+};
 use unicode_normalization::UnicodeNormalization;
 
 const LEGACY: &str = "[FW-FS-LEGACY-001] Configure RuntimeAdapter.permissions and a verified session permission principal. Host-only filesystem authorization is deprecated. Warning once per service instance.";
@@ -50,8 +54,8 @@ impl Watch {
 }
 
 /// Virtual filesystem router. Poll [`ServiceHandler::drain_messages`] for changes.
-pub struct FsService<B: FsBackend> {
-    backend: B,
+pub struct FsService {
+    backend: Box<dyn FsBackend>,
     runtime: Option<ServiceRuntimeContext>,
     warning: LegacyWarning,
     watches: BTreeMap<String, Watch>,
@@ -75,9 +79,9 @@ pub struct FsService<B: FsBackend> {
 ///     assert_eq!(reply["info"]["roots"], json!([]));
 /// });
 /// ```
-pub fn create_fs_service<B: FsBackend>(options: FsServiceOptions<B>) -> FsService<B> {
+pub fn create_fs_service<B: FsBackend + 'static>(options: FsServiceOptions<B>) -> FsService {
     FsService {
-        backend: options.backend,
+        backend: Box::new(options.backend),
         runtime: None,
         warning: LegacyWarning::new(),
         watches: BTreeMap::new(),
@@ -127,7 +131,7 @@ fn parent(path: &str) -> &str {
 
 type Reply = FsResult<Option<(&'static str, Value)>>;
 
-impl<B: FsBackend> FsService<B> {
+impl FsService {
     /// Supply a diagnostic sink for the once-per-service host-only warning.
     pub fn with_warning_sink(mut self, sink: impl FnMut(&str) + Send + 'static) -> Self {
         self.warning = std::mem::take(&mut self.warning).with_sink(sink);
@@ -290,12 +294,14 @@ impl<B: FsBackend> FsService<B> {
             .ok_or(FsServiceError::QuotaExceeded)?;
         let id = format!("fs-watch-{}", self.next_id);
         let (sender, changes) = sync_channel(256);
+        let ready = Arc::new(AtomicBool::new(false));
+        let active = ready.clone();
         let sink = Box::new(move |change| {
-            let _ = sender.try_send(change);
+            if active.load(Ordering::Acquire) {
+                let _ = sender.try_send(change);
+            }
         });
         let handle = self.backend.watch(window, &path, options, sink)?;
-        // A watch cannot publish changes before its handle is live.
-        for _ in changes.try_iter().take(256) {}
         self.watches.insert(
             id.clone(),
             Watch {
@@ -306,6 +312,7 @@ impl<B: FsBackend> FsService<B> {
                 handle,
             },
         );
+        ready.store(true, Ordering::Release);
         Ok(Some(("watchId", json!(id))))
     }
 
@@ -403,13 +410,13 @@ impl<B: FsBackend> FsService<B> {
     }
 }
 
-impl<B: FsBackend> Drop for FsService<B> {
+impl Drop for FsService {
     fn drop(&mut self) {
         self.dispose();
     }
 }
 
-impl<B: FsBackend> ServiceHandler for FsService<B> {
+impl ServiceHandler for FsService {
     fn descriptor(&self) -> ServiceDescriptor {
         ServiceDescriptor::new("fs", "1.0.0")
     }

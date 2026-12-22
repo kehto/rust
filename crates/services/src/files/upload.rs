@@ -218,8 +218,8 @@ impl Entry {
 }
 
 /// Upload service with window-scoped identifiers, replay protection and progress.
-pub struct UploadService<U: Uploader> {
-    options: UploadServiceOptions<U>,
+pub struct UploadService {
+    options: UploadServiceOptions,
     runtime: Option<ServiceRuntimeContext>,
     seen: BTreeMap<String, BTreeSet<String>>,
     entries: BTreeMap<String, Entry>,
@@ -240,7 +240,7 @@ pub struct UploadService<U: Uploader> {
 /// }
 /// let service = create_upload_service(UploadServiceOptions::new(ReadOnly));
 /// ```
-pub fn create_upload_service<U: Uploader>(options: UploadServiceOptions<U>) -> UploadService<U> {
+pub fn create_upload_service(options: UploadServiceOptions) -> UploadService {
     UploadService {
         options,
         runtime: None,
@@ -250,7 +250,7 @@ pub fn create_upload_service<U: Uploader>(options: UploadServiceOptions<U>) -> U
     }
 }
 
-impl<U: Uploader> UploadService<U> {
+impl UploadService {
     /// Redirect the host-only migration diagnostic to the shell.
     pub fn with_warning_sink(mut self, sink: impl FnMut(&str) + Send + 'static) -> Self {
         self.warning = std::mem::take(&mut self.warning).with_sink(sink);
@@ -392,13 +392,13 @@ impl<U: Uploader> UploadService<U> {
     }
 }
 
-impl<U: Uploader> Drop for UploadService<U> {
+impl Drop for UploadService {
     fn drop(&mut self) {
         self.stop(None);
     }
 }
 
-impl<U: Uploader> ServiceHandler for UploadService<U> {
+impl ServiceHandler for UploadService {
     fn descriptor(&self) -> ServiceDescriptor {
         ServiceDescriptor::new("upload", "1.0.0")
     }
