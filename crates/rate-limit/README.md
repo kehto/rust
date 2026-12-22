@@ -55,7 +55,9 @@ in effect. A clock rollback cannot refill the same interval twice.
 
 Use the `legacy` module when a host still has web firewall settings. The adapter
 loads JSON on `load()` and writes it on `persist()`. Its counters stay in memory.
-Malformed settings restore the defaults. Storage writes are best effort.
+An invalid JSON shape restores the defaults. A numeric budget outside its
+allowed range fails when evaluated, so independent deny rules survive a reload.
+Storage writes are best effort.
 
 ```rust
 use kehto_rate_limit::legacy::{Action, Decision, Observation, RateLimit, create_firewall_state};

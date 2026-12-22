@@ -74,8 +74,9 @@ pub struct RateLimit {
 pub struct BurstGuard {
     /// Startup window in milliseconds. Use zero to disable the guard.
     pub window_ms: f64,
-    /// Number of operations that fit in the startup window.
-    pub max_ops: u64,
+    /// Number of operations that fit in the startup window. Legacy JSON stores a
+    /// number. Setters and evaluation require a nonnegative safe integer.
+    pub max_ops: f64,
     /// Action to apply when the startup allowance runs out.
     pub action: Action,
 }
@@ -105,14 +106,14 @@ pub struct ContentMatcher {
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    pub kinds: Option<Vec<u32>>,
+    pub kinds: Option<Vec<f64>>,
     /// Minimum payload size in bytes, inclusive.
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    pub min_size: Option<usize>,
+    pub min_size: Option<f64>,
     /// Required focus state.
     #[serde(
         default,

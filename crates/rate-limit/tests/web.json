@@ -703,6 +703,16 @@
           }
         }
       }
+    ],
+    "ranges": [
+      {
+        "maxOps": 1.5,
+        "error": "Rate limits require finite budgets in range and valid actions"
+      },
+      {
+        "maxOps": -1,
+        "error": "Rate limits require finite budgets in range and valid actions"
+      }
     ]
   }
 }

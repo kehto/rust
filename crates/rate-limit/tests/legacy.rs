@@ -31,8 +31,8 @@ fn blocking(capacity: f64) -> RateLimit {
 fn delete_matcher() -> ContentMatcher {
     ContentMatcher {
         op_class: Some("relay:write".into()),
-        kinds: Some(vec![5]),
-        min_size: Some(100),
+        kinds: Some(vec![5.0]),
+        min_size: Some(100.0),
         focused: Some(true),
         max_ms_since_focus_gain: Some(500.0),
         ..ContentMatcher::new("delete-spam", Action::Block)
@@ -161,7 +161,7 @@ fn malformed_nested_values_restore_the_entire_default_config() {
     for (field, invalid) in [
         ("/matchers/0/kinds", json!(["5"])),
         ("/matchers/0/opClass", json!(null)),
-        ("/matchers/0/minSize", json!(-10)),
+        ("/matchers/0/minSize", json!("bad")),
         ("/matchers/0/action", json!("drop")),
         ("/napplets/chat/policy", json!(null)),
         ("/napplets/chat/policy", json!("pass")),
@@ -170,7 +170,7 @@ fn malformed_nested_values_restore_the_entire_default_config() {
             json!({"relay:write": {"capacity": 4}}),
         ),
         ("/burstGuard/windowMs", json!("3000")),
-        ("/burstGuard/maxOps", json!(1.5)),
+        ("/burstGuard/maxOps", json!(null)),
         ("/defaultRate/action", json!("pass")),
         ("/unfocusedMultiplier", json!(false)),
     ] {
@@ -196,7 +196,7 @@ fn a_budget_change_only_notifies_after_validation_and_keeps_counters() {
     }
     let guard = BurstGuard {
         window_ms: 5_000.0,
-        max_ops: 1,
+        max_ops: 1.0,
         action: Action::Block,
     };
     for window_ms in [-1.0, f64::NAN, f64::INFINITY] {
@@ -210,7 +210,7 @@ fn a_budget_change_only_notifies_after_validation_and_keeps_counters() {
     }
     let error = adapter
         .set_burst_guard(BurstGuard {
-            max_ops: 1 << 53,
+            max_ops: (1u64 << 53) as f64,
             ..guard
         })
         .unwrap_err();
@@ -242,7 +242,7 @@ fn a_budget_change_only_notifies_after_validation_and_keeps_counters() {
     adapter
         .set_burst_guard(BurstGuard {
             window_ms: 0.0,
-            max_ops: 0,
+            max_ops: 0.0,
             ..guard
         })
         .unwrap();

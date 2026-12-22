@@ -62,6 +62,14 @@ fn replay_web_limiter() {
 struct LegacyVectors {
     persisted: String,
     steps: Vec<LegacyStep>,
+    ranges: Vec<LegacyRange>,
+}
+
+#[derive(Deserialize)]
+struct LegacyRange {
+    #[serde(rename = "maxOps")]
+    max_ops: f64,
+    error: String,
 }
 
 #[derive(Deserialize)]
@@ -80,6 +88,16 @@ fn replay_web_legacy_settings_and_decisions() {
     let config = deserialize(&v.persisted);
     assert_ne!(config, default_config());
     assert_eq!(config, deserialize(&serialize(&config)));
+    for range in v.ranges {
+        let mut saved: serde_json::Value = serde_json::from_str(&v.persisted).unwrap();
+        saved["burstGuard"]["maxOps"] = range.max_ops.into();
+        let loaded = deserialize(&saved.to_string());
+        assert_eq!(loaded.napplets, config.napplets);
+        let denied = evaluate(&loaded, &create_state(), &v.steps[0].input).unwrap();
+        assert_eq!(denied.rule_id, "policy:deny");
+        let error = evaluate(&loaded, &create_state(), &v.steps[2].input).unwrap_err();
+        assert_eq!(error.to_string(), range.error);
+    }
     let mut counters = create_state();
     for step in v.steps {
         let result = evaluate(&config, &counters, &step.input).unwrap();

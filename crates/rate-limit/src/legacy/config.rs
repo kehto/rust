@@ -16,7 +16,7 @@ pub const DEFAULT_RATE_WINDOW_MS: f64 = default_rate_limit_config().window_ms;
 /// Milliseconds during which the startup guard applies.
 pub const DEFAULT_BURST_WINDOW_MS: f64 = default_rate_limit_config().burst.window_ms;
 /// Operations allowed during startup.
-pub const DEFAULT_BURST_MAX_OPS: u64 = default_rate_limit_config().burst.max_operations;
+pub const DEFAULT_BURST_MAX_OPS: f64 = default_rate_limit_config().burst.max_operations as f64;
 
 /// Build the historical operation and startup budgets with no per-app rules.
 pub fn default_config() -> FirewallConfig {
@@ -93,6 +93,15 @@ pub fn set_unfocused_multiplier(
     })
 }
 
+impl BurstGuard {
+    // The web loader accepts numbers before range validation. Dropping the
+    // whole config here would silently erase unrelated saved policies.
+    pub(super) fn checked_max_ops(self) -> Option<u64> {
+        (self.max_ops.fract() == 0.0 && (0.0..=MAX_SAFE_INTEGER as f64).contains(&self.max_ops))
+            .then_some(self.max_ops as u64)
+    }
+}
+
 /// Return a copy with a new startup guard. A zero window disables the guard.
 ///
 /// # Errors
@@ -105,7 +114,7 @@ pub fn set_burst_guard(
     if !guard.window_ms.is_finite() || guard.window_ms < 0.0 {
         return Err(RateLimitError::InvalidBurstWindow);
     }
-    if guard.max_ops > MAX_SAFE_INTEGER {
+    if guard.checked_max_ops().is_none() {
         return Err(RateLimitError::InvalidBurstLimit);
     }
     Ok(FirewallConfig {

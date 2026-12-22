@@ -88,7 +88,19 @@ function captureLegacy() {
   check("allowed");
   check("allowed");
   check("feed", { focused: false });
-  return { persisted, steps };
+  // Numeric ranges are checked after load. One out-of-range startup
+  // count must preserve the separate deny policy and its diagnostic.
+  const ranges = [1.5, -1].map((maxOps) => {
+    const raw = JSON.stringify({ ...loaded, burstGuard: { ...loaded.burstGuard, maxOps } });
+    const parsed = legacy.deserialize(raw);
+    try {
+      legacy.evaluate(parsed, legacy.createState(), { napplet: "chat", opClass: "relay:write", now: 0, focused: true });
+    } catch (error) {
+      return { maxOps, error: error.message };
+    }
+    throw new Error("Expected an invalid web startup count");
+  });
+  return { persisted, steps, ranges };
 }
 
 const vectors = { operations, prompts, config, steps: captureOperations(), legacy: captureLegacy() };

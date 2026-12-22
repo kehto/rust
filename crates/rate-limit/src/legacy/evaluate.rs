@@ -18,9 +18,9 @@ fn matches(m: &ContentMatcher, o: &Observation) -> bool {
     m.op_class.as_ref().is_none_or(|class| *class == o.op_class)
         && m.kinds
             .as_ref()
-            .is_none_or(|kinds| o.kind.is_some_and(|kind| kinds.contains(&kind)))
+            .is_none_or(|kinds| o.kind.is_some_and(|kind| kinds.contains(&f64::from(kind))))
         && m.min_size
-            .is_none_or(|min| o.size.is_some_and(|size| size >= min))
+            .is_none_or(|min| o.size.is_some_and(|size| size as f64 >= min))
         && m.focused.is_none_or(|focused| focused == o.focused)
         && m.max_ms_since_focus_gain
             .is_none_or(|max| o.ms_since_focus_gain.is_some_and(|ms| ms <= max))
@@ -108,7 +108,10 @@ pub fn evaluate(
             unfocused_multiplier: config.unfocused_multiplier,
             burst: RateBurstConfig {
                 window_ms: config.burst_guard.window_ms,
-                max_operations: config.burst_guard.max_ops,
+                max_operations: config
+                    .burst_guard
+                    .checked_max_ops()
+                    .ok_or(RateLimitError::InvalidConfig)?,
                 action: config.burst_guard.action,
             },
         },
