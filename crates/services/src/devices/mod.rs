@@ -9,3 +9,17 @@ pub use bytes::{decode_webrtc_bytes, encode_webrtc_bytes};
 
 mod gamepad;
 pub use gamepad::*;
+
+mod ports;
+mod serial;
+mod session;
+
+pub use ports::*;
+pub use serial::*;
+pub use session::{DeviceError, DeviceResult};
+
+mod ble;
+mod ble_types;
+
+pub use ble::*;
+pub use ble_types::*;
