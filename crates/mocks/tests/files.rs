@@ -88,3 +88,8 @@ fn bytes_are_padded_and_mime_detection_matches_the_web_fixtures() {
 fn web_fs_replies_and_ordered_watch_events() {
     replay("fs");
 }
+
+#[test]
+fn web_resource_replies() {
+    replay("resource");
+}

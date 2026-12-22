@@ -2,10 +2,11 @@
 
 mod bytes;
 mod fs;
+mod resource;
+mod upload;
 
 pub use bytes::*;
-
-mod upload;
+pub use resource::{ResolvedResource, ResourceError};
 
 use crate::{MockOptions, MockRouteContext, handler::Engine};
 use serde_json::Value;
@@ -19,7 +20,7 @@ fn max_bytes(options: &Value) -> u64 {
 }
 
 // The native projection carries cloned byte buffers as arrays of octets.
-fn payload(value: &Value) -> Option<Vec<u8>> {
+pub(super) fn payload(value: &Value) -> Option<Vec<u8>> {
     value
         .as_array()?
         .iter()
@@ -27,9 +28,23 @@ fn payload(value: &Value) -> Option<Vec<u8>> {
         .collect()
 }
 
+fn blob_hash(path: &str) -> Option<&str> {
+    let hash = if let Some((hash, extension)) = path.split_once('.') {
+        if extension.is_empty() || !extension.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            return None;
+        }
+        hash
+    } else {
+        path
+    };
+    crate::is_hex(hash, 64).then_some(hash)
+}
+
 pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
     if c.route.starts_with("fs.") {
         fs::handle(c, state);
+    } else if c.route.starts_with("resource.") {
+        resource::handle(c, state);
     } else {
         upload::handle(c, state);
     }
@@ -40,7 +55,13 @@ pub(crate) fn destroy(domain: &str, state: &mut Value, window: &str) {
         upload::destroy(state, window);
     } else if domain == "fs" {
         fs::destroy(state, window);
+    } else if domain == "resource" {
+        resource::destroy(state, window);
     }
+}
+
+pub(crate) fn on_due(domain: &str, state: &mut Value, message: &Value, window: &str) -> bool {
+    domain != "resource" || resource::on_due(state, message, window)
 }
 
 pub(crate) fn advance_clock(domain: &str, engine: &mut Engine, _before_ms: u64) {
