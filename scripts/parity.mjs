@@ -54,6 +54,7 @@ function packageCaptures(web) {
     ['services/tests/devices-web.mjs', 'devices-web.json'],
     ['services/tests/files-web.mjs', 'files-web.json'],
     ['services/tests/host/web-fixtures.mjs'],
+    ['services/tests/llm/web.mjs'],
     ['services/tests/relay_web.mjs', 'relay_web.json'],
     ['shell/src/projection/sync-prelude.mjs'],
     ['shell/tests/fixtures/generate.mjs'],

@@ -1,0 +1,77 @@
+# Web and Rust parity
+
+Start with the behavior your host uses. The comparison suite runs the same inputs through [kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d) and Rust. The API report helps you find the corresponding Rust functions and compare their signatures. A matching name alone gives no evidence about behavior.
+
+## Replay the recorded behavior
+
+Run these commands from the Rust checkout. Once Cargo has cached the dependencies, you can add `--offline`. The Rust tests read committed fixtures and need no web checkout.
+
+```sh
+cargo test --locked -p kehto-parity
+cargo test --locked --workspace --all-features
+```
+
+The first command follows signed applets across crate boundaries. For example, the host trace sends 46 messages through an actual runtime with identity, configuration, theme and notification services. It checks which window receives each reply, the order and contents of those replies, and when the host stays silent. The trace revokes and restores storage access, unregisters a window and reopens it. Rust also checks that the original transport token cannot address the replacement.
+
+The same package also runs Rust integration tests for relay services on a dedicated worker. They cover cached events, pending queries and delivery after a window name changes hands.
+
+The workspace run includes each crate's own tests. The table lists examples you can reproduce from the web captures.
+
+| Package | Evidence |
+| --- | --- |
+| `acl` | Capability bits, sender and recipient checks, state transitions and persisted policy under both defaults |
+| `firewall` | Permission scopes, principal isolation and grant decisions |
+| `rate-limit` | Operation and prompt budgets, including the legacy API |
+| `nip` | Signed named, root and snapshot manifests, invalid artifacts, list and relay metadata |
+| `runtime` | Request direction, denial envelopes, event replay, relay filters, approvals and inter-applet channels |
+| `services` | Host callbacks, relay planning, device requests, file access, uploads and model provider streams |
+| `mocks` | Seeded accounts and clocks, ordered live deliveries, social mutations, teardown and final state |
+| `shell` | Verified HTML, content security policy, origin rules, prelude source and worker placement |
+| `wm` | Window creation, focus, workspace changes, hooks and destruction |
+| `conformance` and `cli` | Probe fixtures, report formats, command arguments and defaults |
+
+## Compare against a fresh web build
+
+Use Git, Node.js 22.23.5 or a newer 22.x release, and pnpm 10.8.0. CI uses a separate checkout so stale build output cannot count as a fresh capture.
+
+```sh
+web="$(mktemp -d)/web"
+git clone --filter=blob:none --no-checkout https://github.com/kehto/web.git "$web"
+git -C "$web" checkout --detach cce65053597a0145130761c2a3689e3a4649d55d
+pnpm --dir "$web" install --frozen-lockfile
+pnpm --dir "$web" build
+node scripts/parity.mjs check "$web"
+cargo test --locked --workspace --all-features
+```
+
+`check` verifies the web commit and checks for edits to package sources. It reads the public TypeScript declarations, runs the web scenarios and compares the results with the committed fixtures. It also runs the package capture scripts listed in `scripts/parity.mjs`. Some scenarios deliberately trigger legacy or invalid-message warnings. A successful comparison exits with status zero and leaves the fixtures unchanged.
+
+## Find a matching Rust API
+
+```sh
+cargo doc --locked --workspace --no-deps
+node scripts/parity.mjs audit
+```
+
+Open `target/parity-report.md` or download it from the `quality-and-parity` artifact in CI. The report lists 23 typed import paths across 11 packages. It includes 396 function signatures and 1,024 callable members, counting re-exports at each import path. The four untyped paths cover browser assets and package metadata.
+
+Each fraction shows how many web declarations have a candidate in rustdoc. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
+
+Review unmatched rows before migrating. A TypeScript callback may be a Rust field, and a trait implementation can supply a method absent from a type's inherent methods. Domain-specific mock controls share one `MockService` receiver. For example, the direct-message mock exposes `receive_dm`. The Rust CLI runs as the `kehto` executable. Its argument parser belongs to `kehto-conformance`.
+
+## Differences to account for
+
+The [protocol revisions](./reference/protocols.md) govern wire behavior. Some tests record a difference deliberately.
+
+- **Storage isolation.** The web revision lets a root publication and a snapshot with identical bytes and empty identifiers read the same value. Rust includes the verified manifest key in the storage scope. The regression test records the web read and requires the Rust read to return `null`.
+- **Key bindings.** When two actions request one chord, Rust follows NAP-KEYS at `f3292a1` and leaves the second action unbound. The pinned web implementation allows both bindings.
+- **Publication metadata.** Rust accepts NIP-34 source coordinates for kind `30617`. The pinned web resolver also accepts other kinds.
+- **Mock identifiers.** The Rust COMMON mock rejects fields too long for a one-byte NIP-19 length. The web mock can truncate that length.
+- **Host responsibilities.** Frame and referrer checks that require a DOM run in `WEB_PROJECTION_JS`. Rust keeps the realm protections enabled. The browser test exercises Chromium. Each host still needs to test its own webview, native message boundary and providers.
+- **Protocol scope.** The web conformance catalog includes an LLM extension without a tracked NAP in the pinned contract set. Rust compares host-side model provider helpers separately and excludes the extension from the protocol checks. Paja remains in the web project.
+
+Rust line coverage measures which source lines the tests exercise. It cannot establish that every provider, platform or input behaves identically.
+
+## Update a comparison
+
+When changing the web pin, review the affected contracts first. Update the checkout revision in CI and the capture scripts together. Run `node scripts/parity.mjs record "$web"` to refresh only `tests/parity/fixtures/api.json` and `behavior.json`. Each package script documents how to refresh its own fixtures. Inspect the diff, add a Rust regression for each change and rerun `check` and the workspace tests.
