@@ -39,10 +39,10 @@ pub use kehto_runtime::{
 };
 pub use kehto_runtime::{
     ApprovalAnswer, ApprovalCancellation, ApprovalFailure, ApprovalListener, ApprovalPrompt,
-    ApprovalSignal, ConsentHandler, FirewallEvent, PermissionAdapter, PermissionAdmission,
-    PermissionAdmissionRequest, PermissionLifetime, PermissionPersistence, PermissionPrincipal,
-    PermissionRateEvent, PermissionStorageFailure, RuntimePermissions, TemporalDecision,
-    TemporalObservation, TemporalPolicy,
+    ApprovalSignal, ConsentHandler, ConsentRequest, FirewallEvent, PermissionAdapter,
+    PermissionAdmission, PermissionAdmissionRequest, PermissionLifetime, PermissionPersistence,
+    PermissionPrincipal, PermissionRateEvent, PermissionStorageFailure, RuntimePermissions,
+    TemporalDecision, TemporalObservation, TemporalPolicy,
 };
 pub use kehto_runtime::{
     ManifestCache, ManifestCacheEntry, MemoryStorage, NappletMessage, PendingUpdate,

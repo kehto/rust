@@ -266,7 +266,7 @@ delay. Rechecking leaves the observer count unchanged.
 | `ShellAdapter` callbacks | Keep `on_acl_check`, `get_focus_context` and `on_firewall_event` on the runtime adapter. Set `on_napplet_message`, `filter_napplet_message`, `on_napplet_revoked` and `capabilities` in `ShellBridgeOptions`. Handle a hash mismatch at `verify_artifact`, before preparing a frame. |
 | Standalone ACL checks | Pass `EnforceConfig` to `create_enforce_gate_with` or `NapEnforceConfig` to `create_nap_enforce_gate_with`. Authenticate the source first. Reject unresolved identities in the checker. |
 | `RuntimeWorkerSetup.onSendToNapplet` | Set `ShellBridgeOptions::on_send_to_napplet` to observe checked deliveries for a native or worker runtime. |
-| `registerConsentHandler` | For older behavioral firewall policies, call `bridge.register_consent_handler` before launch. The callback changes future policy. The original request stays denied. New hosts use scoped approvals. |
+| `registerConsentHandler` | For older firewall policies, call `bridge.register_consent_handler` before launch. Keep `event.consent_request()` and return `None` for a deferred dialog. Call `request.resolve(allowed)` once and drain the bridge. The original request stays denied. New hosts use scoped approvals. |
 | Service and worker hooks | Supply native handlers from `kehto-services` or implement `ServiceHandler`. Set `ShellAdapter::on_deliveries_pending` to wake the host loop. Worker setup uses native channels and supports ordered updates through `RuntimeWorker::sync_host_state`. |
 
 ## Reference
