@@ -166,9 +166,22 @@ fn rebind_is_atomic_and_stale_bridge_callbacks_are_dropped() {
     register(&mut keys, "editor", "save", "Ctrl+P");
     listener(ctrl("s"));
     assert!(drain(&mut keys).is_empty());
+    register(&mut keys, "other", "search", "Ctrl+S");
+    for _ in 0..300 {
+        listener(ctrl("s"));
+    }
+    let active = host.listeners.lock().unwrap()[2].clone();
+    active(ctrl("s"));
+    let delivered = drain(&mut keys);
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].0, "other");
+    assert_eq!(delivered[0].1["actionId"], "search");
     keys.destroy();
     keys.destroy();
-    assert_eq!(*host.removed.lock().unwrap(), ["Ctrl+S", "Ctrl+P"]);
+    assert_eq!(
+        *host.removed.lock().unwrap(),
+        ["Ctrl+S", "Ctrl+P", "Ctrl+S"]
+    );
 }
 
 #[test]

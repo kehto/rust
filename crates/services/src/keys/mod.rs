@@ -77,12 +77,18 @@ impl KeysInput {
     /// Enqueue a non-repeating key from the shell. Returns false if unmatched
     /// or if the host has not been draining events quickly enough.
     pub fn key_down(&self, event: HostKeyEvent) -> bool {
-        let lease = self.routes().get(&event.chord()).cloned();
-        lease.is_some_and(|lease| self.enqueue(lease, event))
+        self.enqueue(event, None)
     }
 
-    fn enqueue(&self, lease: Arc<()>, event: HostKeyEvent) -> bool {
-        let accepted = !event.repeat && self.tx.try_send(Press { lease, event }).is_ok();
+    fn enqueue(&self, event: HostKeyEvent, expected: Option<&Arc<()>>) -> bool {
+        let Some(lease) = self.routes().get(&event.chord()).cloned() else {
+            return false;
+        };
+        // A platform listener may still fire after unsubscribe. Check here
+        // as well as at delivery so stale callbacks cannot fill the queue.
+        let accepted = !event.repeat
+            && expected.is_none_or(|old| Arc::ptr_eq(old, &lease))
+            && self.tx.try_send(Press { lease, event }).is_ok();
         if accepted {
             self.wake.notify();
         }
@@ -230,7 +236,7 @@ impl KeysService {
             let route = lease.clone();
             let input = self.input.clone();
             let listener = Arc::new(move |event: HostKeyEvent| {
-                input.enqueue(route.clone(), event);
+                input.enqueue(event, Some(&route));
             });
             Some(
                 bridge
@@ -355,6 +361,12 @@ impl ServiceHandler for KeysService {
     }
 
     fn on_unregistered(&mut self) {
+        self.destroy();
+    }
+}
+
+impl Drop for KeysService {
+    fn drop(&mut self) {
         self.destroy();
     }
 }
