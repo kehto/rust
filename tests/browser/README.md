@@ -22,6 +22,9 @@ npm run test:all
 
 Playwright saves a trace for each failure. Open one with `npx playwright show-trace` followed by the path from the failure report. Use a separate, disposable directory in `KEHTO_BROWSER_RESULTS` when running two suites at once. Playwright clears the output directory at startup.
 
+Run `npm run test:docs` from this directory after [building the manual](../../docs/guides/docs-site-runbook.md).
+This separate suite starts a local Pages preview. It searches both API spellings, opens a Rust method from its comparison and checks the phone layout and missing-index message.
+
 ## What the tests cover
 
 | Path | Checks |

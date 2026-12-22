@@ -88,7 +88,7 @@ The [Rust manual](./docs/index.md) and its [GitHub Pages site](https://kehto.git
 | Add a service or an approval prompt | [Registration](./docs/how-tos/register-service.md) · [Grants](./docs/how-tos/grant-capability.md) · [Firewall](./docs/firewall-approvals.md) |
 | Adapt an applet | [Napplet integration](./docs/tutorials/napplet-integration.md) · [Missing domains](./docs/how-tos/unsupported-requires.md) |
 | Reuse verified bytes safely | [Artifact cache](./docs/how-tos/implement-napplet-artifact-cache.md) · [Host policies](./docs/policies/index.md) |
-| Move a host from TypeScript | [Migration](./docs/migrations/index.md) · [Parity evidence](./docs/parity.md) · [Rust API](./docs/reference/api.md) |
+| Move a host from TypeScript | [Migration](./docs/migrations/index.md) · [API lookup](./docs/reference/lookup.md) · [Parity evidence](./docs/parity.md) · [Rust API](./docs/reference/api.md) |
 | Maintain a release | [Checks](./docs/guides/index.md) · [Publishing](./docs/maintainers/releasing.md) |
 
 ## Development

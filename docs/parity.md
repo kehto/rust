@@ -57,6 +57,8 @@ To reproduce the parity CI job after building web, run `scripts/ci-parity.sh "$w
 
 ## Find a matching Rust API
 
+Search the [Web to Rust lookup](./reference/lookup.md) by either spelling. The manual and CI report use the same index. To generate the files locally, run
+
 ```sh
 cargo doc --locked --workspace --no-deps --all-features
 node scripts/parity.mjs audit

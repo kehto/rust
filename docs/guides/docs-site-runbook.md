@@ -2,8 +2,9 @@
 
 The Rust manual and rustdoc share one Pages artifact. VitePress builds the
 manual into `site/`. The documentation script copies the matching Rust API
-into `site/api/` and checks the links between them. The Web manual has its
-own build and release.
+into `site/api/` and checks the links between them. It also generates the
+[Web to Rust lookup](../reference/lookup.md) from the checked-in Web declarations
+and this build of rustdoc. The Web manual has its own build and release.
 
 ## Build and preview
 
@@ -31,7 +32,8 @@ with Ctrl+C.
 | Recheck an assembled artifact | `node scripts/check-docs.mjs --built` |
 
 Run `scripts/docs.sh` before submitting changes. It treats rustdoc warnings
-as errors. The live Markdown server does not build the Rust API.
+as errors. Use the built preview for the Rust API and the lookup. The live
+Markdown server only serves the manual.
 
 ## Add a guide or how-to
 

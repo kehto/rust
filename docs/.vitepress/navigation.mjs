@@ -47,6 +47,7 @@ export const navigation = [
   ]),
   section('Reference', [
     ['Rust API', '/reference/api'],
+    ['Web to Rust lookup', '/reference/lookup'],
     ['Protocol revisions', '/reference/protocols'],
     ['Compatibility register', '/compatibility'],
     ['Media playback', '/media'],

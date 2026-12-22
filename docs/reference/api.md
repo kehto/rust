@@ -27,4 +27,4 @@ Open `target/doc/kehto_runtime/index.html` or the corresponding crate directory.
 
 ## Find a TypeScript name
 
-Look in [the migration guides](../migrations/index.md) for common call patterns. Run `node scripts/parity.mjs audit` after building rustdoc to compare public signatures with the pinned Web inventory. Some operations that touch the DOM run in the [parent module](../how-tos/webviews.md). Wire names keep their original capitalization.
+Use the [Web to Rust lookup](./lookup.md) to compare signatures and jump to a Rust item. The [migration guides](../migrations/index.md) explain common call patterns. Some operations that touch the DOM run in the [parent module](../how-tos/webviews.md). Wire names keep their original capitalization.

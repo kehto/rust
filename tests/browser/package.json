@@ -5,6 +5,7 @@
   "scripts": {
     "test": "playwright test --project=chromium",
     "test:all": "playwright test",
+    "test:docs": "playwright test --config manual/playwright.config.mjs",
     "coverage": "node coverage.mjs"
   },
   "devDependencies": {

@@ -61,6 +61,8 @@ test('the docs gate follows package versions, navigation, examples and generated
   write('site/packages/rate-limit.html', '<a href="/rust/">Home</a><a href="/rust' + api + '" target="_self">API</a>');
   write('site' + api, '<h1>kehto_rate_limit</h1>');
   assert.match(success(run()), /1 crates in the source tree/);
+  assert.match(run('--built').stderr, /Web to Rust lookup needs site\/api\/web-index.json/);
+  write('site/api/web-index.json', '{"rows":[], "notes":[]}');
   assert.match(success(run('--built')), /1 crates in the generated site/);
 
   write('site/packages/rate-limit.html', '<a href="/rust' + api + '">API</a>');

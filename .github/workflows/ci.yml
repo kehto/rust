@@ -176,6 +176,13 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: .
         run: node crates/conformance/scripts/coverage.mjs
+      - name: Follow the published Web to Rust API links
+        if: matrix.browser == 'chromium'
+        working-directory: .
+        run: |
+          npm ci --prefix docs
+          scripts/docs.sh
+          npm --prefix tests/browser run test:docs -- --project=chromium
       - name: Save projection coverage, conformance and failure traces
         if: always() && (failure() || matrix.browser == 'chromium')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -73,6 +73,7 @@ function checkPage(path) {
 }
 
 const guides = markdown('docs')
+if (built) requireFile('site/api/web-index.json', 'Web to Rust lookup')
 const pages = new Set(navigation.flatMap(group => group.items.map(({ link }) =>
   'docs' + link + (link.endsWith('/') ? 'index' : '') + '.md',
 )))
