@@ -18,26 +18,40 @@ const projection = new URL('../../../crates/shell/src/projection/', import.meta.
 const browser = readFileSync(new URL('browser.js', projection), 'utf8');
 const port = readFileSync(new URL('port.js', projection), 'utf8');
 const template = readFileSync(new URL('vendor/prelude.html', projection), 'utf8');
-const patches = JSON.parse(readFileSync(new URL('vendor/patch-lines.json', projection), 'utf8'));
-if (createHash('sha256').update(template).digest('hex') !== patches.sha256) {
-  throw new Error('Refresh patch-lines.json with sync-prelude.mjs before measuring the prelude');
-}
-export const localChanges = 'vendor/prelude.html (local changes)';
-export const changedLines = new Set(patches.lines);
 const [beforeDomains, afterDomains] = template.slice(template.indexOf('>') + 1, template.lastIndexOf('</script>'))
   .split('["__KEHTO_DOMAINS__"]');
 
+function changedLines(root, source) {
+  const file = new URL('vendor/patch-lines.json', root);
+  const patches = JSON.parse(readFileSync(file, 'utf8'));
+  if (createHash('sha256').update(source).digest('hex') !== patches.sha256) {
+    throw new Error('Stale patch map for ' + file.pathname);
+  }
+  return new Set(patches.lines);
+}
+
+const preludeEdits = 'vendor/prelude.html (local changes)';
+export const changes = {
+  [preludeEdits]: changedLines(projection, template),
+};
+
 export function counters() {
   return {
-    'browser.js': {}, 'port.js': {}, [localChanges]: {}, 'vendor/prelude.html': {},
+    'browser.js': {}, 'port.js': {}, [preludeEdits]: {}, 'vendor/prelude.html': {},
     'examples/host-shell/web/desk.js': {}, 'examples/host-shell/applet/index.html': {},
   };
 }
 
+function add(target, line, count) {
+  if (!Number.isSafeInteger(line) || line < 1 || !Number.isSafeInteger(count) || count < 0) {
+    throw new Error('Invalid coverage counter on line ' + line);
+  }
+  target[line] = (target[line] ?? 0) + count;
+}
+
 export function merge(target, lines, offset = 0) {
   for (const [line, count] of Object.entries(lines)) {
-    const number = Number(line) - offset;
-    target[number] = (target[number] ?? 0) + count;
+    add(target, Number(line) - offset, count);
   }
 }
 
@@ -53,23 +67,27 @@ async function coverageFor(script) {
   return istanbul.createFileCoverage(file);
 }
 
-// Four patch sites are continuation lines of arrow functions. Istanbul
+// Some patch sites are continuation lines of arrow functions. Istanbul
 // normally attributes them to the enclosing statement's first line. Locate
 // the innermost statement so constructing a facade never counts as calling it.
-function patchStatements(coverage) {
+function splitModule(report, coverage, edits, locate) {
   const ordered = Object.entries(coverage.statementMap).sort(([, a], [, b]) =>
     b.start.line - a.start.line || b.start.column - a.start.column ||
     a.end.line - b.end.line || a.end.column - b.end.column);
-  const local = {};
   const starts = new Set();
-  for (const line of changedLines) {
+  for (const line of changes[edits]) {
     const statement = ordered.find(([, { start, end }]) => start.line <= line && line <= end.line);
-    if (!statement) throw new Error('Unmapped prelude change on line ' + line);
+    if (!statement) throw new Error('Unmapped ' + edits + ' on line ' + line);
     const [id, { start }] = statement;
     starts.add(start.line);
-    local[line] = coverage.s[id];
+    add(report[edits], line, coverage.s[id]);
   }
-  return { local, starts };
+  for (const [line, count] of Object.entries(coverage.getLineCoverage())) {
+    const number = Number(line);
+    if (starts.has(number)) continue;
+    const [file, offset = 0] = locate(number);
+    add(report[file], number - offset, count);
+  }
 }
 
 function splitPrelude(report, source, coverage) {
@@ -79,16 +97,8 @@ function splitPrelude(report, source, coverage) {
   if (start < 0 || start !== source.lastIndexOf(port)) throw new Error('Unrecognized embedded port.js');
   const offset = source.slice(0, start).split('\n').length - 1;
   const end = offset + port.trimEnd().split('\n').length;
-  const embedded = {};
-  const vendor = {};
-  const { local, starts } = patchStatements(coverage);
-  for (const [line, count] of Object.entries(coverage.getLineCoverage())) {
-    if (Number(line) > offset && Number(line) <= end) embedded[line] = count;
-    else if (!starts.has(Number(line))) vendor[line] = count;
-  }
-  merge(report['port.js'], embedded, offset);
-  merge(report[localChanges], local);
-  merge(report['vendor/prelude.html'], vendor);
+  splitModule(report, coverage, preludeEdits, line =>
+    line > offset && line <= end ? ['port.js', offset] : ['vendor/prelude.html']);
 }
 
 export async function collect(scripts) {

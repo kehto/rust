@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { changedLines, counters, localChanges, merge } from './lib/coverage.mjs';
+import { changes, counters, merge } from './lib/coverage.mjs';
 
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const run = spawnSync(process.execPath, [cli, 'test', '--project=chromium'], {
@@ -21,9 +21,11 @@ for (const path of readdirSync(dir, { recursive: true })) {
   for (const file of Object.keys(totals)) merge(totals[file], report[file]);
 }
 
-for (const line of changedLines) {
-  if (!Object.hasOwn(totals[localChanges], line)) {
-    throw new Error('No coverage data for locally changed prelude line ' + line);
+for (const [file, lines] of Object.entries(changes)) {
+  for (const line of lines) {
+    if (!Object.hasOwn(totals[file], line)) {
+      throw new Error('No coverage data for ' + file + ' on line ' + line);
+    }
   }
 }
 
