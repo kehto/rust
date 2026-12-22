@@ -20,3 +20,8 @@ mod resource_types;
 pub use resource::*;
 pub use resource_authorization::{AuthorizeNetwork, ResourceAuthorizationError, ResourceFetchInit};
 pub use resource_types::*;
+
+mod upload;
+mod upload_types;
+pub use upload::*;
+pub use upload_types::*;
