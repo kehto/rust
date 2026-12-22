@@ -33,6 +33,7 @@ export const navigation = [
     ['Grant a capability', '/how-tos/grant-capability'],
     ['Browser approval UI', '/how-tos/browser-approvals'],
     ['Register a service', '/how-tos/register-service'],
+    ['Hand off an intent', '/how-tos/intent-handoff'],
     ['Add a reference service', '/how-tos/add-reference-service'],
     ['Handle missing domains', '/how-tos/unsupported-requires'],
     ['Debug the port handoff', '/how-tos/debug-postmessage'],

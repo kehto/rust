@@ -881,6 +881,7 @@ dependencies = [
  "indexmap",
  "kehto-firewall",
  "kehto-nip",
+ "kehto-rate-limit",
  "kehto-runtime",
  "kehto-services",
  "percent-encoding",

@@ -43,11 +43,17 @@ pub mod docs_gamepad {}
 #[doc = include_str!("../../../docs/how-tos/add-reference-service.md")]
 pub mod docs_how_tos_add_reference_service {}
 
+#[doc = include_str!("../../../docs/how-tos/browser-approvals.md")]
+pub mod docs_how_tos_browser_approvals {}
+
 #[doc = include_str!("../../../docs/how-tos/grant-capability.md")]
 pub mod docs_how_tos_grant_capability {}
 
 #[doc = include_str!("../../../docs/how-tos/implement-napplet-artifact-cache.md")]
 pub mod docs_how_tos_implement_napplet_artifact_cache {}
+
+#[doc = include_str!("../../../docs/how-tos/intent-handoff.md")]
+pub mod docs_how_tos_intent_handoff {}
 
 #[doc = include_str!("../../../docs/how-tos/register-service.md")]
 pub mod docs_how_tos_register_service {}
