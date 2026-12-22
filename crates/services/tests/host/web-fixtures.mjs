@@ -36,6 +36,24 @@ await record('theme', web.createThemeService(), [
   ['viewer', { type: 'theme.get', id: 'corr-1' }]
 ])
 
+// Reuse the signed event checked by relay_web.mjs. Cache writes stay silent,
+// and each read produces its own EOSE even on a failed lookup.
+const { event } = JSON.parse(await readFile(new URL('../relay_web.json', import.meta.url), 'utf8'))
+const stored = []
+await record('cache', web.createCacheService({
+  isAvailable: () => true,
+  store: signed => stored.push(signed),
+  query: async filters => {
+    if (!filters.length) throw new Error('unavailable')
+    return stored.filter(note => filters.some(filter => filter.kinds.includes(note.kind)))
+  }
+}), [
+  ['writer', { type: 'relay.publish', id: 'p', event }],
+  ['reader', { type: 'relay.subscribe', subId: 'notes', filters: [{ kinds: [1] }] }],
+  ['reader', { type: 'relay.subscribe', subId: 'reactions', filters: [{ kinds: [7] }] }],
+  ['reader', { type: 'relay.subscribe', subId: 'failed', filters: [] }]
+])
+
 await record('identity', web.createIdentityService({ getSigner: () => null }), [
   'getPublicKey', 'getRelays', 'getProfile', 'getFollows', 'getList',
   'getZaps', 'getMutes', 'getBlocked', 'getBadges'

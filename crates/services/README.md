@@ -91,10 +91,13 @@ assert_eq!(inbox.list("reader").len(), 1);
 assert!(inbox.dismiss("reader", &item.id));
 ```
 
-For relays, use `create_coordinated_relay` with a `CacheServiceOptions`
-backend. An explicit relay hint targets that relay. A cached event from
-another relay cannot satisfy it. Use `create_relay_pool_outbox_router`
-to plan destinations before asking for approval.
+For relays, `create_coordinated_relay` accepts a `CacheServiceOptions`
+backend or an existing `kehto_runtime::CacheAdapter`. To use a service
+backend in the runtime’s fallback relay, wrap it with
+`create_cache_service` and pass it to `RelayOptions.cache`. An explicit
+relay hint targets that relay. A cached event from another relay cannot
+satisfy it. Use `create_relay_pool_outbox_router` to plan destinations
+before asking for approval.
 
 For direct messages, select NIP-17, NDR or Cordn in the host. NDR accepts
 one recipient per send. Cordn requires an authenticated client or a host

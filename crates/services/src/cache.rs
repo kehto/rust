@@ -1,6 +1,6 @@
 //! Local read-through storage used by relay services.
 
-use kehto_runtime::{ServiceDescriptor, ServiceHandler};
+use kehto_runtime::{CacheAdapter, ServiceDescriptor, ServiceHandler};
 use serde_json::{Value, json};
 
 /// Host backend for signed Nostr events. Keep signing and network I/O in the relay.
@@ -18,8 +18,41 @@ pub trait CacheServiceOptions: Send {
 /// Same backend contract under the name used alongside the other host bridges.
 pub use CacheServiceOptions as HostCacheBridge;
 
-/// A one-shot local cache adapter. It has no `cache.*` wire API.
+// A host that already serves the runtime's fallback relay can pass the same
+// backend type to either service factory. The runtime treats writes as best effort.
+impl<T: CacheAdapter> CacheServiceOptions for T {
+    fn query(&mut self, filters: &[Value]) -> Result<Vec<Value>, String> {
+        CacheAdapter::query(self, filters)
+    }
+
+    fn store(&mut self, event: &Value) -> Result<(), String> {
+        CacheAdapter::store(self, event);
+        Ok(())
+    }
+
+    fn is_available(&self) -> bool {
+        CacheAdapter::is_available(self)
+    }
+}
+
+/// A one-shot local cache adapter. It has no `cache.*` wire API. Pass this to
+/// [`kehto_runtime::RelayOptions::cache`] to share a service backend with the
+/// runtime's fallback relay.
 pub struct CacheService<T>(T);
+
+impl<T: CacheServiceOptions> CacheAdapter for CacheService<T> {
+    fn is_available(&self) -> bool {
+        self.0.is_available()
+    }
+
+    fn query(&mut self, filters: &[Value]) -> Result<Vec<Value>, String> {
+        self.0.query(filters)
+    }
+
+    fn store(&mut self, event: &Value) {
+        let _ = self.0.store(event);
+    }
+}
 
 /// Wrap a local cache for internal service composition.
 ///

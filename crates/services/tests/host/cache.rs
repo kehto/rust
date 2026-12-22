@@ -75,3 +75,49 @@ fn one_shot_cache_matches_relay_result_shape_and_emits_eose_even_on_failure() {
     });
     assert_eq!(dispatch(&mut offline, "one", request), [eose]);
 }
+
+#[derive(Default)]
+struct RuntimeCache(Vec<Value>);
+
+impl kehto_runtime::CacheAdapter for RuntimeCache {
+    fn is_available(&self) -> bool {
+        true
+    }
+
+    fn query(&mut self, filters: &[Value]) -> Result<Vec<Value>, String> {
+        if filters.is_empty() {
+            return Err("unavailable".into());
+        }
+        Ok(self
+            .0
+            .iter()
+            .filter(|event| {
+                filters
+                    .iter()
+                    .any(|filter| filter["kinds"].as_array().unwrap().contains(&event["kind"]))
+            })
+            .cloned()
+            .collect())
+    }
+
+    fn store(&mut self, event: &Value) {
+        self.0.push(event.clone());
+    }
+}
+
+#[test]
+fn the_runtime_cache_and_service_implementations_can_be_used_interchangeably() {
+    super::check_web_service(create_cache_service(RuntimeCache::default()));
+
+    let mut adapter: Box<dyn kehto_runtime::CacheAdapter> = Box::new(create_cache_service(Cache {
+        available: true,
+        events: Arc::default(),
+    }));
+    assert!(adapter.is_available());
+    let fixture: Value = serde_json::from_str(include_str!("../relay_web.json")).unwrap();
+    // The test cache reports a write failure after saving. The runtime's
+    // best-effort contract still makes the event available for the next read.
+    adapter.store(&fixture["event"]);
+    let stored = adapter.query(&[json!({"kinds":[1]})]).unwrap();
+    assert_eq!(stored, [fixture["event"].clone()]);
+}
