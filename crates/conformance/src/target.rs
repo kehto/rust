@@ -130,6 +130,16 @@ pub trait TargetSession {
     /// Verify the signed probe and bind the actual host's transport.
     fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String>;
 
+    /// Bind host-assigned fixture data, such as a prior opaque session id.
+    /// The actual request is recorded in the transcript after this step.
+    fn prepare_request(
+        &self,
+        case: &crate::OperationCase,
+        replies: &std::collections::BTreeMap<String, Value>,
+    ) -> Value {
+        case.request(replies)
+    }
+
     /// Deliver one applet message and return all replies and pushes it caused.
     ///
     /// The target may use `ready_timeout_ms` and `settle_ms` when the transport

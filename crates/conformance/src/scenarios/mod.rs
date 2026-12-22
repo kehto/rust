@@ -70,3 +70,52 @@ mod inc;
 pub fn inc_scenario() -> Scenario {
     scenario("inc", inc::collect)
 }
+
+mod domains;
+
+/// Correlation, semantic checks and push lifetimes for every selected domain.
+pub fn domains_scenario() -> Scenario {
+    scenario("domains", domains::collect)
+}
+
+mod isolation;
+
+/// Required broadcasts, denied capabilities and endpoint teardown.
+pub fn isolation_scenario() -> Scenario {
+    scenario("isolation", isolation::isolation)
+}
+
+/// Denial by an explicit firewall policy before dispatch.
+pub fn firewall_denial_scenario() -> Scenario {
+    scenario("firewall-denial", isolation::firewall)
+}
+
+/// Standard checks in web execution order. Each variant receives fresh endpoints.
+pub static SCENARIOS: std::sync::LazyLock<Vec<Scenario>> = std::sync::LazyLock::new(|| {
+    vec![
+        nip5d_load_scenario(),
+        nip5d_wire_scenario(),
+        shell_scenario(),
+        domains_scenario(),
+        inc_scenario(),
+        isolation_scenario(),
+        firewall_denial_scenario(),
+    ]
+});
+
+/// Evaluate both shell variants against every built-in scenario.
+///
+/// ```
+/// # #[cfg(feature = "kehto")] {
+/// use kehto_conformance::{create_kehto_target, run_conformance, RunOptions};
+/// let run = run_conformance(&mut create_kehto_target(), RunOptions::default())?;
+/// assert_eq!(run.variants.len(), 2);
+/// # }
+/// # Ok::<(), kehto_conformance::ConformanceHarnessError>(())
+/// ```
+pub fn run_conformance(
+    target: &mut dyn crate::ConformanceTarget,
+    options: crate::RunOptions,
+) -> Result<crate::ConformanceRun, crate::ConformanceHarnessError> {
+    crate::run_conformance_with(target, options, &SCENARIOS, |_| {})
+}

@@ -14,7 +14,7 @@ workspace = true
 
 [features]
 default = ["kehto"]
-kehto = ["dep:kehto-runtime", "dep:kehto-shell", "dep:kehto-nip", "dep:kehto-mocks"]
+kehto = ["dep:nostr", "dep:kehto-runtime", "dep:kehto-shell", "dep:kehto-nip", "dep:kehto-mocks"]
 
 [dependencies]
 kehto-runtime = { workspace = true, optional = true }
@@ -25,3 +25,5 @@ serde.workspace = true
 serde_json.workspace = true
 jiff = { version = "0.2", default-features = false, features = ["std"] }
 sha2.workspace = true
+base64 = "0.22"
+nostr = { version = "0.45", features = ["nip44", "os-rng"], optional = true }

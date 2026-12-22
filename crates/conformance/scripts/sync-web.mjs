@@ -34,6 +34,8 @@ registerHooks({
   },
 })
 const { FIXTURES } = await import(new URL('src/fixtures/index.ts', source))
+const { OUTBOX_SEED_EVENT } = await import(new URL("src/fixtures/outbox.ts", source))
+write("fixtures/outbox-event.json", JSON.stringify(OUTBOX_SEED_EVENT, null, 2))
 const { outboundOperations, inventoryDrift } = await import(new URL('src/catalog/inventory.ts', source))
 const { fieldDriftReport } = await import(new URL('src/catalog/field-drift.ts', source))
 const { SUPPORTED_DOMAINS } = await import(new URL('src/catalog/domains.ts', source))

@@ -153,3 +153,103 @@ fn inc_probes_require_active_granted_peers_and_respect_the_filter() {
         }
     }
 }
+
+#[test]
+fn the_catalog_checks_every_advertised_operation_in_both_shell_modes() {
+    for profile in [ConformanceProfile::Minimal, ConformanceProfile::Full] {
+        let options = RunOptions {
+            profile,
+            ..RunOptions::default()
+        };
+        let report = run_conformance_with(
+            &mut create_kehto_target(),
+            options,
+            &[domains_scenario()],
+            |_| {},
+        )
+        .unwrap();
+        let failures: Vec<_> = report
+            .checks
+            .iter()
+            .filter(|check| check.is_error() && check.variant.ends_with("present"))
+            .map(|c| {
+                format!(
+                    "{} {}",
+                    c.definition.id,
+                    c.outcome.diagnostics.clone().unwrap_or_default()
+                )
+            })
+            .collect();
+        assert!(report.ok, "{}", failures.join("\n"));
+        assert_eq!(report.summary.total, 152);
+        for variant in &report.variants {
+            assert_eq!(
+                variant.coverage.len(),
+                if profile == ConformanceProfile::Full {
+                    24
+                } else {
+                    4
+                }
+            );
+            for row in &variant.coverage {
+                assert!(row.tested && row.drift.is_empty(), "{}", row.domain);
+                assert!(
+                    row.operations
+                        .iter()
+                        .all(|op| op.status == CheckStatus::Pass && !op.cases.is_empty())
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn the_complete_suite_exercises_native_denials_and_preserves_known_drift() {
+    let run = run_conformance(&mut create_kehto_target(), RunOptions::default()).unwrap();
+    let failures: Vec<_> = run
+        .checks
+        .iter()
+        .filter(|check| check.is_error() && check.variant.ends_with("present"))
+        .map(|c| {
+            format!(
+                "{} {}",
+                c.definition.id,
+                c.outcome.diagnostics.clone().unwrap_or_default()
+            )
+        })
+        .collect();
+    assert!(run.ok, "{}", failures.join("\n"));
+    assert_eq!(run.summary.total, 214);
+    for id in [
+        "catalog/acl-denial",
+        "catalog/firewall-denial",
+        "catalog/broadcast-to-loaded",
+        "catalog/endpoint-isolation",
+    ] {
+        let rows: Vec<_> = run
+            .checks
+            .iter()
+            .filter(|check| check.definition.id == id)
+            .collect();
+        assert_eq!(rows.len(), 2);
+        assert!(
+            rows.iter()
+                .all(|row| row.outcome.status == CheckStatus::Pass)
+        );
+    }
+    let fields = run
+        .checks
+        .iter()
+        .find(|c| c.definition.id == "catalog/package-field-drift")
+        .unwrap();
+    assert_eq!(fields.outcome.status, CheckStatus::SpecGap);
+    let details = fields.outcome.diagnostics.as_ref().unwrap();
+    assert_eq!(
+        details["comparisonPackageFindings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(details["missingRequiredFields"], json!([]));
+}

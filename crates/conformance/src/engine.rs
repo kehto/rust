@@ -86,6 +86,15 @@ impl CollectContext<'_> {
         }
     }
 
+    /// Resolve a fixture request from previous replies and target-specific identifiers.
+    pub fn prepare_request(
+        &self,
+        item: &crate::OperationCase,
+        replies: &BTreeMap<String, Value>,
+    ) -> Value {
+        self.session.prepare_request(item, replies)
+    }
+
     /// Deliver a request and record the replies, including pushes to peers.
     pub fn send(&mut self, endpoint: &str, envelope: &Value) -> Vec<ProbeMessage> {
         self.record(endpoint, WireDirection::ToRuntime, envelope);

@@ -1,0 +1,14 @@
+{
+  "kind": 1,
+  "created_at": 1700000000,
+  "tags": [
+    [
+      "t",
+      "conformance-outbox-seed"
+    ]
+  ],
+  "content": "conformance outbox seed",
+  "pubkey": "2683123218f34cc2c1f1a2a5a2b9863005a3cdda3b1d8df02a85b20963ffb3a3",
+  "id": "9f44a4c5555f8b9acb5222ea37fd3c5f184adf9976c0c5f0bdb960ccdcee1d8b",
+  "sig": "67597350508c98a80f1d5c5ff3ab981dc4321769279abff6622e50e4dfd928817a227fab2fcc3a83bb85f2630b1f170e7a2f699baac7321c222a441f0fdd0d47"
+}

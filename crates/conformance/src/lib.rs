@@ -26,3 +26,6 @@ pub use kehto::*;
 
 mod scenarios;
 pub use scenarios::*;
+
+mod catalog;
+pub use catalog::*;

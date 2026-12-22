@@ -3,11 +3,9 @@
 
 use std::{collections::BTreeMap, sync::LazyLock};
 
-use kehto_mocks::{
-    MockNapEnvironment, MockOptions, create_mock_nap_environment, resolve_mock_user,
-};
+use kehto_mocks::{MockNapEnvironment, create_mock_nap_environment, resolve_mock_user};
 use kehto_nip::{NostrEvent, VerifiedArtifact, verify_artifact};
-use kehto_runtime::{Runtime, RuntimeAdapter};
+use kehto_runtime::{RelayHandler, RelayOptions, Runtime, RuntimeAdapter};
 use kehto_shell::{
     CapabilityHooks, FrameDelivery, SUPPORTED_DOMAINS, ShellBridge, ShellBridgeOptions,
     build_shell_capabilities,
@@ -21,6 +19,9 @@ use crate::{
 };
 
 mod controls;
+mod fixtures;
+mod policy;
+mod signer;
 
 /// Signed probe HTML. The trusted projection is injected only after verification.
 pub const PROBE_HTML: &str = include_str!("../../fixtures/probe.html");
@@ -92,6 +93,7 @@ struct KehtoSession {
     bridge: ShellBridge,
     mocks: MockNapEnvironment,
     advertised: Advertisement,
+    policy: policy::PolicyProbe,
 }
 
 impl KehtoSession {
@@ -100,8 +102,22 @@ impl KehtoSession {
             variant.profile == ConformanceProfile::Full
                 && !matches!(*name, "shell" | "inc" | "storage")
         });
-        let mocks = create_mock_nap_environment(MockOptions::default().with_domains(selected));
+        let mocks = create_mock_nap_environment(fixtures::options().with_domains(selected));
+        mocks.store.add(&fixtures::SEED_EVENT);
+        if let Some(gamepad) = mocks.get("gamepad") {
+            gamepad.gamepad_set_focus(Some("host-console"));
+        }
+        let policy = policy::PolicyProbe::default();
+        let relay = RelayHandler::new(RelayOptions {
+            signer: Some(Box::new(signer::ProbeAccount(
+                nostr::prelude::Keys::generate(),
+            ))),
+            now: Box::new(|| 1_760_000_000),
+            ..RelayOptions::default()
+        });
         let mut runtime = Runtime::new(RuntimeAdapter {
+            relay,
+            on_acl_check: Some(policy.acl_observer()),
             state_persistence: Box::new(mocks.state_persistence.clone()),
             identity: Some(Box::new(|_| (resolve_mock_user(None), json!({})))),
             ..RuntimeAdapter::default()
@@ -126,10 +142,12 @@ impl KehtoSession {
                 runtime,
                 ShellBridgeOptions {
                     capabilities: hooks,
+                    filter_napplet_message: Some(policy.filter()),
                     ..ShellBridgeOptions::default()
                 },
             ),
             mocks,
+            policy,
             advertised: Advertisement { domains, services },
         }
     }
@@ -146,6 +164,12 @@ impl KehtoSession {
                 envelope: reply.message,
             })
             .collect()
+    }
+
+    fn advance(&self, domain: &str, milliseconds: u64) {
+        if let Some(service) = self.mocks.get(domain) {
+            service.mock.advance_by(milliseconds);
+        }
     }
 
     fn drain(&mut self) -> Vec<ProbeMessage> {
@@ -184,11 +208,28 @@ impl TargetSession for KehtoSession {
         }))
     }
 
+    fn prepare_request(
+        &self,
+        item: &crate::OperationCase,
+        replies: &BTreeMap<String, Value>,
+    ) -> Value {
+        fixtures::request(item, replies)
+    }
+
     fn send(&mut self, endpoint: &str, envelope: &Value, _: &RunOptions) -> Vec<ProbeMessage> {
         let Some(frame) = self.bridge.origin_registry().get_frame_id(endpoint) else {
             return Vec::new();
         };
-        let replies = self.bridge.handle_message(frame, envelope);
+        let mut replies = self.bridge.handle_message(frame, envelope);
+        let kind = envelope["type"].as_str().unwrap_or_default();
+        let held = envelope["url"] == fixtures::resource_url("resource/held-a")
+            || kind == "resource.cancel";
+        if kind.starts_with("resource.") && !held {
+            self.advance("resource", 1);
+        } else if kind == "webrtc.open" {
+            self.advance("webrtc", 5);
+        }
+        replies.extend(self.bridge.drain_deliveries());
         self.messages(replies)
     }
 
@@ -198,6 +239,7 @@ impl TargetSession for KehtoSession {
     }
 
     fn release_endpoints(&mut self) {
+        self.policy.release();
         let frames: Vec<_> = self.bridge.origin_registry().frame_ids().collect();
         for frame in frames {
             self.bridge.close_frame(frame);
