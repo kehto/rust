@@ -94,7 +94,8 @@ another requirement needs approval or denies the operation.
 
 Use `resolve_permission_rule` on uncovered requirements. It checks operation,
 domain and default in that order, first for this napplet and then globally.
-Interface access skips operation rules. Per-napplet preferences follow the
+Interface access skips operation rules. The runtime checks a default allow
+on each request without creating a grant. Per-napplet preferences follow the
 manifest across updates. Grants remain specific to the approved artifact.
 
 `permission_limits` defaults to 128 submitted requirements and 2,048 grants,

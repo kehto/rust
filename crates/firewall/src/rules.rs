@@ -29,8 +29,8 @@ pub struct PermissionRuleScope {
 
 /// Validated default policy for uncovered requirements.
 ///
-/// Stored decisions have priority. Only the runtime can turn a default allow
-/// into a new session grant.
+/// Stored decisions have priority. The runtime checks a default allow on
+/// each request without creating a grant.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PermissionRules {
     version: u8,
