@@ -564,6 +564,9 @@ fn default_relay_execution_requires_a_local_plan_and_stops_on_cancellation() {
     service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
     assert_eq!(replies, [json!({"type":"relay.eose","subId":"news"})]);
     assert!(signal.aborted());
+    // Retrying the same local plan after cancellation must stay silent.
+    service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
+    assert_eq!(replies.len(), 1);
 }
 
 #[test]

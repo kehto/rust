@@ -85,6 +85,26 @@ impl Service {
 }
 
 #[test]
+fn a_receiver_can_cancel_during_synchronous_local_replay() {
+    let mut service = Service {
+        immediate: vec![delivery(), json!({"type":"relay.eose","subId":"sub-1"})],
+        ..Default::default()
+    };
+    let message = subscribe();
+    let plan = service
+        .plan_relay_operation(WINDOW, &message)
+        .unwrap()
+        .unwrap();
+    let signal = kehto_runtime::ApprovalSignal::default();
+    let mut received = Vec::new();
+    service.execute_relay_operation(WINDOW, &message, &plan, &signal, &mut |reply| {
+        received.push(reply);
+        signal.cancel();
+    });
+    assert_eq!(received, [delivery()]);
+}
+
+#[test]
 fn service_pushes_follow_the_subscription_through_eose_then_stop_on_close() {
     let mut handler = RelayHandler::default();
     let mut service = Service::default();
