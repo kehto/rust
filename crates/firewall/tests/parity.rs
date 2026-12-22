@@ -22,7 +22,37 @@ struct Normalization {
 }
 
 #[derive(Deserialize)]
+struct Change {
+    target: PermissionRuleTarget,
+    action: Option<PermissionRuleAction>,
+    actions: Vec<PermissionRuleAction>,
+    serialized: String,
+}
+
+#[derive(Deserialize)]
+struct Admission {
+    policy: PermissionPolicyOptions,
+    traces: Vec<Batch>,
+}
+
+#[derive(Deserialize)]
+struct Batch {
+    incoming: Vec<PermissionGrant>,
+    keep: Vec<String>,
+    retained: Vec<String>,
+    evicted: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Vectors {
+    admission: Admission,
+    rules: Vec<Change>,
+    malformed: Vec<Value>,
+    serialized: String,
+    revoked: String,
+    round_trip: Vec<PermissionGrant>,
+    other: PermissionPrincipal,
     options: PermissionPolicyOptions,
     grants: BTreeMap<String, PermissionGrant>,
     permissions: BTreeMap<String, PermissionRequirement>,
@@ -89,6 +119,7 @@ fn web_principal_keys() {
     for row in vectors().subjects {
         let principal = serde_json::from_value(row["input"].clone()).unwrap();
         assert_eq!(permission_principal_key(&principal).unwrap(), row["key"]);
+        assert_eq!(permission_rule_subject(&principal), row["subject"]);
     }
 }
 
@@ -102,4 +133,67 @@ fn web_capacity_check_precedes_implicit_interface() {
     let initial = create_permission_state();
     let result = evaluate_permissions(&initial, &v.request, &options).unwrap();
     assert_eq!(result, v.implicit);
+}
+
+#[test]
+fn web_rules_precedence_and_exact_documents() {
+    let v = vectors();
+    let mut rules = create_permission_rules();
+    for change in v.rules {
+        let next = set_permission_rule(&rules, &change.target, change.action).unwrap();
+        assert_eq!(serialize_permission_rules(&next), change.serialized);
+        let parsed = deserialize_permission_rules(&change.serialized).unwrap();
+        assert_eq!(parsed, next);
+        assert_eq!(serialize_permission_rules(&parsed), change.serialized);
+        let mut actions = Vec::new();
+        for principal in [&v.request.principal, &v.other] {
+            for name in ["link", "resource", "file"] {
+                actions.push(resolve_permission_rule(
+                    &next,
+                    principal,
+                    &v.permissions[name],
+                ));
+            }
+        }
+        assert_eq!(actions, change.actions);
+        rules = next;
+    }
+}
+
+#[test]
+fn web_fair_shares_and_fifo_session_eviction() {
+    let v = vectors();
+    let mut state = create_permission_state();
+    let ids = |grants: &[PermissionGrant]| grants.iter().map(|g| g.id.clone()).collect::<Vec<_>>();
+    for step in v.admission.traces {
+        let admitted =
+            admit_permission_grants(&state, &step.incoming, &v.admission.policy, &step.keep)
+                .unwrap();
+        assert_eq!(ids(admitted.state.grants()), step.retained);
+        assert_eq!(ids(&admitted.evicted), step.evicted);
+        state = admitted.state;
+    }
+}
+
+#[test]
+fn web_persistence_round_trip_and_refusal_codes() {
+    let v = vectors();
+    let mut state = create_permission_state();
+    for name in ["access", "network", "session", "once", "extension"] {
+        state = put_permission_grant(&state, &v.grants[name], &v.options).unwrap();
+    }
+    assert_eq!(serialize_permissions(&state).unwrap(), v.serialized);
+    assert_eq!(
+        deserialize_permissions(&v.serialized, &v.options)
+            .unwrap()
+            .grants(),
+        v.round_trip
+    );
+    let revoked = revoke_permission_grant(&state, "network");
+    assert_eq!(serialize_permissions(&revoked).unwrap(), v.revoked);
+    for failure in v.malformed {
+        let error =
+            deserialize_permissions(failure["raw"].as_str().unwrap(), &v.options).unwrap_err();
+        assert_eq!(error.to_string(), failure["reason"]);
+    }
 }

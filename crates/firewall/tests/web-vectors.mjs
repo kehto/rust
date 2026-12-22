@@ -110,7 +110,76 @@ const subjects = [
   { ...principal, artifactHash: publisher },
 ].map(input => ({ input, key: api.permissionPrincipalKey(input), subject: api.permissionRuleSubject(input) }))
 
+function ruleTrace() {
+  let rules = api.createPermissionRules()
+  const traces = []
+  const alice = api.permissionRuleSubject(principal)
+  const bob = api.permissionRuleSubject(other)
+  for (const [target, action] of [
+    [{}, 'allow'],
+    [{ domain: 'link' }, 'deny'],
+    [{ operation: 'link.open' }, 'ask'],
+    [{ operation: 'fs.read' }, 'deny'],
+    [{ napplet: alice, operation: 'link.open' }, 'allow'],
+    [{ napplet: alice, domain: 'link' }, 'ask'],
+    [{ napplet: bob }, 'deny'],
+    [{ napplet: alice, operation: 'link.open' }, null],
+    [{ napplet: alice, domain: 'link' }, null],
+    [{ napplet: bob }, null],
+    [{ operation: 'link.open' }, null],
+    [{ domain: 'link' }, null],
+    [{}, null],
+  ]) {
+    rules = api.setPermissionRule(rules, target, action ?? undefined)
+    const serialized = api.serializePermissionRules(rules)
+    const actions = [principal, other].flatMap(p =>
+      [permissions.link, permissions.resource, permissions.file].map(req =>
+        api.resolvePermissionRule(rules, p, req)))
+    traces.push({ target, action, actions, serialized })
+  }
+  return traces
+}
+
+function admissionTrace() {
+  const members = { a: principal, b: other, c: { ...principal, manifestKey: 'nip5d:15129:' + publisher } }
+  let state = api.createPermissionState()
+  const traces = []
+  const make = id => ({ ...session(id, permissions.link), principal: members[id[0]] })
+  const policy = { maxGrants: 6, maxGrantsPerPrincipal: 4 }
+  for (const [ids, keep = []] of [
+    [['a0', 'a1', 'a2', 'a3']],
+    [['b0', 'b1']],
+    [['a4'], ['a0']],
+    [['a2']],
+    [['b2']],
+    [['c0', 'c1']],
+    [['b3', 'b4'], ['b0', 'b1']],
+    [['c2', 'c2']],
+  ]) {
+    const incoming = ids.map(make)
+    const result = api.admitPermissionGrants(state, incoming, policy, keep)
+    state = result.state
+    traces.push({ incoming, keep, retained: state.grants.map(g => g.id), evicted: result.evicted.map(g => g.id) })
+  }
+  return { policy, traces }
+}
+
+const durable = stateFor(['access', 'network', 'session', 'once', 'extension'])
+const serialized = api.serializePermissions(durable)
+const revoked = api.revokePermissionGrant(durable, 'network')
+const malformed = [null, [], {}, { version: 2, grants: [] }, { version: 1, grants: {} }, { version: 1, grants: [grants.once] },
+  { version: 1, grants: [grants.access, grants.access] }, { version: 1, grants: [{ ...grants.access, sessionId: null }] },
+  { version: 1, grants: [grants.access, { ...grants.network, principal: other }] },
+  { version: 1, grants: [{...grants.access, permission: { ...permissions.network, domain: undefined }}] }]
+  .map(item => {
+    const raw = JSON.stringify(item)
+    return { raw, reason: api.deserializePermissions(raw, options).reason }
+  })
+
 const vectors = {
+  admission: admissionTrace(), rules: ruleTrace(), malformed, serialized, revoked: api.serializePermissions(revoked),
+  roundTrip: api.deserializePermissions(serialized, options).state.grants,
+  other,
   options, grants, permissions, request, normalization, cases, subjects,
   bounds: api.permissionLimits(),
   implicit: api.evaluatePermissions(api.createPermissionState(), request, { maxRequirements: 1 }),

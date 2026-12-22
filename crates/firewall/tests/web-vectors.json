@@ -1,4 +1,744 @@
 {
+  "admission": {
+    "policy": {
+      "maxGrants": 6,
+      "maxGrantsPerPrincipal": 4
+    },
+    "traces": [
+      {
+        "incoming": [
+          {
+            "id": "a0",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "a1",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "a2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "a3",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a0",
+          "a1",
+          "a2",
+          "a3"
+        ],
+        "evicted": []
+      },
+      {
+        "incoming": [
+          {
+            "id": "b0",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "b1",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a0",
+          "a1",
+          "a2",
+          "a3",
+          "b0",
+          "b1"
+        ],
+        "evicted": []
+      },
+      {
+        "incoming": [
+          {
+            "id": "a4",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [
+          "a0"
+        ],
+        "retained": [
+          "a0",
+          "a2",
+          "a3",
+          "b0",
+          "b1",
+          "a4"
+        ],
+        "evicted": [
+          "a1"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "a2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a0",
+          "a3",
+          "b0",
+          "b1",
+          "a4",
+          "a2"
+        ],
+        "evicted": []
+      },
+      {
+        "incoming": [
+          {
+            "id": "b2",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a3",
+          "b0",
+          "b1",
+          "a4",
+          "a2",
+          "b2"
+        ],
+        "evicted": [
+          "a0"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "c0",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "c1",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "b1",
+          "a4",
+          "a2",
+          "b2",
+          "c0",
+          "c1"
+        ],
+        "evicted": [
+          "a3",
+          "b0"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "b3",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "b4",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [
+          "b0",
+          "b1"
+        ],
+        "retained": [
+          "b1",
+          "a2",
+          "c0",
+          "c1",
+          "b3",
+          "b4"
+        ],
+        "evicted": [
+          "a4",
+          "b2"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "c2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "c2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a2",
+          "c1",
+          "b3",
+          "b4",
+          "c2"
+        ],
+        "evicted": [
+          "b1",
+          "c0"
+        ]
+      }
+    ]
+  },
+  "rules": [
+    {
+      "target": {},
+      "action": "allow",
+      "actions": [
+        "allow",
+        "allow",
+        "allow",
+        "allow",
+        "allow",
+        "allow"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{},\"operations\":{},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "domain": "link"
+      },
+      "action": "deny",
+      "actions": [
+        "deny",
+        "deny",
+        "allow",
+        "deny",
+        "deny",
+        "allow"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "operation": "link.open"
+      },
+      "action": "ask",
+      "actions": [
+        "deny",
+        "ask",
+        "allow",
+        "deny",
+        "ask",
+        "allow"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "operation": "fs.read"
+      },
+      "action": "deny",
+      "actions": [
+        "deny",
+        "ask",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "operation": "link.open"
+      },
+      "action": "allow",
+      "actions": [
+        "deny",
+        "allow",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{},\"operations\":{\"link.open\":\"allow\"}}}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "domain": "link"
+      },
+      "action": "ask",
+      "actions": [
+        "ask",
+        "allow",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{\"link\":\"ask\"},\"operations\":{\"link.open\":\"allow\"}}}}"
+    },
+    {
+      "target": {
+        "napplet": "development:http://localhost:5173"
+      },
+      "action": "deny",
+      "actions": [
+        "ask",
+        "allow",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{\"link\":\"ask\"},\"operations\":{\"link.open\":\"allow\"}},\"development:http://localhost:5173\":{\"default\":\"deny\",\"domains\":{},\"operations\":{}}}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "operation": "link.open"
+      },
+      "action": null,
+      "actions": [
+        "ask",
+        "ask",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{\"link\":\"ask\"},\"operations\":{}},\"development:http://localhost:5173\":{\"default\":\"deny\",\"domains\":{},\"operations\":{}}}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "domain": "link"
+      },
+      "action": null,
+      "actions": [
+        "deny",
+        "ask",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"development:http://localhost:5173\":{\"default\":\"deny\",\"domains\":{},\"operations\":{}}}}"
+    },
+    {
+      "target": {
+        "napplet": "development:http://localhost:5173"
+      },
+      "action": null,
+      "actions": [
+        "deny",
+        "ask",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "operation": "link.open"
+      },
+      "action": null,
+      "actions": [
+        "deny",
+        "deny",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "domain": "link"
+      },
+      "action": null,
+      "actions": [
+        "allow",
+        "allow",
+        "deny",
+        "allow",
+        "allow",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{},\"operations\":{\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {},
+      "action": null,
+      "actions": [
+        "ask",
+        "ask",
+        "deny",
+        "ask",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"ask\",\"domains\":{},\"operations\":{\"fs.read\":\"deny\"},\"napplets\":{}}"
+    }
+  ],
+  "malformed": [
+    {
+      "raw": "null",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "[]",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{}",
+      "reason": "unsupported-version"
+    },
+    {
+      "raw": "{\"version\":2,\"grants\":[]}",
+      "reason": "unsupported-version"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":{}}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"once\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"once\",\"sessionId\":\"frame:1\",\"requestId\":\"request:1\"}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\",\"sessionId\":null}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"network\",\"principal\":{\"kind\":\"development\",\"target\":\"http://localhost:5173\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+      "reason": "invalid-state"
+    }
+  ],
+  "serialized": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"network\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"extension\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"extension:payment\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"exact\",\"value\":\"invoice:123\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+  "revoked": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"extension\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"extension:payment\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"exact\",\"value\":\"invoice:123\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+  "roundTrip": [
+    {
+      "id": "interface",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "interface",
+        "domain": "link",
+        "operation": "access",
+        "scope": {
+          "kind": "exact",
+          "value": "link"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    {
+      "id": "network",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    {
+      "id": "extension",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "extension:payment",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "exact",
+          "value": "invoice:123"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    }
+  ],
+  "other": {
+    "kind": "development",
+    "target": "http://localhost:5173",
+    "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+  },
   "options": {
     "extensions": [
       "extension:payment"
