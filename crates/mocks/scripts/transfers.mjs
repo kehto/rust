@@ -183,6 +183,86 @@ scenario('pow', {}, (send, control) => {
   control('advance', 8)
 })
 
+const image = web.LINUX_DISTROS[0]
+const nzbUrl = { kind: 'url', url: web.mockNzbUrl(image) }
+const nzbBytes = { kind: 'bytes', dataBase64: Buffer.from(web.mockNzbDocument(image)).toString('base64') }
+const addNzb = { downloaderId: 'native', operationKey: 'admit', source: nzbUrl, categoryId: 'iso' }
+const nzbAction = (action, operationKey, jobId = 'job-1') => ({ request: { action, operationKey, jobId } })
+const nzbRead = { jobId: 'job-1', fileId: 'job-1.f1', offset: 63, length: 5 }
+scenario('nzb', { autoplay: true, tickMs: 200 }, (send, control) => {
+  send('downloaders')
+  send('add', { request: addNzb })
+  send('add', { request: { ...addNzb, operationKey: 'paused', startPaused: true, name: 'install' } })
+  send('files', { request: { jobId: 'job-1' } })
+  send('jobs', { request: { downloaderId: 'native', limit: 1 } })
+  send('jobs', { request: { downloaderId: 'native', limit: 1, after: 'job-1' } })
+  control('advanceBy', 200)
+  send('status', { jobId: 'job-1' })
+  control('advanceBy', 200)
+  send('control', nzbAction('pause', 'pause'))
+  send('control', nzbAction('resume', 'resume'))
+  send('control', nzbAction('pause', 'pause'))
+  send('control', nzbAction('pause', 'resume'))
+  send('status', { jobId: 'job-1' })
+  control('advanceBy', 600)
+  send('status', { jobId: 'job-1' })
+  control('advanceBy', 200)
+  send('status', { jobId: 'job-1' })
+  control('advanceBy', 200)
+  control('onWindowDestroyed', 'A')
+  send('status', { jobId: 'job-1' }, 'B')
+  send('status', { jobId: 'job-1' })
+  send('files', { request: { jobId: 'job-1' } })
+  send('files', { request: { jobId: 'job-1', after: 'job-1.f1' } })
+  for (const fields of [
+    {}, { offset: 0, length: 6 }, { fileId: 'job-1.f2', offset: 0, length: 128 },
+    { offset: image.sizeBytes }, { offset: image.sizeBytes + 1 }, { length: 65537 },
+    { fileId: 'unknown' }, { offset: -1 }, { length: 0 }, { length: 1.5 }
+  ]) send('read', { request: { ...nzbRead, ...fields } })
+  send('control', nzbAction('resume', 'other', 'job-2'))
+  send('control', nzbAction('forget', 'forget'))
+  send('status', { jobId: 'job-1' })
+  send('add', { request: addNzb })
+})
+scenario('nzb', { deleteAuthorized: false }, (send, control) => {
+  send('add', { request: addNzb })
+  send('control', nzbAction('resume', 'resume'))
+  send('control', nzbAction('retry', 'retry'))
+  send('control', nzbAction('cancel', 'stop'))
+  send('files', { request: { jobId: 'job-1' } })
+  send('control', nzbAction('delete', 'erase'))
+  send('control', nzbAction('retry', 'run'))
+  control('advance', 10)
+  send('status', { jobId: 'job-1' })
+  send('add', { request: { ...addNzb, name: 'changed' } })
+  send('add', { request: { downloaderId: 'remote', operationKey: 'r', source: nzbBytes } })
+  send('files', { request: { jobId: 'job-2' } })
+  send('control', nzbAction('cancel', 'c', 'job-2'))
+  send('control', nzbAction('pause', 'p', 'job-2'))
+  send('control', nzbAction('resume', 'r2', 'job-2'))
+})
+scenario('nzb', {}, send => {
+  send('add')
+  for (const fields of [
+    { operationKey: '' }, { downloaderId: 'missing' }, { downloaderId: 'remote' },
+    { categoryId: 'missing' }, { name: '' }, { priority: 'highest' }, { startPaused: 1 },
+    { unknown: true }, { source: null }, { source: { kind: 'url', url: 'bad URL' } },
+    { source: { kind: 'url', url: 'http://example.org' } },
+    { source: { kind: 'url', url: 'https://user@example.org' } },
+    { source: { ...nzbBytes, url: 'https://example.org' } },
+    { source: { kind: 'bytes', dataBase64: 'abc??' } },
+    { source: { kind: 'bytes', dataBase64: 'PG5vdGUvPg==' } },
+    { source: { kind: 'url', url: 'https://indexer.example.org/missing' } },
+    { source: { kind: 'url', url: 'https://indexer.example.org/missing' } }
+  ]) send('add', { request: { ...addNzb, ...fields } })
+  send('add', { request: { downloaderId: 'remote', operationKey: 'x', source: nzbUrl } })
+  for (const fields of [{ limit: 0 }, { after: 2 }, { limit: 101 }, { extra: 'x' }]) {
+    send('jobs', { request: { downloaderId: 'native', ...fields } })
+  }
+  send('control', nzbAction('invalid', 'a'))
+  send('control', nzbAction('pause', 'a'))
+})
+
 const lines = cases.map(({ domain, options, steps }) =>
   '  {"domain":' + JSON.stringify(domain) + ',"options":' + JSON.stringify(options) + ',"steps":[\n' +
   steps.map(step => '    ' + JSON.stringify(step)).join(',\n') + '\n  ]}')

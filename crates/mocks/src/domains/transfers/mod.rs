@@ -1,15 +1,57 @@
 //! Manual progress and virtual-time scheduling for the transfer mocks.
-use crate::{MockOptions, MockRouteContext, MockService, handler::Engine};
+use crate::{
+    MockOptions, MockRouteContext, MockService, create_seeded_rng, handler::Engine, hash_label,
+    store::text,
+};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 
+mod nzb;
 mod pow;
 mod value;
+pub use nzb::{mock_nzb_document, mock_nzb_url};
 pub use pow::leading_zero_bits;
 
 /// Decode the standard padded base64 format used by file transfers.
 pub fn decode_base64(base64: &str) -> Option<Vec<u8>> {
     STANDARD.decode(base64).ok()
+}
+
+/// Return a range of synthetic catalog image bytes, encoded as standard base64.
+/// The same offset always yields the same byte, even across transfer domains.
+pub fn mock_image_bytes_base64(image: &Value, offset: u64, length: usize) -> String {
+    let mut output = Vec::with_capacity(length);
+    let mut block = offset / 64;
+    let mut skip = offset % 64;
+    while output.len() < length {
+        let label = format!("bytes:{}:{block}", text(&image["id"]));
+        let mut rng = create_seeded_rng(hash_label(&label));
+        for i in 0..64 {
+            let byte = rng.int(256) as u8;
+            if i >= skip {
+                output.push(byte);
+            }
+            if output.len() == length {
+                break;
+            }
+        }
+        block += 1;
+        skip = 0;
+    }
+    STANDARD.encode(output)
+}
+
+// Each standalone mock treats a window ID as a simulated user/app pair.
+// In a runtime, bind recoverable state to the host's verified artifact.
+// An unrelated document can subsequently reuse the same window ID.
+fn owner(c: &MockRouteContext<'_>) -> Value {
+    if let Some(runtime) = c.runtime() {
+        json!({"manifest":runtime.resolve_manifest_key(c.window_id),
+               "dTag":runtime.resolve_d_tag(c.window_id),
+               "artifact":runtime.resolve_artifact_hash(c.window_id)})
+    } else {
+        json!(c.window_id)
+    }
 }
 
 fn config<'a>(options: &'a MockOptions, domain: &str) -> &'a Value {
@@ -76,6 +118,7 @@ pub(crate) fn handle(c: &mut MockRouteContext<'_>, state: &mut Value) {
     match domain {
         "value" => return value::handle(c, state),
         "pow" => pow::handle(c, state),
+        "nzb" => nzb::handle(c, state),
         _ => return,
     }
     arm(domain, state, c.options, c.now_ms);
@@ -102,10 +145,15 @@ fn arm(domain: &str, state: &mut Value, options: &MockOptions, now: u64) {
     }
     let active = match domain {
         "pow" => pow::active(state),
+        "nzb" => nzb::active(state),
         _ => false,
     };
     if active {
-        let step = options["stepMs"].as_u64().unwrap_or(1000);
+        let step = if matches!(domain, "nzb" | "soulseek") {
+            250
+        } else {
+            options["stepMs"].as_u64().unwrap_or(1000)
+        };
         let tick = options["tickMs"].as_u64().unwrap_or(step).max(1);
         state["tick"] = json!(now.checked_add(tick));
     }
@@ -114,6 +162,10 @@ fn arm(domain: &str, state: &mut Value, options: &MockOptions, now: u64) {
 fn advance(domain: &str, engine: &mut Engine, steps: u32) -> Vec<String> {
     let finished = match domain {
         "pow" => pow::advance(engine, steps),
+        "nzb" => {
+            nzb::advance(&mut engine.data, steps);
+            vec![]
+        }
         _ => return vec![],
     };
     arm(domain, &mut engine.data, &engine.options, engine.now_ms);
