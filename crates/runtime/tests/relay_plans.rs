@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use kehto_runtime::{
     ApprovalAnswer, PermissionAdapter, PermissionLifetime, PermissionPrincipal,
-    PermissionRequirement, RelayHandler, RelayOperationPlan, RelayOptions, RuntimePermissions,
-    ServiceDescriptor, ServiceHandler, relay_requirements,
+    PermissionRequirement, RelayEncryption, RelayHandler, RelayOperationPlan, RelayOptions,
+    RelaySigner, RuntimePermissions, ServiceDescriptor, ServiceHandler, relay_requirements,
 };
 use serde_json::{Value, json};
 
@@ -52,6 +52,7 @@ struct Planned {
     response: Option<Result<RelayOperationPlan, String>>,
     executions: Vec<(Value, RelayOperationPlan)>,
     closes: Vec<String>,
+    defer_replies: bool,
 }
 
 impl Planned {
@@ -84,7 +85,9 @@ impl ServiceHandler for Planned {
         send: &mut dyn FnMut(Value),
     ) {
         self.executions.push((message.clone(), plan.clone()));
-        send(json!({"type":"relay.eose","subId":message["subId"]}));
+        if !self.defer_replies {
+            send(json!({"type":"relay.eose","subId":message["subId"]}));
+        }
     }
 
     fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
@@ -416,4 +419,142 @@ fn planner_rejection_never_leaks_internal_errors_or_masquerades_as_a_denial() {
         );
     }
     assert!(service.executions.is_empty());
+}
+
+#[test]
+fn withdrawal_between_authorization_and_execution_stops_the_operation() {
+    let manager = Arc::new(authority(allow()));
+    let cancellation = manager.clone();
+    let mut handler = RelayHandler::new(RelayOptions {
+        warn: Box::new(move |message| {
+            assert!(message.contains("KEHTO_COMPAT_RELAY_QUERY_HINT"));
+            cancellation.lock().unwrap().cancel_window(WINDOW);
+        }),
+        ..Default::default()
+    });
+    let mut service = Planned::new(&[HINT]);
+    let query = json!({"type":"relay.query","filters":[],"id":"query","relay":HINT});
+    assert!(dispatch(&mut handler, &mut service, &query, Some(&manager)).is_empty());
+    assert!(service.executions.is_empty());
+    assert!(
+        handler
+            .poll_with_permissions(Some(&mut service), Some(&manager))
+            .is_empty()
+    );
+}
+
+#[test]
+fn withdrawal_during_local_replay_retires_the_reader_before_opening_a_service() {
+    let manager = authority(allow());
+    let mut handler = RelayHandler::default();
+    let mut service = Planned::new(&[]);
+    handler.inject_event("status", json!({"state":"ready"}));
+    let mut request = subscription();
+    request["filters"] = json!([{"kinds":[29000]}]);
+    let mut replies = Vec::new();
+    handler.handle_message_with_permissions(
+        WINDOW,
+        &request,
+        Some(&mut service),
+        Some(&manager),
+        &mut |response| {
+            replies.push(response);
+            manager.lock().unwrap().cancel_window(WINDOW);
+        },
+    );
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0]["type"], "relay.event");
+    assert!(service.executions.is_empty());
+    assert!(handler.get_subscriptions().is_empty());
+}
+
+#[test]
+fn cancelled_service_queries_discard_late_results_and_release_their_subscription() {
+    let manager = authority(allow());
+    let mut handler = RelayHandler::default();
+    let mut service = Planned::new(&[]);
+    service.defer_replies = true;
+    let query = json!({"type":"relay.query","filters":[],"id":"query"});
+    assert!(dispatch(&mut handler, &mut service, &query, Some(&manager)).is_empty());
+    let sub_id = service.executions[0].0["subId"].clone();
+    let reply =
+        json!({"type":"relay.event","subId":sub_id,"result":{"event":{"kind":1,"id":"event"}}});
+    handler.receive(WINDOW, &reply, Some(&mut service), &mut |_| unreachable!());
+    manager.lock().unwrap().cancel_window(WINDOW);
+    let mut responses = Vec::new();
+    for _ in 0..2 {
+        handler.receive(WINDOW, &reply, Some(&mut service), &mut |m| {
+            responses.push(m)
+        });
+    }
+    assert_eq!(
+        responses,
+        [json!({"type":"relay.query.result","id":"query","error":"relay authorization cancelled"})]
+    );
+    assert_eq!(service.closes, [sub_id.as_str().unwrap()]);
+}
+
+struct CancellingSigner {
+    manager: Arc<Authority>,
+    during_encryption: bool,
+}
+
+impl RelaySigner for CancellingSigner {
+    fn can_encrypt(&self, _: &str, _: RelayEncryption) -> bool {
+        true
+    }
+
+    fn encrypt(
+        &mut self,
+        window: &str,
+        _: &str,
+        _: RelayEncryption,
+        plaintext: &str,
+    ) -> Result<String, String> {
+        if self.during_encryption {
+            self.manager.lock().unwrap().cancel_window(window);
+        }
+        Ok(format!("NIP44:{plaintext}"))
+    }
+
+    fn sign_event(&mut self, window: &str, template: &Value) -> Result<Value, String> {
+        assert!(
+            !self.during_encryption,
+            "signed after encryption was cancelled"
+        );
+        self.manager.lock().unwrap().cancel_window(window);
+        let mut signed = template.clone();
+        signed["id"] = json!("evt-id");
+        signed["sig"] = json!("c".repeat(128));
+        Ok(signed)
+    }
+}
+
+#[test]
+fn cancellation_during_encryption_or_signing_never_reaches_the_publisher() {
+    for (operation, during_encryption) in [
+        ("relay.publishEncrypted", true),
+        ("relay.publishEncrypted", false),
+        ("relay.publish", false),
+    ] {
+        let manager = Arc::new(authority(allow()));
+        let mut service = Planned::new(&[]);
+        let mut handler = RelayHandler::new(RelayOptions {
+            now: Box::new(|| 123),
+            signer: Some(Box::new(CancellingSigner {
+                manager: manager.clone(),
+                during_encryption,
+            })),
+            ..Default::default()
+        });
+        let request = json!({"type":operation,"id":"pe1","recipient":"a".repeat(64),
+            "event":{"kind":4,"content":"hello","tags":[],"created_at":123}});
+        assert!(dispatch(&mut handler, &mut service, &request, Some(&manager)).is_empty());
+        assert!(service.executions.is_empty());
+        if operation == "relay.publish" {
+            // A cancelled signing attempt must not poison future reservations.
+            assert!(dispatch(&mut handler, &mut service, &request, None).is_empty());
+            assert_eq!(service.executions.len(), 1);
+        }
+    }
 }

@@ -98,7 +98,10 @@ fn service_pushes_follow_the_subscription_through_eose_then_stop_on_close() {
         assert!(service.respond(&mut handler, invalid).is_empty());
     }
     let eose = json!({"type":"relay.eose","subId":"sub-1"});
-    assert_eq!(service.respond(&mut handler, eose.clone()), [eose.clone()]);
+    assert_eq!(
+        service.respond(&mut handler, eose.clone()),
+        std::slice::from_ref(&eose)
+    );
     assert!(service.respond(&mut handler, eose).is_empty());
     assert_eq!(service.respond(&mut handler, delivery()), [delivery()]);
     assert!(service.respond(&mut handler, delivery()).is_empty());
