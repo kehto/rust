@@ -1,0 +1,312 @@
+use super::MessageCapabilities;
+use crate::{ApprovalFailure, ApprovalSignal, SessionEntry, SessionToken};
+use kehto_firewall::{PermissionPrincipal, PermissionRequirement};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+// The consumer is a single host event loop. Producers must observe a failed
+// enqueue instead of growing an unbounded queue while that loop is paused.
+const QUEUE_LIMIT: usize = 4096;
+
+pub(crate) trait ServicePolicy: Send + Sync {
+    fn authorize(
+        &self,
+        window_id: &str,
+        operation: &str,
+        requirements: &[PermissionRequirement],
+    ) -> Result<ApprovalSignal, ApprovalFailure>;
+    fn max_requirements(&self) -> usize;
+    fn has_interface(&self, window_id: &str, domain: &str) -> bool;
+}
+
+struct Target {
+    token: SessionToken,
+    d_tag: String,
+    manifest_key: Option<String>,
+    artifact_hash: String,
+    capabilities: BTreeSet<String>,
+    domains: Option<BTreeSet<String>>,
+    lease: Arc<()>,
+}
+
+impl Target {
+    fn allows(&self, domain: &str) -> bool {
+        self.domains.as_ref().is_none_or(|set| set.contains(domain))
+    }
+
+    fn supersedes(&self, old: &Self) -> bool {
+        self.token != old.token
+            || !old.capabilities.is_subset(&self.capabilities)
+            || match (&self.domains, &old.domains) {
+                (Some(_), None) => true,
+                (Some(now), Some(previous)) => !previous.is_subset(now),
+                _ => false,
+            }
+    }
+}
+
+#[derive(Default)]
+struct Attachment {
+    targets: BTreeMap<String, Target>,
+    pending: Vec<(SessionToken, Value)>,
+}
+
+impl Attachment {
+    fn retire(&mut self, window_id: &str) {
+        self.targets.remove(window_id);
+        self.pending
+            .retain(|(token, _)| token.window_id() != window_id);
+    }
+}
+
+/// A service's view of live sessions. Only the runtime can attach this context.
+///
+/// The host owns authentication, admission and delivery. A service may inspect
+/// the current caller or schedule a policy-checked push, but cannot create
+/// sessions or mutate grants. Clones cease working after unregistration.
+#[derive(Clone)]
+pub struct ServiceRuntimeContext {
+    attachment: Arc<Mutex<Attachment>>,
+    permissions: Option<Arc<dyn ServicePolicy>>,
+    push_capabilities: Arc<MessageCapabilities>,
+}
+
+impl ServiceRuntimeContext {
+    pub(crate) fn new(
+        permissions: Option<Arc<dyn ServicePolicy>>,
+        push_capabilities: MessageCapabilities,
+    ) -> Self {
+        Self {
+            attachment: Arc::default(),
+            permissions,
+            push_capabilities: Arc::new(push_capabilities),
+        }
+    }
+
+    // Only owned values are accessed under this lock. Host callbacks and
+    // policy evaluations always happen outside it.
+    fn state(&self) -> MutexGuard<'_, Attachment> {
+        self.attachment
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(crate) fn update_window(
+        &self,
+        entry: &SessionEntry,
+        token: &SessionToken,
+        capabilities: BTreeSet<String>,
+        domains: Option<BTreeSet<String>>,
+    ) {
+        let mut state = self.state();
+        let id = token.window_id();
+        let mut target = Target {
+            token: token.clone(),
+            d_tag: entry.d_tag.clone(),
+            manifest_key: match &entry.permission_principal {
+                Some(PermissionPrincipal::Verified { manifest_key, .. }) => {
+                    Some(manifest_key.clone())
+                }
+                _ => None,
+            },
+            artifact_hash: entry.aggregate_hash.clone(),
+            capabilities,
+            domains,
+            lease: Arc::new(()),
+        };
+        if let Some(old) = state.targets.get(id) {
+            if target.supersedes(old) {
+                state.retire(id);
+            } else {
+                target.lease = old.lease.clone();
+            }
+        }
+        state.targets.insert(id.to_owned(), target);
+    }
+
+    pub(crate) fn retire_window(&self, window_id: &str) {
+        self.state().retire(window_id);
+    }
+
+    pub(crate) fn detach(&self) {
+        *self.state() = Attachment::default();
+    }
+
+    pub(crate) fn drain(&self) -> Vec<(SessionToken, Value)> {
+        std::mem::take(&mut self.state().pending)
+    }
+
+    /// The authenticated applet identifier, if the window is live.
+    pub fn resolve_d_tag(&self, window_id: &str) -> Option<String> {
+        self.state()
+            .targets
+            .get(window_id)
+            .map(|target| target.d_tag.clone())
+    }
+
+    /// Return the verified catalog key. Development principals have no manifest.
+    pub fn resolve_manifest_key(&self, window_id: &str) -> Option<String> {
+        self.state()
+            .targets
+            .get(window_id)
+            .and_then(|target| target.manifest_key.clone())
+    }
+
+    /// Return the digest of the applet bytes before the bootstrap was added.
+    pub fn resolve_artifact_hash(&self, window_id: &str) -> Option<String> {
+        self.state()
+            .targets
+            .get(window_id)
+            .map(|target| target.artifact_hash.clone())
+    }
+
+    /// Snapshot of the live windows, ordered by host ID.
+    pub fn list_window_ids(&self) -> Vec<String> {
+        self.state().targets.keys().cloned().collect()
+    }
+
+    /// Check the current source-bound ACL for a named capability.
+    pub fn has_capability(&self, window_id: &str, capability: &str) -> bool {
+        self.state()
+            .targets
+            .get(window_id)
+            .is_some_and(|target| target.capabilities.contains(capability))
+    }
+
+    /// Capture the current recipient before starting deferred work.
+    pub fn endpoint(&self, window_id: &str) -> Option<ServiceEndpoint> {
+        let state = self.state();
+        let target = state.targets.get(window_id)?;
+        Some(ServiceEndpoint {
+            context: self.clone(),
+            window_id: window_id.to_owned(),
+            lease: target.lease.clone(),
+        })
+    }
+
+    /// Schedule a push only if the current recipient is eligible to receive it.
+    /// Use [`Self::endpoint`] for work that crosses a callback or thread boundary.
+    pub fn send_to_eligible_napplet(&self, window_id: &str, message: Value) -> bool {
+        self.endpoint(window_id)
+            .is_some_and(|recipient| recipient.push(message))
+    }
+
+    /// Returns `None` if scoped permissions were not configured by the host.
+    /// A failed policy lock gives zero capacity and cannot enable a fallback.
+    pub fn max_permission_requirements(&self) -> Option<usize> {
+        self.permissions
+            .as_ref()
+            .map(|policy| policy.max_requirements())
+    }
+
+    /// Admit a single synchronous operation. For work that may be delayed,
+    /// keep the signal from [`Self::authorize_with_signal`] instead.
+    pub fn authorize_operation(
+        &self,
+        window_id: &str,
+        operation: &str,
+        requirements: &[PermissionRequirement],
+    ) -> Result<(), ApprovalFailure> {
+        self.authorize_with_signal(window_id, operation, requirements)
+            .map(drop)
+    }
+
+    /// Reserve one operation under the host's scope and temporal policies.
+    ///
+    /// The returned signal tracks cancellation. Check it before every delayed
+    /// side effect. A host without scoped permissions still needs a live source.
+    pub fn authorize_with_signal(
+        &self,
+        window_id: &str,
+        operation: &str,
+        requirements: &[PermissionRequirement],
+    ) -> Result<ApprovalSignal, ApprovalFailure> {
+        let endpoint = self.endpoint(window_id).ok_or(ApprovalFailure::Cancelled)?;
+        let Some(permissions) = &self.permissions else {
+            return Ok(ApprovalSignal::default());
+        };
+        let signal = permissions.authorize(window_id, operation, requirements)?;
+        if signal.aborted() || !endpoint.is_current() {
+            signal.cancel();
+            return Err(ApprovalFailure::Cancelled);
+        }
+        Ok(signal)
+    }
+
+    fn allows_interface(&self, window_id: &str, domain: &str) -> bool {
+        self.permissions
+            .as_ref()
+            .is_none_or(|policy| policy.has_interface(window_id, domain))
+    }
+}
+
+/// A registration-specific reply target for deferred service operations.
+///
+/// When a window is retired, a grant is withdrawn or the service is replaced,
+/// both delivery methods return `false`. A later session reusing the same
+/// window name has a different endpoint.
+#[derive(Clone)]
+pub struct ServiceEndpoint {
+    context: ServiceRuntimeContext,
+    window_id: String,
+    lease: Arc<()>,
+}
+
+impl ServiceEndpoint {
+    fn target<'a>(&self, state: &'a Attachment) -> Option<&'a Target> {
+        state
+            .targets
+            .get(&self.window_id)
+            .filter(|target| Arc::ptr_eq(&target.lease, &self.lease))
+    }
+
+    /// Check whether this exact service and window registration is still live.
+    pub fn is_current(&self) -> bool {
+        self.target(&self.context.state()).is_some()
+    }
+
+    /// Queue a declared host push under current interface and recipient ACL checks.
+    pub fn push(&self, message: Value) -> bool {
+        self.enqueue(message, true)
+    }
+
+    /// Queue a response to an already admitted request. Only use this for
+    /// request-specific responses. Unsolicited events go through [`Self::push`].
+    pub fn reply(&self, message: Value) -> bool {
+        self.enqueue(message, false)
+    }
+
+    fn enqueue(&self, message: Value, push: bool) -> bool {
+        let Some(kind) = message.get("type").and_then(Value::as_str) else {
+            return false;
+        };
+        let Some((domain, action)) = kind.split_once('.') else {
+            return false;
+        };
+        if domain.is_empty()
+            || action.is_empty()
+            || !self.context.allows_interface(&self.window_id, domain)
+        {
+            return false;
+        }
+        let mut state = self.context.state();
+        let Some(target) = self.target(&state) else {
+            return false;
+        };
+        if !target.allows(domain) || state.pending.len() >= QUEUE_LIMIT {
+            return false;
+        }
+        if push
+            && !crate::eligible_push(kind, &target.capabilities, &self.context.push_capabilities)
+        {
+            return false;
+        }
+        let token = target.token.clone();
+        state.pending.push((token, message));
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests;

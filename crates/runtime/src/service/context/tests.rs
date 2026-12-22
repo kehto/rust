@@ -1,0 +1,227 @@
+use super::*;
+use crate::{ServiceDescriptor, ServiceHandler, create_session_registry};
+use kehto_acl::CAP_THEME_READ;
+use serde_json::json;
+
+fn context() -> ServiceRuntimeContext {
+    ServiceRuntimeContext::new(None, MessageCapabilities::new())
+}
+
+fn active(c: &ServiceRuntimeContext) -> (SessionEntry, SessionToken) {
+    let entry = SessionEntry::new("tab", "reader", "sha256").with_manifest_key("manifest");
+    let token = create_session_registry().register(entry.clone());
+    c.update_window(
+        &entry,
+        &token,
+        BTreeSet::from([CAP_THEME_READ.into()]),
+        None,
+    );
+    (entry, token)
+}
+
+fn changed() -> Value {
+    // NAP-THEME example colors at 005a70f.
+    json!({"type":"theme.changed","theme":{"colors":{
+        "background":"#1a1a2e","text":"#e0e0e0","primary":"#6c3ce0"
+    }}})
+}
+
+#[test]
+fn a_service_observes_host_metadata_and_loses_it_on_unregistration() {
+    let c = context();
+    let (entry, token) = active(&c);
+    assert_eq!(c.list_window_ids(), ["tab"]);
+    assert_eq!(c.resolve_d_tag("tab").as_deref(), Some("reader"));
+    assert_eq!(c.resolve_manifest_key("tab").as_deref(), Some("manifest"));
+    assert_eq!(c.resolve_artifact_hash("tab"), Some(entry.aggregate_hash));
+    assert!(c.has_capability("tab", CAP_THEME_READ));
+    assert!(!c.has_capability("tab", "storage:write"));
+    assert!(!c.has_capability("gone", CAP_THEME_READ));
+    assert!(c.send_to_eligible_napplet("tab", changed()));
+    assert_eq!(c.drain(), [(token, changed())]);
+    assert!(c.drain().is_empty());
+    assert_eq!(c.max_permission_requirements(), None);
+    c.authorize_operation("tab", "theme.get", &[]).unwrap();
+    let endpoint = c.endpoint("tab").unwrap();
+    assert!(endpoint.push(changed()));
+    c.clone().detach();
+    assert!(c.drain().is_empty());
+    assert!(c.resolve_d_tag("tab").is_none());
+    assert!(!endpoint.is_current());
+    assert!(!endpoint.push(changed()));
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &[]),
+        Err(ApprovalFailure::Cancelled)
+    );
+}
+
+#[test]
+fn grants_cannot_resurrect_a_revoked_endpoint_or_a_pending_message() {
+    let c = context();
+    let (entry, token) = active(&c);
+    let caps = BTreeSet::from([CAP_THEME_READ.into()]);
+    let old = c.endpoint("tab").unwrap();
+    let theme = Some(BTreeSet::from(["theme".into()]));
+    c.update_window(&entry, &token, caps.clone(), theme.clone());
+    assert!(!old.is_current());
+    let subscriber = c.endpoint("tab").unwrap();
+    assert!(subscriber.push(changed()));
+    c.update_window(&entry, &token, caps.clone(), theme.clone());
+    assert!(subscriber.is_current());
+    c.update_window(&entry, &token, BTreeSet::new(), theme.clone());
+    assert!(!subscriber.is_current());
+    assert!(!c.send_to_eligible_napplet("tab", changed()));
+    assert!(c.drain().is_empty());
+    c.update_window(&entry, &token, caps.clone(), theme);
+    assert!(!subscriber.push(changed()));
+    assert!(c.send_to_eligible_napplet("tab", changed()));
+    c.update_window(&entry, &token, caps, Some(BTreeSet::new()));
+    assert!(!c.send_to_eligible_napplet("tab", changed()));
+    assert!(c.drain().is_empty());
+}
+
+#[test]
+fn a_new_document_cannot_inherit_deferred_replies() {
+    let c = context();
+    let (_, token) = active(&c);
+    let old = c.endpoint("tab").unwrap();
+    let msg = json!({"type":"theme.get.result","id":"t1","theme":changed()["theme"]});
+    assert!(old.reply(msg.clone()));
+    let other = SessionEntry::new("tab", "settings", "different");
+    let replacement = create_session_registry().register(other.clone());
+    assert_ne!(replacement, token);
+    c.update_window(&other, &replacement, BTreeSet::new(), None);
+    assert!(c.resolve_manifest_key("tab").is_none());
+    assert!(c.drain().is_empty());
+    assert!(!std::thread::spawn(move || old.reply(msg)).join().unwrap());
+    assert!(c.endpoint("tab").unwrap().is_current());
+    c.retire_window("tab");
+    assert!(c.endpoint("tab").is_none());
+}
+
+#[test]
+fn malformed_or_undeclared_pushes_and_queue_overflow_fail_closed() {
+    let c = context();
+    active(&c);
+    let endpoint = c.endpoint("tab").unwrap();
+    for kind in [
+        json!(false),
+        json!(""),
+        json!(".get"),
+        json!("theme."),
+        json!("unlisted.event"),
+    ] {
+        assert!(!endpoint.push(json!({"type":kind})));
+    }
+    let reply = json!({"type":"theme.get.result","id":"a","theme":changed()["theme"]});
+    for _ in 0..QUEUE_LIMIT {
+        assert!(endpoint.reply(reply.clone()));
+    }
+    assert!(!endpoint.reply(reply.clone()));
+    assert_eq!(c.drain().len(), QUEUE_LIMIT);
+    assert!(endpoint.reply(reply));
+}
+
+struct Policy {
+    revoke: Mutex<Option<ServiceRuntimeContext>>,
+}
+
+impl ServicePolicy for Policy {
+    fn max_requirements(&self) -> usize {
+        4
+    }
+    fn has_interface(&self, window: &str, domain: &str) -> bool {
+        window == "tab" && domain == "theme"
+    }
+    fn authorize(
+        &self,
+        window: &str,
+        operation: &str,
+        requirements: &[PermissionRequirement],
+    ) -> Result<ApprovalSignal, ApprovalFailure> {
+        if let Some(revoke) = self.revoke.lock().unwrap().take() {
+            revoke.retire_window(window);
+        }
+        let signal = ApprovalSignal::default();
+        if operation != "theme.get" {
+            return Err(ApprovalFailure::Denied);
+        }
+        if requirements.is_empty() {
+            signal.cancel();
+        }
+        Ok(signal)
+    }
+}
+
+#[test]
+fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
+    let policy = Arc::new(Policy {
+        revoke: Mutex::default(),
+    });
+    let c = ServiceRuntimeContext::new(Some(policy.clone()), MessageCapabilities::new());
+    active(&c);
+    let read = [PermissionRequirement::interface("theme")];
+    assert_eq!(c.max_permission_requirements(), Some(4));
+    assert!(c.send_to_eligible_napplet("tab", changed()));
+    assert!(
+        !c.endpoint("tab")
+            .unwrap()
+            .reply(json!({"type":"identity.getPublicKey.result"}))
+    );
+    assert_eq!(c.authorize_operation("tab", "theme.get", &read), Ok(()));
+    assert_eq!(
+        c.authorize_operation("tab", "identity.getPublicKey", &read),
+        Err(ApprovalFailure::Denied)
+    );
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &[]),
+        Err(ApprovalFailure::Cancelled)
+    );
+    *policy.revoke.lock().unwrap() = Some(c.clone());
+    assert_eq!(
+        c.authorize_operation("tab", "theme.get", &read),
+        Err(ApprovalFailure::Cancelled)
+    );
+    assert!(c.drain().is_empty());
+}
+
+struct Echo;
+
+impl ServiceHandler for Echo {
+    fn descriptor(&self) -> ServiceDescriptor {
+        ServiceDescriptor::new("echo", "1.0.0")
+    }
+
+    fn handle_message(&mut self, _: &str, msg: &Value, send: &mut dyn FnMut(Value)) {
+        send(msg.clone());
+    }
+}
+
+#[test]
+fn boxed_services_preserve_hook_defaults_and_callbacks() {
+    let mut handler: Box<dyn ServiceHandler> = Box::new(Echo);
+    let msg = json!({"type":"echo.echo","id":"t1"});
+    let desc = serde_json::to_value(handler.descriptor()).unwrap();
+    assert_eq!(desc, json!({"name":"echo","version":"1.0.0"}));
+    assert!(handler.message_capabilities().is_empty());
+    assert!(handler.push_capabilities().is_empty());
+    handler.on_registered(context());
+    handler.on_capability_revoked("t", Some("theme:read"));
+    handler.on_permission_revoked("t");
+    handler.on_permission_denied("t", &msg, "denied", &mut |_| {
+        panic!("unexpected denial payload")
+    });
+    handler.drain_messages(&mut |_, _| panic!("unexpected event"));
+    assert!(handler.plan_relay_operation("t", &msg).is_none());
+    let mut received = Vec::new();
+    handler.handle_message("t", &msg, &mut |v| received.push(v));
+    let plan = crate::RelayOperationPlan {
+        operation: "query".into(),
+        relay_urls: vec![],
+        local_only: true,
+    };
+    handler.execute_relay_operation("t", &msg, &plan, &mut |v| received.push(v));
+    assert_eq!(received, [msg.clone(), msg]);
+    handler.on_window_destroyed("t");
+    handler.on_unregistered();
+}
