@@ -1,10 +1,10 @@
 //! Trust and life cycle tests for the verified artifact boundary.
 
 use kehto_nip::{
-    CacheStorage, CacheStorageNappletArtifactCache, EntryDecoding, ManifestFormat,
-    MemoryCacheStorage, NappletResolutionError, NappletResolutionErrorCode as Code, NostrEvent,
-    OpenNappletArtifactCacheOptions, ResolveNappletOptions, fetch_blob,
-    open_napplet_artifact_cache, resolve_napplet, resolve_napplet_with_decoding, verify_artifact,
+    CacheStorage, CacheStorageNappletArtifactCache, ManifestFormat, MemoryCacheStorage,
+    NappletResolutionError, NappletResolutionErrorCode as Code, NostrEvent,
+    OpenNappletArtifactCacheOptions, PublicationText, ResolveNappletOptions, fetch_blob,
+    open_napplet_artifact_cache, resolve_napplet, resolve_napplet_with_text, verify_artifact,
 };
 use std::{
     io,
@@ -211,21 +211,26 @@ fn aggregate_files_and_index_aliases_are_checked_individually() {
     let legacy = event(LEGACY);
     let alias = event(include_str!("fixtures/alias.json"));
     let missing = event(include_str!("fixtures/missing.json"));
-    let resolve = |input: &NostrEvent| {
-        resolve_napplet(ResolveNappletOptions::new(input, |hash, _| {
-            if hash == legacy.tags[1][2] {
-                Ok(HTML.to_vec())
-            } else {
-                Ok(b"About".to_vec())
-            }
-        }))
+    let fetch = |hash: &str, _: &[String]| {
+        if hash == legacy.tags[1][2] {
+            Ok(HTML.to_vec())
+        } else {
+            Ok(b"About".to_vec())
+        }
     };
+    let resolve = |input: &NostrEvent| resolve_napplet(ResolveNappletOptions::new(input, fetch));
     let result = resolve(&legacy).unwrap();
     assert_eq!(result.files()["/about.txt"], b"About");
     assert_eq!(result.bytes(), HTML);
     assert_eq!(result.manifest().format, ManifestFormat::Legacy);
     assert_ne!(result.artifact_hash(), legacy.tags[1][2]);
     assert_eq!(resolve(&alias).unwrap().bytes(), HTML);
+    for input in [&legacy, &alias] {
+        let options = ResolveNappletOptions::new(input, fetch);
+        let proof = resolve_napplet_with_text(options, PublicationText::Web).unwrap();
+        assert_eq!(proof.bytes(), HTML);
+        assert_eq!(proof.manifest().format, ManifestFormat::Legacy);
+    }
     assert_eq!(resolve(&missing).unwrap_err().code, Code::MissingIndex);
     let (mut cache, history) = observed_cache(None);
     let poisoned =
@@ -386,7 +391,7 @@ fn web_decoding_preserves_verified_bytes_and_strict_cache_reads() {
     let bad = event(include_str!("fixtures/badutf.json"));
     let (mut cache, history) = observed_cache(None);
     let options = ResolveNappletOptions::new(&bad, |_, _| Ok(vec![0xff])).with_cache(&mut cache);
-    let proof = resolve_napplet_with_decoding(options, EntryDecoding::Utf8Replacement).unwrap();
+    let proof = resolve_napplet_with_text(options, PublicationText::Utf8Replacement).unwrap();
     assert_eq!(proof.bytes(), &[0xff]);
     assert_eq!(proof.artifact_hash(), bad.tags[0][1]);
     assert_eq!(proof.index_html(), "\u{fffd}");
@@ -399,30 +404,30 @@ fn web_decoding_preserves_verified_bytes_and_strict_cache_reads() {
         Code::InvalidManifest
     );
     let warm = ResolveNappletOptions::new(&bad, |_, _| panic!("cache hit")).with_cache(&mut cache);
-    let second = resolve_napplet_with_decoding(warm, EntryDecoding::Utf8Replacement).unwrap();
+    let second = resolve_napplet_with_text(warm, PublicationText::Utf8Replacement).unwrap();
     assert_eq!(second.index_html(), proof.index_html());
     assert_eq!(second.bytes(), proof.bytes());
 }
 
 #[test]
 fn web_decoding_keeps_signature_digest_and_custom_decoder_boundaries() {
-    let web = EntryDecoding::Utf8Replacement;
+    let web = PublicationText::Utf8Replacement;
     let mut bad = event(include_str!("fixtures/badutf.json"));
     let wrong = ResolveNappletOptions::new(&bad, |_, _| Ok(vec![0xfe]));
     assert_eq!(
-        resolve_napplet_with_decoding(wrong, web).unwrap_err().code,
+        resolve_napplet_with_text(wrong, web).unwrap_err().code,
         Code::BlobHashMismatch
     );
 
     let custom = ResolveNappletOptions::new(&bad, |_, _| Ok(vec![0xff]))
         .with_text_decode(|_| panic!("custom decoder received malformed UTF-8"));
-    let error = resolve_napplet_with_decoding(custom, web).unwrap_err();
+    let error = resolve_napplet_with_text(custom, web).unwrap_err();
     assert!(error.message.contains("custom decoder"));
 
     bad.content.push('!');
     let forged = ResolveNappletOptions::new(&bad, |_, _| panic!("invalid signature"));
     assert_eq!(
-        resolve_napplet_with_decoding(forged, web).unwrap_err().code,
+        resolve_napplet_with_text(forged, web).unwrap_err().code,
         Code::InvalidSignature
     );
 }

@@ -1,0 +1,151 @@
+[
+  {
+    "name": "bom only",
+    "strict": true,
+    "web": false,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": "\ufeff",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "65df2711eb05cd4e6fc5f7a58932ee340485ab3444834e7a00235285eab9b4ef",
+      "sig": "af258418de21761d0f478244553458cf52f37ce80c40a49ec56588ee448e0d22eb8ee17507004960e9cfd4d1c394d5dffbda96bbb4a8a5362508bb589f172bbb"
+    }
+  },
+  {
+    "name": "next line only",
+    "strict": false,
+    "web": true,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": "\u0085",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "df2ca0ab67e6431d36a200fc2755d5fd5b52ab983806dc3899482e32b1cf3837",
+      "sig": "b5b39bc75ce63a7fbe9eaf214c6b326f27c0aca4e196fd5ac9ca4620c68dcb08c347b6f34ecf52bffcc0c1288ea07cc509c9dbe8e6986a5b0937d8a559f6f63d"
+    }
+  },
+  {
+    "name": "line separator",
+    "strict": true,
+    "web": false,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": "Reader",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ],
+        [
+          "a",
+          "35129:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:x\u2028y"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "5eb5568a735b756452c0e2cb9779a233fdfd089ec901cda6c11e632617d377aa",
+      "sig": "88a9b68573875d64bb70ce0748a7537e4a4cfe55c13ad6c479310bfbaa1d197eee32d1d6ba8057a0b950673d0a191504072dd3bdba2179163f8a780c7765c7a0"
+    }
+  },
+  {
+    "name": "paragraph separator",
+    "strict": true,
+    "web": false,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": "Reader",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ],
+        [
+          "A",
+          "35129:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:x\u2029y"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "380585016872dcc3cee5a34d9f2602ffa005c4de96cc70309e8d9a948859189f",
+      "sig": "56ae11e99fa414a7e7316a58ed838d71b9822efc41f9026470ed870f1087d3484002fbff1fe6d84b06236d2a1841954886fefcc3fdcbf8c03fb4c3607da7fb72"
+    }
+  },
+  {
+    "name": "bom and text",
+    "strict": true,
+    "web": true,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": "\ufeffReader",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ],
+        [
+          "A",
+          "35129:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:x:y"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "826dadb175e815aa33c38f386ad9dd1cbefa814541fbcb301d9166f49d758a13",
+      "sig": "873bc9704743464c2e07dbc326041ca137e962d12a6979bcc320b83c5ea1e0e424efed503f66f1b1ad35329588b6ecefc5b3200060b477e29f46771682c98f89"
+    }
+  },
+  {
+    "name": "spaces",
+    "strict": false,
+    "web": false,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": " \t\r\n",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "40dc6a1a0d2e662c69122bea6924057c501e220e017d8fc3c63083b6934f77c7",
+      "sig": "9ecd557c9cae50bd59f9e7ec5b4c795e35c6703a427bde5732f4f8f96852cad6c07d975c76cb3183624484d7dd07617f67125918809e56642bc86efbae382b07"
+    }
+  },
+  {
+    "name": "line break",
+    "strict": false,
+    "web": false,
+    "event": {
+      "kind": 5129,
+      "created_at": 1,
+      "content": "Reader",
+      "tags": [
+        [
+          "x",
+          "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        ],
+        [
+          "a",
+          "35129:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:x\ny"
+        ]
+      ],
+      "pubkey": "7ca04a01d1fdcea9eed5e38937827b119094134ec1e723d94e86fecbf98e3ed4",
+      "id": "9c5361925ff5f097379f0234dd62982fbf3932c1700a74a2bb80c0ecef0a115f",
+      "sig": "43335c628be5b8886801472f10877f278c5313d65f7b7d919232fa2e9d1d503149eaf32aafeeebe8980f5bbddcc3ea6f3b563a3b41b5dc7c7895cd1f0d535eca"
+    }
+  }
+]

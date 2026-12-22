@@ -13,7 +13,7 @@ mod source;
 
 pub use crate::{verify_blob_hash, verify_manifest_signature};
 pub use cache::*;
-pub use decoding::EntryDecoding;
+pub use decoding::PublicationText;
 pub use manifest::*;
 pub use media::*;
 pub use resolver::*;

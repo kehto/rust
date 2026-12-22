@@ -1,8 +1,9 @@
-use super::decoding::{Decoder, EntryDecoding, TextDecode};
+use super::decoding::{Decoder, PublicationText, TextDecode};
 use super::legacy::{index_path, warn_legacy_manifest};
+use super::manifest::parse_with_text;
 use super::{
     ManifestFormat, NappletArtifactCache, NappletManifest, NappletResolutionError as Error,
-    NappletResolutionErrorCode as Code, ResolutionResult, parse_napplet_manifest,
+    NappletResolutionErrorCode as Code, ResolutionResult,
 };
 use crate::{NostrEvent, compute_aggregate_hash, verify_blob_hash, verify_manifest_signature};
 use indexmap::IndexMap;
@@ -226,14 +227,14 @@ impl<'a, F> ResolveNappletOptions<'a, F> {
     }
 }
 
-fn authenticate(event: &NostrEvent) -> ResolutionResult<NappletManifest> {
+fn authenticate(event: &NostrEvent, text: PublicationText) -> ResolutionResult<NappletManifest> {
     if !verify_manifest_signature(event) {
         return Err(Error::new(
             Code::InvalidSignature,
             "manifest signature is invalid",
         ));
     }
-    let manifest = parse_napplet_manifest(event)?;
+    let manifest = parse_with_text(event, text)?;
     if manifest.format == ManifestFormat::Legacy
         && compute_aggregate_hash(&manifest.paths) != manifest.artifact_hash
     {
@@ -299,7 +300,7 @@ fn finish(
 /// the host. A gateway cannot override any signed field. For a legacy aggregate
 /// use [`resolve_napplet`] so that every file is fetched and checked.
 pub fn verify_artifact(event: &NostrEvent, bytes: &[u8]) -> ResolutionResult<VerifiedArtifact> {
-    let manifest = authenticate(event)?;
+    let manifest = authenticate(event, PublicationText::Strict)?;
     if manifest.format != ManifestFormat::Current {
         return Err(Error::invalid("legacy aggregates require resolve_napplet"));
     }
@@ -328,16 +329,16 @@ pub fn resolve_napplet<F>(
 where
     F: FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
 {
-    resolve_napplet_with_decoding(options, EntryDecoding::Strict)
+    resolve_napplet_with_text(options, PublicationText::Strict)
 }
 
-/// Like [`resolve_napplet`], with an explicit policy for the verified entry.
-/// Use [`EntryDecoding::Utf8Replacement`] to match the Web `TextDecoder`
-/// default. A custom [`ResolveNappletOptions::with_text_decode`] callback
-/// requires [`EntryDecoding::Strict`].
-pub fn resolve_napplet_with_decoding<F>(
+/// Like [`resolve_napplet`], with an explicit text policy. Choose
+/// [`PublicationText::Web`] for Web description, lineage and entry checks.
+/// A custom [`ResolveNappletOptions::with_text_decode`] callback
+/// requires [`PublicationText::Strict`].
+pub fn resolve_napplet_with_text<F>(
     options: ResolveNappletOptions<'_, F>,
-    policy: EntryDecoding,
+    policy: PublicationText,
 ) -> ResolutionResult<ResolvedNapplet>
 where
     F: FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
@@ -363,7 +364,7 @@ fn resolve(
     decoder: Decoder<'_>,
     mut cache: Option<&mut dyn NappletArtifactCache>,
 ) -> ResolutionResult<ResolvedNapplet> {
-    let manifest = authenticate(event)?;
+    let manifest = authenticate(event, decoder.policy)?;
     let mut files = IndexMap::new();
     for entry in &manifest.paths {
         let bytes = match cached_blob(&mut cache, &entry.sha256) {
@@ -401,14 +402,14 @@ pub async fn resolve_napplet_async<F>(
 where
     F: AsyncFnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
 {
-    resolve_napplet_async_with_decoding(options, EntryDecoding::Strict).await
+    resolve_napplet_async_with_text(options, PublicationText::Strict).await
 }
 
-/// Asynchronous [`resolve_napplet_with_decoding`]. The decoding policy only
-/// applies after the entire artifact passes verification, including cache hits.
-pub async fn resolve_napplet_async_with_decoding<F>(
+/// Asynchronous [`resolve_napplet_with_text`]. Entry decoding follows
+/// verification of the entire artifact, including cache hits.
+pub async fn resolve_napplet_async_with_text<F>(
     options: ResolveNappletOptions<'_, F>,
-    policy: EntryDecoding,
+    policy: PublicationText,
 ) -> ResolutionResult<ResolvedNapplet>
 where
     F: AsyncFnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
@@ -423,7 +424,7 @@ where
         policy,
         custom: text_decode,
     };
-    let manifest = authenticate(event)?;
+    let manifest = authenticate(event, policy)?;
     let mut files = IndexMap::new();
     for entry in &manifest.paths {
         let bytes = match cached_blob(&mut cache, &entry.sha256) {

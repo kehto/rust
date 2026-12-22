@@ -2,27 +2,49 @@ use super::{NappletResolutionError as Error, ResolutionResult};
 
 pub(super) type TextDecode<'a> = Box<dyn FnOnce(&[u8]) -> ResolutionResult<String> + Send + 'a>;
 
-/// How to decode entry bytes after the signature and every hash pass.
-/// Neither policy changes the bytes retained by the artifact or cache.
+/// Text compatibility for signed publications. No mode changes the event,
+/// the bytes retained by the artifact or cache, or the verification order.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum EntryDecoding {
-    /// Require valid UTF-8. This is the default for all existing entry points.
+pub enum PublicationText {
+    /// Use Rust manifest checks and require valid UTF-8. This is the default.
     #[default]
     Strict,
     /// Match the Web `TextDecoder` default. Replace malformed sequences with
     /// U+FFFD and strip one leading BOM. Use without a custom decoder.
     Utf8Replacement,
+    /// Use the same entry replacement and match Web's ECMAScript checks
+    /// for current descriptions and named lineage. Legacy parsing is unchanged.
+    Web,
+}
+
+impl PublicationText {
+    pub(super) fn blank_description(self, content: &str) -> bool {
+        if self == Self::Web {
+            // ECMAScript WhiteSpace + LineTerminator includes the BOM and
+            // excludes NEXT LINE. Only test presence, preserving signed text.
+            return content
+                .chars()
+                .all(|c| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace()));
+        }
+        content.trim().is_empty()
+    }
+
+    pub(super) fn valid_lineage_id(self, id: &str) -> bool {
+        !id.is_empty()
+            && !id.contains(['\n', '\r'])
+            && (self != Self::Web || !id.contains(['\u{2028}', '\u{2029}']))
+    }
 }
 
 #[derive(Default)]
 pub(super) struct Decoder<'a> {
-    pub policy: EntryDecoding,
+    pub policy: PublicationText,
     pub custom: Option<TextDecode<'a>>,
 }
 
 impl Decoder<'_> {
     pub fn decode(self, bytes: &[u8]) -> ResolutionResult<String> {
-        if self.policy == EntryDecoding::Utf8Replacement {
+        if self.policy != PublicationText::Strict {
             if self.custom.is_some() {
                 return Err(Error::invalid(
                     "UTF-8 replacement cannot be combined with a custom decoder",

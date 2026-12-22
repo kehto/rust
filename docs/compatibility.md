@@ -70,7 +70,9 @@ Retire host-only routing after all relay providers supply immutable, approved de
 
 `tests/resolver.rs` checks warning frequency and failed resolutions. `tests/aggregate.rs` checks the aggregate format. Retire the reader after supported publishers have republished and old caches have migrated. Retire the getter after host callers adopt the artifact name.
 
-**Entry text** · `kehto-nip` verifies and retains original entry bytes in both decoding modes. Choose `EntryDecoding::Utf8Replacement` up front when a reader depends on the [Web default](./parity.md#differences-to-account-for). The usual resolvers and custom decoder hook require valid UTF-8. A host can return to strict decoding once publishers have corrected malformed entries and readers no longer need replacement. `tests/resolver.rs` and `tests/async.rs` exercise the signed byte and cache boundary.
+**Entry text** · `kehto-nip` verifies and retains original entry bytes in both decoding modes. Choose `PublicationText::Utf8Replacement` up front when a reader depends on the [Web default](./parity.md#differences-to-account-for). The usual resolvers and custom decoder hook require valid UTF-8. A host can return to strict decoding once publishers have corrected malformed entries and readers no longer need replacement. `tests/resolver.rs` and `tests/async.rs` exercise the signed byte and cache boundary.
+
+**Manifest text** · `PublicationText::Web` also matches the pinned Web description and lineage checks. Use it when readers have to reach identical decisions on those fields. Both the original event and legacy parser stay unchanged. Retire this option when readers agree on the same Unicode boundaries. The signed cases in `crates/nip/tests/manifests.mjs` and `tests/async.rs` record the differences.
 
 ## Reference services
 

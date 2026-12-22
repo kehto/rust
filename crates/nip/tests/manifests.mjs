@@ -16,6 +16,19 @@ const about = Buffer.from('About')
 const fetchBlob = async hash => nip.verifyBlobHash(html, hash) ? html : about
 const expected = {}
 
+// Each fixture is signed over its original Unicode text and named.html digest.
+for (const { name, event: input, web: accepted } of event('web-text')) {
+  assert(nip.verifyManifestSignature(input), name)
+  let fetched = false
+  const result = nip.resolveNapplet({
+    event: input,
+    fetchBlob: async () => { fetched = true; return html },
+  })
+  if (accepted) assert.equal((await result).manifest.description, input.content, name)
+  else await assert.rejects(result, { code: 'invalid-manifest' }, name)
+  assert.equal(fetched, accepted, name)
+}
+
 for (const name of ['named', 'root', 'snapshot', 'legacy', 'alias']) {
   const input = event(name)
   assert(nip.verifyManifestSignature(input), name)
