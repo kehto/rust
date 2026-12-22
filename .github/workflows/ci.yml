@@ -172,6 +172,10 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: .
         run: KEHTO_TEST_CHROMIUM=1 cargo test --locked -p kehto-conformance --test mutations
+      - name: Require 100% line coverage of the conformance driver and UI
+        if: matrix.browser == 'chromium'
+        working-directory: .
+        run: node crates/conformance/scripts/coverage.mjs
       - name: Save projection coverage, conformance and failure traces
         if: always() && (failure() || matrix.browser == 'chromium')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -179,6 +183,7 @@ jobs:
           name: browser-${{ matrix.browser }}
           path: |
             target/minimal-browser.json
+            target/conformance-coverage.json
             tests/browser/test-results/projection-coverage.json
             tests/browser/test-results/**/trace.zip
           retention-days: 7

@@ -46,11 +46,14 @@ follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,
 Firefox and WebKit. The macOS job also runs Field desk in a native Swift
 `WKWebView`. Chromium requires every executable line in the projection,
 upstream prelude, local edits, example UI and bundled applet to run. The CLI
-runs the full native profile and the minimal browser profile. Negative controls
-check the failures from 14 faults. CI rebuilds the pinned Web reference and
-compares its output with the committed vectors. It also regenerates the prelude
-and signed test fixtures in a temporary directory, checking coverage of both
-generators.
+runs the full native profile and the minimal browser profile. Its browser
+driver and live UI have a separate 100% JavaScript line coverage check.
+Negative controls check the failures from 14 faults.
+
+CI rebuilds the pinned Web reference and compares its output with the
+committed vectors. It also regenerates the prelude, browser approval controls
+and signed test fixtures in a temporary directory. The parity scripts and all
+three generators must reach 100% line, branch and function coverage.
 
 Once the candidate reaches `main`, open **Actions → Release crates → Run workflow**.
 Select `main`, enter the exact version without a `v` prefix and choose `dry-run`.

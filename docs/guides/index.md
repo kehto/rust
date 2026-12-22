@@ -78,9 +78,9 @@ the Web snapshots in a temporary directory, then checks them against the
 committed fixtures. To repeat only the comparison, run
 `node scripts/parity.mjs check "$web"`.
 
-The script also regenerates the prelude and signed projection vectors and
-replays the Rust fixtures. The comparison and generator tests enforce 100%
-line, branch and function coverage.
+The script also regenerates the prelude, approval controls and signed
+projection vectors, then replays the Rust fixtures. The comparison and
+generator tests enforce 100% line, branch and function coverage.
 
 ## Exercise the browser boundary
 
@@ -99,15 +99,21 @@ The [Playwright CI guide](https://playwright.dev/docs/ci) lists the prerequisite
 )
 cargo run --locked -p kehto-cli -- conformance --profile minimal --browser --reporter json --out target/minimal-browser.json
 KEHTO_TEST_CHROMIUM=1 cargo test --locked -p kehto-conformance --test mutations
+node crates/conformance/scripts/coverage.mjs
 ```
 
-Run Chromium coverage last because Playwright clears the results directory
-at the start of each run. Open `tests/browser/test-results/projection-coverage.json`.
+Run Chromium last in the Playwright suite because each run clears the
+results directory. Open `tests/browser/test-results/projection-coverage.json`.
 Every executable line in the browser scripts, upstream prelude, local edits,
 example UI and bundled applet must run. The minimal conformance run writes
-its own evidence to `target/minimal-browser.json`. The final test injects
+its own evidence to `target/minimal-browser.json`. The mutation test injects
 14 faults, including six that require Chromium. Each fault must trigger
 exactly the expected failures.
+
+The last command checks the JavaScript bundled with the conformance CLI.
+See `target/conformance-coverage.json` for line counts in the browser driver,
+message observer, local UI server and report page. Each file needs 100%
+executable line coverage.
 
 ## Run Field desk in a Swift webview
 
