@@ -30,6 +30,7 @@ pub(super) struct Frame {
     pub environment: ShellEnvironment,
     pub phase: Phase,
     pub init_sent: bool,
+    pub waiting: VecDeque<Value>,
     pub deferred: VecDeque<Value>,
 }
 

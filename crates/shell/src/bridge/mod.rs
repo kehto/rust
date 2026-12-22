@@ -15,8 +15,8 @@ pub use proxy::*;
 pub use registry::*;
 
 use crate::{RuntimePlacement, ShellRuntime, resolve_shell_environment};
-use kehto_runtime::{PermissionAdmission, Runtime};
-use registry::Phase;
+use kehto_runtime::{ApprovalFailure, PermissionAdmission, Runtime};
+use registry::{Frame, Phase};
 
 /// The only window-level message accepted by the browser projection.
 pub const NAPPLET_HELLO: &str = "napplet.hello";
@@ -80,48 +80,44 @@ impl<R: ShellRuntime> ShellBridge<R> {
 
     /// Revalidate a preparation immediately before mounting its HTML. Call
     /// this after any asynchronous work between preparation and insertion.
-    /// Discard the document if this returns false. Never remount an existing
-    /// source even if the caller still retains its HTML.
+    /// Do not mount on false. Call [`Self::close_frame`] on abandonment, or
+    /// use [`Self::check_mount`] to distinguish temporary contention. Never
+    /// remount an existing source even if the caller still retains its HTML.
     pub fn can_mount(&mut self, frame_id: FrameId) -> bool {
+        self.check_mount(frame_id) == Ok(true)
+    }
+
+    /// As [`Self::can_mount`], but preserve a busy approval result. On
+    /// [`ApprovalFailure::Busy`] keep the preparation private and retry after
+    /// the outstanding prompt. Do not mount until this returns `Ok(true)`.
+    pub fn check_mount(&mut self, frame_id: FrameId) -> Result<bool, ApprovalFailure> {
         if !self.check_runtime() {
-            return false;
+            return Ok(false);
         }
         let Some(frame) = self.registry.frames.get(&frame_id) else {
-            return false;
+            return Ok(false);
         };
         let Phase::Prepared(admission) = &frame.phase else {
-            return false;
+            return Ok(false);
         };
-        let available = resolve_shell_environment(
-            &self.options.capabilities,
-            &self.runtime.list_services(),
-            &frame.identity,
-            &frame.grants,
-        );
-        let current = !self.runtime.is_blocked(&frame.identity.identity())
-            && self.runtime.has_permissions() == admission.is_some()
-            && frame
-                .environment
-                .capabilities
-                .domains
-                .iter()
-                .all(|domain| available.capabilities.supports(domain))
-            && frame
-                .environment
-                .services
-                .iter()
-                .all(|service| available.services.contains(service))
-            && admission.as_ref().is_none_or(|proof| {
-                self.runtime.is_admission_current(
+        let current =
+            self.grants_available(frame) && self.runtime.has_permissions() == admission.is_some();
+        let current = current
+            && match admission {
+                Some(proof) => match self.runtime.check_admission(
                     &frame.window_id,
                     &frame.identity.principal(),
                     proof,
-                )
-            });
+                ) {
+                    Err(ApprovalFailure::Busy) => return Err(ApprovalFailure::Busy),
+                    result => result == Ok(true),
+                },
+                None => true,
+            };
         if !current {
             self.revoke_napplet(frame_id, NappletRevocationReason::PolicyChanged);
         }
-        current && self.check_runtime()
+        Ok(current && self.check_runtime())
     }
 
     /// Bind the first valid `napplet.hello` from the trusted parent callback.
@@ -141,6 +137,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return false;
         }
         if !self.can_mount(frame_id) {
+            self.revoke_napplet(frame_id, NappletRevocationReason::PolicyChanged);
             return false;
         }
         let frame = &self.registry.frames[&frame_id];
@@ -160,7 +157,37 @@ impl<R: ShellRuntime> ShellBridge<R> {
             .get_mut(&frame_id)
             .expect("prepared frame");
         frame.phase = Phase::Bound(token);
-        self.check_binding(frame_id)
+        self.is_live(frame_id) || self.check_binding(frame_id)
+    }
+
+    fn grants_available(&self, frame: &Frame) -> bool {
+        if self.runtime.is_blocked(&frame.identity.identity()) {
+            return false;
+        }
+        let hooks = &self.options.capabilities;
+        if hooks.resolve_environment.is_none()
+            && hooks.is_available.is_none()
+            && frame.environment.services.is_empty()
+        {
+            return true;
+        }
+        let available = resolve_shell_environment(
+            &self.options.capabilities,
+            &self.runtime.list_services(),
+            &frame.identity,
+            &frame.grants,
+        );
+        frame
+            .environment
+            .capabilities
+            .domains
+            .iter()
+            .all(|domain| available.capabilities.supports(domain))
+            && frame
+                .environment
+                .services
+                .iter()
+                .all(|service| available.services.contains(service))
     }
 
     /// Check the exact registration and its current policy before delivering
@@ -171,13 +198,29 @@ impl<R: ShellRuntime> ShellBridge<R> {
                 frame
                     .token()
                     .is_some_and(|token| self.runtime.is_current(token))
-                    && !self.runtime.is_blocked(&frame.identity.identity())
+                    && self.grants_available(frame)
+            })
+    }
+
+    /// Determine whether the registration has expired. During contention a
+    /// live frame may still be unable to send or receive. Use [`Self::is_bound`]
+    /// for the final delivery check.
+    pub fn is_live(&self, frame_id: FrameId) -> bool {
+        self.runtime.is_available()
+            && self.registry.frames.get(&frame_id).is_some_and(|frame| {
+                frame
+                    .token()
+                    .is_some_and(|token| self.runtime.is_live(token))
+                    && self.grants_available(frame)
             })
     }
 
     fn check_binding(&mut self, frame_id: FrameId) -> bool {
         if self.is_bound(frame_id) {
             return true;
+        }
+        if self.is_live(frame_id) {
+            return false;
         }
         let Some(frame) = self.registry.frames.get(&frame_id) else {
             return false;

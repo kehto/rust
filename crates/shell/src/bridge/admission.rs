@@ -301,6 +301,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             environment: environment.clone(),
             phase: Phase::Prepared(admission),
             init_sent: false,
+            waiting: Default::default(),
             deferred: Default::default(),
         });
         Ok(PreparedNapplet {

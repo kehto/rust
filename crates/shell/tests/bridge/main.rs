@@ -215,6 +215,7 @@ fn invalid_handoffs_revoke_only_their_own_mount_and_release_the_slot() {
     );
     assert!(events.try_recv().is_err());
     assert!(!bridge.accept_hello(last));
+    assert!(bridge.handle_message(last, &message).is_empty());
     assert_eq!(
         bridge.prepare_napplet("slot", &doc, ["theme"]).unwrap_err(),
         ShellError::Unavailable
@@ -346,6 +347,13 @@ fn worker_failure_during_dispatch_revokes_before_returning_control_to_host() {
     assert!(replies.is_empty());
     assert!(bridge.origin_registry().get_frame_id("a").is_none());
     assert!(!bridge.runtime().is_available());
+    assert!(
+        bridge
+            .handle_message(id, &json!({"type":"shell.ready"}))
+            .is_empty()
+    );
 }
 
 mod storage;
+
+mod contention;

@@ -2,9 +2,9 @@
 
 use crate::RuntimePlacement;
 use kehto_runtime::{
-    AdmissionProgress, ApprovalAnswer, Delivery, DocumentAdmissionTicket, Identity,
-    PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal, Runtime, SessionEntry,
-    SessionToken,
+    AdmissionProgress, ApprovalAnswer, ApprovalFailure, Delivery, DocumentAdmissionTicket,
+    Identity, PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal, Runtime,
+    SessionEntry, SessionToken,
 };
 use serde_json::Value;
 
@@ -30,12 +30,12 @@ pub trait ShellRuntime {
         request: &PermissionAdmissionRequest,
     ) -> Option<PermissionAdmission>;
     /// Validate a provisional grant before releasing HTML to an asynchronous mount.
-    fn is_admission_current(
+    fn check_admission(
         &mut self,
         window_id: &str,
         principal: &PermissionPrincipal,
         admission: &PermissionAdmission,
-    ) -> bool;
+    ) -> Result<bool, ApprovalFailure>;
     /// Cancel only the uncommitted admission for this document.
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission);
     /// Commit an admission if this principal, grant set and generation are still current.
@@ -50,6 +50,9 @@ pub trait ShellRuntime {
     fn handle_bound_message(&mut self, token: &SessionToken, message: &Value) -> Vec<Delivery>;
     /// Recheck the registration and its permission lifetime.
     fn is_current(&self, token: &SessionToken) -> bool;
+    /// Is this registration still live? A busy policy never authorizes an
+    /// operation, but an unrelated host prompt must not destroy the session.
+    fn is_live(&self, token: &SessionToken) -> bool;
     /// Release only the registration matching this exact token.
     fn destroy_bound_window(&mut self, token: &SessionToken) -> bool;
     /// Names registered in the live routing table.
@@ -89,14 +92,13 @@ impl ShellRuntime for Runtime {
         Runtime::prepare_admission_for(self, window_id, identity, principal, request)
     }
 
-    fn is_admission_current(
+    fn check_admission(
         &mut self,
         window_id: &str,
         principal: &PermissionPrincipal,
         admission: &PermissionAdmission,
-    ) -> bool {
-        self.with_permissions(|policy| policy.is_admission_for(window_id, principal, admission))
-            == Some(true)
+    ) -> Result<bool, ApprovalFailure> {
+        Runtime::check_admission(self, window_id, principal, admission)
     }
 
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission) {
@@ -124,6 +126,10 @@ impl ShellRuntime for Runtime {
 
     fn is_current(&self, token: &SessionToken) -> bool {
         Runtime::is_current(self, token)
+    }
+
+    fn is_live(&self, token: &SessionToken) -> bool {
+        Runtime::is_live(self, token)
     }
 
     fn destroy_bound_window(&mut self, token: &SessionToken) -> bool {

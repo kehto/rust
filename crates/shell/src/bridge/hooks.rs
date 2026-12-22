@@ -11,7 +11,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 pub enum NappletMessageDecision {
     /// Dispatch now unless earlier requests are still waiting.
     Dispatch,
-    /// Discard just this envelope.
+    /// Discard the request without a reply. This host extension is outside
+    /// NAP request contracts. For an established INC channel, refusing an
+    /// emission, broadcast or close instead revokes the sender. The runtime
+    /// then closes each channel and informs the surviving peers.
     Drop,
     /// Queue the envelope and preserve arrival order until release.
     Defer,
@@ -33,6 +36,8 @@ pub enum NappletRevocationReason {
     PortClosed,
     /// More messages waited than the frame's queue allows.
     DeferredOverflow,
+    /// A host filter refused traffic on an established INC channel.
+    ChannelRejected,
     /// A child browsing context appeared inside the sandbox.
     NestedContext,
     /// Explicit shutdown, removal or replacement by the host.

@@ -9,6 +9,11 @@ use serde_json::{Value, json};
 /// Maximum requests that can wait behind a host decision for one document.
 pub const MAX_DEFERRED_MESSAGES: usize = 1024;
 
+enum WaitingFor {
+    Policy,
+    Host,
+}
+
 /// Outcome of releasing a document's queue in arrival order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DeferredRelease {
@@ -40,10 +45,63 @@ impl<R: ShellRuntime> ShellBridge<R> {
     /// `message`. The first optional `shell.ready` receives the original
     /// environment snapshot. Extra fields cannot change identity or grants.
     /// Returned messages can target *other* frames, for example on an INC send.
+    /// A live, temporarily busy approval manager delays requests until the
+    /// next [`Self::drain_deliveries`] or inbound message.
     pub fn handle_message(&mut self, frame_id: FrameId, message: &Value) -> Vec<FrameDelivery> {
-        if !self.check_runtime() || !self.check_binding(frame_id) {
+        if !self.check_runtime() {
             return Vec::new();
         }
+        let current = self.check_binding(frame_id);
+        let Some(frame) = self.registry.frames.get_mut(&frame_id) else {
+            return Vec::new();
+        };
+        if current && frame.waiting.is_empty() {
+            return self.dispatch(frame_id, message);
+        }
+        // The policy lock can be temporarily held by an unrelated host
+        // prompt. Keep the port live without dispatching under stale grants.
+        self.enqueue(frame_id, message, WaitingFor::Policy);
+        self.resume_waiting(frame_id)
+    }
+
+    fn enqueue(&mut self, frame_id: FrameId, message: &Value, gate: WaitingFor) {
+        let frame = self
+            .registry
+            .frames
+            .get_mut(&frame_id)
+            .expect("bound frame");
+        if frame.waiting.len() + frame.deferred.len() >= MAX_DEFERRED_MESSAGES {
+            self.revoke_napplet(frame_id, NappletRevocationReason::DeferredOverflow);
+            return;
+        }
+        let queue = match gate {
+            WaitingFor::Policy => &mut frame.waiting,
+            WaitingFor::Host => &mut frame.deferred,
+        };
+        queue.push_back(message.clone());
+    }
+
+    fn resume_waiting(&mut self, frame_id: FrameId) -> Vec<FrameDelivery> {
+        let mut replies = Vec::new();
+        while self
+            .registry
+            .frames
+            .get(&frame_id)
+            .is_some_and(|frame| !frame.waiting.is_empty())
+            && self.check_binding(frame_id)
+        {
+            let frame = self
+                .registry
+                .frames
+                .get_mut(&frame_id)
+                .expect("bound frame");
+            let message = frame.waiting.pop_front().expect("waiting message");
+            replies.extend(self.dispatch(frame_id, &message));
+        }
+        replies
+    }
+
+    fn dispatch(&mut self, frame_id: FrameId, message: &Value) -> Vec<FrameDelivery> {
         let Some(kind) = message.get("type").and_then(Value::as_str) else {
             return Vec::new();
         };
@@ -61,14 +119,20 @@ impl<R: ShellRuntime> ShellBridge<R> {
         }
         let decision = self.options.decision(&frame.window_id, message);
         if decision == NappletMessageDecision::Drop {
+            // NAP-INC 005a70f, Channel management. An established channel
+            // cannot silently lose traffic even when a host filter fails.
+            if matches!(
+                kind,
+                "inc.channel.emit" | "inc.channel.broadcast" | "inc.channel.close"
+            ) {
+                self.revoke_napplet(frame_id, NappletRevocationReason::ChannelRejected);
+                let replies = self.runtime.drain_deliveries();
+                return self.route(replies);
+            }
             return Vec::new();
         }
         if decision == NappletMessageDecision::Defer || !frame.deferred.is_empty() {
-            if frame.deferred.len() >= MAX_DEFERRED_MESSAGES {
-                self.revoke_napplet(frame_id, NappletRevocationReason::DeferredOverflow);
-            } else {
-                frame.deferred.push_back(message.clone());
-            }
+            self.enqueue(frame_id, message, WaitingFor::Host);
             return Vec::new();
         }
         let replies = self
@@ -106,6 +170,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return Vec::new();
         }
         let replies = self.runtime.drain_deliveries();
+        let mut deliveries = self.route(replies);
         for id in self.registry.frame_ids().collect::<Vec<_>>() {
             if self
                 .registry
@@ -114,12 +179,14 @@ impl<R: ShellRuntime> ShellBridge<R> {
                 .and_then(Frame::token)
                 .is_some()
             {
-                self.check_binding(id);
+                if self.check_binding(id) {
+                    deliveries.extend(self.resume_waiting(id));
+                }
             } else {
                 self.can_mount(id);
             }
         }
-        self.route(replies)
+        deliveries
     }
 
     fn route(&mut self, replies: Vec<Delivery>) -> Vec<FrameDelivery> {

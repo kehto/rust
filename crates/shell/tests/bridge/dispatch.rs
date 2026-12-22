@@ -242,3 +242,83 @@ fn inject_event_targets_only_matching_local_relay_subscriptions() {
     bridge.close_frame(id);
     assert!(bridge.inject_event("theme", &Value::Null).is_empty());
 }
+
+#[test]
+fn refused_established_inc_traffic_closes_surviving_peers_instead_of_disappearing() {
+    for kind in [
+        "inc.channel.emit",
+        "inc.channel.broadcast",
+        "inc.channel.close",
+    ] {
+        let (send, events) = channel();
+        let mut bridge = ShellBridge::with_options(
+            Runtime::default(),
+            ShellBridgeOptions {
+                filter_napplet_message: Some(Box::new(move |_, msg| {
+                    if msg["type"] == kind {
+                        Decision::Drop
+                    } else {
+                        Decision::Dispatch
+                    }
+                })),
+                on_napplet_revoked: Some(Box::new(move |event| {
+                    let _ = send.send(event);
+                })),
+                ..Default::default()
+            },
+        );
+        let sender = bind(&mut bridge, "sender", &["inc"]);
+        let receiver = bind(&mut bridge, "receiver", &["inc"]);
+        let target = bridge
+            .runtime_mut()
+            .get_inc_endpoint_id("receiver")
+            .unwrap();
+        let result = bridge.handle_message(
+            sender,
+            &json!({"type":"inc.channel.open","id":"c","target":target}),
+        );
+        let channel = &result[0].message["channelId"];
+        let message = match kind {
+            "inc.channel.emit" => json!({"type":kind,"channelId":channel,"payload":"data"}),
+            "inc.channel.broadcast" => json!({"type":kind,"payload":"data"}),
+            _ => json!({"type":kind,"channelId":channel}),
+        };
+        let final_events = bridge.handle_message(sender, &message);
+        assert_eq!(final_events.len(), 1);
+        assert_eq!(final_events[0].frame_id, receiver);
+        assert_eq!(
+            final_events[0].message,
+            json!({"type":"inc.channel.closed","channelId":channel,"reason":"peer destroyed"})
+        );
+        assert_eq!(
+            events.try_recv().unwrap().reason,
+            NappletRevocationReason::ChannelRejected
+        );
+        assert!(!bridge.is_live(sender));
+        assert!(bridge.is_live(receiver));
+        assert!(bridge.drain_deliveries().is_empty());
+    }
+}
+
+#[test]
+fn withdrawing_a_live_service_retires_the_frame_before_dispatching_an_unroutable_request() {
+    use kehto_services::{LinkServiceOptions, create_link_service};
+    let mut runtime = Runtime::default();
+    runtime.register_service("link", create_link_service(LinkServiceOptions::default()));
+    let mut bridge = create_shell_bridge(runtime);
+    let id = bind(&mut bridge, "links", &["link"]);
+    let other = bind(&mut bridge, "other", &["theme"]);
+    bridge.runtime_mut().unregister_service("link");
+    assert!(!bridge.is_live(id));
+    assert!(bridge.drain_deliveries().is_empty());
+    assert!(bridge.origin_registry().get_frame_id("links").is_none());
+    assert!(
+        bridge
+            .handle_message(
+                id,
+                &json!({"type":"link.open","id":"l1","url":"https://example.com"})
+            )
+            .is_empty()
+    );
+    assert!(bridge.is_live(other));
+}
