@@ -95,6 +95,14 @@ pub(super) fn key(window_id: &str, sub_id: &str) -> Key {
     (window_id.to_owned(), sub_id.to_owned())
 }
 
+pub(super) fn local_recipient(event: &Value) -> Option<&str> {
+    event["tags"]
+        .as_array()
+        .and_then(|tags| tags.iter().find(|tag| tag[0] == "p"))
+        .and_then(|tag| tag[1].as_str())
+        .filter(|value| !value.is_empty())
+}
+
 /// In-memory ring buffer and local subscription registry.
 ///
 /// The caller supplies live recipient authorization on each delivery. Tuple
@@ -200,11 +208,7 @@ impl EventBuffer {
         sender_id: Option<&str>,
         mut authorize: impl FnMut(&SubscriptionEntry, Option<&str>) -> bool,
     ) -> Vec<(String, Value)> {
-        let target = event["tags"]
-            .as_array()
-            .and_then(|tags| tags.iter().find(|tag| tag[0] == "p"))
-            .and_then(|tag| tag[1].as_str())
-            .filter(|value| !value.is_empty());
+        let target = local_recipient(event);
         self.subscriptions
             .values()
             .filter(|sub| sender_id != Some(&sub.window_id) && authorize(sub, target))

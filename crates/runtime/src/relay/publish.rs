@@ -251,8 +251,12 @@ impl RelayHandler {
                 .filter(|r| !r.scoped && !r.signal.aborted())
             {
                 let signal = reader.signal.clone();
-                if self.decrypt_received(&window, &mut envelope["result"]["event"]) {
-                    self.outbox.push((window, signal, envelope));
+                let mut reply = None;
+                self.read_event(&target, envelope["result"].take(), &mut |event| {
+                    reply = Some(event)
+                });
+                if let Some(event) = reply {
+                    self.outbox.push((window, signal, event));
                 }
             }
         }

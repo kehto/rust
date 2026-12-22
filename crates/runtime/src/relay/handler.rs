@@ -157,7 +157,7 @@ impl RelayHandler {
         self.buffer.buffer_and_deliver(event, None, |sub, _| {
             self.reads
                 .get(&key(&sub.window_id, &sub.sub_id))
-                .is_some_and(|r| !r.signal.aborted())
+                .is_some_and(|r| !r.scoped && !r.signal.aborted())
         })
     }
 

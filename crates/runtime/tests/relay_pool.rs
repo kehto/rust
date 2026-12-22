@@ -439,3 +439,101 @@ fn local_publish_fanout_skips_sender_checks_recipient_and_commits_only_on_accept
         "duplicate: already processed"
     );
 }
+
+#[test]
+fn query_overflow_discards_every_result_and_releases_the_transport_once() {
+    let pool = Pool::default();
+    let mut handler = RelayHandler::new(RelayOptions {
+        max_query_events: 1,
+        ..pool.options()
+    });
+    let error = json!({"type":"relay.query.result","id":"q","error":"relay query limit exceeded"});
+    assert!(dispatch(&mut handler, query(), None).is_empty());
+    assert!(pool.send(0, RelayItem::Event(event())));
+    assert!(pool.send(0, RelayItem::Event(event())));
+    assert!(handler.poll(None).is_empty());
+    assert!(pool.send(0, RelayItem::Event(addressed())));
+    assert_eq!(handler.poll(None), [(WINDOW.into(), error.clone())]);
+    assert!(!pool.send(0, RelayItem::Eose));
+    assert!(handler.poll(None).is_empty());
+    pool.0.lock().unwrap().cached = vec![event(), addressed()];
+    assert_eq!(dispatch(&mut handler, query(), None), [error]);
+    let state = pool.0.lock().unwrap();
+    assert_eq!(state.unsubscribes, 1);
+    assert_eq!(state.callbacks.len(), 1);
+}
+
+#[test]
+fn stream_deduplication_is_bounded_and_zero_disables_it() {
+    for (limit, expected) in [(0, 4), (1, 3), (2, 2)] {
+        let pool = Pool::default();
+        let mut handler = RelayHandler::new(RelayOptions {
+            max_recent_event_ids: limit,
+            ..pool.options()
+        });
+        dispatch(&mut handler, subscription(), None);
+        for event in [event(), event(), addressed(), event()] {
+            assert!(pool.send(0, RelayItem::Event(event)));
+        }
+        assert_eq!(handler.poll(None).len(), expected);
+    }
+}
+
+#[test]
+fn targeted_echoes_recheck_the_recipient_on_replay_and_coalesce_network_copies() {
+    let pool = Pool::default();
+    let mut handler = RelayHandler::new(pool.options());
+    let recipient = "e".repeat(64);
+    handler.register_pubkey("reader", &recipient);
+    handler.handle_message("reader", &subscription(), None, &mut |_| unreachable!());
+    let publish = json!({"type":"relay.publish","id":"p","event":{
+        "kind":1,"content":"runtime coordinated","tags":[["p",recipient]],"created_at":NOW
+    }});
+    assert_eq!(dispatch(&mut handler, publish, None)[0]["ok"], true);
+    assert!(pool.send(0, RelayItem::Event(addressed())));
+    assert_eq!(
+        handler.poll(None),
+        [(
+            "reader".into(),
+            json!({"type":"relay.event","subId":"feed","result":{"event":addressed()}})
+        )]
+    );
+    handler.handle_message("other", &subscription(), None, &mut |_| {
+        panic!("buffered echo reached a different recipient")
+    });
+    handler.register_pubkey("other", &recipient);
+    let mut replayed = Vec::new();
+    handler.handle_message("other", &subscription(), None, &mut |event| {
+        replayed.push(event)
+    });
+    assert_eq!(replayed[0]["result"]["event"], addressed());
+}
+
+#[test]
+fn retired_or_scoped_readers_do_not_receive_local_echoes() {
+    let pool = Pool::default();
+    let mut handler = RelayHandler::new(pool.options());
+    handler.handle_message("reader", &subscription(), None, &mut |_| unreachable!());
+    let mut scoped = subscription();
+    scoped["relay"] = json!(HINT);
+    assert!(dispatch(&mut handler, scoped, Some(&authority())).is_empty());
+    let publish = json!({"type":"relay.publish","id":"p","event":{
+        "kind":1,"content":"runtime coordinated","tags":[],"created_at":NOW
+    }});
+    handler.handle_message("publisher", &publish, None, &mut |message| {
+        assert_eq!(message["ok"], true)
+    });
+    handler.destroy_window("reader");
+    assert!(handler.poll(None).is_empty());
+}
+
+#[test]
+fn the_cache_does_not_store_malformed_or_off_filter_pool_events() {
+    let pool = Pool::default();
+    let mut handler = RelayHandler::new(pool.options());
+    dispatch(&mut handler, subscription(), None);
+    assert!(pool.send(0, RelayItem::Event(json!({"kind":1}))));
+    assert!(pool.send(0, RelayItem::Event(json!({"id":"ignored","kind":0}))));
+    assert!(handler.poll(None).is_empty());
+    assert!(pool.0.lock().unwrap().writes.is_empty());
+}

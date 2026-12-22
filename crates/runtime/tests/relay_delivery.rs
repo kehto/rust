@@ -249,3 +249,26 @@ fn encrypted_deliveries_require_successful_decryption_before_forwarding() {
     message["result"]["event"]["content"] = json!("hello");
     assert_eq!(replies, [message]);
 }
+
+#[test]
+fn delayed_query_overflow_terminates_the_subscription_once_with_no_partial_data() {
+    let mut service = Service::default();
+    let mut handler = RelayHandler::new(RelayOptions {
+        max_query_events: 1,
+        ..Default::default()
+    });
+    service.dispatch(&mut handler, &query());
+    assert!(service.respond(&mut handler, delivery()).is_empty());
+    let mut second = delivery();
+    second["result"]["event"]["id"] = json!("xyz...");
+    assert_eq!(
+        service.respond(&mut handler, second),
+        [json!({"type":"relay.query.result","id":"c3","error":"relay query limit exceeded"})]
+    );
+    assert!(
+        service
+            .respond(&mut handler, json!({"type":"relay.eose"}))
+            .is_empty()
+    );
+    assert_eq!(service.closed.len(), 1);
+}

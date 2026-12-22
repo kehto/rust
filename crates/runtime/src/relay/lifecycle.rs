@@ -40,7 +40,7 @@ impl RelayHandler {
             self.buffer.close(&target.0, &target.1);
             if let Some(service) = service.filter(|_| reader.service) {
                 let close = json!({"type":"relay.close","subId":target.1,"id":target.1});
-                service.handle_message(&target.0, &close, &mut |_| {});
+                service.handle_message(&target.0, &close, &mut std::mem::drop);
             }
         }
     }
@@ -156,7 +156,7 @@ impl RelayHandler {
             .collect();
         for target in pending {
             self.publishes[&target].signal.cancel();
-            self.expire_publish(&target, &mut |_| {});
+            self.expire_publish(&target, &mut std::mem::drop);
         }
     }
 }

@@ -1,11 +1,11 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 
 use serde_json::{Value, json};
 
-use super::buffer::{Key, key};
+use super::buffer::{Key, key, local_recipient};
 use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
 use super::plan::{CANCELLED, filters, hint};
 use super::{
@@ -79,7 +79,8 @@ pub(super) struct Reader {
     pub scoped: bool,
     query: Option<Query>,
     filters: Vec<Value>,
-    seen: HashSet<String>,
+    seen: HashSet<Arc<str>>,
+    recent: VecDeque<Arc<str>>,
     deadline: Option<u64>,
     relay_urls: Vec<String>,
     inbox: Option<Inbox>,
@@ -94,20 +95,42 @@ impl Reader {
         self.deadline.is_some_and(|deadline| now >= deadline)
     }
 
-    fn event(&mut self, sub_id: &str, result: Value, send: &mut dyn FnMut(Value)) {
-        let Some(id) = result["event"]["id"].as_str() else {
-            return;
-        };
-        if !super::matches_any_filter(&result["event"], &self.filters)
-            || !self.seen.insert(id.into())
-        {
-            return;
-        }
+    fn accepts(&self, event: &Value) -> bool {
+        let id = text(event, "id");
+        !self.signal.aborted()
+            && !id.is_empty()
+            && !self.seen.contains(id)
+            && super::matches_any_filter(event, &self.filters)
+    }
+
+    fn event(
+        &mut self,
+        sub_id: &str,
+        result: Value,
+        options: &RelayOptions,
+        send: &mut dyn FnMut(Value),
+    ) -> bool {
+        let id: Arc<str> = text(&result["event"], "id").into();
         if let Some(query) = &mut self.query {
+            if query.events.len() >= options.max_query_events {
+                send(self.error(sub_id, "relay query limit exceeded"));
+                return true;
+            }
+            self.seen.insert(id);
             query.events.push(result);
         } else {
+            if options.max_recent_event_ids > 0 {
+                if self.recent.len() >= options.max_recent_event_ids
+                    && let Some(expired) = self.recent.pop_front()
+                {
+                    self.seen.remove(&expired);
+                }
+                self.seen.insert(id.clone());
+                self.recent.push_back(id);
+            }
             send(json!({"type":"relay.event","subId":sub_id,"result":result}));
         }
+        false
     }
 
     fn eose(&mut self, sub_id: &str, send: &mut dyn FnMut(Value)) -> bool {
@@ -180,6 +203,7 @@ impl RelayHandler {
             }),
             filters: filters.to_vec(),
             seen: HashSet::new(),
+            recent: VecDeque::new(),
             deadline: Some((self.options.now)().saturating_add(TIMEOUT_SECONDS)),
             relay_urls: plan.relay_urls.clone(),
             inbox: None,
@@ -190,10 +214,9 @@ impl RelayHandler {
         self.reads.insert(target.clone(), reader);
         // Unscoped cache entries have no proof of origin. A scoped subscription
         // may only receive events observed by the chosen transport.
-        if !scoped {
-            self.replay_local(&target, service.is_none() && !shell_only, send);
-        }
-        if self.reads[&target].signal.aborted() {
+        let finished =
+            !scoped && self.replay_local(&target, service.is_none() && !shell_only, send);
+        if finished || self.reads[&target].signal.aborted() {
             self.close_read(&target, service);
         } else if let Some(handler) = service {
             let mut finished = false;
@@ -210,13 +233,15 @@ impl RelayHandler {
         }
     }
 
-    fn replay_local(&mut self, target: &Key, use_cache: bool, send: &mut dyn FnMut(Value)) {
+    fn replay_local(&mut self, target: &Key, use_cache: bool, send: &mut dyn FnMut(Value)) -> bool {
         let reader = &self.reads[target];
+        let recipient = self.pubkeys.get(&target.0).map(String::as_str);
         let mut events: Vec<_> = self
             .buffer
             .get_buffered_events()
             .iter()
-            .filter(|event| super::matches_any_filter(event, &reader.filters))
+            .filter(|event| local_recipient(event).is_none_or(|key| recipient == Some(key)))
+            .filter(|event| reader.accepts(event))
             .cloned()
             .collect();
         if use_cache
@@ -229,9 +254,9 @@ impl RelayHandler {
         {
             events.extend(cached);
         }
-        for event in events {
-            self.read_event(target, create_relay_event_result(event, None), send);
-        }
+        events
+            .into_iter()
+            .any(|event| self.read_event(target, create_relay_event_result(event, None), send))
     }
 
     fn open_pool(&mut self, target: &Key, shell_only: bool, send: &mut dyn FnMut(Value)) {
@@ -291,6 +316,13 @@ impl RelayHandler {
                     return true;
                 }
                 RelayItem::Event(event) => {
+                    if text(&event, "id").is_empty()
+                        || !super::matches_any_filter(&event, &reader.filters)
+                    {
+                        continue;
+                    }
+                    // A fresh observation may refresh the cache even when a
+                    // previous copy was already delivered by the local reader.
                     let result = create_relay_event_result_with_hints(event, &reader.relay_urls);
                     if let Some(cache) = self
                         .options
@@ -300,7 +332,9 @@ impl RelayHandler {
                     {
                         cache.store(&result["event"]);
                     }
-                    self.read_event(target, result, send);
+                    if self.read_event(target, result, send) {
+                        return true;
+                    }
                 }
             }
         }
@@ -341,7 +375,7 @@ impl RelayHandler {
                     if !message["result"]["event"].is_object() {
                         self.warn_once(CARRIER_WARNING);
                     }
-                    self.read_event(target, result, send);
+                    return self.read_event(target, result, send);
                 }
             }
             _ => {}
@@ -366,11 +400,16 @@ impl RelayHandler {
         true
     }
 
-    fn read_event(&mut self, target: &Key, mut result: Value, send: &mut dyn FnMut(Value)) {
-        if self.reads[target].signal.aborted()
+    pub(super) fn read_event(
+        &mut self,
+        target: &Key,
+        mut result: Value,
+        send: &mut dyn FnMut(Value),
+    ) -> bool {
+        if !self.reads[target].accepts(&result["event"])
             || !self.decrypt_received(&target.0, &mut result["event"])
         {
-            return;
+            return false;
         }
         if let Some(resources) = result["sidecar"]["resources"].as_array() {
             let allowed = self.options.allow_resource.as_ref();
@@ -383,8 +422,9 @@ impl RelayHandler {
             result =
                 create_relay_event_result(result["event"].take(), Some(result["sidecar"].take()));
         }
-        if let Some(reader) = self.reads.get_mut(target).filter(|r| !r.signal.aborted()) {
-            reader.event(&target.1, result, send);
-        }
+        self.reads
+            .get_mut(target)
+            .filter(|r| !r.signal.aborted())
+            .is_some_and(|reader| reader.event(&target.1, result, &self.options, send))
     }
 }

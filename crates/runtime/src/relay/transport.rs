@@ -156,6 +156,14 @@ pub struct RelayOptions {
     pub replay_window_seconds: u64,
     /// Maximum pending adapter notifications per reader, including synchronous bursts.
     pub queue_capacity: usize,
+    /// Number of recent event IDs remembered per live subscription. Default 4096.
+    /// After eviction, an ID may be delivered again. Zero disables deduplication
+    /// on live subscriptions. Queries deduplicate over their entire lifetime.
+    pub max_recent_event_ids: usize,
+    /// Limit on unique results in one query. Default 4096. Unlike the web
+    /// implementation, an oversized query fails with `relay query limit exceeded`
+    /// and releases its reader without returning a partial result set.
+    pub max_query_events: usize,
     /// Receives rate-limited warnings with no request data.
     pub warn: Box<dyn FnMut(&'static str) + Send>,
 }
@@ -184,6 +192,8 @@ impl Default for RelayOptions {
             ring_buffer_size: RING_BUFFER_SIZE,
             replay_window_seconds: 30,
             queue_capacity: 4096,
+            max_recent_event_ids: 4096,
+            max_query_events: 4096,
             warn: Box::new(|message| eprintln!("{message}")),
         }
     }
