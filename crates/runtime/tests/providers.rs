@@ -123,3 +123,101 @@ fn a_standby_provider_cannot_receive_requests_or_cancel_the_active_session() {
             .is_empty()
     );
 }
+
+// NAP-RELAY #2 at 9f30b35 leaves network selection to the shell. Failure
+// envelopes captured from a planner-only provider on kehto/web cce65053.
+#[test]
+fn planner_only_services_must_never_ignore_the_approved_destination_snapshot() {
+    struct Planner(Vec<Value>);
+    impl ServiceHandler for Planner {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("relay", "1")
+        }
+
+        fn plan_relay_operation(
+            &mut self,
+            _: &str,
+            message: &Value,
+        ) -> Option<Result<RelayOperationPlan, String>> {
+            Some(Ok(RelayOperationPlan {
+                operation: message["type"].as_str().unwrap()[6..].to_string(),
+                relay_urls: vec!["wss://relay.example".into()],
+                local_only: false,
+            }))
+        }
+
+        fn handle_message(&mut self, _: &str, message: &Value, _: &mut dyn FnMut(Value)) {
+            self.0.push(message.clone());
+        }
+    }
+
+    struct Signer;
+    impl RelaySigner for Signer {
+        fn sign_event(&mut self, _: &str, event: &Value) -> Result<Value, String> {
+            let mut signed = event.clone();
+            signed["id"] = json!("a".repeat(64));
+            Ok(signed)
+        }
+    }
+
+    let warnings = Arc::new(Mutex::new(Vec::new()));
+    let observed = warnings.clone();
+    let mut handler = RelayHandler::new(RelayOptions {
+        now: Box::new(|| 1_234_567_890),
+        warn: Box::new(move |warning| observed.lock().unwrap().push(warning)),
+        signer: Some(Box::new(Signer)),
+        ..Default::default()
+    });
+    let mut planner = Planner(Vec::new());
+    let mut replies = Vec::new();
+    for message in [
+        json!({"type":"relay.subscribe","id":"r","subId":"news","filters":[{"kinds":[1]}]}),
+        json!({"type":"relay.publish","id":"write","event":{"kind":1,"content":"hello","created_at":1_234_567_890,"tags":[]}}),
+        json!({"type":"relay.query","id":"read","filters":[{"kinds":[1]}]}),
+    ] {
+        handler.handle_message("active", &message, Some(&mut planner), &mut |reply| {
+            replies.push(reply)
+        });
+    }
+    assert!(planner.0.is_empty());
+    assert_eq!(
+        replies,
+        [
+            json!({"type":"relay.closed","subId":"news","reason":"relay service requires explicit planned execution"}),
+            json!({"type":"relay.publish.result","id":"write","ok":false,"error":"relay operation requires explicit planned execution"}),
+            json!({"type":"relay.query.result","id":"read","error":"relay service requires explicit planned execution"}),
+        ]
+    );
+    let warnings = warnings.lock().unwrap();
+    let mut missing = warnings
+        .iter()
+        .filter(|w| w.contains("FW-RELAY-SERVICE-LEGACY-001"));
+    let first = missing.next().unwrap();
+    assert!(first.contains("execute_relay_operation"));
+    assert!(first.contains("once per relay handler"));
+    assert!(missing.next().is_none());
+    assert!(handler.get_subscriptions().is_empty());
+
+    // Neither an empty destination list nor a mismatched local flag alone
+    // makes a plan safe to pass to the ordinary local handler.
+    let msg = json!({"type":"relay.subscribe","subId":"other","filters":[]});
+    for (local_only, relay_urls) in [(false, vec![]), (true, vec!["wss://relay.example".into()])] {
+        let plan = RelayOperationPlan {
+            operation: "subscribe".into(),
+            local_only,
+            relay_urls,
+        };
+        replies.clear();
+        planner.execute_relay_operation(
+            "active",
+            &msg,
+            &plan,
+            &ApprovalSignal::default(),
+            &mut |reply| replies.push(reply),
+        );
+        assert_eq!(replies.len(), 1);
+        assert_eq!(replies[0]["type"], "relay.closed");
+        assert_eq!(replies[0]["subId"], "other");
+    }
+    assert!(planner.0.is_empty());
+}

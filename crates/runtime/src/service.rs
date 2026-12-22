@@ -164,24 +164,32 @@ pub trait ServiceHandler: Send {
         None
     }
 
-    /// Execute only the approved plan. Services with dynamic relay selection
-    /// should consume the supplied destinations. Carry the signal through
-    /// workers and check it before each network effect or delayed reply.
+    /// Execute only the approved plan. The default delegates local work with
+    /// no destinations to [`Self::handle_message`]. A network service must
+    /// implement this method and use the supplied destination snapshot.
+    /// Carry the signal through workers and check it before each network
+    /// effect or delayed reply.
     fn execute_relay_operation(
         &mut self,
         window_id: &str,
         message: &Value,
-        _plan: &RelayOperationPlan,
+        plan: &RelayOperationPlan,
         signal: &crate::ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
-        if !signal.aborted() {
-            self.handle_message(window_id, message, &mut |reply| {
-                if !signal.aborted() {
-                    send(reply);
-                }
-            });
+        if signal.aborted() {
+            return;
         }
+        // Ordinary message handlers cannot see which relays were approved.
+        if !plan.local_only || !plan.relay_urls.is_empty() {
+            send(crate::relay::missing_relay_executor(message));
+            return;
+        }
+        self.handle_message(window_id, message, &mut |reply| {
+            if !signal.aborted() {
+                send(reply);
+            }
+        });
     }
 }
 

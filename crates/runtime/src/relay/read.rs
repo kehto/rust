@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::buffer::{Key, key, local_recipient};
 use super::failure::service_call;
 use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
-use super::plan::{CANCELLED, filters, hint};
+use super::plan::{CANCELLED, SERVICE_WARNING, UNPLANNED, filters, hint};
 use super::{
     RelayItem, RelayOptions, RelaySubscriptionHandle, create_relay_event_result,
     create_relay_event_result_with_hints, is_shell_kind_query, relay_event_result_from_carrier,
@@ -379,7 +379,15 @@ impl RelayHandler {
         match text(message, "type") {
             "relay.eose" => return self.end_read(target, send),
             "relay.closed" => {
-                if reader.query.is_some() {
+                if message["reason"] == UNPLANNED {
+                    send(reader.error(&target.1, UNPLANNED));
+                    // No service reader was started. Its ordinary handler
+                    // must not see a synthetic close for a different stream.
+                    if let Some(reader) = self.reads.get_mut(target) {
+                        reader.service = false;
+                    }
+                    self.warn_once(SERVICE_WARNING);
+                } else if reader.query.is_some() {
                     send(reader.error(&target.1, "relay query closed"));
                 } else {
                     send(message.clone());

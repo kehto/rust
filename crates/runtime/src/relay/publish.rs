@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use super::buffer::{Key, key};
 use super::failure::service_call;
 use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
-use super::plan::CANCELLED;
+use super::plan::{CANCELLED, NO_PUBLISH_PLAN, SERVICE_WARNING};
 use super::read::TIMEOUT_SECONDS;
 use super::{RELAY_SERVICE_UNAVAILABLE, RelayEncryption};
 use crate::{ApprovalSignal, RelayOperationPlan};
@@ -231,6 +231,9 @@ impl RelayHandler {
                 .or_else(|| response["message"].as_str())
                 .unwrap_or("publish failed"))
         };
+        if result == Err(NO_PUBLISH_PLAN) && self.publishes.contains_key(target) {
+            self.warn_once(SERVICE_WARNING);
+        }
         self.settle_publish(target, result, false, send);
     }
 

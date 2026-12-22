@@ -85,6 +85,14 @@ pub(super) fn text<'a>(message: &'a Value, field: &str) -> &'a str {
     message[field].as_str().unwrap_or_default()
 }
 
+pub(crate) fn missing_relay_executor(message: &Value) -> Value {
+    let reason = match text(message, "type") {
+        "relay.publish" | "relay.publishEncrypted" => NO_PUBLISH_PLAN,
+        _ => UNPLANNED,
+    };
+    failure(message, reason)
+}
+
 pub(super) fn failure(message: &Value, reason: &str) -> Value {
     let id = text(message, "id");
     match text(message, "type") {

@@ -121,6 +121,9 @@ Relay services receive the approved destinations and an `ApprovalSignal`
 in `execute_relay_operation`. Keep a clone for deferred work. Check it
 before opening a connection or publishing an event. Closing a reader,
 settling a publish or retiring the provider cancels its signal.
+Network providers must implement both planning and execution. The default
+execution method calls `handle_message` only for a local plan with an empty
+destination list. Otherwise the request gets a correlated failure.
 
 Declare extension requests and pushes by exact type in `message_capabilities`
 and `push_capabilities`. Expose the extension explicitly on the session.

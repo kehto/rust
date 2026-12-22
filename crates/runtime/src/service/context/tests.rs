@@ -526,6 +526,47 @@ fn boxed_services_preserve_hook_defaults_and_callbacks() {
 }
 
 #[test]
+fn default_relay_execution_requires_a_local_plan_and_stops_on_cancellation() {
+    struct LocalReader(ApprovalSignal);
+    impl ServiceHandler for LocalReader {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("relay", "1")
+        }
+
+        fn handle_message(&mut self, _: &str, msg: &Value, send: &mut dyn FnMut(Value)) {
+            send(json!({"type":"relay.eose","subId":msg["subId"]}));
+            self.0.cancel();
+            send(json!({"type":"relay.closed","subId":msg["subId"]}));
+        }
+    }
+
+    let signal = ApprovalSignal::default();
+    let mut service: Box<dyn ServiceHandler> = Box::new(LocalReader(signal.clone()));
+    let message = json!({"type":"relay.subscribe","subId":"news","filters":[{"kinds":[1]}]});
+    let mut plan = crate::RelayOperationPlan {
+        operation: "subscribe".into(),
+        relay_urls: vec!["wss://relay.example".into()],
+        local_only: false,
+    };
+    let mut replies = Vec::new();
+    service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
+    assert_eq!(
+        replies,
+        [json!({
+            "type":"relay.closed","subId":"news","reason":"relay service requires explicit planned execution"
+        })]
+    );
+    assert!(!signal.aborted());
+
+    plan.local_only = true;
+    plan.relay_urls.clear();
+    replies.clear();
+    service.execute_relay_operation("t", &message, &plan, &signal, &mut |r| replies.push(r));
+    assert_eq!(replies, [json!({"type":"relay.eose","subId":"news"})]);
+    assert!(signal.aborted());
+}
+
+#[test]
 fn extension_delivery_needs_the_explicit_domain_and_an_attached_service() {
     let c =
         ServiceRuntimeContext::new(None, BTreeMap::from([("clock.tick".into(), None)]), "clock");
