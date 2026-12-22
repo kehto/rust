@@ -1,11 +1,9 @@
 //! Relay execution lifetimes across asynchronous worker planning and cancellation.
 
-use kehto_runtime::{
-    ApprovalSignal, RelayOperationPlan, RelayPlanningServiceHandler, ServiceDescriptor,
-    ServiceHandler,
-};
 use kehto_shell::{
-    ForwardedService, RuntimeWorkerPolicy, ServiceWorkerOptions, start_service_worker,
+    ApprovalSignal, ForwardedService, RelayOperationPlan, RelayPlanningServiceHandler,
+    RuntimeWorkerPolicy, ServiceDescriptor, ServiceHandler, ServiceWorkerOptions,
+    is_relay_planning_service_handler, start_service_worker,
 };
 use serde_json::{Value, json};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -542,6 +540,7 @@ fn a_withdrawn_executor_cannot_return_a_plan_or_fall_back_to_generic_dispatch() 
         },
         0.0,
     );
+    assert!(is_relay_planning_service_handler(&mut service));
     let planner = service.relay_planner().unwrap();
     let mut pending = planner
         .plan_relay_operation_async("w", &sub("late"))
