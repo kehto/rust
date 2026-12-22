@@ -1,0 +1,901 @@
+[
+  {
+    "domain": "ble",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-BLE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 62,
+      "sha": "b46b86913c23",
+      "path": "naps/NAP-BLE.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "ble.open",
+      "ble.services",
+      "ble.read",
+      "ble.write",
+      "ble.subscribe",
+      "ble.unsubscribe",
+      "ble.close"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "blossom",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-BLOSSOM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 71,
+      "sha": "5e74daa4",
+      "path": "naps/NAP-BLOSSOM.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "blossom.check",
+      "blossom.get",
+      "blossom.checkUpload",
+      "blossom.upload",
+      "blossom.mirror",
+      "blossom.checkMedia",
+      "blossom.media",
+      "blossom.list",
+      "blossom.delete",
+      "blossom.servers",
+      "blossom.addServer",
+      "blossom.removeServer",
+      "blossom.reorderServers"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "capture",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-CAPTURE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 94,
+      "sha": "438b37612cd3",
+      "path": "naps/NAP-CAPTURE.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "capture.info",
+      "capture.start",
+      "capture.status",
+      "capture.stop",
+      "capture.cancel",
+      "capture.release"
+    ],
+    "pushes": [
+      "capture.changed"
+    ]
+  },
+  {
+    "domain": "catalog",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-CATALOG",
+      "status": "draft",
+      "source": "pr",
+      "pr": 95,
+      "sha": "1020ae53",
+      "path": "naps/NAP-CATALOG.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "catalog.get"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "common",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-COMMON",
+      "status": "draft",
+      "source": "pr",
+      "pr": 67,
+      "sha": "8cd0eae85505",
+      "path": "naps/NAP-COMMON.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "common.encodeNip19",
+      "common.decodeNip19",
+      "common.getProfile",
+      "common.follows",
+      "common.follow",
+      "common.unfollow",
+      "common.react",
+      "common.report"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "config",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-CONFIG",
+      "status": "draft",
+      "source": "pr",
+      "pr": 14,
+      "sha": "bed9cb5b",
+      "path": "naps/NAP-CONFIG.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "config.registerSchema",
+      "config.get",
+      "config.subscribe",
+      "config.unsubscribe",
+      "config.openSettings"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "count",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-COUNT",
+      "status": "draft",
+      "source": "pr",
+      "pr": 69,
+      "sha": "9353a0c6c02c",
+      "path": "naps/NAP-COUNT.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "count.query"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "cvm",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-CVM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 31,
+      "sha": "28cf1bdb5c64",
+      "path": "naps/NAP-CVM.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "cvm.discover",
+      "cvm.request",
+      "cvm.close",
+      "cvm.registry.list",
+      "cvm.registry.has",
+      "cvm.registry.describe",
+      "cvm.registry.call"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "display",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-DISPLAY",
+      "status": "draft",
+      "source": "pr",
+      "pr": 97,
+      "sha": "2c2e1b5ca384",
+      "path": "naps/NAP-DISPLAY.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "display.list",
+      "display.push"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "dm",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-DM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 74,
+      "sha": "2c4e4423f40e",
+      "path": "naps/NAP-DM.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "dm.status",
+      "dm.conversations",
+      "dm.messages",
+      "dm.send",
+      "dm.subscribe",
+      "dm.unsubscribe"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "fs",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-FS",
+      "status": "draft",
+      "source": "pr",
+      "pr": 88,
+      "sha": "bd1b9e91",
+      "path": "naps/NAP-FS.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "fs.info",
+      "fs.pickFile",
+      "fs.pickFiles",
+      "fs.pickDirectory",
+      "fs.pickSaveFile",
+      "fs.stat",
+      "fs.list",
+      "fs.read",
+      "fs.write",
+      "fs.mkdir",
+      "fs.remove",
+      "fs.move",
+      "fs.watch",
+      "fs.unwatch"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "gamepad",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-GAMEPAD",
+      "status": "draft",
+      "source": "pr",
+      "pr": 130,
+      "sha": "0b28f77e3dfa",
+      "path": "naps/NAP-GAMEPAD.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "gamepad.subscribe",
+      "gamepad.unsubscribe"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "git",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-GIT",
+      "status": "draft",
+      "source": "pr",
+      "pr": 137,
+      "sha": "a73bf8de",
+      "path": "naps/NAP-GIT.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "git.open",
+      "git.close",
+      "git.refs",
+      "git.get",
+      "git.read",
+      "git.createCommit",
+      "git.updateRef",
+      "git.fetch",
+      "git.push",
+      "git.propose"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "hashtree",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-HASHTREE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 73,
+      "sha": "67997706",
+      "path": "naps/NAP-HASHTREE.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "hashtree.capabilities",
+      "hashtree.parseRef",
+      "hashtree.resolve",
+      "hashtree.stat",
+      "hashtree.list",
+      "hashtree.read",
+      "hashtree.putBytes",
+      "hashtree.putTree",
+      "hashtree.publishRoot",
+      "hashtree.pickFiles",
+      "hashtree.importFiles",
+      "hashtree.exportFiles",
+      "hashtree.pins",
+      "hashtree.pin",
+      "hashtree.unpin",
+      "hashtree.job",
+      "hashtree.cancel"
+    ],
+    "pushes": [
+      "hashtree.progress",
+      "hashtree.done",
+      "hashtree.error"
+    ]
+  },
+  {
+    "domain": "identity",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-IDENTITY",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f",
+      "path": "naps/NAP-IDENTITY.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "identity.getPublicKey",
+      "identity.getRelays",
+      "identity.getProfile",
+      "identity.getFollows",
+      "identity.getList",
+      "identity.getZaps",
+      "identity.getMutes",
+      "identity.getBlocked",
+      "identity.getBadges"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "inc",
+    "kind": "runtime-owned",
+    "spec": {
+      "nap": "NAP-INC",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f",
+      "path": "naps/NAP-INC.md"
+    },
+    "routes": [],
+    "pushes": []
+  },
+  {
+    "domain": "intent",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-INTENT",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f",
+      "path": "naps/NAP-INTENT.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "intent.invoke",
+      "intent.available",
+      "intent.handlers"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "keys",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-KEYS",
+      "status": "draft",
+      "source": "pr",
+      "pr": 9,
+      "sha": "f3292a15479a5a99520e89176abba51d6d9a9cef",
+      "path": "naps/NAP-KEYS.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "keys.forward",
+      "keys.registerAction",
+      "keys.unregisterAction"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "link",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-LINK",
+      "status": "draft",
+      "source": "pr",
+      "pr": 53,
+      "sha": "100e5c939ae6",
+      "path": "naps/NAP-LINK.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "link.open"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "lists",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-LISTS",
+      "status": "draft",
+      "source": "pr",
+      "pr": 68,
+      "sha": "7cf00cdb7bca",
+      "path": "naps/NAP-LISTS.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "lists.supported",
+      "lists.add",
+      "lists.remove"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "location",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-LOCATION",
+      "status": "draft",
+      "source": "pr",
+      "pr": 125,
+      "sha": "24d2039cf2d1",
+      "path": "naps/NAP-LOCATION.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "location.subscribe",
+      "location.unsubscribe",
+      "location.permission",
+      "location.current"
+    ],
+    "pushes": [
+      "location.state",
+      "location.position"
+    ]
+  },
+  {
+    "domain": "media",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-MEDIA",
+      "status": "draft",
+      "source": "pr",
+      "pr": 10,
+      "sha": "7806f4385302",
+      "path": "naps/NAP-MEDIA.md"
+    },
+    "version": "1.2.0",
+    "routes": [
+      "media.session.create",
+      "media.session.update",
+      "media.session.destroy",
+      "media.state",
+      "media.capabilities",
+      "media.command"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "motion",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-MOTION",
+      "status": "draft",
+      "source": "pr",
+      "pr": 124,
+      "sha": "3069a945271f",
+      "path": "naps/NAP-MOTION.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "motion.subscribe",
+      "motion.unsubscribe",
+      "motion.permission"
+    ],
+    "pushes": [
+      "motion.state",
+      "motion.sample"
+    ]
+  },
+  {
+    "domain": "navigation",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-NAVIGATION",
+      "status": "draft",
+      "source": "pr",
+      "pr": 126,
+      "sha": "9a4b179ea5fe",
+      "path": "naps/NAP-NAVIGATION.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "navigation.report",
+      "navigation.get"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "notify",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-NOTIFY",
+      "status": "draft",
+      "source": "pr",
+      "pr": 11,
+      "sha": "67877ef6",
+      "path": "naps/NAP-NOTIFY.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "notify.send",
+      "notify.dismiss",
+      "notify.badge",
+      "notify.channel.register",
+      "notify.permission.request"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "nzb",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-NZB",
+      "status": "draft",
+      "source": "pr",
+      "pr": 136,
+      "sha": "3a426fe433d4",
+      "path": "naps/NAP-NZB.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "nzb.downloaders",
+      "nzb.add",
+      "nzb.jobs",
+      "nzb.status",
+      "nzb.control",
+      "nzb.files",
+      "nzb.read"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "outbox",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-OUTBOX",
+      "status": "draft",
+      "source": "pr",
+      "pr": 32,
+      "sha": "8865f73d52a4",
+      "path": "naps/NAP-OUTBOX.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "outbox.getEvent",
+      "outbox.query",
+      "outbox.subscribe",
+      "outbox.close",
+      "outbox.publish",
+      "outbox.resolveRelays"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "pow",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-POW",
+      "status": "draft",
+      "source": "pr",
+      "pr": 39,
+      "sha": "d85b4252f26f",
+      "path": "naps/NAP-POW.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "pow.mine",
+      "pow.mineAndPublish",
+      "pow.queue",
+      "pow.job",
+      "pow.hashrate",
+      "pow.cancel",
+      "pow.pause",
+      "pow.resume"
+    ],
+    "pushes": [
+      "pow.state",
+      "pow.progress",
+      "pow.done",
+      "pow.error"
+    ]
+  },
+  {
+    "domain": "relay",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-RELAY",
+      "status": "draft",
+      "source": "pr",
+      "pr": 2,
+      "sha": "9f30b3505335",
+      "path": "naps/NAP-RELAY.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "relay.subscribe",
+      "relay.close",
+      "relay.publish",
+      "relay.publishEncrypted",
+      "relay.query"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "resource",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-RESOURCE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 80,
+      "sha": "ae5b9c64",
+      "path": "naps/NAP-RESOURCE.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "resource.info",
+      "resource.bytes",
+      "resource.bytesMany",
+      "resource.cancel"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "serial",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-SERIAL",
+      "status": "draft",
+      "source": "pr",
+      "pr": 61,
+      "sha": "0c6e88ab8003",
+      "path": "naps/NAP-SERIAL.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "serial.open",
+      "serial.write",
+      "serial.close"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "shell",
+    "kind": "runtime-owned",
+    "spec": {
+      "nap": "NAP-SHELL",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f",
+      "path": "naps/NAP-SHELL.md"
+    },
+    "routes": [],
+    "pushes": []
+  },
+  {
+    "domain": "soulseek",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-SOULSEEK",
+      "status": "draft",
+      "source": "pr",
+      "pr": 135,
+      "sha": "892ed8d4909c",
+      "path": "naps/NAP-SOULSEEK.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "soulseek.info",
+      "soulseek.search",
+      "soulseek.browse",
+      "soulseek.results",
+      "soulseek.stop",
+      "soulseek.download",
+      "soulseek.transfers",
+      "soulseek.status",
+      "soulseek.pause",
+      "soulseek.resume",
+      "soulseek.cancel",
+      "soulseek.read",
+      "soulseek.save",
+      "soulseek.release"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "storage",
+    "kind": "adapter",
+    "spec": {
+      "nap": "NAP-STORAGE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 3,
+      "sha": "4f4cf0ca",
+      "path": "naps/NAP-STORAGE.md"
+    },
+    "routes": [],
+    "pushes": []
+  },
+  {
+    "domain": "system",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-SYSTEM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 64,
+      "sha": "43a112db9d1c",
+      "path": "naps/NAP-SYSTEM.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "system.naps",
+      "system.services",
+      "system.relays",
+      "system.eventCache",
+      "system.media",
+      "system.nappletStorage",
+      "system.scopes",
+      "system.scope"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "theme",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-THEME",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f",
+      "path": "naps/NAP-THEME.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "theme.get"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "torrent",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-TORRENT",
+      "status": "draft",
+      "source": "pr",
+      "pr": 72,
+      "sha": "bc99787e3cf0",
+      "path": "naps/NAP-TORRENT.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "torrent.capabilities",
+      "torrent.pickFiles",
+      "torrent.add",
+      "torrent.status",
+      "torrent.jobs",
+      "torrent.files",
+      "torrent.selectFiles",
+      "torrent.pause",
+      "torrent.resume",
+      "torrent.remove",
+      "torrent.metadata",
+      "torrent.read",
+      "torrent.exportMetainfo",
+      "torrent.saveFile",
+      "torrent.openFile",
+      "torrent.cancel",
+      "torrent.update"
+    ],
+    "pushes": [
+      "torrent.state",
+      "torrent.progress",
+      "torrent.error",
+      "torrent.read.result"
+    ]
+  },
+  {
+    "domain": "upload",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-UPLOAD",
+      "status": "draft",
+      "source": "pr",
+      "pr": 33,
+      "sha": "f5cc981e",
+      "path": "naps/NAP-UPLOAD.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "upload.info",
+      "upload.upload",
+      "upload.status"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "value",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-VALUE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 30,
+      "sha": "e468764d9f8a",
+      "path": "naps/NAP-VALUE.md"
+    },
+    "version": "0.1.0",
+    "routes": [
+      "value.quote",
+      "value.send",
+      "value.status"
+    ],
+    "pushes": [
+      "value.status.changed"
+    ]
+  },
+  {
+    "domain": "webrtc",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-WEBRTC",
+      "status": "draft",
+      "source": "pr",
+      "pr": 59,
+      "sha": "fb4dd6f0e629",
+      "path": "naps/NAP-WEBRTC.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "webrtc.open",
+      "webrtc.send",
+      "webrtc.sendBytes",
+      "webrtc.close"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "worker",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-WORKER",
+      "status": "draft",
+      "source": "pr",
+      "pr": 107,
+      "sha": "597ce9932f3627d216ff43d1dfc716e1164094c5",
+      "path": "naps/NAP-WORKER.md"
+    },
+    "version": "1.0.0",
+    "routes": [
+      "worker.info",
+      "worker.create",
+      "worker.post",
+      "worker.send",
+      "worker.terminate"
+    ],
+    "pushes": [
+      "worker.message",
+      "worker.error",
+      "worker.closed"
+    ]
+  }
+]
