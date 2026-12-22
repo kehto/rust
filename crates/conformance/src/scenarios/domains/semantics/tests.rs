@@ -65,3 +65,47 @@ fn unrecognized_rules_and_malformed_domain_payloads_do_not_pass() {
     case.id = "gamepad/future".into();
     assert!(!push(&case, &json!({"pads":[]}), &BTreeMap::new()));
 }
+
+#[test]
+fn device_pushes_bind_the_trigger_payload_and_prior_session() {
+    let peer = &fixture("webrtc/open-direct").envelope["request"]["scope"]["pubkey"];
+    let mut replies = BTreeMap::new();
+    replies.insert(
+        "webrtc/open-direct".into(),
+        json!({"session":{"id":"session","scope":{"pubkey":peer}}}),
+    );
+    let find = |id: &str| PUSHES.iter().find(|row| row.id == id).unwrap();
+    let rtc = find("webrtc/event-message");
+    let payload = &rtc.trigger.as_ref().unwrap().payload["payload"];
+    let mut message =
+        json!({"event":{"type":"message","from":peer,"sessionId":"session","payload":payload}});
+    assert!(push(rtc, &message, &replies));
+    message["event"]["from"] = json!("a".repeat(64));
+    assert!(!push(rtc, &message, &replies));
+    message["event"]["from"] = peer.clone();
+    message["event"]["payload"] = Value::Null;
+    assert!(!push(rtc, &message, &replies));
+    for (id, kind, opening) in [
+        ("serial/event-data", "data", "serial/open-for-event"),
+        ("ble/event-notification", "notification", "ble/open"),
+    ] {
+        let case = find(id);
+        replies.insert(opening.into(), json!({"session":{"id":"active"}}));
+        let data = &case.trigger.as_ref().unwrap().payload["data"];
+        let mut event = json!({"event":{
+            "type":kind,"sessionId":"active","data":data,
+            "target":fixture("ble/subscribe").envelope["target"]
+        }});
+        assert!(push(case, &event, &replies));
+        event["event"]["data"] = json!([256]);
+        assert!(!push(case, &event, &replies));
+        event["event"]["data"] = data.clone();
+        event["event"]["target"] = json!({});
+        event["event"]["sessionId"] = json!("old");
+        assert!(!push(case, &event, &replies));
+        if kind == "notification" {
+            event["event"]["sessionId"] = json!("active");
+            assert!(!push(case, &event, &replies));
+        }
+    }
+}

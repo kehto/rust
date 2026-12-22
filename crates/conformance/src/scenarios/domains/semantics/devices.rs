@@ -107,7 +107,16 @@ fn gamepad(name: &str, event: &Value) -> bool {
         })
 }
 
-pub(super) fn push(name: &str, push: &Value, replies: &BTreeMap<String, Value>) -> bool {
+pub(super) fn push(
+    case: &crate::PushCase,
+    push: &Value,
+    replies: &BTreeMap<String, Value>,
+) -> bool {
+    let name = case.id.as_str();
+    let input = case
+        .trigger
+        .as_ref()
+        .map_or(&Value::Null, |trigger| &trigger.payload);
     let prior = |id: &str| replies.get(id).unwrap_or(&Value::Null);
     let event = &push["event"];
     match name {
@@ -120,16 +129,20 @@ pub(super) fn push(name: &str, push: &Value, replies: &BTreeMap<String, Value>) 
             event["type"] == "data"
                 && event["sessionId"] == prior("serial/open-for-event")["session"]["id"]
                 && event["data"].is_array()
+                && event["data"] == input["data"]
         }
         "ble/event-notification" => {
             event["type"] == "notification"
                 && event["sessionId"] == prior("ble/open")["session"]["id"]
                 && event["data"].is_array()
-                && event["target"].is_object()
+                && event["data"] == input["data"]
+                && event["target"] == super::super::runner::case("ble/subscribe").envelope["target"]
         }
         "webrtc/event-message" => {
             event["type"] == "message"
                 && key(&event["from"])
+                && event["from"] == prior("webrtc/open-direct")["session"]["scope"]["pubkey"]
+                && event["payload"] == input["payload"]
                 && event["sessionId"] == prior("webrtc/open-direct")["session"]["id"]
         }
         "webrtc/event-closed-on-revoke" => {

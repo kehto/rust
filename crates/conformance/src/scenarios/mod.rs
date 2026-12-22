@@ -34,6 +34,12 @@ fn scenario(
     }
 }
 
+fn valid_theme(theme: &Value) -> bool {
+    ["background", "text", "primary"]
+        .iter()
+        .all(|field| theme["colors"][field].is_string())
+}
+
 fn assess(observed: bool, success: &str, failure: &str) -> CheckOutcome {
     if observed {
         pass(success)

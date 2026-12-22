@@ -102,6 +102,10 @@ fn canonical(item: &OperationCase, message: &Value) -> bool {
     if item.message_type() == "gamepad.subscribe" {
         return kind == "gamepad.state" && message.get("id").is_none();
     }
+    // A policy fallback still has to satisfy the NAP-THEME wire schema.
+    if item.message_type() == "theme.get" && !super::valid_theme(&message["theme"]) {
+        return false;
+    }
     let resource_error = item.message_type().starts_with("resource.")
         && kind == format!("{}.error", item.message_type());
     message["id"] == item.envelope["id"] && (item.reply.as_deref() == Some(kind) || resource_error)

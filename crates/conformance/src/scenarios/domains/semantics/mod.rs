@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use super::super::valid_theme;
 use crate::{OperationCase, PushCase};
 
 fn text(value: &Value) -> bool {
@@ -25,12 +26,6 @@ fn key(value: &Value) -> bool {
             && s.bytes()
                 .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
     })
-}
-
-fn colors(theme: &Value) -> bool {
-    ["background", "text", "primary"]
-        .iter()
-        .all(|field| theme["colors"][field].is_string())
 }
 
 fn settings(theme: &str) -> Value {
@@ -69,7 +64,7 @@ pub(super) fn operation(
         "inc/channel-open-unknown" => {
             text(&response["error"]) && response.get("channelId").is_none()
         }
-        "theme/get" => colors(&response["theme"]),
+        "theme/get" => valid_theme(&response["theme"]),
         "config/registerSchema-pattern" => result("pattern-not-allowed"),
         "config/registerSchema-ref" => result("ref-not-allowed"),
         "config/registerSchema-too-deep" => result("schema-too-deep"),
@@ -106,7 +101,8 @@ pub(super) fn push(push: &PushCase, event: &Value, replies: &BTreeMap<String, Va
         }
         "identity/changed-sign-in" => key(&event["pubkey"]),
         "theme/changed" => {
-            colors(&event["theme"]) && event["theme"] == reply("theme/get-after-change")["theme"]
+            valid_theme(&event["theme"])
+                && event["theme"] == reply("theme/get-after-change")["theme"]
         }
         "relay/event" | "outbox/event" => {
             let item = &event["result"]["event"];
@@ -147,6 +143,6 @@ pub(super) fn push(push: &PushCase, event: &Value, replies: &BTreeMap<String, Va
                 && event["message"].get("id").is_some()
                 && reply("cvm/respond-server-request").get("message").is_none()
         }
-        _ => devices::push(&push.id, event, replies),
+        _ => devices::push(push, event, replies),
     }
 }

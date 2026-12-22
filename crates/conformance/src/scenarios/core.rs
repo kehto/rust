@@ -264,7 +264,7 @@ pub(super) fn shell(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, St
             independent.environment.domains == ["theme"]
                 && ctx.send("independent", &ready).is_empty()
                 && one(&query, "independent", "theme.get.result")
-                    .is_some_and(|v| v["theme"].is_object()),
+                    .is_some_and(|v| super::valid_theme(&v["theme"])),
             "A theme-only endpoint operated without a shell environment",
             "An endpoint without shell received an environment or could not query theme",
         ),
