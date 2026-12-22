@@ -1,4 +1,24 @@
 {
+  "callbacks": {
+    "persisted": [
+      {
+        "key": "napplet:acl",
+        "op": "set",
+        "error": "storage full"
+      },
+      {
+        "key": "napplet:manifest-cache",
+        "op": "remove",
+        "error": "storage full"
+      }
+    ],
+    "stopped": [
+      {
+        "name": "theme",
+        "detail": "KEHTO_SERVICE_WORKER_FAILED: service unavailable"
+      }
+    ]
+  },
   "defaults": {
     "rpcTimeoutMs": 60000,
     "revokeDeadlineMs": 2000,

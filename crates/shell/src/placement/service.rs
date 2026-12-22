@@ -4,9 +4,8 @@ use super::channel::{LINK_CAPACITY, Monitor, Worker, deadline};
 use super::media::{self, MediaSender};
 use super::routes::{Origin, Routes, Ticket, UNAVAILABLE};
 use super::{
-    MediaPort, RuntimeWorkerPolicy, SERVICE_WORKER_FAILED_WARNING_ID, ServicePlacement,
-    ServiceWorkerStats, WorkerError, WorkerSetupContext, relay_execution_failure,
-    resolve_runtime_worker_policy,
+    MediaPort, RuntimeWorkerPolicy, ServicePlacement, ServiceWorkerStats, WorkerError,
+    WorkerSetupContext, relay_execution_failure, resolve_runtime_worker_policy,
 };
 use kehto_runtime::{
     ApprovalSignal, DeliveryWaker, MessageCapabilities, RelayOperationPlan, RelayPlanPoller,
@@ -97,6 +96,8 @@ struct Service {
     output: Output,
 }
 
+const REPLY_OVERFLOW: &str = "reply queue is full";
+
 struct Output {
     monitor: Monitor,
     pending: bool,
@@ -118,7 +119,11 @@ impl Output {
         // A service may hold a lock while invoking its send callback. Wait
         // until the handler has returned before calling host code.
         if std::mem::take(&mut self.pending) {
-            self.monitor.notify();
+            if self.overflow.load(Ordering::Acquire) {
+                self.monitor.stop(Some(REPLY_OVERFLOW));
+            } else {
+                self.monitor.notify();
+            }
         }
     }
 }
@@ -190,8 +195,8 @@ pub(super) struct ServiceHandle {
 }
 
 impl ServiceHandle {
-    pub(super) fn detach_waker(&self) {
-        self.monitor.set_waker(None);
+    pub(super) fn detach(&self) {
+        self.monitor.detach();
     }
 
     pub(super) fn available(&self) -> bool {
@@ -222,7 +227,6 @@ pub struct ForwardedService {
     policy: RuntimeWorkerPolicy,
     pending_polls: Arc<AtomicU8>,
     waker: Option<DeliveryWaker>,
-    warned: bool,
 }
 
 /// Start a dedicated service and wait for its descriptor. A failed or timed-out
@@ -240,6 +244,45 @@ pub struct ForwardedService {
 /// }
 /// ```
 pub fn start_service_worker(
+    name: &str,
+    options: ServiceWorkerOptions,
+    policy: RuntimeWorkerPolicy,
+) -> Result<ForwardedService, WorkerError> {
+    let service = launch(name, options, policy)?;
+    let name = name.to_owned();
+    service
+        .worker
+        .monitor
+        .on_failure(move |_| super::failure::warn_service_failure(&name));
+    Ok(service)
+}
+
+// During startup the runtime reports failures synchronously. Only arm the
+// one-shot link observer after successful registration, before dispatch.
+pub(super) fn register(
+    runtime: &mut kehto_runtime::Runtime,
+    name: &str,
+    options: ServiceWorkerOptions,
+    policy: RuntimeWorkerPolicy,
+    observers: &super::failure::Observers,
+) -> Result<ServiceHandle, WorkerError> {
+    let service = launch(name, options, policy)?;
+    let handle = service.handle.clone();
+    runtime.register_service(name, service);
+    if !handle.available() {
+        return Err(WorkerError::SetupFailed(format!(
+            "{name} registration failed"
+        )));
+    }
+    let observers = observers.clone();
+    let name = name.to_owned();
+    handle
+        .monitor
+        .on_failure(move |reason| observers.service_failed(&name, reason));
+    Ok(handle)
+}
+
+fn launch(
     name: &str,
     options: ServiceWorkerOptions,
     policy: RuntimeWorkerPolicy,
@@ -293,7 +336,6 @@ pub fn start_service_worker(
         policy,
         pending_polls: Arc::default(),
         waker: options.on_deliveries_pending,
-        warned: false,
     })
 }
 
@@ -334,12 +376,17 @@ impl ForwardedService {
 
     /// Disconnect a failed link. The next drain ends all pending executions once.
     pub fn fail(&self) {
-        self.worker.terminate(true);
+        let detail = if self.handle.overflow.load(Ordering::Acquire) {
+            REPLY_OVERFLOW
+        } else {
+            "service link failed"
+        };
+        self.worker.terminate(Some(detail));
     }
 
     fn post(&self, job: impl FnOnce(&mut Service) + Send + 'static) {
-        if self.worker.post(job).is_err() {
-            self.fail();
+        if let Err(error) = self.worker.post(job) {
+            self.worker.terminate(Some(&error.to_string()));
         }
     }
 
@@ -356,12 +403,6 @@ impl ForwardedService {
             _ => None,
         };
         if !self.is_available() {
-            if !self.warned {
-                self.warned = true;
-                eprintln!(
-                    "[{SERVICE_WORKER_FAILED_WARNING_ID}] Restart the failed service before sending more requests. Warned once per service."
-                );
-            }
             if execute.is_some()
                 && let Some(reply) = relay_execution_failure(message, UNAVAILABLE)
             {
@@ -435,7 +476,7 @@ impl ServiceHandler for ForwardedService {
     }
 
     fn on_unregistered(&mut self) {
-        self.handle.detach_waker();
+        self.handle.detach();
         self.context = None;
         self.routes.retire_all();
         self.post(|service| service.handler.on_unregistered());
@@ -569,6 +610,6 @@ impl RelayPlanningServiceHandler for ForwardedService {
 
 impl Drop for ForwardedService {
     fn drop(&mut self) {
-        self.handle.detach_waker();
+        self.handle.detach();
     }
 }

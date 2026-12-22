@@ -79,7 +79,7 @@ impl State {
         }
         if self.waiting.len() + self.deferred.len() > LINK_CAPACITY {
             self.reset();
-            self.monitor.stop(true);
+            self.monitor.stop(Some("runtime queue is full"));
         }
     }
 

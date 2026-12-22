@@ -11,6 +11,7 @@ pub use policy::*;
 
 mod bridge;
 mod channel;
+mod failure;
 mod media;
 mod planning;
 mod routes;
@@ -19,6 +20,10 @@ mod service;
 mod state;
 
 pub use channel::{RuntimeWorkerStats, ServiceWorkerStats, WorkerSetupContext, WorkerStats};
+pub use failure::*;
 pub use media::*;
 pub use runtime::*;
 pub use service::*;
+
+#[cfg(test)]
+mod tests;

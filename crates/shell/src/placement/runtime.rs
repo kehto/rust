@@ -1,13 +1,15 @@
 //! The native runtime thread and its ordered host-facing connection.
 
 use super::channel::{Worker, deadline, milliseconds};
+use super::failure::Observers;
 use super::media::{self, MediaSender};
 use super::service::ServiceHandle;
 use super::state::State;
 use super::{
-    MediaPort, RuntimePlacement, RuntimeWorkerPolicy, RuntimeWorkerStats, ServicePlacement,
-    ServiceWorkerOptions, ServiceWorkerStats, WorkerError, WorkerSetupContext,
-    resolve_runtime_worker_policy, start_service_worker, worker_placed_services,
+    MediaPort, RuntimePlacement, RuntimeWorkerPersistErrorHandler, RuntimeWorkerPolicy,
+    RuntimeWorkerStats, ServicePlacement, ServiceWorkerFailedHandler, ServiceWorkerOptions,
+    ServiceWorkerStats, WorkerError, WorkerSetupContext, resolve_runtime_worker_policy,
+    worker_placed_services,
 };
 use crate::{AdmissionRuntime, ShellRuntime};
 use kehto_runtime::{
@@ -37,6 +39,14 @@ pub struct RuntimeWorkerOptions {
     /// Override the runtime's wake callback for worker queues. Schedule a
     /// later drain without re-entering the worker from this callback.
     pub on_deliveries_pending: Option<DeliveryWaker>,
+    /// Report every failed state or snapshot write, including orderly shutdown
+    /// writes. The default warns once per runtime worker without record data.
+    /// Queue host work and return promptly. Never re-enter this worker.
+    pub on_persist_error: Option<RuntimeWorkerPersistErrorHandler>,
+    /// Report a dedicated service's setup or link failure once. The default
+    /// warns once per failed service. This may run on the service's thread.
+    /// Use a host channel to schedule UI updates or recovery.
+    pub on_service_worker_failed: Option<ServiceWorkerFailedHandler>,
     /// Host setup callback. Captured adapters must be safe to move between threads.
     pub setup: Option<RuntimeWorkerSetupFunction>,
     /// Overrides by the exact registered name. A missing entry means `Runtime`.
@@ -63,6 +73,7 @@ impl RuntimeWorkerOptions {
 /// with cancellation. Closing the link immediately rejects any later work.
 pub struct RuntimeWorker {
     worker: Worker<State>,
+    observers: Observers,
     policy: RuntimeWorkerPolicy,
     deferred_replies: bool,
     services: BTreeMap<String, ServiceHandle>,
@@ -88,6 +99,8 @@ pub fn start_runtime_worker(
         policy,
         deferred_replies,
         on_deliveries_pending,
+        on_persist_error,
+        on_service_worker_failed,
         setup,
         service_placement,
         mut service_workers,
@@ -98,6 +111,8 @@ pub fn start_runtime_worker(
         &service_workers,
         true,
     )?;
+    let observers = Observers::new(&mut runtime, on_persist_error, on_service_worker_failed);
+    let host = observers.clone();
     let policy = resolve_runtime_worker_policy(policy);
     let waker = on_deliveries_pending.or_else(|| runtime.delivery_waker());
     let service_waker = waker.clone();
@@ -110,7 +125,7 @@ pub fn start_runtime_worker(
             if let Some(setup) = setup {
                 setup(&mut runtime, context).map_err(WorkerError::SetupFailed)?;
             }
-            if runtime.is_destroyed() {
+            if runtime.is_destroyed() || !monitor.available() {
                 return Err(WorkerError::Unavailable);
             }
             // The setup hook may itself have registered services. Validate the
@@ -129,22 +144,21 @@ pub fn start_runtime_worker(
                 if options.on_deliveries_pending.is_none() {
                     options.on_deliveries_pending = service_waker.clone();
                 }
-                let service = start_service_worker(&name, options, policy)?;
-                let handle = service.handle.clone();
-                runtime.register_service(&name, service);
-                if !handle.available() {
-                    return Err(WorkerError::SetupFailed(format!(
-                        "{name} registration failed"
-                    )));
-                }
+                let handle = super::service::register(&mut runtime, &name, options, policy, &host)
+                    .inspect_err(|error| match error {
+                        WorkerError::SetupFailed(detail) => host.service_failed(&name, detail),
+                        other => host.service_failed(&name, &other.to_string()),
+                    })?;
                 handles.insert(name, handle);
             }
             Ok((State::new(runtime, monitor), handles))
         },
-    )?;
+    )
+    .inspect_err(|_| observers.close())?;
     worker.monitor.set_waker(waker);
     Ok(RuntimeWorker {
         worker,
+        observers,
         policy,
         deferred_replies,
         services,
@@ -178,11 +192,13 @@ impl RuntimeWorker {
         update: impl FnOnce(&mut Runtime) -> R + Send + 'static,
     ) -> Result<R, WorkerError> {
         let monitor = self.worker.monitor.clone();
+        let observers = self.observers.clone();
         self.request(move |state| {
             state.reset();
             let result = update(&mut state.runtime);
             if state.runtime.is_destroyed() {
-                monitor.stop(false);
+                observers.close();
+                monitor.stop(None);
             }
             result
         })
@@ -251,9 +267,10 @@ impl RuntimeWorker {
 
     /// Disconnect immediately. Queued work will be skipped.
     pub fn terminate(&self) {
-        self.worker.terminate(false);
+        self.observers.close();
+        self.worker.terminate(None);
         for service in self.services.values() {
-            service.detach_waker();
+            service.detach();
         }
     }
 }

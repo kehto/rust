@@ -61,9 +61,17 @@ pub type RuntimeWorkerStats = WorkerStats;
 /// Timing snapshot for a dedicated service thread.
 pub type ServiceWorkerStats = WorkerStats;
 
+type FailureReporter = Box<dyn FnOnce(&str) + Send>;
+
+#[derive(Default)]
+struct Callbacks {
+    wake: Option<DeliveryWaker>,
+    failure: Option<FailureReporter>,
+}
+
 struct Counters {
     live: AtomicBool,
-    waker: Mutex<Option<DeliveryWaker>>,
+    callbacks: Mutex<Callbacks>,
     notified: AtomicBool,
     busy_micros: AtomicU64,
     messages: AtomicU64,
@@ -86,16 +94,24 @@ impl Monitor {
         }
     }
 
-    fn waker(&self) -> MutexGuard<'_, Option<DeliveryWaker>> {
+    fn callbacks(&self) -> MutexGuard<'_, Callbacks> {
         self.0
-            .waker
+            .callbacks
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub(super) fn set_waker(&self, waker: Option<DeliveryWaker>) {
-        *self.waker() = waker;
+        self.callbacks().wake = waker;
         self.rearm();
+    }
+
+    pub(super) fn on_failure(&self, callback: impl FnOnce(&str) + Send + 'static) {
+        self.callbacks().failure = Some(Box::new(callback));
+    }
+
+    pub(super) fn detach(&self) {
+        let _callbacks = std::mem::take(&mut *self.callbacks());
     }
 
     pub(super) fn rearm(&self) {
@@ -106,15 +122,18 @@ impl Monitor {
         if self.0.notified.swap(true, Ordering::AcqRel) {
             return;
         }
-        let wake = self.waker().clone();
+        let wake = self.callbacks().wake.clone();
         signal(wake);
     }
 
-    pub(super) fn stop(&self, failed: bool) {
+    pub(super) fn stop(&self, failure: Option<&str>) {
         if self.0.live.swap(false, Ordering::AcqRel) {
-            let wake = self.waker().take();
-            if failed {
-                signal(wake);
+            let callbacks = std::mem::take(&mut *self.callbacks());
+            if let Some(detail) = failure {
+                if let Some(report) = callbacks.failure {
+                    report(detail);
+                }
+                signal(callbacks.wake);
             }
         }
     }
@@ -135,7 +154,8 @@ struct Running {
 
 impl Drop for Running {
     fn drop(&mut self) {
-        self.monitor.stop(std::thread::panicking());
+        self.monitor
+            .stop(std::thread::panicking().then_some("worker stopped unexpectedly"));
     }
 }
 
@@ -214,7 +234,7 @@ impl<T: Send + 'static> Worker<T> {
     ) -> Result<(Self, M), WorkerError> {
         let monitor = Monitor(Arc::new(Counters {
             live: AtomicBool::new(true),
-            waker: Mutex::default(),
+            callbacks: Mutex::default(),
             notified: AtomicBool::default(),
             busy_micros: AtomicU64::default(),
             messages: AtomicU64::default(),
@@ -252,7 +272,7 @@ impl<T: Send + 'static> Worker<T> {
                 }
             }
         })?;
-        let metadata = receive(result, timeout)??;
+        let metadata = receive(result, timeout).inspect_err(|_| monitor.stop(None))??;
         Ok((Self { tx, monitor }, metadata))
     }
 
@@ -282,8 +302,8 @@ impl<T: Send + 'static> Worker<T> {
 
     /// Reject new commands, skip queued work and wake an idle receiver.
     /// A callback already executing must observe cancellation cooperatively.
-    pub(super) fn terminate(&self, failed: bool) {
-        self.monitor.stop(failed);
+    pub(super) fn terminate(&self, failure: Option<&str>) {
+        self.monitor.stop(failure);
         let _ = self.tx.try_send(None);
     }
 }

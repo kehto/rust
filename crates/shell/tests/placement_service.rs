@@ -407,7 +407,8 @@ fn a_full_return_channel_does_not_silently_truncate_a_stream() {
     );
     seen.recv_timeout(Duration::from_secs(2)).unwrap();
     release.send(()).unwrap();
-    worker.flush().unwrap();
+    // A lost reply poisons the link before any queued command can run.
+    assert_eq!(worker.flush(), Err(WorkerError::Unavailable));
     assert!(!worker.is_available());
     assert!(drain(&mut worker).is_empty());
 }

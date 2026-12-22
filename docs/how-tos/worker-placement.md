@@ -144,6 +144,36 @@ A zero RPC, startup or planning timeout disables that timer. A zero revocation d
 
 When a service thread fails, open subscriptions, pending publications, and requests still waiting for a plan report `relay service unavailable`. A query already collecting results reports `relay query closed` and discards partial results, matching the web runtime. Other services remain usable. A failed runtime exchange, missed revocation deadline or overflowing runtime queue closes the runtime link. The bridge revokes remaining bindings on its next availability check. Keep polling and remove the corresponding mounts before starting a replacement.
 
+## Receive host failure reports
+
+Install the observers before starting the runtime. They can run on a runtime or service thread. Send an update to the host's event loop and return promptly. Calling the bridge from an observer can block both threads.
+
+This example keeps one storage alert pending and queues one report for each failed service. The UI can use the service name to mark that feature unavailable.
+
+```rust
+use kehto_shell::{RuntimeWorkerOptions, ServiceWorkerFailure};
+use std::sync::{Arc, mpsc};
+
+let (alert, storage_alerts) = mpsc::sync_channel(1);
+let (report, service_failures) = mpsc::channel::<ServiceWorkerFailure>();
+let options = RuntimeWorkerOptions {
+    on_persist_error: Some(Arc::new(move |_| {
+        let _ = alert.try_send(());
+    })),
+    on_service_worker_failed: Some(Arc::new(move |failure| {
+        let _ = report.send(failure);
+    })),
+    ..Default::default()
+};
+```
+
+Keep `storage_alerts` and `service_failures` with the host. Pass `options` to `start_runtime_worker`. The callbacks carry private host diagnostics. A scoped key can identify a document, and a provider error can reveal private paths. Keep these details off the applet port.
+
+- `on_persist_error` receives a `RuntimeWorkerPersistFailure` for every backend write error, including ACL and manifest saves during orderly shutdown. It includes the key, operation (`Set` or `Remove`) and error text. Reads and quota denials do not trigger it. Without a callback, stderr reports `KEHTO_RUNTIME_WORKER_PERSIST_FAILED` once per runtime worker.
+- `on_service_worker_failed` receives a `ServiceWorkerFailure` with the registered name and diagnostic detail. It fires once when a dedicated service fails during setup or loses its link. Without a callback, stderr reports `KEHTO_SERVICE_WORKER_FAILED` once per failed service. Only live services appear in `get_service_worker_stats()`.
+
+A normal unregister or shutdown does not count as a failed service. `terminate()` disconnects the observers immediately. A callback already running can finish.
+
 ## What changes from Kehto web
 
 - Rust moves `Send` handlers and storage adapters into native threads. Use `RuntimeWorkerOptions::setup` for worker initialization. Browser worker URLs, JavaScript setup modules and a mirrored `localStorage` are unnecessary.

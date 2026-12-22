@@ -12,7 +12,8 @@ use kehto_services::{
     RelayPoolServiceOptions, create_coordinated_relay, create_relay_pool_service,
 };
 use kehto_shell::{
-    RuntimeWorker, RuntimeWorkerOptions, ServiceWorkerOptions, ShellRuntime, start_runtime_worker,
+    RuntimeWorker, RuntimeWorkerOptions, ServiceWorkerFailure, ServiceWorkerOptions, ShellRuntime,
+    start_runtime_worker,
 };
 use serde_json::{Value, json};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -129,6 +130,7 @@ impl CacheServiceOptions for Cache {
 
 struct Host {
     wake: Receiver<()>,
+    failures: Receiver<ServiceWorkerFailure>,
     fail_planning: Arc<AtomicBool>,
     worker: RuntimeWorker,
     token: SessionToken,
@@ -192,12 +194,19 @@ impl Host {
             permissions: Some(permissions),
             ..Default::default()
         });
-        let options = RuntimeWorkerOptions::default()
-            .with_service("relay", ServiceWorkerOptions::new(service));
+        let (report, failures) = mpsc::channel();
+        let options = RuntimeWorkerOptions {
+            on_service_worker_failed: Some(Arc::new(move |failure| {
+                let _ = report.send(failure);
+            })),
+            ..Default::default()
+        }
+        .with_service("relay", ServiceWorkerOptions::new(service));
         let mut worker = start_runtime_worker(runtime, options).unwrap();
         let token = register(&mut worker);
         Self {
             wake,
+            failures,
             fail_planning,
             worker,
             token,
@@ -369,6 +378,9 @@ fn service_failure_ends_live_work_once_and_keeps_the_runtime_bound() {
     assert!((reading.callback)(RelayDelivery::event(event())));
     host.fail_planning.store(true, Ordering::Release);
     let first = host.dispatch(&query("planning"));
+    let failure = host.failures.recv_timeout(TIMEOUT).unwrap();
+    assert_eq!(failure.name, "relay");
+    assert!(!failure.detail.contains("relay actor failed"));
     let terminal = host.collect(first, 3);
     assert!(terminal.contains(
         &json!({"type":"relay.closed","subId":"manifest","reason":"relay service unavailable"})
@@ -386,6 +398,7 @@ fn service_failure_ends_live_work_once_and_keeps_the_runtime_bound() {
     assert!(host.worker.drain_deliveries().is_empty());
     assert!(!(active.callback)(RelayDelivery::Eose));
     assert!(!(reading.callback)(RelayDelivery::Eose));
+    assert!(host.failures.try_recv().is_err());
 }
 
 #[test]
@@ -409,6 +422,10 @@ fn an_idle_host_can_wait_for_selection_and_live_events_without_polling() {
     assert_eq!(replies[0].message["result"]["event"], event());
     assert_eq!(replies[1].message["type"], "relay.eose");
     host.worker.destroy();
+    assert_eq!(
+        host.failures.try_recv(),
+        Err(mpsc::TryRecvError::Disconnected)
+    );
     host.closed.recv_timeout(TIMEOUT).unwrap();
     assert!(!(sub.callback)(RelayDelivery::Eose));
 }
