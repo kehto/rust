@@ -1,0 +1,8 @@
+/target/
+/book/
+/site/
+node_modules/
+coverage/
+*.profraw
+.DS_Store
+.aislop/history.jsonl
