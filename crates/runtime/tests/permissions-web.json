@@ -1119,5 +1119,71 @@
       ],
       "afterRevoke": false
     }
+  },
+  {
+    "name": "rule change during pending approval",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "changeRules": true,
+    "expected": {
+      "admission": {
+        "status": "cancelled",
+        "domains": [],
+        "deniedRequired": [
+          "theme"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ],
+          "notified": [
+            "first",
+            "second"
+          ],
+          "aborted": true
+        }
+      ],
+      "afterRevoke": false
+    }
   }
 ]

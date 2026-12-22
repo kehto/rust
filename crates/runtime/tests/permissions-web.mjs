@@ -17,9 +17,21 @@ const network = {category:'network', domain:'network', operation:'network.connec
   scope: {kind:'origin', value:'https://EXAMPLE.test:443'}}
 const defaultAvailable = ['theme', 'link', 'shell', 'resource']
 
+function cancelDuringPrompt(policy, signal) {
+  const notified = []
+  const removed = () => notified.push('removed')
+  signal.addEventListener('abort', removed)
+  signal.addEventListener('abort', () => notified.push('first'), {once: true})
+  signal.addEventListener('abort', () => notified.push('second'))
+  signal.removeEventListener('abort', removed)
+  policy.rulesChanged()
+  policy.rulesChanged()
+  return {notified, aborted: signal.aborted}
+}
+
 async function capture({name, available = defaultAvailable, required = ['theme'], optional = [],
   launchRequirements = [], principal = development, answers = [allow], durable = false,
-  maxGrants, blockPrompt = false, autoTheme = false}) {
+  maxGrants, blockPrompt = false, autoTheme = false, changeRules}) {
   const request = {available, required, optional, launchRequirements}
   const prompts = []
   const permissions = {
@@ -35,9 +47,10 @@ async function capture({name, available = defaultAvailable, required = ['theme']
       ? createRateLimiter({...defaultPromptRateLimitConfig(), capacity: 0}) : undefined,
     defaultDecision: autoTheme
       ? (_, scopes) => scopes.every(s => s.domain === 'theme') ? 'allow' : 'ask' : undefined,
-    prompt: answers.length ? async ({missing, allowLifetimes}) => {
+    prompt: answers.length ? async ({missing, allowLifetimes, signal}) => {
       const answer = answers[prompts.length]
-      prompts.push({missing, allowLifetimes})
+      const status = changeRules ? cancelDuringPrompt(policy, signal) : {}
+      prompts.push({missing, allowLifetimes, ...status})
       return answer
     } : undefined,
   }
@@ -55,7 +68,7 @@ async function capture({name, available = defaultAvailable, required = ['theme']
   if (first) policy.revoke(first.id)
   const afterRevoke = policy.isAdmissionCurrent('window', admission)
   runtime.destroy()
-  return { name, principal, request, answers, durable, maxGrants, blockPrompt, autoTheme,
+  return { name, principal, request, answers, durable, maxGrants, blockPrompt, autoTheme, changeRules,
     expected: {admission, current, grants, prompts, afterRevoke} }
 }
 
@@ -80,6 +93,7 @@ const cases = [
   {name:'prompt throttled', blockPrompt:true},
   {name:'grant capacity', required:['theme','link'], maxGrants:1},
   {name:'startup grant evicted', optional:['link'], answers:[allow,allow], maxGrants:1},
+  {name:'rule change during pending approval', changeRules:true},
 ]
 const vectors = []
 for (const test of cases) vectors.push(await capture(test))

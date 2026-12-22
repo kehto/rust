@@ -2,9 +2,9 @@
 
 use kehto_rate_limit::{create_rate_limiter, default_prompt_rate_limit_config};
 use kehto_runtime::{
-    AdmissionProgress, ApprovalAnswer, PermissionAdapter, PermissionAdmissionRequest,
-    PermissionPersistence, PermissionPrincipal, PermissionRuleAction, PermissionStorageFailure,
-    RuntimePermissions,
+    AdmissionProgress, ApprovalAnswer, ApprovalSignal, PermissionAdapter,
+    PermissionAdmissionRequest, PermissionPersistence, PermissionPrincipal, PermissionRuleAction,
+    PermissionStorageFailure, RuntimePermissions,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,6 +21,8 @@ struct Vector {
     max_grants: Option<usize>,
     block_prompt: bool,
     auto_theme: bool,
+    #[serde(default)]
+    change_rules: bool,
     expected: Value,
 }
 
@@ -50,14 +52,38 @@ fn admission_request(request: &Value) -> PermissionAdmissionRequest {
 #[test]
 fn web_admission_results_prompts_and_grants_match() {
     let cases: Vec<Vector> = serde_json::from_str(include_str!("permissions-web.json")).unwrap();
-    assert_eq!(cases.len(), 16);
+    assert_eq!(cases.len(), 17);
     for case in cases {
+        // An outstanding ticket lets the host update its rules before answering.
+        if !case.change_rules {
+            check_admission(&case, false);
+        }
         // An explicitly absent user interface has no deferred counterpart.
-        check_admission(&case, false);
         if !case.answers.is_empty() {
             check_admission(&case, true);
         }
     }
+}
+
+fn cancel_during_prompt(
+    permissions: &mut RuntimePermissions,
+    signal: &ApprovalSignal,
+    trace: &mut Value,
+) {
+    let removed = signal.listen();
+    let first = signal.listen();
+    let second = signal.listen();
+    drop(removed);
+    permissions.rules_changed();
+    permissions.rules_changed();
+    let mut notified = Vec::new();
+    for (name, listener) in [("first", first), ("second", second)] {
+        while listener.try_wait().is_ok() {
+            notified.push(name);
+        }
+    }
+    trace["notified"] = json!(notified);
+    trace["aborted"] = json!(signal.aborted());
 }
 
 fn check_admission(case: &Vector, deferred: bool) {
@@ -102,9 +128,13 @@ fn check_admission(case: &Vector, deferred: bool) {
         loop {
             match progress {
                 AdmissionProgress::Prompt { ticket, prompt } => {
-                    prompts.lock().unwrap().push(json!({
+                    let mut shown = json!({
                         "missing":prompt.missing, "allowLifetimes":prompt.allow_lifetimes,
-                    }));
+                    });
+                    if case.change_rules {
+                        cancel_during_prompt(&mut permissions, &prompt.signal, &mut shown);
+                    }
+                    prompts.lock().unwrap().push(shown);
                     progress = permissions.answer_admission(ticket, answers.next().unwrap());
                 }
                 AdmissionProgress::Waiting(_) => panic!("a single launch has no rival"),
