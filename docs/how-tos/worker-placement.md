@@ -123,6 +123,8 @@ where
 
 The service selects destinations. The runtime checks the plan against the request, obtains approval and signs outbound events before execution. An explicit `relay` in `relay.subscribe` bypasses tier selection. With `create_coordinated_relay`, it also bypasses cache reads.
 
+For a custom relay service, implement both selection and execution on `RelayPlanningServiceHandler`. Return it from `ServiceHandler::relay_planner` when the worker starts. The worker checks the planner again before returning a plan and before executing it. If no planner exists, a publish fails before signing. An approved operation never falls back to the generic message handler.
+
 Closing a subscription cancels pending selection. A late result cannot start the cancelled operation. Live streams keep their own routes even when the ordinary request table fills. Revoking `relay:write` leaves reads running. Revoking `relay:read` ends subscriptions. A later grant requires a new subscription.
 
 ## Set limits and handle failure

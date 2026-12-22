@@ -1,11 +1,18 @@
 //! Relay execution lifetimes across asynchronous worker planning and cancellation.
 
-use kehto_runtime::{ApprovalSignal, RelayOperationPlan, ServiceDescriptor, ServiceHandler};
+use kehto_runtime::{
+    ApprovalSignal, RelayOperationPlan, RelayPlanningServiceHandler, ServiceDescriptor,
+    ServiceHandler,
+};
 use kehto_shell::{
     ForwardedService, RuntimeWorkerPolicy, ServiceWorkerOptions, start_service_worker,
 };
 use serde_json::{Value, json};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::{Duration, Instant};
 
 #[derive(Default)]
@@ -13,6 +20,8 @@ struct Relay {
     started: Option<Sender<String>>,
     executed: Option<Sender<ApprovalSignal>>,
     cancel_before_reply: bool,
+    withdraw: Option<Arc<AtomicBool>>,
+    withdraw_during_plan: bool,
     pause: Option<Receiver<()>>,
     pending: Vec<(String, Value)>,
 }
@@ -34,11 +43,30 @@ impl ServiceHandler for Relay {
         assert_eq!(message["type"], "relay.close");
     }
 
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        if self
+            .withdraw
+            .as_ref()
+            .is_some_and(|flag| flag.load(Ordering::Acquire))
+        {
+            return None;
+        }
+        Some(self)
+    }
+
+    fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        for (window, response) in self.pending.drain(..) {
+            send(&window, response);
+        }
+    }
+}
+
+impl RelayPlanningServiceHandler for Relay {
     fn plan_relay_operation(
         &mut self,
         _: &str,
         message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
+    ) -> Result<RelayOperationPlan, String> {
         let sub = message["subId"].as_str().unwrap();
         if let Some(started) = &self.started {
             started.send(sub.into()).unwrap();
@@ -46,7 +74,13 @@ impl ServiceHandler for Relay {
         if let Some(pause) = self.pause.take() {
             pause.recv().unwrap();
         }
-        Some(Ok(plan()))
+        if self.withdraw_during_plan {
+            self.withdraw
+                .as_ref()
+                .unwrap()
+                .store(true, Ordering::Release);
+        }
+        Ok(plan())
     }
 
     fn execute_relay_operation(
@@ -87,12 +121,6 @@ impl ServiceHandler for Relay {
                 send(output.clone());
                 send(output);
             }
-        }
-    }
-
-    fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
-        for (window, response) in self.pending.drain(..) {
-            send(&window, response);
         }
     }
 }
@@ -229,10 +257,7 @@ fn pending_plans_can_be_cancelled_before_the_worker_dequeues_them() {
     worker.flush().unwrap();
     assert_eq!(first(), Some(Ok(plan())));
     assert!(seen.try_recv().is_err());
-    assert_eq!(
-        worker.plan_relay_operation("w", &sub("direct")),
-        Some(Ok(plan()))
-    );
+    assert_eq!(worker.plan_relay_operation("w", &sub("direct")), Ok(plan()));
     assert_eq!(seen.try_recv().unwrap(), "direct");
 }
 
@@ -459,4 +484,96 @@ fn an_aborted_backend_reply_cannot_reenter_the_worker_queue() {
     assert!(signal.aborted());
     assert!(hints.try_recv().is_err());
     assert_eq!(service.route_counts(), (0, 0));
+}
+
+// NAP-RELAY PR 2 at 9f30b35. The host's planner/executor contract is local.
+// A missing executor must fail the publish without obtaining a signature.
+struct Signer(Arc<AtomicBool>);
+
+impl kehto_runtime::RelaySigner for Signer {
+    fn sign_event(&mut self, _: &str, _: &Value) -> Result<Value, String> {
+        self.0.store(true, Ordering::Release);
+        Err("must never be called".into())
+    }
+}
+
+#[test]
+fn absent_worker_planner_rejects_publication_before_signing() {
+    use kehto_runtime::{RelayHandler, RelayOptions, Runtime, RuntimeAdapter, SessionEntry};
+    use kehto_shell::{RuntimeWorkerOptions, ShellRuntime, start_runtime_worker};
+    let signed = Arc::new(AtomicBool::new(false));
+    let runtime = Runtime::new(RuntimeAdapter {
+        relay: RelayHandler::new(RelayOptions {
+            signer: Some(Box::new(Signer(signed.clone()))),
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    let (attached, registered) = mpsc::channel();
+    let options = RuntimeWorkerOptions::default()
+        .with_service("relay", ServiceWorkerOptions::new(Capture(attached)));
+    let mut host = start_runtime_worker(runtime, options).unwrap();
+    registered.recv_timeout(Duration::from_secs(2)).unwrap();
+    let token = host
+        .register_session(SessionEntry::new("w", "chat", "a".repeat(64)).with_domains(["relay"]))
+        .unwrap();
+    let message = json!({"type":"relay.publish","id":"b2",
+        "event":{"kind":1,"content":"hello world","tags":[],"created_at":1234567890}});
+    let output = host.handle_bound_message(&token, &message);
+    assert_eq!(output.len(), 1);
+    assert_eq!(
+        output[0].message,
+        json!({"type":"relay.publish.result","id":"b2","ok":false,
+        "error":"relay operation requires explicit planned execution"})
+    );
+    assert!(!signed.load(Ordering::Acquire));
+    assert!(host.is_current(&token));
+    assert!(host.drain_deliveries().is_empty());
+}
+
+#[test]
+fn a_withdrawn_executor_cannot_return_a_plan_or_fall_back_to_generic_dispatch() {
+    let withdrawn = Arc::new(AtomicBool::new(false));
+    let mut service = worker(
+        Relay {
+            withdraw: Some(withdrawn.clone()),
+            withdraw_during_plan: true,
+            ..Default::default()
+        },
+        0.0,
+    );
+    let planner = service.relay_planner().unwrap();
+    let mut pending = planner
+        .plan_relay_operation_async("w", &sub("late"))
+        .unwrap();
+    service.flush().unwrap();
+    assert_eq!(pending(), Some(Err("relay service unavailable".into())));
+    assert!(withdrawn.load(Ordering::Acquire));
+    assert_eq!(
+        service.plan_relay_operation("w", &sub("gone")),
+        Err("relay service unavailable".into())
+    );
+
+    withdrawn.store(false, Ordering::Release);
+    let mut service = worker(
+        Relay {
+            withdraw: Some(withdrawn.clone()),
+            ..Default::default()
+        },
+        0.0,
+    );
+    let request = sub("lost");
+    assert_eq!(service.plan_relay_operation("w", &request), Ok(plan()));
+    withdrawn.store(true, Ordering::Release);
+    run(&mut service, "w", &request);
+    assert_eq!(
+        collect(&mut service),
+        [(
+            "w".into(),
+            json!({"type":"relay.closed","subId":"lost","reason":"relay service unavailable"})
+        )]
+    );
+    assert_eq!(service.route_counts(), (0, 0));
+    assert!(collect(&mut service).is_empty());
+    assert!(service.is_available());
 }

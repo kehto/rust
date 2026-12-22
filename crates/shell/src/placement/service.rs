@@ -10,7 +10,7 @@ use super::{
 };
 use kehto_runtime::{
     ApprovalSignal, DeliveryWaker, MessageCapabilities, RelayOperationPlan, RelayPlanPoller,
-    ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
+    RelayPlanningServiceHandler, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -80,6 +80,7 @@ pub fn worker_placed_services(
 
 struct Description {
     descriptor: ServiceDescriptor,
+    has_planner: bool,
     requests: MessageCapabilities,
     pushes: MessageCapabilities,
 }
@@ -137,17 +138,27 @@ impl Service {
             Request::Denied(reason) => self
                 .handler
                 .on_permission_denied(&window, &message, &reason, &mut send),
-            Request::Execute(plan, signal) => self.handler.execute_relay_operation(
-                &window,
-                &message,
-                &plan,
-                &signal,
-                &mut |reply| {
-                    if !signal.aborted() {
-                        send(reply);
-                    }
-                },
-            ),
+            Request::Execute(plan, signal) => {
+                // A service may withdraw its planner after approval. Never
+                // route an authorized operation through its generic handler.
+                if let Some(planner) = self.handler.relay_planner() {
+                    planner.execute_relay_operation(
+                        &window,
+                        &message,
+                        &plan,
+                        &signal,
+                        &mut |reply| {
+                            if !signal.aborted() {
+                                send(reply);
+                            }
+                        },
+                    );
+                } else if !signal.aborted()
+                    && let Some(reply) = relay_execution_failure(&message, UNAVAILABLE)
+                {
+                    send(reply);
+                }
+            }
         }
         self.output.notify();
     }
@@ -243,9 +254,10 @@ pub fn start_service_worker(
         deadline(policy.service_start_timeout_ms),
         |_| None,
         move |monitor| {
-            let handler = (options.setup)(context).map_err(WorkerError::SetupFailed)?;
+            let mut handler = (options.setup)(context).map_err(WorkerError::SetupFailed)?;
             let description = Description {
                 descriptor: handler.descriptor(),
+                has_planner: handler.relay_planner().is_some(),
                 requests: handler.message_capabilities(),
                 pushes: handler.push_capabilities(),
             };
@@ -466,49 +478,10 @@ impl ServiceHandler for ForwardedService {
         self.forward(window_id, message, Request::Denied(reason.to_owned()), send);
     }
 
-    fn plan_relay_operation_async(
-        &mut self,
-        window_id: &str,
-        message: &Value,
-    ) -> Option<RelayPlanPoller> {
-        Some(super::planning::plan_async(
-            &self.worker,
-            |service| service.handler.as_mut(),
-            window_id.to_owned(),
-            message.clone(),
-            self.policy.service_plan_timeout_ms,
-        ))
-    }
-
-    fn plan_relay_operation(
-        &mut self,
-        window_id: &str,
-        message: &Value,
-    ) -> Option<Result<RelayOperationPlan, String>> {
-        let window = window_id.to_owned();
-        let message = message.clone();
-        self.worker
-            .call(
-                deadline(self.policy.service_plan_timeout_ms),
-                move |service| service.handler.plan_relay_operation(&window, &message),
-            )
-            .unwrap_or_else(|_| Some(Err(UNAVAILABLE.into())))
-    }
-
-    fn execute_relay_operation(
-        &mut self,
-        window_id: &str,
-        message: &Value,
-        plan: &RelayOperationPlan,
-        signal: &ApprovalSignal,
-        send: &mut dyn FnMut(Value),
-    ) {
-        self.forward(
-            window_id,
-            message,
-            Request::Execute(plan.clone(), signal.clone()),
-            send,
-        );
+    fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
+        // A failed link still represents a paired handler. Its plan resolves
+        // as unavailable, distinct from a service that never had a planner.
+        self.description.has_planner.then_some(self)
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
@@ -544,6 +517,53 @@ impl ServiceHandler for ForwardedService {
                 send,
             );
         }
+    }
+}
+
+impl RelayPlanningServiceHandler for ForwardedService {
+    fn plan_relay_operation_async(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+    ) -> Option<RelayPlanPoller> {
+        Some(super::planning::plan_async(
+            &self.worker,
+            |service| service.handler.as_mut(),
+            window_id.to_owned(),
+            message.clone(),
+            self.policy.service_plan_timeout_ms,
+        ))
+    }
+
+    fn plan_relay_operation(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+    ) -> Result<RelayOperationPlan, String> {
+        let window = window_id.to_owned();
+        let message = message.clone();
+        self.worker
+            .call(
+                deadline(self.policy.service_plan_timeout_ms),
+                move |service| super::planning::plan(service.handler.as_mut(), &window, &message),
+            )
+            .unwrap_or_else(|_| Err(UNAVAILABLE.into()))
+    }
+
+    fn execute_relay_operation(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+        plan: &RelayOperationPlan,
+        signal: &ApprovalSignal,
+        send: &mut dyn FnMut(Value),
+    ) {
+        self.forward(
+            window_id,
+            message,
+            Request::Execute(plan.clone(), signal.clone()),
+            send,
+        );
     }
 }
 

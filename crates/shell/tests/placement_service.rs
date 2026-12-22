@@ -1,6 +1,9 @@
 //! Native counterpart of kehto/web's service-placement.test.ts.
 
-use kehto_runtime::{MessageCapabilities, RelayOperationPlan, ServiceDescriptor, ServiceHandler};
+use kehto_runtime::{
+    MessageCapabilities, RelayOperationPlan, RelayPlanningServiceHandler, ServiceDescriptor,
+    ServiceHandler,
+};
 use kehto_shell::{
     ForwardedService, RuntimeWorkerPolicy, ServicePlacement, ServiceWorkerOptions, WorkerError,
     media_channel, start_service_worker, worker_placed_services,
@@ -304,7 +307,7 @@ fn failed_worker_ends_each_live_execution_only_once() {
     assert_eq!(worker.route_counts(), (0, 0));
     assert_eq!(
         worker.plan_relay_operation("w", &messages[0]),
-        Some(Err("relay service unavailable".into()))
+        Err("relay service unavailable".into())
     );
     let mut output = Vec::new();
     worker.execute_relay_operation(
@@ -413,6 +416,11 @@ fn a_full_return_channel_does_not_silently_truncate_a_stream() {
 fn an_unplanned_request_does_not_gain_an_execution_route() {
     let mut service = echo(ServiceWorkerOptions::new(Echo::default()), 1);
     let msg = json!({"type":"relay.subscribe","id":"a","subId":"s","filters":[]});
+    assert!(service.relay_planner().is_none());
+    assert_eq!(
+        service.plan_relay_operation("w", &msg),
+        Err("relay service unavailable".into())
+    );
     let mut poll = service.plan_relay_operation_async("w", &msg).unwrap();
     service.handle_message("w", &msg, &mut |_| panic!());
     service.flush().unwrap();

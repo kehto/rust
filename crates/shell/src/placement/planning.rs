@@ -38,6 +38,19 @@ fn expired(start: Instant, timeout: Option<Duration>) -> bool {
     timeout.is_some_and(|limit| start.elapsed() >= limit)
 }
 
+// Ask the worker's actual handler every time. A planner can stop being
+// available between setup, plan selection and execution.
+pub(super) fn plan(handler: &mut dyn ServiceHandler, window: &str, message: &Value) -> Plan {
+    let Some(planner) = handler.relay_planner() else {
+        return Err(UNAVAILABLE.into());
+    };
+    let plan = planner.plan_relay_operation(window, message)?;
+    if handler.relay_planner().is_none() {
+        return Err(UNAVAILABLE.into());
+    }
+    Ok(plan)
+}
+
 pub(super) fn plan_async<T: Send + 'static>(
     worker: &Worker<T>,
     handler: fn(&mut T) -> &mut dyn ServiceHandler,
@@ -66,7 +79,7 @@ pub(super) fn plan_async<T: Send + 'static>(
         let plan = if expired(started, timeout) {
             None
         } else {
-            handler(state).plan_relay_operation(&window, &message)
+            Some(plan(handler(state), &window, &message))
         };
         let result = if expired(started, timeout) {
             Err(UNAVAILABLE.into())
