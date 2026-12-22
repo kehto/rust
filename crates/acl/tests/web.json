@@ -29,6 +29,19 @@
     ["fs:write",67108864],
     ["llm:generate",134217728]
   ],
+  "imports": [
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":{}}",{"defaultPolicy":"restrictive","entries":{}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":{\"chat:ff00\":{\"caps\":1,\"blocked\":false,\"quota\":524288,\"extra\":true}}}",{"defaultPolicy":"restrictive","entries":{"chat:ff00":{"caps":1,"blocked":false,"quota":524288}}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":{\"publisher:chat:ff00\":{\"caps\":1,\"blocked\":false,\"quota\":524288}}}",{"defaultPolicy":"restrictive","entries":{"publisher:chat:ff00":{"caps":1,"blocked":false,"quota":524288}}}],
+    ["{\"defaultPolicy\":\"permissive\",\"entries\":{}}",{"defaultPolicy":"permissive","entries":{}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":{\"chat:ff00\":{\"caps\":1,\"blocked\":false,\"quota\":524288},\"private:key\":{\"caps\":\"secret\"},\"second:key\":false}}",{"defaultPolicy":"restrictive","entries":{"chat:ff00":{"caps":1,"blocked":false,"quota":524288}}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":{\"chat:ff00\":{\"caps\":1,\"blocked\":false,\"quota\":524288},\"private:key\":null}}",{"defaultPolicy":"permissive","entries":{}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":[]}",{"defaultPolicy":"restrictive","entries":{}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":[{\"caps\":1,\"blocked\":false,\"quota\":524288}]}",{"defaultPolicy":"restrictive","entries":{"0":{"caps":1,"blocked":false,"quota":524288}}}],
+    ["{\"defaultPolicy\":\"restrictive\",\"entries\":null}",{"defaultPolicy":"permissive","entries":{}}],
+    ["{\"defaultPolicy\":\"invalid\",\"entries\":{}}",{"defaultPolicy":"permissive","entries":{}}],
+    ["malformed-private-json",{"defaultPolicy":"permissive","entries":{}}]
+  ],
   "resolutions": [
     ["completely.unknown",null,null],
     ["config.get","config:read",null],

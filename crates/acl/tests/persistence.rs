@@ -108,3 +108,33 @@ fn loose_array_keys_are_web_compatible_but_cannot_be_used_as_principals() {
     assert!(!check(&loaded, &Identity::new("0", ""), CAP_RELAY_READ));
     assert!(try_deserialize(raw).is_err());
 }
+
+#[test]
+fn host_reports_only_web_recovery_and_never_reveals_snapshot_contents() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("web.json")).unwrap();
+    let mut warnings = Vec::new();
+    for row in vectors["imports"].as_array().unwrap() {
+        let input = row[0].as_str().unwrap();
+        let before = warnings.len();
+        let imported = deserialize_with_report(input, |warning| warnings.push(warning));
+        assert_eq!(serde_json::to_value(&imported).unwrap(), row[1], "{input}");
+        assert_eq!(imported, deserialize(input));
+        match try_deserialize(input) {
+            Ok(strict) => {
+                assert_eq!(strict, imported);
+                assert_eq!(warnings.len(), before, "{input}");
+            }
+            Err(_) => assert_eq!(warnings.len(), before + 1, "{input}"),
+        }
+    }
+    assert_eq!(warnings.len(), 7);
+    let warning = warnings[0];
+    assert!(warning.starts_with(KEHTO_ACL_WEB_RECOVERY));
+    assert!(warning.contains("may widen access"));
+    assert!(warning.contains("try_deserialize"));
+    assert!(warning.contains("once per affected import"));
+    for forbidden in ["private", "secret", "second", "chat", "ff00", "524288"] {
+        assert!(!warning.contains(forbidden));
+    }
+    assert!(warnings.into_iter().all(|message| message == warning));
+}

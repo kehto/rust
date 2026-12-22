@@ -55,11 +55,30 @@ const resolutions = [...types].sort().map(type => {
   return [type, senderCap, recipientCap];
 });
 
+// Capture the permissive reader itself. Rust reports recovery separately
+// so hosts can decide whether to adopt the state returned by the web API.
+const entry = { caps: 1, blocked: false, quota: 524288 };
+const snapshotWith = entries => JSON.stringify({ defaultPolicy: 'restrictive', entries });
+const imports = [
+  snapshotWith({}),
+  snapshotWith({ 'chat:ff00': { ...entry, extra: true } }),
+  snapshotWith({ 'publisher:chat:ff00': entry }),
+  JSON.stringify(acl.createState('permissive')),
+  snapshotWith({ 'chat:ff00': entry, 'private:key': { caps: 'secret' }, 'second:key': false }),
+  snapshotWith({ 'chat:ff00': entry, 'private:key': null }),
+  snapshotWith([]),
+  snapshotWith([entry]),
+  snapshotWith(null),
+  '{"defaultPolicy":"invalid","entries":{}}',
+  'malformed-private-json',
+].map(input => [input, acl.deserialize(input)]);
+
 const rows = records => records.map(record => '    ' + JSON.stringify(record)).join(',\n');
 const snapshot = [
   '{',
   '  "revision": ' + JSON.stringify(revision) + ',',
   '  "grants": [', rows(grants), '  ],',
+  '  "imports": [', rows(imports), '  ],',
   '  "resolutions": [', rows(resolutions), '  ]',
   '}',
   '',

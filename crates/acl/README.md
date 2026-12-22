@@ -61,10 +61,15 @@ operation is exposed.
 
 ## Save and restore
 
-Prefer `try_deserialize` when a damaged store should leave the previous policy
-in place. The compatibility reader `deserialize` returns an empty permissive
-state for an invalid root or null record. It skips records with malformed
-fields.
+Use `try_deserialize` to reject a damaged store and keep the previous policy.
+The web reader `deserialize` returns an empty permissive state for an invalid
+root or null record. It skips records with malformed fields and treats array
+indices as entry keys. Recovery can widen access.
+
+For a web import, call `deserialize_with_report` with a warning callback. It
+returns the same state as `deserialize` and reports `KEHTO_ACL_WEB_RECOVERY`
+once per affected import. The warning contains no snapshot data. Valid imports
+stay quiet. Restore a valid snapshot before applying a recovered policy.
 
 Only run migration on a known legacy store. The old `pubkey:dTag:hash` format
 is ambiguous when a current applet identifier contains a colon. An import
@@ -83,8 +88,9 @@ cargo test -p kehto-acl --no-default-features
 cargo doc -p kehto-acl --no-deps --open
 ```
 
-[The parity tests](tests/parity.rs) compare the persisted bits and message
-requirements with [kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/acl).
+[The parity tests](tests/parity.rs) and [snapshot tests](tests/persistence.rs)
+compare the persisted bits, message requirements and recovery behavior with
+[kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/acl).
 To check the fixture against a built copy of that revision, run
 `node crates/acl/tests/capture-web.mjs /path/to/kehto-web`. The table includes
 negative cases and web extension names. It describes host policy, independent
