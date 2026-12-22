@@ -72,9 +72,12 @@ async function installParent(page, command, unexpected) {
     if (url.pathname === '/parent.js') return route.fulfill({ contentType: js, body: parentScript });
     if (url.pathname === '/projection.js') return route.fulfill({ contentType: js, body: projection });
     if (url.pathname === '/driver' && request.method() === 'POST') {
-      const payload = request.postDataJSON();
       try {
-        expect(['hello', 'message', 'close']).toContain(payload.op);
+        const payload = request.postDataJSON();
+        // Preparation and approval controls belong to the Node process.
+        if (!['hello', 'message', 'close'].includes(payload?.op)) {
+          return route.fulfill({ status: 403, json: { error: 'Host control denied' } });
+        }
         return route.fulfill({ json: { value: await command(payload) } });
       } catch (error) {
         return route.fulfill({ status: 400, json: { error: error.message } });

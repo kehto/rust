@@ -298,6 +298,28 @@ for (const depth of [1, 2]) {
   });
 }
 
+test('the browser transport cannot issue trusted host control commands', async ({ host, page }) => {
+  const operations = ['prepare', 'script', 'approvalScript', 'approval'];
+  const denied = await page.evaluate(async operations => {
+    const results = [];
+    for (const op of operations) {
+      const response = await fetch('/driver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op, request: {} }),
+      });
+      results.push({ op, status: response.status, reply: await response.json() });
+    }
+    return results;
+  }, operations);
+  expect(denied).toEqual(operations.map(op => ({
+    op, status: 403, reply: { error: 'Host control denied' },
+  })));
+  const mount = await host.open();
+  await mount.bound();
+  expect(mount.slot).toBe(0);
+});
+
 test('unexpected ports and malformed envelopes never reach the native dispatcher', async ({ host, page }) => {
   const mount = await host.open();
   const frame = await mount.frame();
