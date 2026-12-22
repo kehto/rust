@@ -4,6 +4,9 @@ use crate::{AclPersistence, DefaultPolicy, Identity, SessionRegistry};
 use kehto_acl::{AclState, RUNTIME_CAP_ALL, bits_to_capabilities, cap_to_bit, to_key};
 use std::io;
 
+mod gates;
+pub use gates::*;
+
 /// Readable view of an explicit policy record.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AclEntryExternal {
@@ -195,7 +198,7 @@ impl AclStateContainer {
 /// A host-visible decision without the request payload.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EnforceResult {
-    /// True for a live, authorized identity.
+    /// True when the selected host policy grants this capability.
     pub allowed: bool,
     /// Checked capability.
     pub capability: String,
@@ -218,6 +221,7 @@ impl EnforceResult {
 }
 
 /// Resolve the host-provided key on each call. Missing sources fail closed.
+/// Use [`create_enforce_gate_with`] to supply a checker, resolver and audit hook.
 pub fn create_enforce_gate<'a>(
     sessions: &'a SessionRegistry,
     acl: &'a AclStateContainer,
@@ -232,7 +236,8 @@ pub fn create_enforce_gate<'a>(
     }
 }
 
-/// Check a source-bound NAP request by window ID.
+/// Check a source-bound NAP request by window ID. Missing sources fail closed.
+/// Use [`create_nap_enforce_gate_with`] for standalone host callbacks.
 pub fn create_nap_enforce_gate<'a>(
     sessions: &'a SessionRegistry,
     acl: &'a AclStateContainer,

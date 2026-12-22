@@ -237,7 +237,7 @@ JavaScript's `isRelayPlanningServiceHandler` check.
 | `cache`, `relay-pool` | Supply `RelayOptions.cache` for the direct pool. Compose both providers with `kehto_services::create_coordinated_relay` for service-backed reads. |
 | `ConfigAdapter.getNappUpdateBehavior`, `PendingUpdate.resolve` | Choose update behavior in the host. Clear the proposal, block the identity or verify and register a replacement. `get_config_overrides` controls relay settings separately. |
 | `WindowManagerAdapter`, `DmAdapter` | Create windows in your UI layer and use `kehto-wm` for window state. Register a `dm` service for messaging. |
-| `EnforceConfig`, `NapEnforceConfig`, `onAclCheck` | The gate constructors take a `SessionRegistry` and `AclStateContainer`. The runtime sends the verified identity and `EnforceResult` to `on_acl_check`, omitting the request payload. |
+| `EnforceConfig`, `NapEnforceConfig`, `onAclCheck` | Use `create_enforce_gate_with` or `create_nap_enforce_gate_with` for custom lookup, policy and audit callbacks. The standalone hook can inspect an optional message. `RuntimeAdapter.on_acl_check` receives the verified identity and `EnforceResult` without the payload. |
 | `ConsentRequest.resolve`, `ApprovalSignal` | A legacy consent handler returns the decision. For scoped approvals use `ApprovalAnswer` and check `signal.aborted()` before deferred effects. |
 | `onFirewallEvent`, `getFocusContext`, `onPendingUpdate` | Supply the corresponding snake-case callbacks on `RuntimeAdapter`. Clock, storage-error and rate-limit callbacks live on `PermissionAdapter`. |
 

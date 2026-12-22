@@ -43,3 +43,35 @@ The storage key includes the verified manifest identity and artifact hash. A hos
 A block suppresses access across the build's live windows while preserving its underlying grants. Revoke a single operation to leave unrelated capabilities alone. Invalidate queued work, retire the frame when its exposed surface must change and close the port. An approved service should also stop provider-side reads promptly.
 
 Test refusal, restore and regrant. A new approval must never revive an old subscription. For prompted decisions and independent operation budgets, use the [firewall guide](../firewall-approvals.md).
+
+## Use your own policy outside the runtime
+
+If your host already manages sessions and grants, use `create_nap_enforce_gate_with` to check a single capability. Resolve the window ID from a verified transport. Never let request fields select the caller.
+
+```rust
+use kehto_runtime::{Identity, NapEnforceConfig, create_nap_enforce_gate_with};
+use serde_json::json;
+use std::collections::BTreeMap;
+
+let windows = BTreeMap::from([("reader", Identity::new("trail-kit", "fixture"))]);
+let mut decisions = Vec::new();
+{
+    let mut check = create_nap_enforce_gate_with(NapEnforceConfig {
+        resolve_identity_by_window_id: Box::new(|id| windows.get(id).cloned()),
+        check_acl: Box::new(|_, tag, hash, capability| {
+            (tag, hash, capability) == ("trail-kit", "fixture", "theme:read")
+        }),
+        on_acl_check: Some(Box::new(|event| decisions.push(event.decision))),
+    });
+    let request = json!({"type": "theme.get", "id": "t1"});
+    assert!(check("reader", "theme:read", Some(&request)).allowed);
+    assert!(!check("closed", "theme:read", None).allowed);
+}
+assert_eq!(decisions, ["allow", "deny"]);
+```
+
+The checker receives the public key, applet identifier, artifact hash and capability. NAP calls leave the public key empty. For a host that resolves by public key, use `create_enforce_gate_with` and `EnforceConfig`.
+
+Both callback gates pass an empty identifier and hash to the checker when lookup fails, matching Kehto Web. Reject missing identities in your policy. The session-based `create_enforce_gate` and `create_nap_enforce_gate` helpers reject unregistered callers automatically.
+
+The optional message is available to the audit callback during the check. Keep sensitive payloads out of logs. For incoming traffic, keep using `Runtime::handle_bound_message` with the current registration token so replacement documents cannot reuse an old binding.

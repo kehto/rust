@@ -1,4 +1,4 @@
-//! Storage-backed ACL and manifest snapshots use the same record shapes as the web host.
+//! Web-compatible ACL gates, policy snapshots and verification caches.
 
 use kehto_runtime::*;
 use serde_json::{Value, json};
@@ -118,6 +118,165 @@ fn gates_lookup_identity_by_host_registration_or_window() {
     assert!(acl.check(&entry.identity(), "theme:read"));
     assert!(!acl.clear());
     assert!(!acl.check(&entry.identity(), "theme:read"));
+}
+
+// Compare the fields observed by @kehto/runtime's standalone onAclCheck
+// hook. Only these synthetic test envelopes are copied in full.
+fn record_checks(events: &mut Vec<Value>) -> AclCheckHook<'_> {
+    Box::new(|event| {
+        let mut record = json!({
+            "identity": {
+                "pubkey":event.identity.pubkey,
+                "dTag":event.identity.d_tag,
+                "hash":event.identity.hash
+            },
+            "capability":event.capability,
+            "decision":event.decision,
+            "reason":event.reason
+        });
+        if let Some(message) = event.message {
+            record["message"] = message.clone();
+        }
+        events.push(record);
+    })
+}
+
+#[test]
+fn standalone_key_gate_audits_every_check_and_uses_the_hosts_current_policy() {
+    let mut events = Vec::new();
+    let mut remaining_reads = 1;
+    let request = json!(["REQ", "id", {}]);
+    {
+        let mut gate = create_enforce_gate_with(EnforceConfig {
+            resolve_identity: Box::new(|key| {
+                (key == "reader").then(|| Identity::new("feed", "ab12"))
+            }),
+            check_acl: Box::new(|key, tag, hash, capability| {
+                if (key, tag, hash, capability) == ("reader", "feed", "ab12", "relay:read")
+                    && remaining_reads > 0
+                {
+                    remaining_reads -= 1;
+                    return true;
+                }
+                false
+            }),
+            on_acl_check: Some(record_checks(&mut events)),
+        });
+        let first = gate("reader", "relay:read", Some(&request));
+        assert!(first.allowed);
+        assert_eq!(first.reason, "allowed");
+        let second = gate("reader", "relay:read", None);
+        assert!(!second.allowed);
+        assert_eq!(second.reason, "capability-missing");
+        assert!(!gate("gone", "relay:read", None).allowed);
+    }
+    assert_eq!(remaining_reads, 0);
+    let identity = json!({"pubkey":"reader","dTag":"feed","hash":"ab12"});
+    assert_eq!(
+        events,
+        [
+            json!({"identity":identity,"capability":"relay:read","decision":"allow","message":request,"reason":"allowed"}),
+            json!({"identity":identity,"capability":"relay:read","decision":"deny","reason":"capability-missing"}),
+            json!({"identity":{"pubkey":"gone","dTag":"","hash":""},"capability":"relay:read","decision":"deny","reason":"capability-missing"}),
+        ]
+    );
+}
+
+#[test]
+fn standalone_nap_gate_rechecks_the_bound_build_and_ignores_payload_identity() {
+    use std::cell::RefCell;
+
+    let live = RefCell::new(create_session_registry());
+    let first = SessionEntry::new("A", "feed", "ab12");
+    let mut policy = create_acl_state(None, DefaultPolicy::Restrictive);
+    assert!(policy.grant(&first.identity(), "theme:read"));
+    live.borrow_mut().register(first);
+    let request = json!({"type":"theme.get","id":"t1"});
+    let spoof =
+        json!({"type":"theme.get","id":"t2","windowId":"A","pubkey":"forged","hash":"ab12"});
+    let mut events = Vec::new();
+    {
+        let mut gate = create_nap_enforce_gate_with(NapEnforceConfig {
+            resolve_identity_by_window_id: Box::new(|id| {
+                live.borrow()
+                    .get_entry_by_window_id(id)
+                    .map(SessionEntry::identity)
+            }),
+            check_acl: Box::new(|pubkey, tag, hash, cap| {
+                assert!(pubkey.is_empty());
+                policy.check(&Identity::new(tag, hash), cap)
+            }),
+            on_acl_check: Some(record_checks(&mut events)),
+        });
+        assert!(gate("A", "theme:read", Some(&request)).allowed);
+        live.borrow_mut()
+            .register(SessionEntry::new("A", "feed", "cd34"));
+        assert!(!gate("A", "theme:read", Some(&spoof)).allowed);
+        live.borrow_mut().unregister("A");
+        assert!(!gate("A", "theme:read", None).allowed);
+    }
+    assert_eq!(
+        events,
+        [
+            json!({"identity":{"pubkey":"","dTag":"feed","hash":"ab12"},"capability":"theme:read","decision":"allow","message":request,"reason":"allowed"}),
+            json!({"identity":{"pubkey":"","dTag":"feed","hash":"cd34"},"capability":"theme:read","decision":"deny","message":spoof,"reason":"capability-missing"}),
+            json!({"identity":{"pubkey":"","dTag":"","hash":""},"capability":"theme:read","decision":"deny","reason":"capability-missing"}),
+        ]
+    );
+}
+
+#[test]
+fn only_an_explicit_standalone_checker_can_admit_an_unresolved_identity() {
+    let sessions = create_session_registry();
+    let policy = create_acl_state(None, DefaultPolicy::Permissive);
+    let cap = "theme:read";
+    let mut by_key = create_enforce_gate_with(EnforceConfig {
+        check_acl: Box::new(|key, tag, hash, cap| {
+            (key, tag, hash, cap) == ("gone", "", "", "theme:read")
+        }),
+        resolve_identity: Box::new(|_| None),
+        on_acl_check: None,
+    });
+    let mut by_window = create_nap_enforce_gate_with(NapEnforceConfig {
+        check_acl: Box::new(|key, tag, hash, cap| {
+            (key, tag, hash, cap) == ("", "", "", "theme:read")
+        }),
+        resolve_identity_by_window_id: Box::new(|_| None),
+        on_acl_check: None,
+    });
+    assert!(by_key("gone", cap, None).allowed);
+    assert!(by_window("gone", cap, None).allowed);
+    assert!(!create_enforce_gate(&sessions, &policy)("gone", cap).allowed);
+    assert!(!create_nap_enforce_gate(&sessions, &policy)("gone", cap).allowed);
+}
+
+#[test]
+fn unkeyed_records_never_grant_access_and_backend_failure_preserves_live_policy() {
+    struct Offline;
+    impl SnapshotPersistence for Offline {
+        fn load(&mut self) -> io::Result<Option<String>> {
+            Err(io::Error::other("host store offline"))
+        }
+
+        fn persist(&mut self, _: &str) -> io::Result<()> {
+            panic!("an unreadable snapshot must be preserved")
+        }
+    }
+
+    let store = Record::default();
+    store.seed(r#"{"defaultPolicy":"restrictive","entries":{"feed":{"caps":1,"blocked":false,"quota":0}}}"#);
+    let mut restored = create_acl_state(store.backend(), DefaultPolicy::Restrictive);
+    restored.load().unwrap();
+    let id = Identity::new("feed", "ab12");
+    assert!(restored.get_all_entries().is_empty());
+    assert!(!restored.check(&id, "relay:read"));
+
+    let mut live = create_acl_state(Some(Box::new(Offline)), DefaultPolicy::Restrictive);
+    assert!(live.grant(&id, "theme:read"));
+    assert!(live.load().is_err());
+    assert!(live.check(&id, "theme:read"));
+    assert!(!live.check(&id, "relay:read"));
+    assert!(!live.persist());
 }
 
 #[test]
