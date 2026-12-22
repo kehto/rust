@@ -299,6 +299,9 @@ impl Runtime {
         if let Some(adapter) = self.legacy_firewall() {
             adapter.reset_init_budget(&entry.window_id);
         }
+        // A standalone handler can arrive with subscriptions from a prior
+        // host. Keep its event buffer, but never transfer a reader by name.
+        self.relay.destroy_window(&entry.window_id);
         self.relay.register_pubkey(&entry.window_id, &entry.pubkey);
         let token = self.sessions.register(entry);
         self.refresh_window(token.window_id());

@@ -186,6 +186,36 @@ fn a_rejected_or_unverified_registration_cannot_use_an_earlier_session() {
 }
 
 #[test]
+fn local_development_storage_never_aliases_the_published_artifact() {
+    let mut runtime = scoped(allow());
+    let mut local = source();
+    local.permission_principal = Some(PermissionPrincipal::Development {
+        target: "http://localhost:5173".into(),
+        artifact_hash: local.aggregate_hash.clone(),
+    });
+    let admission = admit(&mut runtime, &local).unwrap();
+    let token = runtime
+        .register_admitted_session(local, &admission)
+        .unwrap();
+    let set = json!({"type":"storage.set","id":"write","key":"pref","value":"local"});
+    let get = json!({"type":"storage.get","id":"read","key":"pref"});
+    assert_eq!(
+        runtime.handle_bound_message(&token, &set)[0].message["ok"],
+        true
+    );
+    assert_eq!(
+        runtime.handle_bound_message(&token, &get)[0].message["value"],
+        "local"
+    );
+    let published = runtime.register_session(source());
+    assert!(!runtime.is_current(&token));
+    assert_eq!(
+        runtime.handle_bound_message(&published, &get)[0].message,
+        json!({"type":"storage.get.result","id":"read","value":null})
+    );
+}
+
+#[test]
 fn replacing_a_policy_source_cannot_transfer_an_existing_transport_or_service_lease() {
     let mut runtime = scoped(allow());
     let service = Fixture::default();
@@ -284,6 +314,18 @@ fn a_busy_or_poisoned_policy_cannot_grant_privileges_or_block_cleanup() {
     assert!(failed.is_err());
     assert!(!runtime.is_current(&token));
     assert_eq!(query(), Err(ApprovalFailure::Unavailable));
+    assert!(runtime.poll().is_empty());
+    assert!(
+        runtime
+            .handle_bound_message(&token, &json!({"type":"theme.get","id":"read"}))
+            .is_empty()
+    );
+    assert!(runtime.with_permissions(|_| ()).is_none());
+    let another = SessionEntry {
+        window_id: "second".into(),
+        ..source()
+    };
+    assert!(admit(&mut runtime, &another).is_none());
     let replacement = runtime.register_session(source());
     assert!(!runtime.is_current(&replacement));
 }

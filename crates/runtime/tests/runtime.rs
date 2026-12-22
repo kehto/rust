@@ -415,6 +415,36 @@ fn notifications_without_a_host_service_report_their_actual_status() {
 }
 
 #[test]
+fn adopting_a_pool_never_delivers_to_an_unregistered_reader() {
+    let mut relay = RelayHandler::default();
+    let subscription = json!({
+        "type":"relay.subscribe", "id":"a1", "subId":"status",
+        "filters":[{"kinds":[29000],"#t":["sync"]}]
+    });
+    let mut setup = Vec::new();
+    relay.handle_message("retired", &subscription, None, &mut |event| {
+        setup.push(event)
+    });
+    assert_eq!(setup[0]["type"], "relay.eose");
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        relay,
+        ..Default::default()
+    });
+    let active = runtime.register_session(session("active").with_domains(["relay"]));
+    runtime.handle_bound_message(&active, &subscription);
+    let events = runtime.inject_event("sync", &json!({"state":"ready"}));
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].token, active);
+    assert_eq!(events[0].message["type"], "relay.event");
+    // The host can reuse an address that the standalone handler used. The
+    // replacement has the relay interface but never opened this subscription.
+    runtime.register_session(session("retired").with_domains(["relay"]));
+    let next = runtime.inject_event("sync", &json!({"state":"busy"}));
+    assert_eq!(next.len(), 1);
+    assert_eq!(next[0].token, active);
+}
+
+#[test]
 fn native_inc_and_relay_dispatch_apply_source_target_and_revocation_checks() {
     let mut runtime = Runtime::default();
     let mut sender = session("from");
