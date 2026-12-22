@@ -1,0 +1,1674 @@
+[
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getPublicKey",
+        "id": "m0"
+      },
+      "replies": [
+        {
+          "type": "identity.getPublicKey.result",
+          "id": "m0",
+          "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getProfile",
+        "id": "m1"
+      },
+      "replies": [
+        {
+          "type": "identity.getProfile.result",
+          "id": "m1",
+          "profile": {
+            "name": "alice",
+            "displayName": "Alice",
+            "about": "Shell user of the mock environment.",
+            "picture": "https://avatars.example.org/alice.png"
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getZaps",
+        "id": "m2"
+      },
+      "replies": [
+        {
+          "type": "identity.getZaps.result",
+          "id": "m2",
+          "zaps": [
+            {
+              "eventId": "71d47131294ad1cc3b98ac1e183a042aa3ed2b10e85bd0ea21d92299476f01c9",
+              "sender": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "amount": 21000,
+              "content": "Great post!"
+            },
+            {
+              "eventId": "9d53f5f36f8165c23456b15699187c067ee173d240d0e638f5573e5e94d5c07a",
+              "sender": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+              "amount": 5000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getBlocked",
+        "id": "m3"
+      },
+      "replies": [
+        {
+          "type": "identity.getBlocked.result",
+          "id": "m3",
+          "pubkeys": []
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getRelays",
+        "id": "m4"
+      },
+      "replies": [
+        {
+          "type": "identity.getRelays.result",
+          "id": "m4",
+          "relays": {
+            "wss://relay-a.example.org": {
+              "read": true,
+              "write": true
+            },
+            "wss://relay-b.example.net": {
+              "read": false,
+              "write": true
+            },
+            "wss://relay-c.example.com": {
+              "read": true,
+              "write": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getBadges",
+        "id": "m5"
+      },
+      "replies": [
+        {
+          "type": "identity.getBadges.result",
+          "id": "m5",
+          "badges": [
+            {
+              "id": "30009:ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7:early-adopter",
+              "name": "Early Adopter",
+              "description": "Joined the mock relay before launch.",
+              "image": "https://badges.example.org/early-adopter.png",
+              "thumbs": [
+                "https://badges.example.org/early-adopter-64.png"
+              ],
+              "awardedBy": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getMutes",
+        "id": "m6"
+      },
+      "replies": [
+        {
+          "type": "identity.getMutes.result",
+          "id": "m6",
+          "pubkeys": [
+            "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getFollows",
+        "id": "m7"
+      },
+      "replies": [
+        {
+          "type": "identity.getFollows.result",
+          "id": "m7",
+          "pubkeys": [
+            "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+            "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+            "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+            "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+            "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m8",
+        "listType": "pins"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m8",
+          "entries": [
+            "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m9",
+        "listType": "pinned"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m9",
+          "entries": [
+            "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m10",
+        "listType": "mutes"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m10",
+          "entries": [
+            "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m11",
+        "listType": "interests"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m11",
+          "entries": [
+            "linux",
+            "nixos"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m12",
+        "listType": "communities"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m12",
+          "entries": []
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m13",
+        "listType": "emojis"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m13",
+          "entries": []
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m14",
+        "listType": "bookmarks"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m14",
+          "entries": [
+            "af1c1f5c8db39c5e6dc137c439e979914041cb18781c4b0eabd5deef1ea98cfb",
+            "fe9aef470c38e83ba09ee467d0b8d02e4f06814ddf68d04fb6cb8ee1940dc1c6",
+            "linux"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "identity.getList",
+        "id": "m15",
+        "listType": "bad"
+      },
+      "replies": [
+        {
+          "type": "identity.getList.result",
+          "id": "m15",
+          "entries": [],
+          "error": "unsupported list type"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "theme.get",
+        "id": "m16"
+      },
+      "replies": [
+        {
+          "type": "theme.get.result",
+          "id": "m16",
+          "theme": {
+            "colors": {
+              "background": "#0d1117",
+              "text": "#c9d1d9",
+              "primary": "#58a6ff"
+            },
+            "fonts": {
+              "body": {
+                "name": "Inter",
+                "url": "https://fonts.example.org/inter.woff2"
+              },
+              "title": {
+                "name": "Playfair Display",
+                "url": "https://fonts.example.org/playfair.woff2"
+              }
+            },
+            "background": {
+              "url": "https://media.example.org/bg.jpg",
+              "mode": "cover",
+              "mime": "image/jpeg"
+            },
+            "title": "Mock Dark"
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m17",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ],
+            "limit": 1
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m17",
+          "ok": true,
+          "count": 36,
+          "relays": [
+            "wss://relay-a.example.org",
+            "wss://relay-b.example.net"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m18",
+        "filters": [
+          {
+            "kinds": []
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m18",
+          "ok": false,
+          "error": "invalid-filter",
+          "reason": "filter 0: kinds must be a non-empty list"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m19",
+        "filters": []
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m19",
+          "ok": false,
+          "error": "invalid-filter",
+          "reason": "count.query requires a non-empty filters array"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m20",
+        "filters": [
+          null
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m20",
+          "ok": false,
+          "error": "invalid-filter",
+          "reason": "filter 0: filter must be an object"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m21",
+        "filters": [
+          {
+            "since": -1
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m21",
+          "ok": false,
+          "error": "invalid-filter",
+          "reason": "filter 0: since must be a non-negative integer"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m22",
+        "filters": [
+          {
+            "extra": true
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m22",
+          "ok": false,
+          "error": "invalid-filter",
+          "reason": "filter 0: unknown filter field extra"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m23",
+        "filters": [
+          {
+            "#t": [
+              "linux"
+            ],
+            "authors": [
+              "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+            ],
+            "ids": [
+              "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4"
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m23",
+          "ok": true,
+          "count": 1,
+          "relays": [
+            "wss://relay-a.example.org",
+            "wss://relay-b.example.net"
+          ]
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m0",
+        "action": {
+          "id": "save",
+          "label": "Save",
+          "defaultKey": "ctrl+shift+s"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m0",
+          "actionId": "save",
+          "binding": "Ctrl+Shift+S"
+        },
+        {
+          "type": "keys.bindings",
+          "bindings": [
+            {
+              "actionId": "save",
+              "key": "Ctrl+Shift+S"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m1",
+        "action": {
+          "id": "save",
+          "label": "Save"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m1",
+          "actionId": "save",
+          "error": "duplicate action ID"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m2",
+        "action": {
+          "id": "other",
+          "label": "Open",
+          "defaultKey": "Shift+Ctrl+S"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m2",
+          "actionId": "other"
+        },
+        {
+          "type": "keys.bindings",
+          "bindings": [
+            {
+              "actionId": "save",
+              "key": "Ctrl+Shift+S"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m3",
+        "action": {
+          "id": "tab",
+          "label": "Tab",
+          "defaultKey": "Tab"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m3",
+          "actionId": "tab"
+        },
+        {
+          "type": "keys.bindings",
+          "bindings": [
+            {
+              "actionId": "save",
+              "key": "Ctrl+Shift+S"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m4",
+        "action": {
+          "id": "broken",
+          "label": "Bad",
+          "defaultKey": "Unknown+T"
+        }
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m4",
+          "actionId": "broken",
+          "error": "invalid action"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.registerAction",
+        "id": "m5",
+        "action": null
+      },
+      "replies": [
+        {
+          "type": "keys.registerAction.result",
+          "id": "m5",
+          "actionId": "",
+          "error": "invalid action"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.unregisterAction",
+        "id": "m6",
+        "actionId": "save"
+      },
+      "replies": [
+        {
+          "type": "keys.bindings",
+          "bindings": []
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "keys.forward",
+        "id": "m7",
+        "key": "f",
+        "code": "KeyF",
+        "ctrl": true
+      },
+      "replies": []
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.info",
+        "id": "m0"
+      },
+      "replies": [
+        {
+          "type": "worker.info.result",
+          "id": "m0",
+          "ok": true,
+          "limits": {
+            "maxWorkers": 4,
+            "maxSourceBytes": 65536,
+            "maxMessageBytes": 16384,
+            "maxQueuedMessages": 32
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.create",
+        "id": "m1",
+        "source": "echo"
+      },
+      "replies": [
+        {
+          "type": "worker.create.result",
+          "id": "m1",
+          "ok": true,
+          "workerId": "w-a08ff49b"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.post",
+        "id": "m2",
+        "workerId": "w-a08ff49b",
+        "data": "hello"
+      },
+      "replies": [
+        {
+          "type": "worker.post.result",
+          "id": "m2",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "worker.post",
+        "id": "m3",
+        "workerId": "w-a08ff49b"
+      },
+      "replies": [
+        {
+          "type": "worker.post.result",
+          "id": "m3",
+          "ok": false,
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "No such worker for this endpoint."
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.terminate",
+        "id": "m4",
+        "workerId": "w-a08ff49b"
+      },
+      "replies": [
+        {
+          "type": "worker.closed",
+          "workerId": "w-a08ff49b",
+          "reason": "terminated"
+        },
+        {
+          "type": "worker.terminate.result",
+          "id": "m4",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.terminate",
+        "id": "m5",
+        "workerId": "w-a08ff49b"
+      },
+      "replies": [
+        {
+          "type": "worker.terminate.result",
+          "id": "m5",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.post",
+        "id": "m6",
+        "workerId": "w-a08ff49b",
+        "data": "stale"
+      },
+      "replies": [
+        {
+          "type": "worker.post.result",
+          "id": "m6",
+          "ok": false,
+          "error": {
+            "code": "WORKER_CLOSED",
+            "message": "The worker has closed."
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.create",
+        "id": "m7"
+      },
+      "replies": [
+        {
+          "type": "worker.create.result",
+          "id": "m7",
+          "ok": false,
+          "error": {
+            "code": "INVALID_REQUEST",
+            "message": "source must be non-empty text."
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "worker.post",
+        "id": "m8"
+      },
+      "replies": [
+        {
+          "type": "worker.post.result",
+          "id": "m8",
+          "ok": false,
+          "error": {
+            "code": "INVALID_REQUEST",
+            "message": "workerId must be text."
+          }
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.query",
+        "id": "m0",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ],
+            "limit": 1
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "relay.query.result",
+          "id": "m0",
+          "events": [
+            {
+              "event": {
+                "id": "fe0f3e3ffbd21a77f72a016c1ed65585bbd55177651e243dc44e4fc9c4b13d6b",
+                "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+                "created_at": 1767229900,
+                "kind": 1,
+                "tags": [
+                  [
+                    "t",
+                    "linux"
+                  ]
+                ],
+                "content": "Who else runs Tumbleweed on a laptop? (#6)",
+                "sig": "f88715e3dce5db66cfa04d51bcb833bbd4ff3ee22d82424ac1212e23797fe2fbb053c54030d7247ef8e1b76784cb14e4d84b297669ce0c08b40ed741cd0cc23a"
+              },
+              "sidecar": {
+                "relayHints": [
+                  "wss://relay-b.example.net",
+                  "wss://relay-c.example.com"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.query",
+        "id": "m1",
+        "filters": null
+      },
+      "replies": [
+        {
+          "type": "relay.query.result",
+          "id": "m1",
+          "events": [],
+          "error": "invalid filters"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.subscribe",
+        "id": "m2",
+        "subId": "stream",
+        "filters": [
+          {
+            "ids": [
+              "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4"
+            ]
+          }
+        ],
+        "relay": "wss://relay-a.example.org"
+      },
+      "replies": [
+        {
+          "type": "relay.event",
+          "subId": "stream",
+          "result": {
+            "event": {
+              "id": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "created_at": 1767226600,
+              "kind": 1,
+              "tags": [
+                [
+                  "t",
+                  "linux"
+                ]
+              ],
+              "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+              "sig": "41060801e31c29f61bf3f8dcd01ba6e603e9009146d69abdf372137fe8816b9f2365525fee74ccbe57af7c6f1ddbc8a6553f1da6a5c958fa7ee7af9dacf60e00"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://relay-a.example.org"
+              ]
+            }
+          }
+        },
+        {
+          "type": "relay.eose",
+          "subId": "stream"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.close",
+        "id": "m3",
+        "subId": "stream"
+      },
+      "replies": [
+        {
+          "type": "relay.closed",
+          "subId": "stream"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.subscribe",
+        "id": "m4",
+        "subId": "stream",
+        "filters": []
+      },
+      "replies": [
+        {
+          "type": "relay.closed",
+          "subId": "stream",
+          "reason": "invalid filters"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.publish",
+        "id": "m5",
+        "event": {
+          "kind": 1,
+          "content": "hello world",
+          "tags": [
+            [
+              "t",
+              "fixture"
+            ]
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "relay.publish.result",
+          "id": "m5",
+          "ok": true,
+          "event": {
+            "id": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "created_at": 1767225600,
+            "kind": 1,
+            "tags": [
+              [
+                "t",
+                "fixture"
+              ]
+            ],
+            "content": "hello world",
+            "sig": "00fc93f0d1f0336894c362572f74d1fe0f7b597c717dbab587eac9cd65cf4fe7a3b51eef6f66d7046ccff0b453ad50bb45f4a7d824f3833ddd71d3d99defc270"
+          },
+          "eventId": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.publish",
+        "id": "m6",
+        "event": {
+          "id": "b382c22f3c3ef7383379b529c55399616ef22b98a48d8773c5952ee54ecd35ca",
+          "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "created_at": 1767225600,
+          "kind": 0,
+          "tags": [],
+          "content": "{\"name\":\"alice\",\"display_name\":\"Alice\",\"about\":\"Shell user of the mock environment.\",\"picture\":\"https://avatars.example.org/alice.png\"}",
+          "sig": "88241a75a60d683ae5ce8f701f8203ab6b841f1c3c371599bd7c3f634faca2b9314190067f0204575de0c71c98fb9364b181389bbf07306f5c71f1fae2d7dcec"
+        }
+      },
+      "replies": [
+        {
+          "type": "relay.publish.result",
+          "id": "m6",
+          "ok": true,
+          "event": {
+            "id": "b382c22f3c3ef7383379b529c55399616ef22b98a48d8773c5952ee54ecd35ca",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "created_at": 1767225600,
+            "kind": 0,
+            "tags": [],
+            "content": "{\"name\":\"alice\",\"display_name\":\"Alice\",\"about\":\"Shell user of the mock environment.\",\"picture\":\"https://avatars.example.org/alice.png\"}",
+            "sig": "88241a75a60d683ae5ce8f701f8203ab6b841f1c3c371599bd7c3f634faca2b9314190067f0204575de0c71c98fb9364b181389bbf07306f5c71f1fae2d7dcec"
+          },
+          "eventId": "b382c22f3c3ef7383379b529c55399616ef22b98a48d8773c5952ee54ecd35ca"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.publish",
+        "id": "m7"
+      },
+      "replies": [
+        {
+          "type": "relay.publish.result",
+          "id": "m7",
+          "ok": false,
+          "error": "invalid event template"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.publishEncrypted",
+        "id": "m8",
+        "event": {
+          "kind": 1,
+          "content": "hello world",
+          "tags": [
+            [
+              "t",
+              "fixture"
+            ]
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "relay.publishEncrypted.result",
+          "id": "m8",
+          "ok": false,
+          "error": "missing recipient"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.publishEncrypted",
+        "id": "m9",
+        "recipient": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "encryption": "x"
+      },
+      "replies": [
+        {
+          "type": "relay.publishEncrypted.result",
+          "id": "m9",
+          "ok": false,
+          "error": "unsupported encryption scheme: x"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.publishEncrypted",
+        "id": "m10",
+        "recipient": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "event": {
+          "kind": 1,
+          "content": "hello world",
+          "tags": [
+            [
+              "t",
+              "fixture"
+            ]
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "relay.publishEncrypted.result",
+          "id": "m10",
+          "ok": true,
+          "event": {
+            "id": "0519c9407cc781a2d4dba484cfe6b49b439ad1f01636e4fb7180f96d9903bc59",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "created_at": 1767225600,
+            "kind": 1,
+            "tags": [
+              [
+                "t",
+                "fixture"
+              ]
+            ],
+            "content": "nip44:1647ce2b75cb6e01a8d37ec785c057d4d923b8856c60f3c6648eb5e7850cac65",
+            "sig": "49b0d84c8070a5b0fd33c08ba218893db313f9f63f8a7d60e8980b2b4a97d1efb084eae81d5f830555cc93a549450fe77fdc0a78f2cb0455b232a988e0f697dd"
+          },
+          "eventId": "0519c9407cc781a2d4dba484cfe6b49b439ad1f01636e4fb7180f96d9903bc59"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "relay.query",
+        "id": "m11",
+        "filters": [
+          {
+            "#t": [
+              "fixture"
+            ]
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "relay.query.result",
+          "id": "m11",
+          "events": [
+            {
+              "event": {
+                "id": "0519c9407cc781a2d4dba484cfe6b49b439ad1f01636e4fb7180f96d9903bc59",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "created_at": 1767225600,
+                "kind": 1,
+                "tags": [
+                  [
+                    "t",
+                    "fixture"
+                  ]
+                ],
+                "content": "hello world",
+                "sig": "49b0d84c8070a5b0fd33c08ba218893db313f9f63f8a7d60e8980b2b4a97d1efb084eae81d5f830555cc93a549450fe77fdc0a78f2cb0455b232a988e0f697dd"
+              },
+              "sidecar": {
+                "relayHints": [
+                  "wss://relay-a.example.org",
+                  "wss://relay-b.example.net"
+                ]
+              }
+            },
+            {
+              "event": {
+                "id": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "created_at": 1767225600,
+                "kind": 1,
+                "tags": [
+                  [
+                    "t",
+                    "fixture"
+                  ]
+                ],
+                "content": "hello world",
+                "sig": "00fc93f0d1f0336894c362572f74d1fe0f7b597c717dbab587eac9cd65cf4fe7a3b51eef6f66d7046ccff0b453ad50bb45f4a7d824f3833ddd71d3d99defc270"
+              },
+              "sidecar": {
+                "relayHints": [
+                  "wss://relay-a.example.org",
+                  "wss://relay-b.example.net"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "count.query",
+        "id": "m12",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ],
+            "limit": 1
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "count.query.result",
+          "id": "m12",
+          "ok": true,
+          "count": 38,
+          "relays": [
+            "wss://relay-a.example.org",
+            "wss://relay-b.example.net"
+          ]
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.getEvent",
+        "id": "m0",
+        "eventId": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4"
+      },
+      "replies": [
+        {
+          "type": "outbox.getEvent.result",
+          "id": "m0",
+          "result": {
+            "event": {
+              "id": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "created_at": 1767226600,
+              "kind": 1,
+              "tags": [
+                [
+                  "t",
+                  "linux"
+                ]
+              ],
+              "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+              "sig": "41060801e31c29f61bf3f8dcd01ba6e603e9009146d69abdf372137fe8816b9f2365525fee74ccbe57af7c6f1ddbc8a6553f1da6a5c958fa7ee7af9dacf60e00"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://relay-a.example.org",
+                "wss://relay-b.example.net"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.getEvent",
+        "id": "m1",
+        "eventId": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+        "options": {
+          "author": "missing"
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.getEvent.result",
+          "id": "m1",
+          "result": {
+            "event": {
+              "id": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "created_at": 1767226600,
+              "kind": 1,
+              "tags": [
+                [
+                  "t",
+                  "linux"
+                ]
+              ],
+              "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+              "sig": "41060801e31c29f61bf3f8dcd01ba6e603e9009146d69abdf372137fe8816b9f2365525fee74ccbe57af7c6f1ddbc8a6553f1da6a5c958fa7ee7af9dacf60e00"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://relay-a.example.org",
+                "wss://relay-b.example.net"
+              ]
+            }
+          },
+          "incomplete": true
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.getEvent",
+        "id": "m2",
+        "eventId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "replies": [
+        {
+          "type": "outbox.getEvent.result",
+          "id": "m2",
+          "error": "not found"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.getEvent",
+        "id": "m3"
+      },
+      "replies": [
+        {
+          "type": "outbox.getEvent.result",
+          "id": "m3",
+          "error": "invalid filter"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.query",
+        "id": "m4",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ],
+            "limit": 1
+          }
+        ],
+        "options": {
+          "authors": [
+            "missing"
+          ],
+          "limit": 1
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.query.result",
+          "id": "m4",
+          "events": [
+            {
+              "event": {
+                "id": "fe0f3e3ffbd21a77f72a016c1ed65585bbd55177651e243dc44e4fc9c4b13d6b",
+                "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+                "created_at": 1767229900,
+                "kind": 1,
+                "tags": [
+                  [
+                    "t",
+                    "linux"
+                  ]
+                ],
+                "content": "Who else runs Tumbleweed on a laptop? (#6)",
+                "sig": "f88715e3dce5db66cfa04d51bcb833bbd4ff3ee22d82424ac1212e23797fe2fbb053c54030d7247ef8e1b76784cb14e4d84b297669ce0c08b40ed741cd0cc23a"
+              },
+              "sidecar": {
+                "relayHints": [
+                  "wss://relay-b.example.net",
+                  "wss://relay-c.example.com"
+                ]
+              }
+            }
+          ],
+          "incomplete": true
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.query",
+        "id": "m5"
+      },
+      "replies": [
+        {
+          "type": "outbox.query.result",
+          "id": "m5",
+          "events": [],
+          "error": "invalid filter"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.subscribe",
+        "id": "m6",
+        "filters": [
+          {
+            "kinds": [
+              1
+            ],
+            "limit": 1
+          }
+        ],
+        "subId": "stream",
+        "options": {
+          "limit": 1
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.event",
+          "subId": "stream",
+          "result": {
+            "event": {
+              "id": "fe0f3e3ffbd21a77f72a016c1ed65585bbd55177651e243dc44e4fc9c4b13d6b",
+              "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+              "created_at": 1767229900,
+              "kind": 1,
+              "tags": [
+                [
+                  "t",
+                  "linux"
+                ]
+              ],
+              "content": "Who else runs Tumbleweed on a laptop? (#6)",
+              "sig": "f88715e3dce5db66cfa04d51bcb833bbd4ff3ee22d82424ac1212e23797fe2fbb053c54030d7247ef8e1b76784cb14e4d84b297669ce0c08b40ed741cd0cc23a"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://relay-b.example.net",
+                "wss://relay-c.example.com"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.close",
+        "id": "m7",
+        "subId": "stream"
+      },
+      "replies": [
+        {
+          "type": "outbox.closed",
+          "subId": "stream"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.subscribe",
+        "id": "m8",
+        "subId": "stream",
+        "filters": []
+      },
+      "replies": [
+        {
+          "type": "outbox.closed",
+          "subId": "stream",
+          "reason": "invalid filter"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.publish",
+        "id": "m9"
+      },
+      "replies": [
+        {
+          "type": "outbox.publish.result",
+          "id": "m9",
+          "ok": false,
+          "error": "invalid filter"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.publish",
+        "id": "m10",
+        "event": {
+          "kind": 1,
+          "content": "hello world",
+          "tags": [
+            [
+              "t",
+              "fixture"
+            ]
+          ]
+        },
+        "options": {
+          "toInboxes": [
+            "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+          ],
+          "relays": [
+            "wss://relay-a.example.org",
+            "ws://localhost"
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.publish.result",
+          "id": "m10",
+          "ok": true,
+          "event": {
+            "id": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "created_at": 1767225600,
+            "kind": 1,
+            "tags": [
+              [
+                "t",
+                "fixture"
+              ]
+            ],
+            "content": "hello world",
+            "sig": "00fc93f0d1f0336894c362572f74d1fe0f7b597c717dbab587eac9cd65cf4fe7a3b51eef6f66d7046ccff0b453ad50bb45f4a7d824f3833ddd71d3d99defc270"
+          },
+          "eventId": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+          "relays": {
+            "wss://relay-a.example.org": true,
+            "wss://relay-b.example.net": true,
+            "ws://localhost": false
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.publish",
+        "id": "m11",
+        "event": {
+          "kind": 1,
+          "content": "hello world",
+          "tags": [
+            [
+              "t",
+              "fixture"
+            ]
+          ]
+        },
+        "options": {
+          "toInboxes": [
+            "unknown"
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.publish.result",
+          "id": "m11",
+          "ok": false,
+          "error": "relay list unavailable"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.resolveRelays",
+        "id": "m12"
+      },
+      "replies": [
+        {
+          "type": "outbox.resolveRelays.result",
+          "id": "m12",
+          "plan": {
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://discovery.example.org"
+            ],
+            "source": "fallback"
+          },
+          "error": "invalid filter"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.resolveRelays",
+        "id": "m13",
+        "target": {}
+      },
+      "replies": [
+        {
+          "type": "outbox.resolveRelays.result",
+          "id": "m13",
+          "plan": {
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://discovery.example.org"
+            ],
+            "source": "fallback"
+          },
+          "error": "no authors"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.resolveRelays",
+        "id": "m14",
+        "target": {
+          "authors": [
+            "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+          ],
+          "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "direction": "write"
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.resolveRelays.result",
+          "id": "m14",
+          "plan": {
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://relay-c.example.com",
+              "wss://relay-b.example.net"
+            ],
+            "source": "nip65"
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "outbox.resolveRelays",
+        "id": "m15",
+        "target": {
+          "authors": [
+            "missing"
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "outbox.resolveRelays.result",
+          "id": "m15",
+          "plan": {
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://discovery.example.org"
+            ],
+            "source": "fallback",
+            "missingAuthors": [
+              "missing"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+]

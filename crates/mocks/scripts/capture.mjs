@@ -80,3 +80,72 @@ save('tests/web/store', {
   signed: store.publish({ kind: 1, content: 'hello' }, web.mockPubkey('alice')),
   latest: store.latest(30000, web.mockPubkey('alice'), 'distro-maintainers')
 })
+
+// Record actual requests and direct deliveries. A manual scheduler keeps delayed
+// activity separate from the reply stream captured at the call boundary.
+function scenario(requests) {
+  const scheduler = { schedule: () => () => {} }
+  const env = web.createMockNapEnvironment({ clock, scheduler })
+  return requests.map(([type, fields = {}, win = 'w1'], index) => {
+    const input = { type, id: 'm' + index, ...fields }
+    const replies = []
+    env.get(type.split('.')[0]).handleMessage(win, input, value => replies.push(structuredClone(value)))
+    return { win, input, replies }
+  })
+}
+const note = { kind: 1, content: 'hello world', tags: [['t', 'fixture']] }
+const alice = web.mockPubkey('alice')
+const bob = web.mockPubkey('bob')
+const id = web.mockEventId('note:alice:0')
+const filters = [{ kinds: [1], limit: 1 }]
+const subId = 'stream'
+const relay = web.MOCK_RELAYS.primary
+const workerId = 'w-' + web.createSeededRng(1).hex(8)
+save('tests/web/requests', [
+  scenario([
+    ['identity.getPublicKey'], ['identity.getProfile'], ['identity.getZaps'], ['identity.getBlocked'],
+    ['identity.getRelays'], ['identity.getBadges'], ['identity.getMutes'], ['identity.getFollows'],
+    ...['pins','pinned','mutes','interests','communities','emojis','bookmarks','bad'].map(listType =>
+      ['identity.getList', { listType }]),
+    ['theme.get'], ['count.query', { filters }], ['count.query', { filters: [{ kinds: [] }] }],
+    ['count.query', { filters: [] }], ['count.query', { filters: [null] }],
+    ['count.query', { filters: [{ since: -1 }] }], ['count.query', { filters: [{ extra: true }] }],
+    ['count.query', { filters: [{ '#t': ['linux'], authors: [alice], ids: [id] }] }]
+  ]),
+  scenario([
+    ['keys.registerAction', { action: { id: 'save', label: 'Save', defaultKey: 'ctrl+shift+s' } }],
+    ['keys.registerAction', { action: { id: 'save', label: 'Save' } }],
+    ['keys.registerAction', { action: { id: 'other', label: 'Open', defaultKey: 'Shift+Ctrl+S' } }],
+    ['keys.registerAction', { action: { id: 'tab', label: 'Tab', defaultKey: 'Tab' } }],
+    ['keys.registerAction', { action: { id: 'broken', label: 'Bad', defaultKey: 'Unknown+T' } }],
+    ['keys.registerAction', { action: null }], ['keys.unregisterAction', { actionId: 'save' }],
+    ['keys.forward', { key: 'f', code: 'KeyF', ctrl: true }]
+  ]),
+  scenario([
+    ['worker.info'], ['worker.create', { source: 'echo' }], ['worker.post', { workerId, data: 'hello' }],
+    ['worker.post', { workerId }, 'w2'], ['worker.terminate', { workerId }],
+    ['worker.terminate', { workerId }], ['worker.post', { workerId, data: 'stale' }], ['worker.create'],
+    ['worker.post']
+  ]),
+  scenario([
+    ['relay.query', { filters }], ['relay.query', { filters: null }],
+    ['relay.subscribe', { subId, filters: [{ ids: [id] }], relay }], ['relay.close', { subId }],
+    ['relay.subscribe', { subId, filters: [] }], ['relay.publish', { event: note }],
+    ['relay.publish', { event: web.MOCK_EVENTS[0] }], ['relay.publish'],
+    ['relay.publishEncrypted', { event: note }], ['relay.publishEncrypted', { recipient: bob, encryption: 'x' }],
+    ['relay.publishEncrypted', { recipient: bob, event: note }], ['relay.query', { filters: [{ '#t': ['fixture'] }] }],
+    ['count.query', { filters }]
+  ]),
+  scenario([
+    ['outbox.getEvent', { eventId: id }], ['outbox.getEvent', { eventId: id, options: { author: 'missing' } }],
+    ['outbox.getEvent', { eventId: 'a'.repeat(64) }], ['outbox.getEvent'],
+    ['outbox.query', { filters, options: { authors: ['missing'], limit: 1 } }], ['outbox.query'],
+    ['outbox.subscribe', { filters, subId, options: { limit: 1 } }], ['outbox.close', { subId }],
+    ['outbox.subscribe', { subId, filters: [] }], ['outbox.publish'],
+    ['outbox.publish', { event: note, options: { toInboxes: [bob], relays: [relay, 'ws://localhost'] } }],
+    ['outbox.publish', { event: note, options: { toInboxes: ['unknown'] } }],
+    ['outbox.resolveRelays'], ['outbox.resolveRelays', { target: {} }],
+    ['outbox.resolveRelays', { target: { authors: [alice], pubkey: bob, direction: 'write' } }],
+    ['outbox.resolveRelays', { target: { authors: ['missing'] } }]
+  ])
+])

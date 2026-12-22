@@ -1,0 +1,255 @@
+//! NAP-WORKER PR 107 (597ce99). No source code is evaluated. The mock uses
+//! the web fixture program and rejects requests for the opaque posture.
+
+use crate::{
+    MockRouteContext, MockService,
+    handler::Engine,
+    store::{items, text},
+};
+use serde_json::{Value, json};
+
+/// Run the deterministic worker transform over JSON data.
+pub fn run_mock_worker_program(data: &Value) -> Value {
+    match text(&data["task"]) {
+        "sum"
+            if data["values"].is_array() && items(&data["values"]).iter().all(Value::is_number) =>
+        {
+            let sum = items(&data["values"])
+                .iter()
+                .filter_map(Value::as_f64)
+                .sum::<f64>();
+            if sum.fract() == 0.0 && sum.abs() < 9_007_199_254_740_992.0 {
+                json!({"sum":sum as i64})
+            } else {
+                json!({"sum":sum})
+            }
+        }
+        "upper" if data["text"].is_string() => json!({"text":text(&data["text"]).to_uppercase()}),
+        "reverse" if data["items"].is_array() => {
+            json!({"items":items(&data["items"]).iter().rev().collect::<Vec<_>>()})
+        }
+        _ => json!({"echo":data}),
+    }
+}
+
+fn reject(c: &mut MockRouteContext<'_>, code: &str, message: &str) {
+    if c.route != "worker.send" {
+        c.reply(json!({"ok":false,"error":{"code":code,"message":message}}));
+    }
+}
+
+fn create(c: &mut MockRouteContext<'_>, s: &mut Value) {
+    let source = text(&c.message["source"]);
+    if source.is_empty() {
+        return reject(c, "INVALID_REQUEST", "source must be non-empty text.");
+    }
+    if let Some(options) = c.message.get("options") {
+        if options["data"] == "opaque" {
+            return reject(c, "NOT_ALLOWED", "Opaque workers are disabled.");
+        }
+        if !options.is_object() || options.get("data").is_some_and(|p| p != "json") {
+            return reject(c, "INVALID_REQUEST", "Unknown worker data posture.");
+        }
+    }
+    if source.len() as u64
+        > s["limits"]["maxSourceBytes"]
+            .as_u64()
+            .expect("worker source limit")
+    {
+        return reject(c, "LIMIT_EXCEEDED", "source exceeds maxSourceBytes.");
+    }
+    let workers = s["workers"].as_object().expect("worker records");
+    let live = workers
+        .values()
+        .filter(|w| w["windowId"] == c.window_id && w["state"] == "live")
+        .count();
+    if live as u64
+        >= s["limits"]["maxWorkers"]
+            .as_u64()
+            .expect("worker count limit")
+    {
+        return reject(c, "LIMIT_EXCEEDED", "maxWorkers reached for this endpoint.");
+    }
+    let mut id = format!("w-{}", c.rng.hex(8));
+    while workers.contains_key(&id) {
+        id = format!("w-{}", c.rng.hex(8));
+    }
+    s["workers"][&id] =
+        json!({"workerId":id,"windowId":c.window_id,"state":"live","source":source,"queued":0});
+    c.reply(json!({"ok":true,"workerId":id}));
+    let delay = s["tickMs"].as_u64().unwrap_or(5);
+    if source.contains("throw") {
+        c.after(
+            delay,
+            error(&id, "EXECUTION_FAILED", "Uncaught error in worker program."),
+        );
+        c.after(delay, closed(&id, "failed"));
+    } else if source.contains("close()") {
+        c.after(delay, closed(&id, "selfClosed"));
+    }
+}
+
+fn error(id: &str, code: &str, message: &str) -> Value {
+    json!({"type":"worker.error","workerId":id,"error":{"code":code,"message":message}})
+}
+
+fn closed(id: &str, reason: &str) -> Value {
+    json!({"type":"worker.closed","workerId":id,"reason":reason})
+}
+
+fn close(worker: &mut Value, reason: &str) {
+    worker["state"] = json!("closed");
+    worker["queued"] = json!(0);
+    worker["reason"] = json!(reason);
+}
+
+fn failure(c: &mut MockRouteContext<'_>, worker: &mut Value, code: &str, message: &str) {
+    if c.route == "worker.post" {
+        return reject(c, code, message);
+    }
+    let reason = if code == "LIMIT_EXCEEDED" {
+        "limitExceeded"
+    } else {
+        "failed"
+    };
+    let id = text(&worker["workerId"]);
+    c.push(error(id, code, message));
+    c.push(closed(id, reason));
+    close(worker, reason);
+}
+
+pub(super) fn handle(c: &mut MockRouteContext<'_>, s: &mut Value) {
+    if c.route != "worker.send" && text(&c.message["id"]).is_empty() {
+        return;
+    }
+    if c.route == "worker.info" {
+        return c.reply(json!({"ok":true,"limits":s["limits"]}));
+    }
+    if c.route == "worker.create" {
+        return create(c, s);
+    }
+    let Some(id) = c.message["workerId"].as_str() else {
+        return reject(c, "INVALID_REQUEST", "workerId must be text.");
+    };
+    if s["workers"][id]["windowId"] != c.window_id {
+        return reject(c, "NOT_FOUND", "No such worker for this endpoint.");
+    }
+    let max = s["limits"]["maxMessageBytes"]
+        .as_u64()
+        .expect("worker payload limit");
+    let cap = s["limits"]["maxQueuedMessages"]
+        .as_u64()
+        .expect("worker queue limit");
+    let delay = s["tickMs"].as_u64().unwrap_or(5);
+    let worker = &mut s["workers"][id];
+    if c.route == "worker.terminate" {
+        if worker["state"] == "live" {
+            close(worker, "terminated");
+            c.push(closed(id, "terminated"));
+        }
+        return c.reply(json!({"ok":true}));
+    }
+    if worker["state"] != "live" {
+        return reject(c, "WORKER_CLOSED", "The worker has closed.");
+    }
+    let Some(data) = c.message.get("data") else {
+        return failure(c, worker, "INVALID_REQUEST", "data must be WorkerData.");
+    };
+    if data.to_string().len() as u64 > max {
+        return failure(c, worker, "LIMIT_EXCEEDED", "data exceeds maxMessageBytes.");
+    }
+    if worker["queued"].as_u64().expect("worker queue length") >= cap {
+        return failure(
+            c,
+            worker,
+            "LIMIT_EXCEEDED",
+            "The worker inbound queue is full.",
+        );
+    }
+    super::increment(&mut worker["queued"]);
+    if c.route == "worker.post" {
+        c.reply(json!({"ok":true}));
+    }
+    let output = run_mock_worker_program(data);
+    if output.to_string().len() as u64 > max {
+        c.after(
+            delay,
+            error(
+                id,
+                "LIMIT_EXCEEDED",
+                "Worker output exceeds maxMessageBytes.",
+            ),
+        );
+        c.after(delay, closed(id, "limitExceeded"));
+    } else {
+        c.after(
+            delay,
+            json!({"type":"worker.message","workerId":id,"data":output}),
+        );
+    }
+}
+
+pub(super) fn on_due(s: &mut Value, msg: &Value) -> bool {
+    let id = text(&msg["workerId"]);
+    if s["workers"][id]["state"] != "live" {
+        return false;
+    }
+    let w = &mut s["workers"][id];
+    if msg["type"] == "worker.closed" {
+        close(w, text(&msg["reason"]));
+    } else if msg["type"] == "worker.message" {
+        w["queued"] = json!(
+            w["queued"]
+                .as_u64()
+                .expect("worker queue length")
+                .saturating_sub(1)
+        );
+    }
+    true
+}
+
+pub(super) fn destroy(s: &mut Value, window: &str) {
+    s["workers"]
+        .as_object_mut()
+        .expect("worker records")
+        .retain(|_, w| w["windowId"] != window);
+}
+
+pub(super) fn revoke(e: &mut Engine, window: &str) {
+    for (id, w) in e.data["workers"].as_object_mut().expect("worker records") {
+        if w["windowId"] == window && w["state"] == "live" {
+            close(w, "revoked");
+            e.mailbox.push(window, closed(id, "revoked"));
+        }
+    }
+}
+
+impl MockService {
+    /// Simulate an output event from a live mock worker.
+    pub fn emit_message(&self, id: &str, data: &Value) -> bool {
+        let e = self.mock.lock();
+        let w = &e.data["workers"][id];
+        w["state"] == "live"
+            && data.to_string().len() as u64
+                <= e.data["limits"]["maxMessageBytes"]
+                    .as_u64()
+                    .expect("worker payload limit")
+            && e.mailbox.push(
+                text(&w["windowId"]),
+                json!({"type":"worker.message","workerId":id,"data":data}),
+            )
+    }
+    /// Emit one ordered error/closed pair for a live worker.
+    pub fn crash(&self, id: &str, message: &str) -> bool {
+        let mut e = self.mock.lock();
+        if e.data["workers"][id]["state"] != "live" {
+            return false;
+        }
+        let w = &mut e.data["workers"][id];
+        let window = text(&w["windowId"]).to_owned();
+        close(w, "failed");
+        e.mailbox
+            .push(&window, error(id, "EXECUTION_FAILED", message));
+        e.mailbox.push(&window, closed(id, "failed"))
+    }
+}
