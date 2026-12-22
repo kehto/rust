@@ -210,12 +210,12 @@ impl ServicePolicy for Policy {
         window: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
-        lease: Arc<AtomicBool>,
+        lease: Arc<CancellationSource>,
     ) -> Result<ApprovalSignal, ApprovalFailure> {
-        assert!(!lease.load(Ordering::Acquire));
+        assert!(!lease.cancelled());
         if let Some(revoke) = self.revoke.lock().unwrap().take() {
             revoke.retire_window(window);
-            assert!(lease.load(Ordering::Acquire));
+            assert!(lease.cancelled());
         }
         if let Some(on_approval) = self.on_approval.lock().unwrap().take() {
             on_approval();
@@ -347,7 +347,12 @@ fn service_effects_share_only_their_required_grants() {
     };
     let fetch = [artwork()];
     let combined = [artwork(), source.clone()];
-    let art = c.authorize_with_signal("tab", "theme.get", &fetch).unwrap();
+    // A worker that retains only a cancellation listener still needs to
+    // hear about capability withdrawal when unused leases are collected.
+    let art = c
+        .authorize_with_signal("tab", "theme.get", &fetch)
+        .unwrap()
+        .listen();
     c.authorize_operation("tab", "theme.get", &combined)
         .unwrap();
     let relay = c
@@ -358,11 +363,19 @@ fn service_effects_share_only_their_required_grants() {
     let both = c
         .authorize_with_signal("tab", "theme.get", &combined)
         .unwrap();
+    let retired = both.listen();
+    let relay_closed = relay.listen();
     c.withdraw_capability("tab", "resource:fetch");
-    assert!(art.aborted());
+    assert_eq!(art.try_wait(), Ok(()));
+    assert_eq!(retired.try_wait(), Ok(()));
+    assert_eq!(
+        relay_closed.try_wait(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    );
     assert!(both.aborted());
     assert!(!relay.aborted());
     c.retire_window("tab");
+    assert_eq!(relay_closed.try_wait(), Ok(()));
     assert!(relay.aborted());
 }
 

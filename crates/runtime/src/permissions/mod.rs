@@ -39,6 +39,7 @@ mod config;
 mod coordinator;
 mod deferred;
 mod launch;
+mod listener;
 mod persistence;
 mod policy;
 mod shared;
@@ -50,6 +51,8 @@ pub use config::*;
 pub use coordinator::{ApprovalProgress, ApprovalTicket};
 pub use deferred::{AdmissionProgress, AdmissionTicket};
 pub use launch::DocumentAdmissionTicket;
+pub use listener::ApprovalListener;
+pub(crate) use listener::CancellationSource;
 pub use persistence::{PermissionPersistence, PermissionStorageFailure};
 pub(crate) use shared::OperationBinding;
 pub use temporal::*;
@@ -81,14 +84,14 @@ struct Source {
     session_id: String,
     started: u64,
     focused: bool,
-    generation: Arc<AtomicBool>,
+    generation: Arc<CancellationSource>,
     lifetime: Arc<AtomicBool>,
     revision: Arc<()>,
 }
 
 impl Source {
     fn cancel(&mut self) {
-        self.generation.store(true, Ordering::Release);
+        self.generation.cancel();
         self.generation = Arc::default();
     }
 }

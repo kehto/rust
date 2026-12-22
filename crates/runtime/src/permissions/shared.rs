@@ -1,8 +1,8 @@
 //! Synchronous host decisions. A service may invoke these from another thread.
 
 use super::{
-    ApprovalFailure, ApprovalOutcome, ApprovalProgress, ApprovalSignal, PermissionAdmission,
-    PermissionAdmissionRequest, PermissionPhase, RuntimePermissions,
+    ApprovalFailure, ApprovalOutcome, ApprovalProgress, ApprovalSignal, CancellationSource,
+    PermissionAdmission, PermissionAdmissionRequest, PermissionPhase, RuntimePermissions,
 };
 use crate::authorization::policy_error;
 use kehto_firewall::PermissionRequirement;
@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 /// cancel the plan while leaving the same document available for a reply.
 pub(crate) struct OperationBinding {
     source: Arc<AtomicBool>,
-    generation: Arc<AtomicBool>,
+    generation: Arc<CancellationSource>,
     pub(crate) max_requirements: usize,
 }
 
@@ -43,7 +43,7 @@ impl OperationBinding {
         {
             return Ok(false);
         }
-        if self.generation.load(Ordering::Acquire) {
+        if self.generation.cancelled() {
             return Err(ApprovalFailure::Cancelled);
         }
         Ok(true)
@@ -104,7 +104,7 @@ impl Access<'_> {
         operation: &str,
         requirements: &[PermissionRequirement],
         phase: PermissionPhase,
-        lease: Option<Arc<AtomicBool>>,
+        lease: Option<Arc<CancellationSource>>,
     ) -> ApprovalOutcome<ApprovalSignal> {
         let (ticket, prompt) = self.with(|policy| {
             let ticket = policy.enqueue(window_id, operation, requirements, phase, lease);
@@ -188,7 +188,7 @@ impl RuntimePermissions {
         window_id: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
-        lease: Arc<AtomicBool>,
+        lease: Arc<CancellationSource>,
     ) -> ApprovalOutcome<ApprovalSignal> {
         Access::Shared(manager).authorize(
             window_id,
@@ -239,7 +239,7 @@ mod tests {
 
     fn approve_service(
         manager: &Mutex<RuntimePermissions>,
-        lease: Arc<AtomicBool>,
+        lease: Arc<CancellationSource>,
     ) -> ApprovalOutcome<ApprovalSignal> {
         RuntimePermissions::authorize_bound(
             manager,
@@ -267,7 +267,8 @@ mod tests {
         .unwrap();
         register(&mut policy);
         let manager = Mutex::new(policy);
-        let retired = Arc::new(AtomicBool::new(true));
+        let retired = Arc::new(CancellationSource::default());
+        retired.cancel();
         assert_eq!(
             approve_service(&manager, retired).unwrap_err(),
             ApprovalFailure::Cancelled
@@ -283,7 +284,7 @@ mod tests {
     fn service_withdrawal_during_a_focus_check_cannot_start_a_dialog() {
         use kehto_rate_limit::{create_rate_limiter, default_rate_limit_config};
         for on_prompt in [false, true] {
-            let lease = Arc::new(AtomicBool::new(false));
+            let lease = Arc::new(CancellationSource::default());
             let withdraw = lease.clone();
             let limiter = || create_rate_limiter(default_rate_limit_config()).unwrap();
             let mut adapter = PermissionAdapter {
@@ -303,7 +304,7 @@ mod tests {
             }
             let mut policy = RuntimePermissions::new(adapter).unwrap();
             policy.set_focus_provider(Box::new(move |_| {
-                withdraw.store(true, Ordering::Release);
+                withdraw.cancel();
                 crate::FocusContext {
                     focused: true,
                     ms_since_focus_gain: None,
@@ -328,13 +329,13 @@ mod tests {
         use std::sync::atomic::AtomicUsize;
         // The host gate runs at enqueue, queue selection, and execution.
         for withdraw_at in 1..=3 {
-            let lease = Arc::new(AtomicBool::new(false));
+            let lease = Arc::new(CancellationSource::default());
             let withdraw = lease.clone();
             let visits = AtomicUsize::new(0);
             let mut policy = RuntimePermissions::new(PermissionAdapter {
                 allowed: Some(Box::new(move |_, _, _| {
                     if visits.fetch_add(1, Ordering::Relaxed) + 1 == withdraw_at {
-                        withdraw.store(true, Ordering::Release);
+                        withdraw.cancel();
                     }
                     true
                 })),
@@ -354,13 +355,13 @@ mod tests {
 
     #[test]
     fn service_withdrawal_during_rule_evaluation_prevents_the_dialog() {
-        let lease = Arc::new(AtomicBool::new(false));
+        let lease = Arc::new(CancellationSource::default());
         let withdraw = lease.clone();
         let displayed = Arc::new(AtomicBool::new(false));
         let show = displayed.clone();
         let mut policy = RuntimePermissions::new(PermissionAdapter {
             default_decision: Some(Box::new(move |_, _| {
-                withdraw.store(true, Ordering::Release);
+                withdraw.cancel();
                 crate::PermissionRuleAction::Ask
             })),
             prompt: Some(Box::new(move |_| {

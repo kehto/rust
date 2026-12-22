@@ -1,13 +1,12 @@
 use super::{
     ApprovalAnswer, ApprovalFailure, ApprovalOutcome, ApprovalPrompt, ApprovalSignal,
-    PermissionPhase, RateLimitMode, RuntimePermissions,
+    CancellationSource, PermissionPhase, RateLimitMode, RuntimePermissions,
 };
 use kehto_firewall::{
     PermissionLifetime, PermissionPrincipal, PermissionRequest, PermissionRequirement,
     create_permission_state, evaluate_permissions,
 };
 use std::collections::HashMap;
-use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Weak};
 
 /// A local, non-serializable handle. Replaying a completed ticket cannot mint another approval.
@@ -99,7 +98,7 @@ impl RuntimePermissions {
         operation: &str,
         requirements: &[PermissionRequirement],
         phase: PermissionPhase,
-        lease: Option<Arc<AtomicBool>>,
+        lease: Option<Arc<CancellationSource>>,
     ) -> ApprovalOutcome<ApprovalTicket> {
         self.expire_pending();
         let source = self.source(window_id)?;

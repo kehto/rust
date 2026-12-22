@@ -1,5 +1,6 @@
 //! Scope validation, cancellation and scoped permission admission.
 
+use crate::permissions::CancellationSource;
 use crate::{
     AclStateContainer, ApprovalFailure, ApprovalSignal, Identity, PermissionAdmission,
     PermissionAdmissionRequest, PermissionPrincipal, PermissionRequirement, Runtime,
@@ -10,7 +11,7 @@ use crate::{
 };
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::{Arc, Mutex, TryLockError, atomic::AtomicBool};
+use std::sync::{Arc, Mutex, TryLockError};
 
 pub(crate) fn policy_error<T>(error: TryLockError<T>) -> ApprovalFailure {
     match error {
@@ -45,7 +46,7 @@ impl ServicePolicy for Mutex<RuntimePermissions> {
         window_id: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
-        lease: Arc<AtomicBool>,
+        lease: Arc<CancellationSource>,
     ) -> Result<ApprovalSignal, ApprovalFailure> {
         RuntimePermissions::authorize_bound(self, window_id, operation, requirements, lease)
     }

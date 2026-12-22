@@ -72,6 +72,48 @@ const SESSION: ApprovalAnswer = ApprovalAnswer::Allow(PermissionLifetime::Sessio
 const DEADLINE: Duration = Duration::from_secs(10);
 
 #[test]
+fn a_dialog_worker_wakes_on_service_removal_without_holding_the_policy_lock() {
+    let (opened, shown) = mpsc::channel();
+    let manager = RuntimePermissions::new(PermissionAdapter {
+        prompt: Some(Box::new(move |prompt| {
+            let withdrawn = prompt.signal.listen();
+            opened.send(()).unwrap();
+            withdrawn.wait_timeout(DEADLINE).unwrap();
+            SESSION
+        })),
+        ..Default::default()
+    })
+    .unwrap();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        permissions: Some(manager),
+        ..Default::default()
+    });
+    let context = service(&mut runtime);
+    let source = runtime.register_session(entry("reader"));
+    let approval = std::thread::spawn(move || {
+        let outcome = read(&context, "reader");
+        // The worker can safely reenter the service after cancellation.
+        assert!(context.endpoint("reader").is_none());
+        outcome
+    });
+    shown.recv_timeout(DEADLINE).unwrap();
+    assert_eq!(
+        runtime.with_permissions(|policy| policy.pending_count()),
+        Some(1)
+    );
+    runtime.unregister_service("theme");
+    assert_eq!(
+        approval.join().unwrap().unwrap_err(),
+        ApprovalFailure::Cancelled
+    );
+    assert_eq!(
+        runtime.with_permissions(|policy| policy.pending_count()),
+        Some(0)
+    );
+    assert!(runtime.is_current(&source));
+}
+
+#[test]
 fn a_service_prompt_keeps_other_windows_live_and_cannot_outlast_its_service() {
     let (opened, shown) = mpsc::channel();
     let (finish, chosen) = mpsc::channel();

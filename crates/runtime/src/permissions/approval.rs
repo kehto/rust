@@ -1,11 +1,11 @@
 //! Approval outcomes, cancellation signals and bounded JSON snapshots.
 
+use super::{ApprovalListener, CancellationSource};
 use kehto_firewall::{PermissionLifetime, PermissionRequest, PermissionRequirement};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fmt;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Why an operation did not execute. Each domain chooses its own wire response.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -65,13 +65,13 @@ pub enum ApprovalAnswer {
 /// until the last reply and check it again before each asynchronous side effect.
 #[derive(Clone, Debug, Default)]
 pub struct ApprovalSignal {
-    request: Arc<AtomicBool>,
-    generation: Arc<AtomicBool>,
-    endpoint: Option<Arc<AtomicBool>>,
+    request: Arc<CancellationSource>,
+    generation: Arc<CancellationSource>,
+    endpoint: Option<Arc<CancellationSource>>,
 }
 
 impl ApprovalSignal {
-    pub(crate) fn issued(generation: Arc<AtomicBool>) -> Self {
+    pub(crate) fn issued(generation: Arc<CancellationSource>) -> Self {
         Self {
             generation,
             ..Self::default()
@@ -79,19 +79,43 @@ impl ApprovalSignal {
     }
 
     /// A scoped service operation also ends when its service detaches.
-    pub(crate) fn bound_to(mut self, lease: Arc<AtomicBool>) -> Self {
+    pub(crate) fn bound_to(mut self, lease: Arc<CancellationSource>) -> Self {
         self.endpoint = Some(lease);
         self
     }
 
     /// Whether the request, its permission generation or its service has been cancelled.
     pub fn aborted(&self) -> bool {
-        self.request.load(Ordering::Acquire)
-            || self.generation.load(Ordering::Acquire)
+        self.request.cancelled()
+            || self.generation.cancelled()
             || self
                 .endpoint
                 .as_ref()
-                .is_some_and(|lease| lease.load(Ordering::Acquire))
+                .is_some_and(|lease| lease.cancelled())
+    }
+
+    /// Subscribe to cancellation of this operation, its window, or its service.
+    ///
+    /// The listener receives exactly one notification. If cancellation has
+    /// already happened, the notification is ready immediately. Dropping the
+    /// listener removes it without affecting other listeners or the operation.
+    ///
+    /// ```
+    /// use kehto_runtime::ApprovalCancellation;
+    /// use std::sync::mpsc::TryRecvError;
+    ///
+    /// let operation = ApprovalCancellation::default();
+    /// let listener = operation.signal.listen();
+    /// assert_eq!(listener.try_wait(), Err(TryRecvError::Empty));
+    /// operation.abort();
+    /// listener.wait().unwrap();
+    /// ```
+    pub fn listen(&self) -> ApprovalListener {
+        ApprovalListener::new(
+            [&self.request, &self.generation]
+                .into_iter()
+                .chain(self.endpoint.iter()),
+        )
     }
 
     /// Return [`ApprovalFailure::Cancelled`] when the operation must stop.
@@ -106,7 +130,7 @@ impl ApprovalSignal {
 
     /// Abort this request only. An unrelated operation in the same window stays live.
     pub fn cancel(&self) {
-        self.request.store(true, Ordering::Release);
+        self.request.cancel();
     }
 
     pub(super) fn same_request(&self, other: &Self) -> bool {
@@ -180,26 +204,47 @@ mod tests {
     use super::*;
 
     #[test]
+    fn subscribing_and_dropping_release_all_three_cancellation_sources() {
+        let signal = ApprovalSignal::default().bound_to(Arc::default());
+        let sources = [
+            &signal.request,
+            &signal.generation,
+            signal.endpoint.as_ref().unwrap(),
+        ];
+        let missing = || sources.iter().all(|source| !source.has_listeners());
+        assert!(missing());
+        let removed = signal.listen();
+        assert!(sources.iter().all(|source| source.has_listeners()));
+        drop(removed);
+        assert!(missing());
+        let retained = signal.listen();
+        drop(signal.listen());
+        signal.cancel();
+        assert_eq!(retained.try_wait(), Ok(()));
+        assert!(missing());
+    }
+
+    #[test]
     fn retiring_a_service_ends_only_its_bound_operation() {
-        let policy = Arc::new(AtomicBool::new(false));
-        let lease = Arc::new(AtomicBool::new(false));
+        let policy = Arc::new(CancellationSource::default());
+        let lease = Arc::new(CancellationSource::default());
         let original = ApprovalSignal::issued(policy.clone());
         let bound = original.clone().bound_to(lease.clone());
         let copy = bound.clone();
         assert!(bound.check().is_ok());
-        lease.store(true, Ordering::Release);
+        lease.cancel();
         assert!(copy.aborted() && bound.aborted());
         assert!(!original.aborted());
         let replacement = original.clone().bound_to(Arc::default());
         assert!(!replacement.aborted());
-        policy.store(true, Ordering::Release);
+        policy.cancel();
         assert!(original.aborted() && replacement.aborted());
     }
 
     #[test]
     fn an_individual_abort_propagates_through_a_lease_without_revoking_a_sibling() {
-        let policy = Arc::new(AtomicBool::new(false));
-        let lease = Arc::new(AtomicBool::new(false));
+        let policy = Arc::new(CancellationSource::default());
+        let lease = Arc::new(CancellationSource::default());
         let original = ApprovalSignal::issued(policy.clone());
         let first = original.clone().bound_to(lease.clone());
         let sibling = ApprovalSignal::issued(policy).bound_to(lease);

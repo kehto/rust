@@ -1,9 +1,9 @@
 use super::{DeliveryWaker, MessageCapabilities};
+use crate::permissions::CancellationSource;
 use crate::{ApprovalFailure, ApprovalSignal, SessionEntry, SessionToken};
 use kehto_firewall::{PermissionCategory, PermissionPrincipal, PermissionRequirement};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 // The consumer is a single host event loop. Producers must observe a failed
@@ -16,7 +16,7 @@ pub(crate) trait ServicePolicy: Send + Sync {
         window_id: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
-        lease: Arc<AtomicBool>,
+        lease: Arc<CancellationSource>,
     ) -> Result<ApprovalSignal, ApprovalFailure>;
     fn max_requirements(&self) -> usize;
     fn has_interface(&self, window_id: &str, domain: &str) -> bool;
@@ -29,11 +29,11 @@ struct Target {
     artifact_hash: String,
     capabilities: BTreeSet<String>,
     domains: Option<BTreeSet<String>>,
-    lease: Arc<AtomicBool>,
+    lease: Arc<CancellationSource>,
     // Services may use capabilities outside their route table. A media
     // handler can fetch a resource on the caller's behalf. Track only
     // the capability sets in use, never URLs, operation IDs or request data.
-    operations: BTreeMap<BTreeSet<&'static str>, Arc<AtomicBool>>,
+    operations: BTreeMap<BTreeSet<&'static str>, Arc<CancellationSource>>,
 }
 
 impl Target {
@@ -53,7 +53,10 @@ impl Target {
             .is_none_or(|cap| self.capabilities.contains(cap))
     }
 
-    fn operation_lease(&mut self, requirements: &[PermissionRequirement]) -> Arc<AtomicBool> {
+    fn operation_lease(
+        &mut self,
+        requirements: &[PermissionRequirement],
+    ) -> Arc<CancellationSource> {
         let required: BTreeSet<_> = requirements
             .iter()
             .filter(|r| r.category != PermissionCategory::Interface)
@@ -67,7 +70,7 @@ impl Target {
         }
         // A service with dynamic requirements must not accumulate old sets.
         self.operations
-            .retain(|_, lease| Arc::strong_count(lease) > 1);
+            .retain(|_, lease| Arc::strong_count(lease) > 1 || lease.has_listeners());
         self.operations.entry(required).or_default().clone()
     }
 
@@ -75,16 +78,16 @@ impl Target {
         self.operations.retain(|required, lease| {
             let current = required.iter().all(|cap| self.capabilities.contains(*cap));
             if !current {
-                lease.store(true, Ordering::Release);
+                lease.cancel();
             }
             current
         });
     }
 
     fn retire(&self) {
-        self.lease.store(true, Ordering::Release);
+        self.lease.cancel();
         for lease in self.operations.values() {
-            lease.store(true, Ordering::Release);
+            lease.cancel();
         }
     }
 
@@ -384,7 +387,7 @@ impl ServiceRuntimeContext {
 pub struct ServiceEndpoint {
     context: ServiceRuntimeContext,
     token: SessionToken,
-    lease: Arc<AtomicBool>,
+    lease: Arc<CancellationSource>,
 }
 
 impl ServiceEndpoint {
