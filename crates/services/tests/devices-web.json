@@ -1,0 +1,770 @@
+{
+  "reference": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "serial": [
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.open",
+        "id": "1",
+        "request": {
+          "options": {
+            "baudRate": 0
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "serial.open.result",
+          "id": "1",
+          "error": "invalid data"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.open",
+        "id": "2",
+        "request": {
+          "filters": [
+            {
+              "usbVendorId": 9025
+            }
+          ],
+          "options": {
+            "baudRate": 115200
+          },
+          "label": "controller"
+        }
+      },
+      "replies": [
+        {
+          "type": "serial.open.result",
+          "id": "2",
+          "session": {
+            "id": "serial-1",
+            "state": "open",
+            "info": {
+              "usbVendorId": 9025
+            }
+          }
+        },
+        {
+          "type": "serial.event",
+          "event": {
+            "type": "data",
+            "sessionId": "serial-1",
+            "data": [
+              79,
+              75,
+              10
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.write",
+        "id": "3",
+        "sessionId": "serial-1",
+        "data": [
+          112,
+          105,
+          110,
+          103,
+          10
+        ]
+      },
+      "replies": [
+        {
+          "type": "serial.write.result",
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.write",
+        "id": "4",
+        "sessionId": "serial-1",
+        "data": [
+          256
+        ]
+      },
+      "replies": [
+        {
+          "type": "serial.write.result",
+          "id": "4",
+          "error": "invalid data"
+        }
+      ]
+    },
+    {
+      "windowId": "two",
+      "request": {
+        "type": "serial.write",
+        "id": "5",
+        "sessionId": "serial-1",
+        "data": [
+          13
+        ]
+      },
+      "replies": [
+        {
+          "type": "serial.write.result",
+          "id": "5",
+          "error": "session not found"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.close",
+        "id": "6",
+        "sessionId": "serial-1",
+        "reason": "done"
+      },
+      "replies": [
+        {
+          "type": "serial.close.result",
+          "id": "6"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.write",
+        "id": "7",
+        "sessionId": "serial-1",
+        "data": []
+      },
+      "replies": [
+        {
+          "type": "serial.write.result",
+          "id": "7",
+          "error": "session not found"
+        }
+      ]
+    }
+  ],
+  "ble": [
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.open",
+        "id": "1",
+        "request": {
+          "acceptAllDevices": true,
+          "filters": []
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.open.result",
+          "id": "1",
+          "error": "invalid data"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.open",
+        "id": "2",
+        "request": {
+          "filters": [
+            {
+              "services": [
+                "battery_service"
+              ]
+            }
+          ],
+          "label": "controller"
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.open.result",
+          "id": "2",
+          "session": {
+            "id": "ble-1",
+            "state": "open",
+            "device": {
+              "id": "meter-1",
+              "name": "Battery",
+              "services": [
+                "0000180f-0000-1000-8000-00805f9b34fb"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.services",
+        "id": "3",
+        "sessionId": "ble-1"
+      },
+      "replies": [
+        {
+          "type": "ble.services.result",
+          "id": "3",
+          "services": [
+            {
+              "uuid": "0000180f-0000-1000-8000-00805f9b34fb",
+              "characteristics": [
+                {
+                  "uuid": "00002a19-0000-1000-8000-00805f9b34fb",
+                  "properties": {
+                    "read": true,
+                    "notify": true
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.read",
+        "id": "4",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb"
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.read.result",
+          "id": "4",
+          "data": [
+            87
+          ]
+        }
+      ]
+    },
+    {
+      "windowId": "two",
+      "request": {
+        "type": "ble.read",
+        "id": "5",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb"
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.read.result",
+          "id": "5",
+          "error": "session not found"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.write",
+        "id": "6",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb"
+        },
+        "data": [
+          1,
+          2
+        ],
+        "options": {
+          "response": "with-response"
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.write.result",
+          "id": "6"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.write",
+        "id": "7",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb"
+        },
+        "data": [
+          -1
+        ]
+      },
+      "replies": [
+        {
+          "type": "ble.write.result",
+          "id": "7",
+          "error": "invalid data"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.subscribe",
+        "id": "8",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb",
+          "descriptor": 10498
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.subscribe.result",
+          "id": "8",
+          "error": "invalid data"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.subscribe",
+        "id": "9",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb"
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.subscribe.result",
+          "id": "9"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.unsubscribe",
+        "id": "10",
+        "sessionId": "ble-1",
+        "target": {
+          "service": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristic": "00002a19-0000-1000-8000-00805f9b34fb"
+        }
+      },
+      "replies": [
+        {
+          "type": "ble.unsubscribe.result",
+          "id": "10"
+        }
+      ]
+    },
+    {
+      "windowId": "two",
+      "request": {
+        "type": "ble.close",
+        "id": "11",
+        "sessionId": "ble-1"
+      },
+      "replies": [
+        {
+          "type": "ble.close.result",
+          "id": "11",
+          "error": "session not found"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.close",
+        "id": "12",
+        "sessionId": "ble-1"
+      },
+      "replies": [
+        {
+          "type": "ble.close.result",
+          "id": "12"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "ble.services",
+        "id": "13",
+        "sessionId": "ble-1"
+      },
+      "replies": [
+        {
+          "type": "ble.services.result",
+          "id": "13",
+          "error": "session not found"
+        }
+      ]
+    }
+  ],
+  "webrtc": [
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.open",
+        "id": "1",
+        "request": {
+          "scope": {
+            "type": "direct",
+            "pubkey": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          "channel": "chat"
+        }
+      },
+      "replies": [
+        {
+          "type": "webrtc.event",
+          "event": {
+            "type": "state",
+            "sessionId": "sess-1",
+            "state": "open"
+          }
+        },
+        {
+          "type": "webrtc.open.result",
+          "id": "1",
+          "session": {
+            "id": "sess-1",
+            "scope": {
+              "type": "direct",
+              "pubkey": "7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "channel": "chat",
+            "state": "open",
+            "maxPayloadBytes": 4
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.send",
+        "id": "2",
+        "sessionId": "sess-1",
+        "payload": "ab"
+      },
+      "replies": [
+        {
+          "type": "webrtc.send.result",
+          "id": "2"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.send",
+        "id": "3",
+        "sessionId": "sess-1",
+        "payload": "abc"
+      },
+      "replies": [
+        {
+          "type": "webrtc.send.result",
+          "id": "3",
+          "error": "payload too large"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.sendBytes",
+        "id": "4",
+        "sessionId": "sess-1",
+        "bytes": "AAEC/w=="
+      },
+      "replies": [
+        {
+          "type": "webrtc.sendBytes.result",
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.sendBytes",
+        "id": "5",
+        "sessionId": "sess-1",
+        "bytes": "AAEC/x=="
+      },
+      "replies": [
+        {
+          "type": "webrtc.sendBytes.result",
+          "id": "5",
+          "error": "invalid request"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.sendBytes",
+        "id": "6",
+        "sessionId": "sess-1",
+        "bytes": "AAAAAAA="
+      },
+      "replies": [
+        {
+          "type": "webrtc.sendBytes.result",
+          "id": "6",
+          "error": "payload too large"
+        }
+      ]
+    },
+    {
+      "windowId": "two",
+      "request": {
+        "type": "webrtc.sendBytes",
+        "id": "7",
+        "sessionId": "sess-1",
+        "bytes": ""
+      },
+      "replies": [
+        {
+          "type": "webrtc.sendBytes.result",
+          "id": "7",
+          "error": "session not found"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.close",
+        "id": "8",
+        "sessionId": "sess-1"
+      },
+      "replies": [
+        {
+          "type": "webrtc.close.result",
+          "id": "8"
+        }
+      ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "webrtc.send",
+        "id": "9",
+        "sessionId": "sess-1",
+        "payload": 0
+      },
+      "replies": [
+        {
+          "type": "webrtc.send.result",
+          "id": "9",
+          "error": "session not found"
+        }
+      ]
+    }
+  ],
+  "gamepad": [
+    {
+      "windowId": "one",
+      "message": {
+        "type": "gamepad.state",
+        "available": true,
+        "pads": [
+          null,
+          {
+            "index": 1,
+            "id": "Xbox Wireless Controller",
+            "mapping": "standard",
+            "connected": true,
+            "timestamp": 18235.4,
+            "axes": [
+              0,
+              -1,
+              0,
+              0
+            ],
+            "buttons": [
+              {
+                "value": 1,
+                "pressed": true,
+                "touched": true
+              },
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              }
+            ]
+          }
+        ],
+        "focused": true
+      }
+    },
+    {
+      "windowId": "two",
+      "message": {
+        "type": "gamepad.state",
+        "available": true,
+        "pads": [
+          null,
+          {
+            "index": 1,
+            "id": "Xbox Wireless Controller",
+            "mapping": "standard",
+            "connected": true,
+            "timestamp": 0,
+            "axes": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "buttons": [
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              },
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              }
+            ]
+          }
+        ],
+        "focused": false
+      }
+    },
+    {
+      "windowId": "one",
+      "message": {
+        "type": "gamepad.state",
+        "available": true,
+        "pads": [
+          null,
+          {
+            "index": 1,
+            "id": "Xbox Wireless Controller",
+            "mapping": "standard",
+            "connected": true,
+            "timestamp": 0,
+            "axes": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "buttons": [
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              },
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              }
+            ]
+          }
+        ],
+        "focused": false
+      }
+    },
+    {
+      "windowId": "two",
+      "message": {
+        "type": "gamepad.state",
+        "available": true,
+        "pads": [
+          null,
+          {
+            "index": 1,
+            "id": "Xbox Wireless Controller",
+            "mapping": "standard",
+            "connected": true,
+            "timestamp": 18235.4,
+            "axes": [
+              0,
+              -1,
+              0,
+              0
+            ],
+            "buttons": [
+              {
+                "value": 1,
+                "pressed": true,
+                "touched": true
+              },
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              }
+            ]
+          }
+        ],
+        "focused": true
+      }
+    },
+    {
+      "windowId": "two",
+      "message": {
+        "type": "gamepad.state",
+        "available": true,
+        "pads": [
+          null,
+          {
+            "index": 1,
+            "id": "Xbox Wireless Controller",
+            "mapping": "standard",
+            "connected": true,
+            "timestamp": 0,
+            "axes": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "buttons": [
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              },
+              {
+                "value": 0,
+                "pressed": false,
+                "touched": false
+              }
+            ]
+          }
+        ],
+        "focused": false
+      }
+    }
+  ]
+}
