@@ -1,3 +1,4 @@
+use super::PublicationText;
 use super::legacy::parse_legacy_manifest;
 use super::{
     NappletResolutionError as Error, PresentationMedia, ResolutionResult, SCREENSHOT_FORMATS,
@@ -237,7 +238,12 @@ fn parse_icon(tags: &[Vec<String>]) -> Option<NappletIcon> {
     })
 }
 
-fn lineage(tags: &[Vec<String>], name: &str, kind: u16) -> ResolutionResult<Option<String>> {
+fn lineage(
+    tags: &[Vec<String>],
+    name: &str,
+    kind: u16,
+    text: PublicationText,
+) -> ResolutionResult<Option<String>> {
     let Some(address) = single(tags, name)? else {
         return Ok(None);
     };
@@ -245,7 +251,7 @@ fn lineage(tags: &[Vec<String>], name: &str, kind: u16) -> ResolutionResult<Opti
     let shape = (parts.next(), parts.next(), parts.next());
     let usable = match shape {
         (Some("35129"), Some(pubkey), Some(d)) => {
-            lowercase_hex(pubkey, 64) && !d.is_empty() && !d.contains(['\n', '\r'])
+            lowercase_hex(pubkey, 64) && text.valid_lineage_id(d)
         }
         (Some("15129"), Some(pubkey), Some("")) => lowercase_hex(pubkey, 64),
         _ => false,
@@ -263,6 +269,13 @@ fn lineage(tags: &[Vec<String>], name: &str, kind: u16) -> ResolutionResult<Opti
 /// Explicit legacy markers select the compatibility parser. A malformed current
 /// event is never retried under a more permissive schema.
 pub fn parse_napplet_manifest(event: &NostrEvent) -> ResolutionResult<NappletManifest> {
+    parse_with_text(event, PublicationText::Strict)
+}
+
+pub(super) fn parse_with_text(
+    event: &NostrEvent,
+    text: PublicationText,
+) -> ResolutionResult<NappletManifest> {
     if !is_napplet_manifest_kind(event.kind) {
         return Err(Error::invalid("not a NIP-5D napplet kind"));
     }
@@ -278,7 +291,7 @@ pub fn parse_napplet_manifest(event: &NostrEvent) -> ResolutionResult<NappletMan
     if !lowercase_hex(hash, 64) {
         return Err(Error::invalid("invalid artifact x hash"));
     }
-    if event.content.trim().is_empty() {
+    if text.blank_description(&event.content) {
         return Err(Error::invalid(
             "manifest content must be a non-empty plain-text description",
         ));
@@ -332,7 +345,7 @@ pub fn parse_napplet_manifest(event: &NostrEvent) -> ResolutionResult<NappletMan
         icon: parse_icon(tags),
         screenshots: Some(media.screenshots),
         preview: media.preview,
-        parent: lineage(tags, "a", event.kind)?,
-        root: lineage(tags, "A", event.kind)?,
+        parent: lineage(tags, "a", event.kind, text)?,
+        root: lineage(tags, "A", event.kind, text)?,
     })
 }

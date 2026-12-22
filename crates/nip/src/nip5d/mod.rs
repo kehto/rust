@@ -4,6 +4,7 @@
 //! Only a [`VerifiedArtifact`] carries the verified bytes and identity to a shell.
 
 mod cache;
+mod decoding;
 mod legacy;
 mod manifest;
 mod media;
@@ -12,6 +13,7 @@ mod source;
 
 pub use crate::{verify_blob_hash, verify_manifest_signature};
 pub use cache::*;
+pub use decoding::PublicationText;
 pub use manifest::*;
 pub use media::*;
 pub use resolver::*;

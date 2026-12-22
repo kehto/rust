@@ -97,7 +97,20 @@ parameters. Only actions with a matching declared role enter
 
 `artifact.bytes()` preserves every signed byte. `artifact.index_html()`
 decodes UTF-8 and strips a leading byte order mark. Rust rejects malformed
-UTF-8. Add a prelude or a content security policy in the projection, after
+UTF-8 by default. Hosts matching the Web `TextDecoder` default can call
+`resolve_napplet_with_text(options, PublicationText::Utf8Replacement)` or
+`resolve_napplet_async_with_text(options, PublicationText::Utf8Replacement)`.
+This mode substitutes U+FFFD for malformed sequences only after every hash
+passes, including on cache reads. A custom `with_text_decode` callback
+requires strict mode. Choose a policy before resolving the publication.
+
+Choose `PublicationText::Web` for readers that also require the Web resolver's
+checks for current manifest text. It uses ECMAScript whitespace for the
+description presence check and excludes the four ECMAScript line terminators
+from named lineage identifiers. It preserves the signed strings and keeps
+legacy aggregate parsing unchanged.
+
+Add a prelude or a content security policy in the projection, after
 verification. Keep the original bytes intact.
 
 `parse_source_metadata` ignores malformed or duplicate source fields. A
