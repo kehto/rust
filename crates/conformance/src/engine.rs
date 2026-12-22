@@ -104,6 +104,12 @@ impl CollectContext<'_> {
         self.session.control(name, payload)
     }
 
+    /// Trigger a backend event and record all pushes it generated.
+    pub fn trigger(&mut self, name: &str, payload: &Value) -> Option<Vec<ProbeMessage>> {
+        let messages = self.session.trigger(name, payload)?;
+        Some(self.capture(messages))
+    }
+
     /// Append real host-originated traffic collected outside a request, such as a push.
     pub fn capture(&mut self, deliveries: Vec<ProbeMessage>) -> Vec<ProbeMessage> {
         for delivery in &deliveries {

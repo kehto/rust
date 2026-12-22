@@ -24,3 +24,4 @@ kehto-mocks = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 jiff = { version = "0.2", default-features = false, features = ["std"] }
+sha2.workspace = true

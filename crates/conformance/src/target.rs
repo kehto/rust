@@ -94,6 +94,8 @@ pub struct FrameEvidence {
     pub verified_hash: String,
     /// Exact document prepared for the webview.
     pub srcdoc: String,
+    /// Exact domains and services assigned to this document.
+    pub environment: Advertisement,
     /// Authenticated endpoint id, when available.
     pub endpoint_id: Option<String>,
 }
@@ -143,6 +145,12 @@ pub trait TargetSession {
 
     /// Host-only instrumentation. `None` marks a control the target does not offer.
     fn control(&mut self, _name: &str, _payload: &Value) -> Option<Value> {
+        None
+    }
+
+    /// Trigger a deterministic backend event and return its actual delivery list.
+    /// Unsupported controls are distinguishable from an observed empty delivery.
+    fn trigger(&mut self, _name: &str, _payload: &Value) -> Option<Vec<ProbeMessage>> {
         None
     }
 

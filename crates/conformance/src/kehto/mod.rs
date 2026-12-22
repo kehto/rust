@@ -1,0 +1,219 @@
+//! First-party target. Every document passes through the real verifier,
+//! bridge, runtime, permission checks and service dispatch.
+
+use std::{collections::BTreeMap, sync::LazyLock};
+
+use kehto_mocks::{
+    MockNapEnvironment, MockOptions, create_mock_nap_environment, resolve_mock_user,
+};
+use kehto_nip::{NostrEvent, VerifiedArtifact, verify_artifact};
+use kehto_runtime::{Runtime, RuntimeAdapter};
+use kehto_shell::{
+    CapabilityHooks, FrameDelivery, SUPPORTED_DOMAINS, ShellBridge, ShellBridgeOptions,
+    build_shell_capabilities,
+};
+use serde_json::{Value, json};
+
+use crate::{
+    Advertisement, ConformanceProfile, ConformanceTarget, ENGINE_VERSION, FrameEvidence,
+    ProbeEndpoint, ProbeManifest, ProbeMessage, ProbeSpec, RunOptions, ShellMode, TargetInfo,
+    TargetSession, TargetVariant,
+};
+
+mod controls;
+
+/// Signed probe HTML. The trusted projection is injected only after verification.
+pub const PROBE_HTML: &str = include_str!("../../fixtures/probe.html");
+
+/// Return a published fixture from the same verification path as an installed applet.
+///
+/// ```
+/// use kehto_conformance::{ProbeManifest, PROBE_HTML, verified_probe};
+/// let artifact = verified_probe(ProbeManifest::Snapshot);
+/// assert_eq!(artifact.bytes(), PROBE_HTML.as_bytes());
+/// ```
+pub fn verified_probe(manifest: ProbeManifest) -> VerifiedArtifact {
+    static EVENTS: LazyLock<BTreeMap<String, NostrEvent>> = LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../fixtures/manifests.json"))
+            .expect("pinned signed probes")
+    });
+    let label = match manifest {
+        ProbeManifest::Named => "named",
+        ProbeManifest::SecondPublisher => "secondary",
+        ProbeManifest::Root => "root",
+        ProbeManifest::Snapshot => "snapshot",
+        ProbeManifest::RequiresTheme => "required",
+    };
+    verify_artifact(&EVENTS[label], PROBE_HTML.as_bytes()).expect("verified web publication")
+}
+
+/// In-process Kehto host. Each variant creates a separate runtime and service store.
+#[derive(Default)]
+pub struct KehtoTarget {
+    configure: Option<fn(&mut Runtime, TargetVariant)>,
+}
+
+/// Construct the first-party target for the conformance engine.
+///
+/// ```
+/// use kehto_conformance::{ConformanceTarget, create_kehto_target};
+/// let target = create_kehto_target();
+/// assert!(target.info().packages.contains_key("kehto-runtime"));
+/// ```
+pub fn create_kehto_target() -> KehtoTarget {
+    KehtoTarget::default()
+}
+
+impl KehtoTarget {
+    /// Configure or replace services before the bridge advertises its capabilities.
+    pub fn with_runtime(mut self, configure: fn(&mut Runtime, TargetVariant)) -> Self {
+        self.configure = Some(configure);
+        self
+    }
+}
+
+impl ConformanceTarget for KehtoTarget {
+    fn info(&self) -> TargetInfo {
+        TargetInfo {
+            name: "kehto-rust".into(),
+            packages: ["kehto-nip", "kehto-runtime", "kehto-shell", "kehto-mocks"]
+                .into_iter()
+                .map(|name| (name.into(), ENGINE_VERSION.into()))
+                .collect(),
+        }
+    }
+
+    fn boot(&mut self, variant: TargetVariant) -> Result<Box<dyn TargetSession + '_>, String> {
+        Ok(Box::new(KehtoSession::new(variant, self.configure)))
+    }
+}
+
+struct KehtoSession {
+    bridge: ShellBridge,
+    mocks: MockNapEnvironment,
+    advertised: Advertisement,
+}
+
+impl KehtoSession {
+    fn new(variant: TargetVariant, configure: Option<fn(&mut Runtime, TargetVariant)>) -> Self {
+        let selected = SUPPORTED_DOMAINS.iter().copied().filter(|name| {
+            variant.profile == ConformanceProfile::Full
+                && !matches!(*name, "shell" | "inc" | "storage")
+        });
+        let mocks = create_mock_nap_environment(MockOptions::default().with_domains(selected));
+        let mut runtime = Runtime::new(RuntimeAdapter {
+            state_persistence: Box::new(mocks.state_persistence.clone()),
+            identity: Some(Box::new(|_| (resolve_mock_user(None), json!({})))),
+            ..RuntimeAdapter::default()
+        });
+        mocks.register(&mut runtime);
+        if let Some(configure) = configure {
+            configure(&mut runtime, variant);
+        }
+        let services = runtime.list_services();
+        let mut hooks = CapabilityHooks::default();
+        for domain in ["relay", "keys", "media", "notify"] {
+            if !runtime.has_service(domain) {
+                hooks.disabled_domains.push(domain.into());
+            }
+        }
+        if variant.shell == ShellMode::ShellAbsent {
+            hooks.disabled_domains.push("shell".into());
+        }
+        let domains = build_shell_capabilities(&hooks, &services).domains;
+        Self {
+            bridge: ShellBridge::with_options(
+                runtime,
+                ShellBridgeOptions {
+                    capabilities: hooks,
+                    ..ShellBridgeOptions::default()
+                },
+            ),
+            mocks,
+            advertised: Advertisement { domains, services },
+        }
+    }
+
+    fn messages(&self, replies: Vec<FrameDelivery>) -> Vec<ProbeMessage> {
+        let registry = self.bridge.origin_registry();
+        replies
+            .into_iter()
+            .map(|reply| ProbeMessage {
+                endpoint: registry
+                    .get_window_id(reply.frame_id)
+                    .expect("the bridge routes deliveries to live frames")
+                    .into(),
+                envelope: reply.message,
+            })
+            .collect()
+    }
+
+    fn drain(&mut self) -> Vec<ProbeMessage> {
+        let messages = self.bridge.drain_deliveries();
+        self.messages(messages)
+    }
+}
+
+impl TargetSession for KehtoSession {
+    fn advertised(&self) -> Advertisement {
+        self.advertised.clone()
+    }
+
+    fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String> {
+        let artifact = verified_probe(spec.manifest);
+        let document = match self
+            .bridge
+            .prepare_napplet(&spec.label, &artifact, &spec.grants)
+        {
+            Ok(document) => document,
+            Err(error) => return Ok(ProbeEndpoint::Rejected(error.to_string())),
+        };
+        if !self.bridge.accept_hello(document.frame_id) {
+            return Ok(ProbeEndpoint::Rejected("port binding was refused".into()));
+        }
+        let endpoint_id = self.bridge.runtime_mut().get_inc_endpoint_id(&spec.label);
+        Ok(ProbeEndpoint::Bound(FrameEvidence {
+            artifact: artifact.index_html().into(),
+            verified_hash: artifact.artifact_hash().into(),
+            srcdoc: document.srcdoc,
+            endpoint_id,
+            environment: Advertisement {
+                domains: document.environment.capabilities.domains,
+                services: document.environment.services,
+            },
+        }))
+    }
+
+    fn send(&mut self, endpoint: &str, envelope: &Value, _: &RunOptions) -> Vec<ProbeMessage> {
+        let Some(frame) = self.bridge.origin_registry().get_frame_id(endpoint) else {
+            return Vec::new();
+        };
+        let replies = self.bridge.handle_message(frame, envelope);
+        self.messages(replies)
+    }
+
+    fn destroy_endpoint(&mut self, endpoint: &str) -> Vec<ProbeMessage> {
+        self.bridge.destroy_window(endpoint);
+        self.drain()
+    }
+
+    fn release_endpoints(&mut self) {
+        let frames: Vec<_> = self.bridge.origin_registry().frame_ids().collect();
+        for frame in frames {
+            self.bridge.close_frame(frame);
+        }
+        self.drain();
+    }
+
+    fn control(&mut self, name: &str, payload: &Value) -> Option<Value> {
+        self.manage(name, payload)
+    }
+
+    fn trigger(&mut self, name: &str, payload: &Value) -> Option<Vec<ProbeMessage>> {
+        self.publish(name, payload)
+    }
+
+    fn dispose(&mut self) {
+        self.bridge.destroy();
+    }
+}

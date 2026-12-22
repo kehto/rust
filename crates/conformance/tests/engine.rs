@@ -57,6 +57,7 @@ impl TargetSession for Session {
             artifact: String::new(),
             verified_hash: String::new(),
             srcdoc: String::new(),
+            environment: self.advertised(),
             endpoint_id: None,
         }))
     }
@@ -112,6 +113,7 @@ fn inspect(context: &mut CollectContext<'_>) -> Result<ScenarioEvidence, String>
     assert!(!context.selected("inc"));
     assert!(!context.selected("identity"));
     assert!(context.control("unsupported", &Value::Null).is_none());
+    assert!(context.trigger("unsupported", &Value::Null).is_none());
     assert_eq!(
         context.bind(&ProbeSpec::default()),
         Err("invalid endpoint".into())
