@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
-# AIslop ignores examples/ during a root scan. Score the sample host separately.
+# AIslop skips examples/ and tests/ during a root scan. Check the sample
+# host and browser harness separately.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p target
 status=0
-npx --yes aislop@0.12.0 ci > target/aislop.json || status=$?
-npx --yes aislop@0.12.0 ci examples/host-shell > target/aislop-example.json || status=$?
-node --input-type=module - target/aislop.json target/aislop-example.json <<'JS'
+reports=()
+check_source_tree() {
+  reports+=("$2")
+  npx --yes aislop@0.12.0 ci "$1" > "$2" || status=$?
+}
+check_source_tree . target/aislop.json
+check_source_tree examples/host-shell target/aislop-example.json
+check_source_tree tests/browser target/aislop-browser.json
+node --input-type=module - "${reports[@]}" <<'JS'
 import { readFileSync } from 'node:fs';
 for (const path of process.argv.slice(2)) {
   const report = JSON.parse(readFileSync(path, 'utf8'));

@@ -22,9 +22,10 @@ scripts/coverage.sh
 cargo package --list -p kehto-shell
 ```
 
-The source quality gate runs AIslop on the workspace and the sample host.
-Each scan must score 100/100 and run every enabled engine. CI saves both
-reports alongside the API comparison and the full conformance report.
+The source quality gate runs AIslop on the workspace, the sample host and the
+browser harness. Each scan must score 100/100 and run every enabled engine.
+CI saves all three reports alongside the API comparison and the full
+conformance report.
 
 The release tests package a temporary workspace offline. They exercise an
 initial upload plan and a retry against a fixture registry index. The test
@@ -37,11 +38,12 @@ instrumented Rust line. It also checks that every public crate and the host
 example contributed lines to the report. Test harnesses and benchmarks
 follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,
 Firefox and WebKit. Chromium measures every executable line in the authored
-projection scripts, including local prelude edits. It reports upstream
-prelude code separately. The CLI runs the full native profile and the minimal
-browser profile. CI rebuilds the pinned Web reference and compares its output
-with the committed vectors. It also regenerates the prelude and signed test
-fixtures in a temporary directory, checking coverage of both generators.
+projection scripts, local prelude edits, example UI and bundled applet. It
+reports upstream prelude code separately. The CLI runs the full native profile
+and the minimal browser profile. CI rebuilds the pinned Web reference and
+compares its output with the committed vectors. It also regenerates the prelude
+and signed test fixtures in a temporary directory, checking coverage of both
+generators.
 
 Once the candidate reaches `main`, open **Actions → Release crates → Run workflow**.
 Select `main`, enter the exact version without a `v` prefix and choose `dry-run`.
