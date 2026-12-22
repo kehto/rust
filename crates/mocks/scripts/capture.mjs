@@ -103,6 +103,33 @@ const relay = web.MOCK_RELAYS.primary
 const workerId = 'w-' + web.createSeededRng(1).hex(8)
 save('tests/web/requests', [
   scenario([
+    ['notify.permission.request'], ['notify.channel.register', { channelId: 'news', label: 'News', defaultPriority: 'high' }],
+    ['notify.send', { channel: 'news', title: 'Update' }, 'w2'], ['notify.send', { channel: 'news', title: 'Update' }],
+    ['notify.send', { title: 'Note', actions: [{ id: 'go', label: 'Go' }] }],
+    ['notify.send', { title: 'Bad', actions: [{ id: 'x' }] }], ['notify.send', { title: '' }],
+    ['notify.send', { title: 'Bad', priority: 'loud' }], ['notify.badge', { count: 1 }],
+    ['notify.dismiss', { notificationId: 'shell-1' }, 'w2'], ['notify.dismiss', { notificationId: 'shell-1' }]
+  ]),
+  scenario([
+    ['link.open', { url: 'https://kehto.example/', options: { label: 'Home' } }],
+    ['link.open', { url: 'javascript:1' }], ['link.open', { url: 'file:///local' }],
+    ['link.open', { url: 'relative/' }], ['link.open', { url: 'http://example.org/' }], ['link.open']
+  ]),
+  scenario([
+    ['config.get'], ['config.subscribe'], ['config.openSettings'],
+    ['config.registerSchema', { schema: web.MOCK_CONFIG_SCHEMA }], ['config.get'],
+    ['config.registerSchema', { schema: web.MOCK_CONFIG_SCHEMA, version: 0 }],
+    ['config.openSettings', { section: 'network' }], ['config.unsubscribe'],
+    ['config.get', {}, 'w2'], ['config.registerSchema', { schema: null }],
+    ...[{ type:'string', 'x-napplet-secret':true, default:'no' }, { type:'string', pattern:'x' },
+      { type:'array', items:[{type:'string'}] }, { type:'array', items:{type:'object'} },
+      { type:'object', properties:1 }, { type:'string', oneOf:[] }, 42, { $ref:'remote' }, { type:'bad' }]
+      .map(field=>['config.registerSchema',{schema:{type:'object', properties:{field}}}]),
+    ['config.registerSchema', { schema:{ type:'object', $version:-1 } }],
+    ['config.registerSchema', { schema:{ type:'object', $schema:'bad' } }],
+    ['config.registerSchema', { schema:{ type:'object' }, version:-1 }]
+  ]),
+  scenario([
     ['identity.getPublicKey'], ['identity.getProfile'], ['identity.getZaps'], ['identity.getBlocked'],
     ['identity.getRelays'], ['identity.getBadges'], ['identity.getMutes'], ['identity.getFollows'],
     ...['pins','pinned','mutes','interests','communities','emojis','bookmarks','bad'].map(listType =>

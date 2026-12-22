@@ -12,6 +12,9 @@ use crate::{
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+/// Transform an outgoing serial frame into its loopback response.
+pub type MockSerialEcho = fn(&[u8]) -> Vec<u8>;
+
 /// Shared seed and service selection options.
 ///
 /// ```
@@ -37,7 +40,7 @@ pub struct MockOptions {
     /// Caller-supplied store. Resetting the environment preserves its contents.
     pub store: Option<MockNostrStore>,
     /// Optional deterministic transform for the serial loopback fixture.
-    pub serial_echo: Option<fn(&[u8]) -> Vec<u8>>,
+    pub serial_echo: Option<MockSerialEcho>,
     /// Domain-specific fixture options, keyed by wire domain.
     pub overrides: BTreeMap<String, Value>,
 }
@@ -96,6 +99,13 @@ pub struct MockNapEnvironment {
 }
 
 impl MockNapEnvironment {
+    /// Attach shared service handles. The host chooses each session's grants and storage adapter.
+    pub fn register(&self, runtime: &mut kehto_runtime::Runtime) {
+        for (domain, service) in &self.services {
+            runtime.register_service(domain.clone(), service.clone());
+        }
+    }
+
     /// Return the service only if it was selected and instantiated.
     pub fn get(&self, domain: &str) -> Option<&MockService> {
         self.services.get(domain)

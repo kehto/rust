@@ -3,6 +3,890 @@
     {
       "win": "w1",
       "input": {
+        "type": "notify.permission.request",
+        "id": "m0"
+      },
+      "replies": [
+        {
+          "type": "notify.controls",
+          "controls": [
+            "toasts",
+            "badges",
+            "actions",
+            "channels"
+          ]
+        },
+        {
+          "type": "notify.permission.result",
+          "id": "m0",
+          "granted": true
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.channel.register",
+        "id": "m1",
+        "channelId": "news",
+        "label": "News",
+        "defaultPriority": "high"
+      },
+      "replies": []
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "notify.send",
+        "id": "m2",
+        "channel": "news",
+        "title": "Update"
+      },
+      "replies": [
+        {
+          "type": "notify.controls",
+          "controls": [
+            "toasts",
+            "badges",
+            "actions",
+            "channels"
+          ]
+        },
+        {
+          "type": "notify.send.result",
+          "id": "m2",
+          "error": "invalid channel"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m3",
+        "channel": "news",
+        "title": "Update"
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m3",
+          "notificationId": "shell-1"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m4",
+        "title": "Note",
+        "actions": [
+          {
+            "id": "go",
+            "label": "Go"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m4",
+          "notificationId": "shell-2"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m5",
+        "title": "Bad",
+        "actions": [
+          {
+            "id": "x"
+          }
+        ]
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m5",
+          "error": "invalid notification"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m6",
+        "title": ""
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m6",
+          "error": "invalid notification"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.send",
+        "id": "m7",
+        "title": "Bad",
+        "priority": "loud"
+      },
+      "replies": [
+        {
+          "type": "notify.send.result",
+          "id": "m7",
+          "error": "invalid notification"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.badge",
+        "id": "m8",
+        "count": 1
+      },
+      "replies": []
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "notify.dismiss",
+        "id": "m9",
+        "notificationId": "shell-1"
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "notify.dismiss",
+        "id": "m10",
+        "notificationId": "shell-1"
+      },
+      "replies": []
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "link.open",
+        "id": "m0",
+        "url": "https://kehto.example/",
+        "options": {
+          "label": "Home"
+        }
+      },
+      "replies": [
+        {
+          "type": "link.open.result",
+          "id": "m0",
+          "status": "opened"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "link.open",
+        "id": "m1",
+        "url": "javascript:1"
+      },
+      "replies": [
+        {
+          "type": "link.open.result",
+          "id": "m1",
+          "status": "denied",
+          "error": "unsupported-scheme"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "link.open",
+        "id": "m2",
+        "url": "file:///local"
+      },
+      "replies": [
+        {
+          "type": "link.open.result",
+          "id": "m2",
+          "status": "denied",
+          "error": "unsupported-scheme"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "link.open",
+        "id": "m3",
+        "url": "relative/"
+      },
+      "replies": [
+        {
+          "type": "link.open.result",
+          "id": "m3",
+          "status": "denied",
+          "error": "invalid-url"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "link.open",
+        "id": "m4",
+        "url": "http://example.org/"
+      },
+      "replies": [
+        {
+          "type": "link.open.result",
+          "id": "m4",
+          "status": "opened"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "link.open",
+        "id": "m5"
+      },
+      "replies": [
+        {
+          "type": "link.open.result",
+          "id": "m5",
+          "status": "denied",
+          "error": "invalid-url"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.get",
+        "id": "m0"
+      },
+      "replies": [
+        {
+          "type": "config.schemaError",
+          "code": "no-schema",
+          "error": "no configuration schema is registered"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.subscribe",
+        "id": "m1"
+      },
+      "replies": [
+        {
+          "type": "config.schemaError",
+          "code": "no-schema",
+          "error": "no configuration schema is registered"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.openSettings",
+        "id": "m2"
+      },
+      "replies": [
+        {
+          "type": "config.schemaError",
+          "code": "no-schema",
+          "error": "no configuration schema is registered"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m3",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "$version": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "theme": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark",
+                "system"
+              ],
+              "enumDescriptions": [
+                "Always light",
+                "Always dark",
+                "Follow the shell"
+              ],
+              "default": "system",
+              "title": "Theme",
+              "x-napplet-section": "appearance",
+              "x-napplet-order": 0
+            },
+            "fontSize": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 24,
+              "default": 14,
+              "title": "Font size",
+              "x-napplet-section": "appearance",
+              "x-napplet-order": 1
+            },
+            "showAvatars": {
+              "type": "boolean",
+              "default": true,
+              "title": "Show avatars",
+              "x-napplet-section": "appearance",
+              "x-napplet-order": 2
+            },
+            "relays": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 8,
+              "default": [
+                "wss://relay-a.example.org"
+              ],
+              "title": "Relays",
+              "x-napplet-section": "network"
+            },
+            "apiToken": {
+              "type": "string",
+              "x-napplet-secret": true,
+              "title": "API token",
+              "x-napplet-section": "network"
+            },
+            "notifications": {
+              "type": "object",
+              "title": "Notifications",
+              "x-napplet-section": "notifications",
+              "properties": {
+                "mentions": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "digest": {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "daily",
+                    "weekly"
+                  ],
+                  "default": "daily"
+                }
+              }
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m3",
+          "ok": true
+        },
+        {
+          "type": "config.values",
+          "values": {
+            "theme": "dark",
+            "fontSize": 16,
+            "showAvatars": true,
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://relay-b.example.net"
+            ],
+            "notifications": {
+              "mentions": false,
+              "digest": "daily"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.get",
+        "id": "m4"
+      },
+      "replies": [
+        {
+          "type": "config.values",
+          "id": "m4",
+          "values": {
+            "theme": "dark",
+            "fontSize": 16,
+            "showAvatars": true,
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://relay-b.example.net"
+            ],
+            "notifications": {
+              "mentions": false,
+              "digest": "daily"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m5",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "$version": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "theme": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark",
+                "system"
+              ],
+              "enumDescriptions": [
+                "Always light",
+                "Always dark",
+                "Follow the shell"
+              ],
+              "default": "system",
+              "title": "Theme",
+              "x-napplet-section": "appearance",
+              "x-napplet-order": 0
+            },
+            "fontSize": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 24,
+              "default": 14,
+              "title": "Font size",
+              "x-napplet-section": "appearance",
+              "x-napplet-order": 1
+            },
+            "showAvatars": {
+              "type": "boolean",
+              "default": true,
+              "title": "Show avatars",
+              "x-napplet-section": "appearance",
+              "x-napplet-order": 2
+            },
+            "relays": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 8,
+              "default": [
+                "wss://relay-a.example.org"
+              ],
+              "title": "Relays",
+              "x-napplet-section": "network"
+            },
+            "apiToken": {
+              "type": "string",
+              "x-napplet-secret": true,
+              "title": "API token",
+              "x-napplet-section": "network"
+            },
+            "notifications": {
+              "type": "object",
+              "title": "Notifications",
+              "x-napplet-section": "notifications",
+              "properties": {
+                "mentions": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "digest": {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "daily",
+                    "weekly"
+                  ],
+                  "default": "daily"
+                }
+              }
+            }
+          }
+        },
+        "version": 0
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m5",
+          "ok": false,
+          "code": "version-conflict",
+          "error": "schema version cannot move backwards"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.openSettings",
+        "id": "m6",
+        "section": "network"
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.unsubscribe",
+        "id": "m7"
+      },
+      "replies": []
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "config.get",
+        "id": "m8"
+      },
+      "replies": [
+        {
+          "type": "config.schemaError",
+          "code": "no-schema",
+          "error": "no configuration schema is registered"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m9",
+        "schema": null
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m9",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "schema root must be of type `object`"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m10",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "x-napplet-secret": true,
+              "default": "no"
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m10",
+          "ok": false,
+          "code": "secret-with-default",
+          "error": "$.field combines x-napplet-secret with default"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m11",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "pattern": "x"
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m11",
+          "ok": false,
+          "code": "pattern-not-allowed",
+          "error": "JSON Schema `pattern` keyword is not permitted in the Core Subset at $.field"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m12",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "array",
+              "items": [
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m12",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$.field.items must be one homogeneous schema"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m13",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m13",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$.field arrays may contain primitives only"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m14",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "object",
+              "properties": 1
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m14",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$.field.properties must be an object"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m15",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "oneOf": []
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m15",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "JSON Schema `oneOf` keyword is not permitted in the Core Subset at $.field"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m16",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": 42
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m16",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$.field must be an object schema"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m17",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "$ref": "remote"
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m17",
+          "ok": false,
+          "code": "ref-not-allowed",
+          "error": "JSON Schema `$ref` keyword is not permitted in the Core Subset at $.field"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m18",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "bad"
+            }
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m18",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$.field has an unsupported or missing type"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m19",
+        "schema": {
+          "type": "object",
+          "$version": -1
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m19",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "$version must be a non-negative integer"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m20",
+        "schema": {
+          "type": "object",
+          "$schema": "bad"
+        }
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m20",
+          "ok": false,
+          "code": "unsupported-draft",
+          "error": "schema draft is not supported"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "config.registerSchema",
+        "id": "m21",
+        "schema": {
+          "type": "object"
+        },
+        "version": -1
+      },
+      "replies": [
+        {
+          "type": "config.registerSchema.result",
+          "id": "m21",
+          "ok": false,
+          "code": "invalid-schema",
+          "error": "version must be a non-negative integer"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
         "type": "identity.getPublicKey",
         "id": "m0"
       },

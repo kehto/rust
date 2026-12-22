@@ -24,3 +24,6 @@ url.workspace = true
 sha1 = "0.10"
 unicode-normalization = "0.1"
 percent-encoding = "2"
+unicode-segmentation = "1"
+regex = "1"
+roxmltree = "0.21"

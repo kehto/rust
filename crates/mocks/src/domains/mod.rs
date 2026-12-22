@@ -6,14 +6,33 @@ use crate::{
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
+mod config;
+mod devices;
+mod files;
 mod identity;
+mod intents;
 mod keys;
+mod link;
+mod notifications;
+mod objects;
 mod relay;
+mod sensors;
+mod social;
+mod transfers;
 mod worker;
 
+pub use config::*;
+pub(crate) use devices::advance as advance_gamepad;
+pub use devices::*;
+pub use files::*;
 pub use identity::*;
+pub use intents::*;
 pub use keys::*;
+pub use objects::*;
 pub use relay::*;
+pub use sensors::*;
+pub use social::*;
+pub use transfers::*;
 pub use worker::*;
 
 static INITIAL: LazyLock<Value> = LazyLock::new(|| {
@@ -35,7 +54,25 @@ pub(crate) fn initial(domain: &str, options: &MockOptions) -> Value {
     if state.get("user").is_some() {
         state["user"] = json!(resolve_mock_user(options.user.as_deref()));
     }
+    if matches!(domain, "pow" | "value" | "torrent" | "soulseek" | "nzb") {
+        transfers::initial(domain, &mut state, options);
+    }
+    if matches!(domain, "intent" | "catalog" | "navigation") {
+        intents::initial(domain, &mut state, options);
+    }
+    if domain == "dm" {
+        social::initial(&mut state, options);
+    }
+    if domain == "git" {
+        objects::initial(domain, &mut state, options);
+    }
     if let Some(overrides) = options.overrides.get(domain) {
+        if matches!(domain, "motion" | "location" | "capture") {
+            sensors::configure(domain, &mut state, overrides);
+        }
+        if matches!(domain, "serial" | "ble" | "gamepad" | "webrtc" | "display") {
+            devices::configure(domain, &mut state, overrides);
+        }
         if domain == "theme"
             && let Some(theme) = overrides.get("initialTheme")
         {
@@ -76,7 +113,24 @@ fn resolve_theme(theme: &Value) -> Value {
     }
 }
 
+fn remember(windows: &mut Value, window: &str) -> bool {
+    let windows = windows.as_array_mut().expect("window set");
+    if windows.iter().any(|w| w == window) {
+        return false;
+    }
+    windows.push(json!(window));
+    true
+}
+
+fn forget(windows: &mut Value, window: &str) {
+    windows
+        .as_array_mut()
+        .expect("window set")
+        .retain(|id| id != window);
+}
+
 fn theme(c: &mut MockRouteContext<'_>, state: &mut Value) {
+    remember(&mut state["windows"], c.window_id);
     if state["current"].is_null() {
         c.fail("no active theme")
     } else {
@@ -132,6 +186,31 @@ macro_rules! mock_domains{
     }
 }
 mock_domains! {
+    "git"=>create_mock_git_service,objects::handle;
+    "common"=>create_mock_common_service,social::handle;
+    "lists"=>create_mock_lists_service,social::handle;
+    "dm"=>create_mock_dm_service,social::handle;
+    "fs"=>create_mock_fs_service,files::handle;
+    "intent"=>create_mock_intent_service,intents::handle;
+    "catalog"=>create_mock_catalog_service,intents::handle;
+    "navigation"=>create_mock_navigation_service,intents::handle;
+    "config"=>create_mock_config_service,config::handle;
+    "notify"=>create_mock_notify_service,notifications::handle;
+    "link"=>create_mock_link_service,link::handle;
+    "motion"=>create_mock_motion_service,sensors::handle;
+    "location"=>create_mock_location_service,sensors::handle;
+    "capture"=>create_mock_capture_service,sensors::handle;
+    "upload"=>create_mock_upload_service,files::handle;
+    "serial"=>create_mock_serial_service,devices::handle;
+    "ble"=>create_mock_ble_service,devices::handle;
+    "gamepad"=>create_mock_gamepad_service,devices::handle;
+    "webrtc"=>create_mock_webrtc_service,devices::handle;
+    "display"=>create_mock_display_service,devices::handle;
+    "pow"=>create_mock_pow_service,transfers::handle;
+    "value"=>create_mock_value_service,transfers::handle;
+    "torrent"=>create_mock_torrent_service,transfers::handle;
+    "soulseek"=>create_mock_soulseek_service,transfers::handle;
+    "nzb"=>create_mock_nzb_service,transfers::handle;
     "theme"=>create_mock_theme_service,theme;
     "identity"=>create_mock_identity_service,identity::handle;
     "count"=>create_mock_count_service,identity::count;
@@ -147,6 +226,21 @@ pub(crate) fn destroy(domain: &str, engine: &mut Engine, window: &str) {
         "relay" | "outbox" => relay::destroy(state, window),
         "worker" => worker::destroy(state, window),
         "keys" => keys::destroy(state, window),
+        "git" => objects::destroy(domain, state, window),
+        "dm" => social::destroy(state, window),
+        "fs" => files::destroy(domain, state, window),
+        "intent" | "catalog" | "navigation" => intents::destroy(domain, state, window),
+        "config" => config::destroy(state, window),
+        "theme" => forget(&mut state["windows"], window),
+        "notify" => notifications::destroy(state, window),
+        "motion" | "location" | "capture" => sensors::destroy(domain, state, window),
+        "upload" => files::destroy(domain, state, window),
+        "serial" | "ble" | "gamepad" | "webrtc" | "display" => {
+            devices::destroy(domain, state, window, &engine.mailbox)
+        }
+        "pow" | "value" | "torrent" | "soulseek" | "nzb" => {
+            transfers::destroy(domain, engine, window)
+        }
         _ => {}
     }
 }
@@ -159,14 +253,58 @@ pub(crate) fn revoke(domain: &str, engine: &mut Engine, window: &str, capability
         "worker" if capability.is_none_or(|cap| cap.starts_with("worker")) => {
             worker::revoke(engine, window)
         }
+        "pow" | "torrent" | "soulseek" => transfers::revoke(domain, engine, window),
+        "serial" | "ble" | "gamepad" | "webrtc" | "display" => {
+            devices::revoke(domain, engine, window, capability)
+        }
+        "motion" | "location" | "capture"
+            if capability.is_none_or(|cap| cap.starts_with(domain)) =>
+        {
+            sensors::revoke(domain, engine, window)
+        }
+        "config" if capability.is_none_or(|cap| cap == "config:read") => {
+            forget(&mut engine.data["subscribers"], window)
+        }
+        "fs" if capability.is_none_or(|cap| cap == "fs:read") => {
+            files::destroy(domain, &mut engine.data, window)
+        }
+        "dm" if capability.is_none_or(|cap| cap == "dm:read") => {
+            social::destroy(&mut engine.data, window)
+        }
+        "git" if capability.is_none_or(|cap| cap.starts_with(domain)) => engine.destroy(window),
         _ if capability.is_none() => engine.destroy(window),
         _ => {}
     }
 }
 
-pub(crate) fn on_due(domain: &str, state: &mut Value, message: &Value) -> bool {
+pub(crate) fn on_due(
+    domain: &str,
+    state: &mut Value,
+    message: &mut Value,
+    window: &str,
+    due: u64,
+    push: bool,
+) -> bool {
     match domain {
-        "worker" => worker::on_due(state, message),
+        "capture" | "location" => sensors::on_due(state, message, window, due),
+        "worker" if push => worker::on_due(state, message),
+        "webrtc" if push => devices::on_due(state, message),
         _ => true,
     }
+}
+
+pub(crate) fn advance_clock(domain: &str, engine: &mut Engine, before_ms: u64) {
+    if matches!(domain, "pow" | "value" | "torrent" | "soulseek" | "nzb") {
+        transfers::advance_clock(domain, engine, before_ms);
+    }
+    if matches!(domain, "upload") {
+        files::advance_clock(domain, engine, before_ms);
+    }
+    if matches!(domain, "motion" | "location" | "capture") {
+        sensors::advance(domain, engine);
+    }
+    if matches!(domain, "intent" | "catalog" | "navigation") {
+        intents::advance_clock(domain, engine, before_ms);
+    }
+    // End of tick
 }

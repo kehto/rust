@@ -163,6 +163,7 @@ impl MockRouteContext<'_> {
     /// Add a request-specific message to the reply stream.
     pub fn push(&mut self, message: Value) {
         if self.latency == 0 {
+            self.mailbox.record(self.window_id, message.clone());
             self.output.push(message);
         } else {
             self.defer(self.latency, message, false);
@@ -172,7 +173,7 @@ impl MockRouteContext<'_> {
     pub fn after(&mut self, delay_ms: u64, message: Value) {
         self.defer(self.latency.saturating_add(delay_ms), message, true);
     }
-    fn defer(&mut self, delay: u64, message: Value, push: bool) {
+    pub(crate) fn defer(&mut self, delay: u64, message: Value, push: bool) {
         self.pending.push(Pending {
             due: self.now_ms.saturating_add(delay),
             target: self.mailbox.target(self.window_id),
@@ -184,12 +185,21 @@ impl MockRouteContext<'_> {
     pub fn latency_ms(&self) -> u64 {
         self.latency
     }
+    /// Is this request ID awaiting a reply to this window?
+    pub fn is_pending(&self, id: &str) -> bool {
+        self.pending
+            .iter()
+            .any(|p| p.target.window_id == self.window_id && p.message["id"] == id)
+    }
     /// Cancel only this caller's delayed response with the matching correlation ID.
     pub fn cancel_pending(&mut self, id: &str) -> bool {
         let before = self.pending.len();
-        self.pending
-            .retain(|p| p.target.window_id != self.window_id || p.message["id"] != id);
+        self.cancel_matching(|message| message["id"] == id);
         self.pending.len() != before
+    }
+    pub(crate) fn cancel_matching(&mut self, mut filter: impl FnMut(&Value) -> bool) {
+        self.pending
+            .retain(|p| p.target.window_id != self.window_id || !filter(&p.message));
     }
     /// Authentication and eligibility checks are owned by this runtime context.
     pub fn runtime(&self) -> Option<ServiceRuntimeContext> {
@@ -234,15 +244,15 @@ impl Engine {
         } else {
             domains::dispatch(&self.domain, &mut context, &mut self.data);
         }
-        for message in &context.output {
-            self.mailbox.record(window_id, message.clone());
-        }
         context.output
+    }
+    pub(crate) fn cancel_pending(&mut self, window_id: &str) {
+        self.pending
+            .retain(|item| item.target.window_id != window_id);
     }
     pub(crate) fn destroy(&mut self, window_id: &str) {
         self.listeners.retain(|(w, _), _| w != window_id);
-        self.pending
-            .retain(|item| item.target.window_id != window_id);
+        self.cancel_pending(window_id);
         self.mailbox.lock().windows.remove(window_id);
         domains::destroy(&self.domain.clone(), self, window_id);
     }
@@ -261,7 +271,20 @@ impl MockControls {
     }
     /// Snapshot of the live domain state.
     pub fn state(&self) -> Value {
-        self.lock().data.clone()
+        let e = self.lock();
+        let mut state = e.data.clone();
+        if let Some(fields) = state.as_object_mut() {
+            match e.domain.as_str() {
+                "dm" => {
+                    fields.remove("_order");
+                }
+                "cvm" => {
+                    fields.remove("_cvm");
+                }
+                _ => {}
+            }
+        }
+        state
     }
     /// Exact supported inbound message types.
     pub fn routes(&self) -> &[String] {
@@ -278,19 +301,31 @@ impl MockControls {
     /// Advance the simulation and deliver due messages in deadline order.
     pub fn advance_by(&self, ms: u64) -> Vec<MockSentEnvelope> {
         let mut e = self.lock();
+        let previous = e.now_ms;
         e.now_ms = e.now_ms.saturating_add(ms);
         let now = e.now_ms;
         e.store.set_time(now);
         let before = e.mailbox.lock().sent.len();
+        let domain = e.domain.clone();
+        if domain == "gamepad" {
+            domains::advance_gamepad(&mut e);
+        }
         e.pending.sort_by_key(|item| item.due);
         let count = e.pending.partition_point(|item| item.due <= now);
         let due = e.pending.drain(..count).collect::<Vec<_>>();
-        for item in due {
-            let domain = e.domain.clone();
-            if !item.push || domains::on_due(&domain, &mut e.data, &item.message) {
+        for mut item in due {
+            if domains::on_due(
+                &domain,
+                &mut e.data,
+                &mut item.message,
+                &item.target.window_id,
+                item.due,
+                item.push,
+            ) {
                 item.target.send(item.message, item.push);
             }
         }
+        domains::advance_clock(&domain, &mut e, previous);
         e.mailbox.lock().sent[before..].to_vec()
     }
     /// Clear deliveries, subscriptions and scheduled work and restore the original seed.
@@ -380,7 +415,15 @@ impl ServiceHandler for MockService {
         self.mock.lock().destroy(window_id);
     }
     fn on_capability_revoked(&mut self, window_id: &str, capability: Option<&str>) {
-        domains::revoke(self.domain(), &mut self.mock.lock(), window_id, capability);
+        let mut e = self.mock.lock();
+        domains::revoke(&e.domain.clone(), &mut e, window_id, capability);
+    }
+    fn on_permission_revoked(&mut self, window_id: &str) {
+        if self.domain() == "webrtc" {
+            self.on_capability_revoked(window_id, None);
+        } else {
+            self.on_window_destroyed(window_id);
+        }
     }
     fn handle_message(&mut self, window_id: &str, message: &Value, send: &mut dyn FnMut(Value)) {
         for reply in self.dispatch(window_id, message) {
@@ -462,7 +505,11 @@ fn build(
         .unwrap_or_else(|| MockNostrStore::new(crate::MOCK_STORE_EVENTS.clone(), options.now_ms));
     let descriptor = ServiceDescriptor::new(&def.domain, def.version);
     let engine = Engine {
-        domain: def.domain,
+        domain: if def.routes.is_empty() {
+            def.domain
+        } else {
+            String::new()
+        },
         initial: def.initial_state.clone(),
         data: def.initial_state,
         store,
