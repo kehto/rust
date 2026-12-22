@@ -41,6 +41,10 @@ pub const SANDBOX: &str = "allow-scripts";
 /// `denyNappletControllerAccess`, `denyNappletReferrer`,
 /// `hasNappletReferrerPolicy` and `hasNappletReferrerPolicyMeta` for hosts
 /// that prepare their page before the first mount.
+/// `mountNapplet` repeats the static markup checks in an inert template
+/// using the destination engine. The same checks are available separately
+/// as `nappletMarkupHasFrame`, `nappletMarkupHasResourceHint`,
+/// `assertNappletHasNoFrame` and `assertNappletHasNoResourceHint`.
 ///
 /// ```js
 /// import { mountNapplet } from "./projection.js";

@@ -50,6 +50,61 @@ export function hasNappletReferrerPolicyMeta(doc = document) {
     .some(meta => meta.content.trim().toLowerCase() === NAPPLET_REFERRER_POLICY);
 }
 
+// Recheck with the exact engine that will render this document. Parse in
+// inert template contents, never in the live parent. No custom elements,
+// author scripts or subresource requests can run during this check.
+function inspectMarkup(html, doc) {
+  const result = { frame: false, hint: false };
+  if (typeof html !== "string") return result;
+  const root = doc.createElement("template");
+  root.innerHTML = html;
+  const pending = [root.content];
+  const selector = "iframe,frame,frameset,object,embed,portal,fencedframe,link,template";
+  while (pending.length) {
+    for (const node of pending.pop().querySelectorAll(selector)) {
+      if (node.localName === "template") {
+        if (node.content) pending.push(node.content);
+      } else if (node.localName === "link") {
+        const rel = node.getAttribute("rel") ?? "";
+        if (/(?:^|[\t\n\f\r ])(?:dns-prefetch|preconnect|prerender)(?:[\t\n\f\r ]|$)/i.test(rel)) {
+          result.hint = true;
+        }
+      } else if (node.namespaceURI === "http://www.w3.org/1999/xhtml") {
+        result.frame = true;
+      }
+    }
+  }
+  return result;
+}
+
+function rejectFrame(found) {
+  if (found) throw new TypeError("Napplet markup declares a nested browsing context");
+}
+
+function rejectHint(found) {
+  if (found) throw new TypeError("Napplet markup declares a prohibited resource hint");
+}
+
+/** Whether the browser would parse a nested frame in the supplied markup. */
+export function nappletMarkupHasFrame(html, doc = document) {
+  return inspectMarkup(html, doc).frame;
+}
+
+/** Whether a link relation can initiate a request outside the child CSP. */
+export function nappletMarkupHasResourceHint(html, doc = document) {
+  return inspectMarkup(html, doc).hint;
+}
+
+/** Refuse an authored nested browsing context before assigning srcdoc. */
+export function assertNappletHasNoFrame(html, doc = document) {
+  rejectFrame(nappletMarkupHasFrame(html, doc));
+}
+
+/** Refuse a preconnect, prerender or DNS-prefetch link before assigning srcdoc. */
+export function assertNappletHasNoResourceHint(html, doc = document) {
+  rejectHint(nappletMarkupHasResourceHint(html, doc));
+}
+
 /** Enforce the NIP-5D navigation policy on the whole embedding page. */
 export function installNappletFramePolicy(doc = document) {
   if (!doc.head || !doc.defaultView) {
@@ -95,6 +150,20 @@ async function forNative(message) {
   return message;
 }
 
+function createFrame(doc, srcdoc) {
+  installNappletFramePolicy(doc);
+  const scan = inspectMarkup(srcdoc, doc);
+  rejectFrame(scan.frame);
+  rejectHint(scan.hint);
+  const iframe = doc.createElement("iframe");
+  iframe.setAttribute("sandbox", "allow-scripts");
+  iframe.setAttribute("allow", "serial 'none'; bluetooth 'none'");
+  denyNappletControllerAccess(iframe);
+  denyNappletReferrer(iframe);
+  iframe.title = "Napplet";
+  return iframe;
+}
+
 /**
  * Mount the exact srcdoc prepared by the Rust shell. The caller must pass
  * the trusted parent a separate set of callbacks for each prepared frame.
@@ -108,14 +177,7 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
     || !srcdoc || ![onHello, onMessage, onClose].every(fn => typeof fn === "function")) {
     throw new TypeError("Expected a live container, prepared srcdoc and lifecycle callbacks");
   }
-  installNappletFramePolicy(doc);
-  const iframe = doc.createElement("iframe");
-  iframe.setAttribute("sandbox", "allow-scripts");
-  iframe.setAttribute("allow", "serial 'none'; bluetooth 'none'");
-  denyNappletControllerAccess(iframe);
-  denyNappletReferrer(iframe);
-  iframe.title = "Napplet";
-
+  let iframe;
   let source;
   let port;
   let loadSeen = false;
@@ -134,14 +196,14 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
     removal.disconnect();
     window.removeEventListener("message", handoff);
     window.removeEventListener("pagehide", destroy);
-    iframe.removeEventListener("load", loaded);
+    iframe?.removeEventListener("load", loaded);
     if (port) {
       port.removeEventListener("message", receive);
       port.removeEventListener("messageerror", lost);
       port.removeEventListener("close", lost);
       port.close();
     }
-    iframe.remove();
+    iframe?.remove();
     onClose(reason);
   }
 
@@ -193,7 +255,7 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
   }
 
   function receive(event) {
-    if (event.ports.length) closeTransferred(event.ports);
+    if (event.ports.length) return closeTransferred(event.ports);
     if (!live() || event.currentTarget !== port || !isEnvelope(event.data)) return;
     if (waiting.length >= maxWaiting) return retire("deferred-overflow");
     waiting.push(event.data);
@@ -224,10 +286,11 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
     return true;
   }
 
-  window.addEventListener("message", handoff);
-  window.addEventListener("pagehide", destroy);
-  iframe.addEventListener("load", loaded);
   try {
+    iframe = createFrame(doc, srcdoc);
+    window.addEventListener("message", handoff);
+    window.addEventListener("pagehide", destroy);
+    iframe.addEventListener("load", loaded);
     iframe.srcdoc = srcdoc;
     container.append(iframe);
     source = iframe.contentWindow;
