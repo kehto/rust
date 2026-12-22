@@ -1,10 +1,11 @@
 //! An ordered, bounded mailbox shared by the runtime and service workers.
 
 use super::{NamedMediaPort, RuntimeWorkerPolicy, WorkerError, media::MediaSender};
+use kehto_runtime::DeliveryWaker;
 use serde::Serialize;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TrySendError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 // Independent of the request-route budget. An execution can be live long
@@ -62,6 +63,8 @@ pub type ServiceWorkerStats = WorkerStats;
 
 struct Counters {
     live: AtomicBool,
+    waker: Mutex<Option<DeliveryWaker>>,
+    notified: AtomicBool,
     busy_micros: AtomicU64,
     messages: AtomicU64,
     started: Instant,
@@ -83,8 +86,45 @@ impl Monitor {
         }
     }
 
-    pub(super) fn stop(&self) {
-        self.0.live.store(false, Ordering::Release);
+    fn waker(&self) -> MutexGuard<'_, Option<DeliveryWaker>> {
+        self.0
+            .waker
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(super) fn set_waker(&self, waker: Option<DeliveryWaker>) {
+        *self.waker() = waker;
+        self.rearm();
+    }
+
+    pub(super) fn rearm(&self) {
+        self.0.notified.store(false, Ordering::Release);
+    }
+
+    pub(super) fn notify(&self) {
+        if self.0.notified.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let wake = self.waker().clone();
+        signal(wake);
+    }
+
+    pub(super) fn stop(&self, failed: bool) {
+        if self.0.live.swap(false, Ordering::AcqRel) {
+            let wake = self.waker().take();
+            if failed {
+                signal(wake);
+            }
+        }
+    }
+}
+
+// Notify after enqueue and outside every lock. Scheduling a UI wake is a host
+// callback. Its failure must not discard the result or unwind the worker.
+fn signal(waker: Option<DeliveryWaker>) {
+    if let Some(waker) = waker {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| waker()));
     }
 }
 
@@ -95,7 +135,7 @@ struct Running {
 
 impl Drop for Running {
     fn drop(&mut self) {
-        self.monitor.stop();
+        self.monitor.stop(std::thread::panicking());
     }
 }
 
@@ -151,10 +191,12 @@ impl<T: Send + 'static> Worker<T> {
     pub(super) fn start<M: Send + 'static>(
         name: &str,
         timeout: Option<Duration>,
-        setup: impl FnOnce() -> Result<(T, M), WorkerError> + Send + 'static,
+        setup: impl FnOnce(Monitor) -> Result<(T, M), WorkerError> + Send + 'static,
     ) -> Result<(Self, M), WorkerError> {
         let monitor = Monitor(Arc::new(Counters {
             live: AtomicBool::new(true),
+            waker: Mutex::default(),
+            notified: AtomicBool::default(),
             busy_micros: AtomicU64::default(),
             messages: AtomicU64::default(),
             started: Instant::now(),
@@ -165,7 +207,7 @@ impl<T: Send + 'static> Worker<T> {
         let (tx, rx) = mpsc::sync_channel::<Option<Job<T>>>(LINK_CAPACITY);
         let (ready, result) = mpsc::sync_channel(1);
         spawn(name, move || {
-            let (mut state, metadata) = match setup() {
+            let (mut state, metadata) = match setup(running.monitor.clone()) {
                 Ok(pair) => pair,
                 Err(error) => {
                     let _ = ready.send(Err(error));
@@ -221,8 +263,8 @@ impl<T: Send + 'static> Worker<T> {
 
     /// Reject new commands, skip queued work and wake an idle receiver.
     /// A callback already executing must observe cancellation cooperatively.
-    pub(super) fn terminate(&self) {
-        self.monitor.stop();
+    pub(super) fn terminate(&self, failed: bool) {
+        self.monitor.stop(failed);
         let _ = self.tx.try_send(None);
     }
 }

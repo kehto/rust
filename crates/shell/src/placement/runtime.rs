@@ -1,8 +1,9 @@
 //! The native runtime thread and its ordered host-facing connection.
 
-use super::channel::{LINK_CAPACITY, Worker, deadline, milliseconds};
+use super::channel::{Worker, deadline, milliseconds};
 use super::media::{self, MediaSender};
 use super::service::ServiceHandle;
+use super::state::State;
 use super::{
     MediaPort, RuntimePlacement, RuntimeWorkerPolicy, RuntimeWorkerStats, ServicePlacement,
     ServiceWorkerOptions, ServiceWorkerStats, WorkerError, WorkerSetupContext,
@@ -10,13 +11,13 @@ use super::{
 };
 use crate::{AdmissionRuntime, ShellRuntime};
 use kehto_runtime::{
-    AdmissionProgress, ApprovalAnswer, Delivery, DocumentAdmissionTicket, Identity,
-    PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal, Runtime, SessionEntry,
-    SessionToken,
+    AdmissionProgress, ApprovalAnswer, ApprovalFailure, Delivery, DeliveryWaker,
+    DocumentAdmissionTicket, Identity, PermissionAdmission, PermissionAdmissionRequest,
+    PermissionPrincipal, Runtime, SessionEntry, SessionToken,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Setup resources, including a media inbox owned by the runtime thread.
 pub type RuntimeWorkerSetupContext = WorkerSetupContext;
@@ -33,6 +34,9 @@ pub struct RuntimeWorkerOptions {
     /// When enabled, collect inbound request replies via `drain_deliveries`.
     /// Registration and grant checks still require an acknowledgement.
     pub deferred_replies: bool,
+    /// Override the runtime's wake callback for worker queues. Schedule a
+    /// later drain without re-entering the worker from this callback.
+    pub on_deliveries_pending: Option<DeliveryWaker>,
     /// Host setup callback. Captured adapters must be safe to move between threads.
     pub setup: Option<RuntimeWorkerSetupFunction>,
     /// Overrides by the exact registered name. A missing entry means `Runtime`.
@@ -49,55 +53,6 @@ impl RuntimeWorkerOptions {
             .insert(name.clone(), ServicePlacement::Worker);
         self.service_workers.insert(name, options);
         self
-    }
-}
-
-struct State {
-    runtime: Runtime,
-    deferred: Vec<Delivery>,
-    active: BTreeMap<String, SessionToken>,
-    first_activity: Option<Instant>,
-}
-
-impl State {
-    fn dispatch(&mut self, token: SessionToken, message: Value) -> Vec<Delivery> {
-        if !self.runtime.is_current(&token) {
-            return Vec::new();
-        }
-        self.first_activity.get_or_insert_with(Instant::now);
-        self.active.insert(token.window_id().into(), token.clone());
-        self.runtime.handle_bound_message(&token, &message)
-    }
-
-    fn drain(&mut self) -> Vec<Delivery> {
-        let mut pending = std::mem::take(&mut self.deferred);
-        let fresh = self.runtime.drain_deliveries();
-        pending.retain(|delivery| self.runtime.is_current(&delivery.token));
-        pending.extend(fresh);
-        pending
-    }
-
-    fn drain_activity(&mut self, interval: Duration) -> Vec<String> {
-        if self
-            .first_activity
-            .is_none_or(|first| first.elapsed() < interval)
-        {
-            return Vec::new();
-        }
-        self.first_activity = None;
-        std::mem::take(&mut self.active)
-            .into_iter()
-            .filter_map(|(id, token)| self.runtime.is_current(&token).then_some(id))
-            .collect()
-    }
-
-    fn retire(&mut self, token: &SessionToken) -> bool {
-        if !self.runtime.destroy_bound_window(token) {
-            return false;
-        }
-        self.deferred.retain(|delivery| &delivery.token != token);
-        self.active.remove(token.window_id());
-        true
     }
 }
 
@@ -132,6 +87,7 @@ pub fn start_runtime_worker(
     let RuntimeWorkerOptions {
         policy,
         deferred_replies,
+        on_deliveries_pending,
         setup,
         service_placement,
         mut service_workers,
@@ -143,11 +99,13 @@ pub fn start_runtime_worker(
         true,
     )?;
     let policy = resolve_runtime_worker_policy(policy);
+    let waker = on_deliveries_pending.or_else(|| runtime.delivery_waker());
+    let service_waker = waker.clone();
     let (context, media) = WorkerSetupContext::channel("runtime", policy);
     let (worker, services) = Worker::start(
         "kehto-runtime",
         deadline(policy.service_start_timeout_ms),
-        move || {
+        move |monitor| {
             if let Some(setup) = setup {
                 setup(&mut runtime, context).map_err(WorkerError::SetupFailed)?;
             }
@@ -164,9 +122,12 @@ pub fn start_runtime_worker(
             )?;
             let mut handles = BTreeMap::new();
             for name in names {
-                let options = service_workers
+                let mut options = service_workers
                     .remove(&name)
                     .expect("validated service worker");
+                if options.on_deliveries_pending.is_none() {
+                    options.on_deliveries_pending = service_waker.clone();
+                }
                 let service = start_service_worker(&name, options, policy)?;
                 let handle = service.handle.clone();
                 runtime.register_service(&name, service);
@@ -177,17 +138,10 @@ pub fn start_runtime_worker(
                 }
                 handles.insert(name, handle);
             }
-            Ok((
-                State {
-                    runtime,
-                    deferred: Vec::new(),
-                    active: BTreeMap::new(),
-                    first_activity: None,
-                },
-                handles,
-            ))
+            Ok((State::new(runtime, monitor), handles))
         },
     )?;
+    worker.monitor.set_waker(waker);
     Ok(RuntimeWorker {
         worker,
         policy,
@@ -217,17 +171,17 @@ impl RuntimeWorker {
 
     /// Run a trusted host policy update in order with all preceding requests.
     /// Drain earlier deferred responses first if needed. A transition discards
-    /// undelivered responses authorized under the previous host state.
+    /// queued inputs and deferred replies from the previous host state.
     pub fn sync_host_state<R: Send + 'static>(
         &self,
         update: impl FnOnce(&mut Runtime) -> R + Send + 'static,
     ) -> Result<R, WorkerError> {
         let monitor = self.worker.monitor.clone();
         self.request(move |state| {
-            state.deferred.clear();
+            state.reset();
             let result = update(&mut state.runtime);
             if state.runtime.is_destroyed() {
-                monitor.stop();
+                monitor.stop(false);
             }
             result
         })
@@ -239,16 +193,8 @@ impl RuntimeWorker {
     pub fn submit(&self, token: &SessionToken, message: &Value) -> Result<(), WorkerError> {
         let token = token.clone();
         let message = message.clone();
-        let monitor = self.worker.monitor.clone();
         self.worker
-            .post(move |state| {
-                let replies = state.dispatch(token, message);
-                if state.deferred.len() + replies.len() > LINK_CAPACITY {
-                    monitor.stop();
-                    return;
-                }
-                state.deferred.extend(replies);
-            })
+            .post(move |state| state.submit(token, message))
             .inspect_err(|_| self.terminate())
     }
 
@@ -303,7 +249,10 @@ impl RuntimeWorker {
 
     /// Disconnect immediately. Queued work will be skipped.
     pub fn terminate(&self) {
-        self.worker.terminate();
+        self.worker.terminate(false);
+        for service in self.services.values() {
+            service.detach_waker();
+        }
     }
 }
 
@@ -338,19 +287,17 @@ impl ShellRuntime for RuntimeWorker {
         .flatten()
     }
 
-    fn is_admission_current(
+    fn check_admission(
         &mut self,
         window_id: &str,
         principal: &PermissionPrincipal,
         admission: &PermissionAdmission,
-    ) -> bool {
+    ) -> Result<bool, ApprovalFailure> {
         let id = window_id.to_owned();
         let principal = principal.clone();
         let admission = admission.clone();
-        self.request(move |s| {
-            ShellRuntime::is_admission_current(&mut s.runtime, &id, &principal, &admission)
-        })
-        .unwrap_or(false)
+        self.request(move |s| s.runtime.check_admission(&id, &principal, &admission))
+            .unwrap_or(Err(ApprovalFailure::Unavailable))
     }
 
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission) {
@@ -393,6 +340,12 @@ impl ShellRuntime for RuntimeWorker {
             .unwrap_or(false)
     }
 
+    fn is_live(&self, token: &SessionToken) -> bool {
+        let token = token.clone();
+        self.request(move |s| s.runtime.is_live(&token))
+            .unwrap_or(false)
+    }
+
     fn destroy_bound_window(&mut self, token: &SessionToken) -> bool {
         let token = token.clone();
         self.exchange(
@@ -414,6 +367,7 @@ impl ShellRuntime for RuntimeWorker {
     }
 
     fn drain_deliveries(&mut self) -> Vec<Delivery> {
+        self.worker.monitor.rearm();
         self.request(State::drain).unwrap_or_default()
     }
 

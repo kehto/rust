@@ -9,13 +9,13 @@ use super::{
     resolve_runtime_worker_policy,
 };
 use kehto_runtime::{
-    MessageCapabilities, RelayOperationPlan, RelayPlanPoller, ServiceDescriptor, ServiceHandler,
-    ServiceRuntimeContext,
+    DeliveryWaker, MessageCapabilities, RelayOperationPlan, RelayPlanPoller, ServiceDescriptor,
+    ServiceHandler, ServiceRuntimeContext,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
 
 /// Context passed to a dedicated service factory.
@@ -29,6 +29,9 @@ pub type ServiceWorkerSetupFunction =
 pub struct ServiceWorkerOptions {
     /// Invoked once on the worker thread, before the runtime can dispatch requests.
     pub setup: ServiceWorkerSetupFunction,
+    /// Optional worker wake override. Schedule a later drain without re-entering the runtime.
+    /// By default an attached service uses its runtime's delivery waker.
+    pub on_deliveries_pending: Option<DeliveryWaker>,
 }
 
 impl ServiceWorkerOptions {
@@ -43,6 +46,7 @@ impl ServiceWorkerOptions {
     ) -> Self {
         Self {
             setup: Box::new(move |context| setup(context).map(|service| Box::new(service) as _)),
+            on_deliveries_pending: None,
         }
     }
 }
@@ -93,16 +97,27 @@ struct Service {
 }
 
 struct Output {
+    monitor: Monitor,
+    pending: bool,
     replies: SyncSender<Reply>,
     overflow: Arc<AtomicBool>,
 }
 
 impl Output {
-    fn respond(&self, reply: Reply) {
+    fn respond(&mut self, reply: Reply) {
         // Never block a control call behind a full return channel. Losing an
         // execution result invalidates the link and ends every live operation.
         if self.replies.try_send(reply).is_err() {
             self.overflow.store(true, Ordering::Release);
+        }
+        self.pending = true;
+    }
+
+    fn notify(&mut self) {
+        // A service may hold a lock while invoking its send callback. Wait
+        // until the handler has returned before calling host code.
+        if std::mem::take(&mut self.pending) {
+            self.monitor.notify();
         }
     }
 }
@@ -126,6 +141,7 @@ impl Service {
                 .handler
                 .execute_relay_operation(&window, &message, &plan, &mut send),
         }
+        self.output.notify();
     }
 
     fn poll(&mut self, through: u64) {
@@ -137,6 +153,7 @@ impl Service {
                 from_poll: true,
             });
         });
+        self.output.notify();
     }
 }
 
@@ -154,6 +171,10 @@ pub(super) struct ServiceHandle {
 }
 
 impl ServiceHandle {
+    pub(super) fn detach_waker(&self) {
+        self.monitor.set_waker(None);
+    }
+
     pub(super) fn available(&self) -> bool {
         self.monitor.available() && !self.overflow.load(Ordering::Acquire)
     }
@@ -180,7 +201,8 @@ pub struct ForwardedService {
     routes: Routes,
     context: Option<ServiceRuntimeContext>,
     policy: RuntimeWorkerPolicy,
-    polling: Arc<AtomicBool>,
+    pending_polls: Arc<AtomicU8>,
+    waker: Option<DeliveryWaker>,
     warned: bool,
 }
 
@@ -208,8 +230,10 @@ pub fn start_service_worker(
     let (sender, replies) = mpsc::sync_channel(LINK_CAPACITY);
     let overflow = Arc::new(AtomicBool::new(false));
     let lost = overflow.clone();
-    let (worker, description) =
-        Worker::start(name, deadline(policy.service_start_timeout_ms), move || {
+    let (worker, description) = Worker::start(
+        name,
+        deadline(policy.service_start_timeout_ms),
+        move |monitor| {
             let handler = (options.setup)(context).map_err(WorkerError::SetupFailed)?;
             let description = Description {
                 descriptor: handler.descriptor(),
@@ -220,13 +244,19 @@ pub fn start_service_worker(
                 Service {
                     handler,
                     output: Output {
+                        pending: false,
+                        monitor,
                         replies: sender,
                         overflow: lost,
                     },
                 },
                 description,
             ))
-        })?;
+        },
+    )?;
+    worker
+        .monitor
+        .set_waker(options.on_deliveries_pending.clone());
     let handle = ServiceHandle {
         monitor: worker.monitor.clone(),
         media,
@@ -240,7 +270,8 @@ pub fn start_service_worker(
         routes: Routes::default(),
         context: None,
         policy,
-        polling: Arc::default(),
+        pending_polls: Arc::default(),
+        waker: options.on_deliveries_pending,
         warned: false,
     })
 }
@@ -282,7 +313,7 @@ impl ForwardedService {
 
     /// Disconnect a failed link. The next drain ends all pending executions once.
     pub fn fail(&self) {
-        self.worker.terminate();
+        self.worker.terminate(true);
     }
 
     fn post(&self, job: impl FnOnce(&mut Service) + Send + 'static) {
@@ -358,6 +389,9 @@ impl ServiceHandler for ForwardedService {
         // consult the runtime's live view even after a thread boundary.
         // The handler may have served a different host before this attachment.
         self.routes.retire_all();
+        self.worker
+            .monitor
+            .set_waker(self.waker.clone().or_else(|| context.delivery_waker()));
         self.context = Some(context.clone());
         // The host may use a retained service controller as soon as setup
         // returns. Wait for attachment before exposing that controller.
@@ -374,6 +408,7 @@ impl ServiceHandler for ForwardedService {
     }
 
     fn on_unregistered(&mut self) {
+        self.handle.detach_waker();
         self.context = None;
         self.routes.retire_all();
         self.post(|service| service.handler.on_unregistered());
@@ -456,18 +491,26 @@ impl ServiceHandler for ForwardedService {
     }
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        self.worker.monitor.rearm();
         if !self.is_available() {
             self.fail();
             self.routes.fail(send);
             return;
         }
-        // Only one backend poll can be pending even if the UI polls faster.
-        if !self.polling.swap(true, Ordering::AcqRel) {
-            let polling = self.polling.clone();
+        // Keep one poll in flight. A wake can arrive after that poll has read
+        // its backend but before it returns. In that case the host needs
+        // another wake to poll again with the latest route sequence.
+        let previous = self
+            .pending_polls
+            .update(Ordering::AcqRel, Ordering::Acquire, |n| (n + 1).min(2));
+        if previous == 0 {
+            let pending = self.pending_polls.clone();
             let through = self.routes.sequence;
             self.post(move |service| {
                 service.poll(through);
-                polling.store(false, Ordering::Release);
+                if pending.swap(0, Ordering::AcqRel) == 2 {
+                    service.output.monitor.notify();
+                }
             });
         }
         for reply in self.replies.try_iter().take(LINK_CAPACITY) {
@@ -479,5 +522,11 @@ impl ServiceHandler for ForwardedService {
                 send,
             );
         }
+    }
+}
+
+impl Drop for ForwardedService {
+    fn drop(&mut self) {
+        self.handle.detach_waker();
     }
 }

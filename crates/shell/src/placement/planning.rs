@@ -56,15 +56,27 @@ pub(super) fn plan_async<T: Send + 'static>(
         timeout,
     };
     let monitor = worker.monitor.clone();
+    let notifier = monitor.clone();
     // Closing a subscription drops its poller. Skip queued selection work,
     // and discard any result from a selection already in progress.
     let queued = worker.post(move |state| {
-        if cancelled.load(Ordering::Acquire) || expired(started, timeout) {
+        if cancelled.load(Ordering::Acquire) {
             return;
         }
-        let plan = handler(state).plan_relay_operation(&window, &message);
-        if !expired(started, timeout) {
-            let _ = reply.send(plan.unwrap_or_else(|| Err(UNAVAILABLE.into())));
+        let plan = if expired(started, timeout) {
+            None
+        } else {
+            handler(state).plan_relay_operation(&window, &message)
+        };
+        if !cancelled.load(Ordering::Acquire) {
+            let result = if expired(started, timeout) {
+                Err(UNAVAILABLE.into())
+            } else {
+                plan.unwrap_or_else(|| Err(UNAVAILABLE.into()))
+            };
+            if reply.send(result).is_ok() {
+                notifier.notify();
+            }
         }
     });
     Box::new(move || {

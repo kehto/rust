@@ -227,17 +227,23 @@ fn elapsed_plan_and_closed_link_report_transport_failure() {
         .plan_relay_operation_async("w", &sub("first"))
         .unwrap();
     seen.recv_timeout(Duration::from_secs(2)).unwrap();
+    let mut queued = worker
+        .plan_relay_operation_async("w", &sub("queued"))
+        .unwrap();
     let start = Instant::now();
     loop {
-        if let Some(outcome) = first() {
+        if let Some(outcome) = queued() {
             assert_eq!(outcome, Err("relay service unavailable".into()));
             break;
         }
         assert!(start.elapsed() < Duration::from_secs(2));
         std::thread::park_timeout(Duration::from_millis(1));
     }
+    assert_eq!(first(), Some(Err("relay service unavailable".into())));
     release.send(()).unwrap();
     worker.flush().unwrap();
+    assert!(seen.try_recv().is_err());
+    assert_eq!(queued(), Some(Err("relay service unavailable".into())));
     assert_eq!(first(), Some(Err("relay service unavailable".into())));
     worker.fail();
     let mut closed = worker
@@ -356,4 +362,26 @@ fn malformed_planned_operations_cannot_reach_the_backend() {
     assert!(collect(&mut service).is_empty());
     assert_eq!(service.route_counts(), (0, 0));
     assert!(service.is_available());
+}
+
+#[test]
+fn cancelling_a_running_selection_suppresses_its_late_wake() {
+    let (release, pause) = mpsc::channel();
+    let (started, seen) = mpsc::channel();
+    let (wake, hints) = mpsc::channel();
+    let mut options = ServiceWorkerOptions::new(Relay {
+        started: Some(started),
+        pause: Some(pause),
+        ..Default::default()
+    });
+    options.on_deliveries_pending = Some(std::sync::Arc::new(move || wake.send(()).unwrap()));
+    let mut service = start_service_worker("relay", options, Default::default()).unwrap();
+    let plan = service
+        .plan_relay_operation_async("w", &sub("in-progress"))
+        .unwrap();
+    seen.recv_timeout(Duration::from_secs(3)).unwrap();
+    drop(plan);
+    release.send(()).unwrap();
+    service.flush().unwrap();
+    assert!(hints.try_recv().is_err());
 }

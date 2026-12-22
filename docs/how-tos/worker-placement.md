@@ -32,7 +32,7 @@ assert!(bridge.drain_deliveries().is_empty()); // No frames mounted yet.
 bridge.destroy();
 ```
 
-The service keeps its domain name. The host can still use the cloned controller to announce theme changes. Register each service once. A duplicate registration, missing factory, or failed setup aborts startup. Services you registered directly on `Runtime` move with it.
+The service keeps its domain name. The host can still use the cloned controller to announce theme changes. Register each service once. Startup fails if a service appears in both the runtime registry and the worker list, if a worker lacks a factory, or if setup fails. Services you registered directly on `Runtime` move with it.
 
 For a real launch, pass your configured runtime to `start_runtime_worker`. Registering a service does not expose it to every document. [Grant the domain](./grant-capability.md) when admitting the verified artifact.
 
@@ -47,7 +47,44 @@ By default, the bridge waits for the runtime's immediate replies. Dedicated serv
 
 Use `bridge.runtime().drain_activity()` to collect the IDs of windows with recent traffic. The interval starts at the first request in a batch. Keep the parent’s source and navigation checks active between batches.
 
-A host that manages sessions directly can use `RuntimeWorker::submit` for a nonblocking send. Capture the original `SessionToken` at registration and recheck it before delivery. A window name can be reused.
+## Wake an idle host
+
+Set `RuntimeAdapter::on_deliveries_pending` before starting the runtime. The callback runs on the thread that has work ready. It should schedule a later drain and return immediately. Calling the bridge from inside the callback can deadlock the worker.
+
+Here a one-slot channel stands in for a UI event queue. This example uses `serde_json` and a test session to exercise `RuntimeWorker::submit` directly. In a webview, let the bridge register the verified document and call `bridge.drain_deliveries()` on the UI event.
+
+```rust
+use kehto_runtime::{Runtime, RuntimeAdapter, SessionEntry};
+use kehto_shell::{ShellRuntime, start_runtime_worker};
+use serde_json::json;
+use std::sync::{Arc, mpsc::sync_channel};
+use std::time::Duration;
+
+let (wake, ready) = sync_channel(1);
+let runtime = Runtime::new(RuntimeAdapter {
+    on_deliveries_pending: Some(Arc::new(move || {
+        let _ = wake.try_send(()); // A queued wake already covers this result.
+    })),
+    ..Default::default()
+});
+let mut worker = start_runtime_worker(runtime, Default::default()).unwrap();
+let entry = SessionEntry::new("tab", "chat", "a".repeat(64)).with_domains(["theme"]);
+let token = worker.register_session(entry).unwrap();
+worker.submit(&token, &json!({"type": "theme.get", "id": "initial"})).unwrap();
+
+ready.recv_timeout(Duration::from_secs(5)).unwrap();
+let replies = worker.drain_deliveries();
+assert_eq!(replies[0].token, token);
+assert!(worker.is_current(&token));
+assert_eq!(replies[0].message["id"], "initial");
+worker.destroy();
+```
+
+A wake carries no payload. Several replies can share one wake, and a drain may only advance a pending relay plan. Keep a timer for timeouts, permission retries and expiry checks. Worker threads do not schedule those deadlines for the UI.
+
+The runtime and its dedicated workers inherit this callback. `RuntimeWorkerOptions::on_deliveries_pending` and `ServiceWorkerOptions::on_deliveries_pending` override worker queue notifications. External service events still use the runtime adapter's callback.
+
+If you manage sessions directly, capture the original `SessionToken` at registration. Use `is_current` to check delivery. A busy permission check can leave a session live while temporarily preventing delivery. Use `is_live` only to decide whether to retain a binding. A replacement can reuse the same window name.
 
 ## Put a relay pool on its own thread
 
@@ -102,6 +139,6 @@ When a service thread fails, open subscriptions, pending publications, and reque
 - Rust moves `Send` handlers and storage adapters into native threads. Use `RuntimeWorkerOptions::setup` for worker initialization. Browser worker URLs, JavaScript setup modules and a mirrored `localStorage` are unnecessary.
 - The webview adapter owns the actual `MessagePort`. The bridge forwards authenticated envelopes over typed Rust channels. This placement runs trusted host code and grants no applet worker capability.
 - The service context can check current capabilities and request authorization. Before starting delayed work, capture `context.endpoint(window_id)`. Use its `reply` for that request and `push` for declared notifications. Check the approval signal again before a delayed side effect.
-- For a host policy change, drain the replies you want to keep, then call `bridge.runtime().sync_host_state(...)`. The worker discards undelivered deferred replies across that change.
+- For a host policy change, drain the replies you want to keep, then call `bridge.runtime().sync_host_state(...)`. The worker discards deferred inputs and replies from the previous host state.
 - A host can transfer a bounded byte channel from `media_channel` with `bridge.attach_media_port(target, name, port)`. Retain the setup context's `media_ports` receiver on the destination thread. The target is `"runtime"` or a dedicated service name.
 - Call `bridge.destroy()` during orderly shutdown. Disconnecting a native thread rejects new work and skips queued calls. A callback already inside a blocking host API must observe cancellation or its own timeout before it can exit.

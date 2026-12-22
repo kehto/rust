@@ -50,6 +50,7 @@ fn same_host_api_and_wire_envelopes_in_both_placements() {
         let registration = runtime.register_session(entry()).unwrap();
         assert!(runtime.register_session(entry()).is_none());
         assert!(runtime.is_current(&registration));
+        assert!(runtime.is_live(&registration));
         assert!(!runtime.is_blocked(&entry().identity()));
         assert!(runtime.list_services().is_empty());
         let mut replies = runtime.handle_bound_message(&registration, &get("read"));
@@ -65,6 +66,7 @@ fn same_host_api_and_wire_envelopes_in_both_placements() {
         assert!(!runtime.destroy_bound_window(&registration));
         assert!(runtime.is_current(&next));
         assert!(!runtime.is_current(&registration));
+        assert!(!runtime.is_live(&registration));
         assert!(
             runtime
                 .handle_bound_message(&registration, &get("stale"))
@@ -115,9 +117,9 @@ fn admission_proofs_remain_owned_by_the_issuing_worker_and_document() {
     };
     let first = prepare(&mut worker);
     let principal = entry().permission_principal.unwrap();
-    assert!(worker.is_admission_current("tab", &principal, &first));
+    assert!(worker.check_admission("tab", &principal, &first).unwrap());
     worker.cancel_admission("tab", &first);
-    assert!(!worker.is_admission_current("tab", &principal, &first));
+    assert!(!worker.check_admission("tab", &principal, &first).unwrap());
     assert!(worker.register_admitted_session(entry(), &first).is_none());
     let second = prepare(&mut worker);
     worker.cancel_admission("tab", &first);

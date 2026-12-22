@@ -16,6 +16,7 @@ mod planning;
 mod routes;
 mod runtime;
 mod service;
+mod state;
 
 pub use channel::{RuntimeWorkerStats, ServiceWorkerStats, WorkerSetupContext, WorkerStats};
 pub use media::*;

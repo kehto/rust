@@ -128,6 +128,7 @@ impl CacheServiceOptions for Cache {
 }
 
 struct Host {
+    wake: Receiver<()>,
     fail_planning: Arc<AtomicBool>,
     worker: RuntimeWorker,
     token: SessionToken,
@@ -183,7 +184,11 @@ impl Host {
             ..Default::default()
         })
         .unwrap();
+        let (notify, wake) = mpsc::channel();
         let runtime = Runtime::new(RuntimeAdapter {
+            on_deliveries_pending: Some(Arc::new(move || {
+                let _ = notify.send(());
+            })),
             permissions: Some(permissions),
             ..Default::default()
         });
@@ -192,6 +197,7 @@ impl Host {
         let mut worker = start_runtime_worker(runtime, options).unwrap();
         let token = register(&mut worker);
         Self {
+            wake,
             fail_planning,
             worker,
             token,
@@ -380,4 +386,29 @@ fn service_failure_ends_live_work_once_and_keeps_the_runtime_bound() {
     assert!(host.worker.drain_deliveries().is_empty());
     assert!(!(active.callback)(RelayDelivery::Eose));
     assert!(!(reading.callback)(RelayDelivery::Eose));
+}
+
+#[test]
+fn an_idle_host_can_wait_for_selection_and_live_events_without_polling() {
+    let mut host = Host::new(false, None);
+    assert!(host.dispatch(&subscribe("manifest")).is_empty());
+    // The completed plan must wake the host before execution and network I/O.
+    host.wake.recv_timeout(TIMEOUT).unwrap();
+    assert!(host.worker.drain_deliveries().is_empty());
+    let sub = host.subscribed.recv_timeout(TIMEOUT).unwrap();
+    assert!((sub.callback)(RelayDelivery::event(event())));
+    assert!((sub.callback)(RelayDelivery::Eose));
+    let mut replies = Vec::new();
+    let start = Instant::now();
+    while replies.len() < 2 {
+        host.wake
+            .recv_timeout(TIMEOUT.saturating_sub(start.elapsed()))
+            .unwrap();
+        replies.extend(host.worker.drain_deliveries());
+    }
+    assert_eq!(replies[0].message["result"]["event"], event());
+    assert_eq!(replies[1].message["type"], "relay.eose");
+    host.worker.destroy();
+    host.closed.recv_timeout(TIMEOUT).unwrap();
+    assert!(!(sub.callback)(RelayDelivery::Eose));
 }
