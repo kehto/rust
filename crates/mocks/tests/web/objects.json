@@ -1,0 +1,171 @@
+{
+  "identity": "Fixture <fixture@example.org> 100 +0100",
+  "commits": [
+    "a407e7bb4f4578c623157565e09f1b39197a34b3",
+    "99335f0c91d643b721387a7006af6d61c54f6c11"
+  ],
+  "refs": {
+    "refs/heads/main": "99335f0c91d643b721387a7006af6d61c54f6c11",
+    "refs/tags/v0.1": "5b11962da7f754313bf31369333a612340425ed7"
+  },
+  "references": [
+    [
+      "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+      {
+        "kind": "cid",
+        "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        }
+      }
+    ],
+    [
+      "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+      {
+        "kind": "cid",
+        "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "key": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6"
+        }
+      }
+    ],
+    [
+      "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+      {
+        "kind": "nhash",
+        "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        }
+      }
+    ],
+    [
+      "hashtree:nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+      {
+        "kind": "nhash",
+        "ref": "hashtree:nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        }
+      }
+    ],
+    [
+      "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6",
+      {
+        "kind": "nhash",
+        "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "key": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6"
+        }
+      }
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+      {
+        "kind": "htree",
+        "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": ""
+      }
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS#k=05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+      {
+        "kind": "htree",
+        "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS#k=05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": "SHA256SUMS",
+        "visibility": "link-visible",
+        "shareSecret": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a"
+      }
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros#private",
+      {
+        "kind": "htree",
+        "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros#private",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": "",
+        "visibility": "private"
+      }
+    ],
+    [
+      "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/debian-12-netinst",
+      {
+        "kind": "npub-path",
+        "ref": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/debian-12-netinst",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": "debian-12-netinst"
+      }
+    ],
+    [
+      "htree://alice/docs%2F2026/note%20%C3%A5.md",
+      {
+        "kind": "htree",
+        "ref": "htree://alice/docs%2F2026/note%20%C3%A5.md",
+        "identifier": "alice",
+        "treePath": "docs/2026",
+        "entryPath": "note å.md"
+      }
+    ],
+    [
+      "htree://a/tree?",
+      null
+    ],
+    [
+      "htree://a/tree/%zz",
+      null
+    ],
+    [
+      "htree://a/x:y",
+      null
+    ],
+    [
+      "htree://a/#k=8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+      null
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros#link-visible",
+      null
+    ],
+    [
+      "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/",
+      null
+    ],
+    [
+      "nhash1nope",
+      null
+    ],
+    [
+      "htree://alice",
+      null
+    ],
+    [
+      "npub1bad/tree",
+      null
+    ],
+    [
+      "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:a",
+      null
+    ],
+    [
+      "8531EB929AA039E1EAC6256303887F66240439087DB4F822D0B2EB6840863488",
+      null
+    ],
+    [
+      "",
+      null
+    ]
+  ]
+}
