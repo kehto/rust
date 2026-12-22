@@ -27,6 +27,7 @@ enum Request {
     Start { event: NostrEvent, html: String },
     Ask,
     Launch { event: NostrEvent, html: String },
+    Bound,
     Answer { reply: BrowserApprovalReply },
     Retire,
     Fail { storage: bool, rules: bool },
@@ -171,11 +172,22 @@ impl Host {
 
     fn run(&mut self, request: Request) -> Result<Value> {
         match request {
-            Request::Manage { command } => Ok(json!(
-                self.bridge
+            Request::Manage { command } => {
+                let state = self
+                    .bridge
                     .runtime_mut()
                     .with_permissions(|live| self.ui.manage(live, command))
-                    .ok_or("permission adapter unavailable")?
+                    .ok_or("permission adapter unavailable")?;
+                if !self.bridge.sync_host_state() {
+                    return Err("bridge unavailable".into());
+                }
+                Ok(json!(state))
+            }
+            Request::Bound => Ok(json!(
+                self.bridge
+                    .origin_registry()
+                    .get_frame_id("startup")
+                    .is_some_and(|id| self.bridge.is_bound(id))
             )),
             Request::Start { event, html } => {
                 self.operation(Some(verify_artifact(&event, html.as_bytes())?))

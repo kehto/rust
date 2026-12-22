@@ -35,12 +35,15 @@ let command = BrowserApprovalCommand::Refresh;
 let state = bridge.runtime_mut()
     .with_permissions(|live| ui.manage(live, command))
     .ok_or("permission adapter unavailable")?;
+if !bridge.sync_host_state() {
+    return Err("bridge unavailable".into());
+}
 let response = serde_json::to_string(&state)?;
 ```
 
-Deserialize each command as `BrowserApprovalCommand` and return the serialized state. Run it through `Runtime::with_permissions` so live subscriptions and services see revocations. Release the runtime lock before displaying or awaiting a dialog.
+Deserialize each command as `BrowserApprovalCommand` and return the serialized state. Run it through `Runtime::with_permissions` so live subscriptions and services see revocations. Then call `bridge.sync_host_state()` to recheck prepared and running documents. Destroy any mounted frame whose binding was retired. Release the runtime lock before displaying or awaiting a dialog.
 
-For durable decisions supply `PermissionAdapter.persistence`. For durable rules load the validated policy into `BrowserApprovalRules.current` and supply a `persist` callback that atomically saves the proposed document. Return false on failure to keep the previous rules. These stores have separate lifetimes. A persistent grant binds to the verified artifact hash. A per-napplet rule applies across versions of the same manifest.
+For durable decisions supply `PermissionAdapter.persistence`. For durable rules load the validated policy into `BrowserApprovalRules.current` and supply a `persist` callback that atomically saves the proposed document. Return false on failure to keep the previous rules. If a rule write fails after an individual decision, that decision still applies. These stores have separate lifetimes. A persistent grant binds to the verified artifact hash. A per-napplet rule applies across versions of the same manifest.
 
 ## 2. Mount the controls
 

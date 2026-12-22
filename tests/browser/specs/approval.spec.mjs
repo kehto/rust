@@ -34,7 +34,10 @@ async function connect(page, host) {
         events.state = result;
         return result;
       },
-      onGrantRevoked: (grant, durable) => events.removed.push({ id: grant.id, durable }),
+      async onGrantRevoked(grant, durable) {
+        events.removed.push({ id: grant.id, durable });
+        if (events.rejectObserver) throw new Error('Rejected observer');
+      },
       onRulesChanged: () => events.rules++,
       onStorageStateChanged: available => events.health.push(available),
       onAnswer(answer, gesture) {
@@ -98,8 +101,16 @@ test('launch prompts gate real Rust preparation and keep a declined optional int
   ]);
   expect(events.state.grants).toHaveLength(1);
   expect(events.state.grants[0].permission.domain).toBe('theme');
+  expect(await command(host, { kind: 'bound' })).toBe(true);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.evaluate(() => { window.events.rejectObserver = true; });
   await button(panel.grants, 'Clear all grants').click();
   await expect(panel.grants).toContainText('No grants yet.');
+  expect(await command(host, { kind: 'bound' })).toBe(false);
+  await panel.refresh();
+  await expect(panel.grants.getByRole('alert', { includeHidden: true })).toBeEmpty();
+  expect(errors).toEqual([]);
 });
 
 test('one-time access is consumed, stale tickets and tampered artifacts cannot mint grants', async ({ page, host }) => {
@@ -196,8 +207,9 @@ test('conflicts, failed rule writes and a disconnected parent never appear as ac
   await expect(fallback).toHaveValue('ask');
   expect(await page.evaluate(() => window.events.rules)).toBe(0);
   await page.evaluate(() => { window.events.disconnected = true; });
-  await panel.refresh();
+  await fallback.selectOption('allow');
   await expect(panel.grants.getByRole('alert')).toContainText('Reconnect to the host');
+  await expect(fallback).toHaveValue('ask');
   await page.evaluate(() => {
     window.events.disconnected = false;
     window.events.hold = true;
