@@ -14,4 +14,4 @@ The reference is kehto/web at `cce65053597a0145130761c2a3689e3a4649d55d`. Pages 
 
 | ID | Task | Date | Commit | Evidence |
 | --- | --- | --- | --- | --- |
-| 261222-sox | Offer Web-compatible UTF-8 replacement for verified entries | 2026-12-22 | `04bf920` | [Verification](./quick/261222-sox-allow-opt-in-utf-8-replacement-after-nip/261222-sox-SUMMARY.md) |
+| 261222-sox | Offer explicit Web text compatibility for signed publications | 2026-12-22 | `ded3149` | [Verification](./quick/261222-sox-allow-opt-in-utf-8-replacement-after-nip/261222-sox-SUMMARY.md) |
