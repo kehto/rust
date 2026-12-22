@@ -55,6 +55,7 @@ impl From<ApprovalFailure> for PermissionAdmissionStatus {
 
 #[derive(Clone, Debug)]
 struct Proof {
+    identity: Option<crate::Identity>,
     session_id: String,
     revision: Arc<()>,
     requirements: Vec<PermissionRequirement>,
@@ -78,6 +79,15 @@ pub struct PermissionAdmission {
 }
 
 impl PermissionAdmission {
+    pub(crate) fn matches_identity(&self, identity: &crate::Identity) -> bool {
+        self.proof.as_ref().is_some_and(|proof| {
+            proof
+                .identity
+                .as_ref()
+                .is_none_or(|pinned| pinned == identity)
+        })
+    }
+
     fn failed(reason: ApprovalFailure, denied_required: Vec<String>) -> Self {
         Self {
             status: reason.into(),
@@ -287,6 +297,7 @@ impl RuntimePermissions {
             domains: plan.granted,
             denied_required: Vec::new(),
             proof: Some(Arc::new(Proof {
+                identity: self.preparations.get(window_id).map(|p| p.identity.clone()),
                 session_id: source.session_id.clone(),
                 revision: source.revision.clone(),
                 requirements,

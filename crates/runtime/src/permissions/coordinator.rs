@@ -189,6 +189,7 @@ impl RuntimePermissions {
             }
             !entry.signal.aborted()
         });
+        self.expire_preparations();
     }
 
     /// Number of occupied approval slots after checking cancellation and deadlines.

@@ -38,6 +38,7 @@ mod approval;
 mod config;
 mod coordinator;
 mod deferred;
+mod launch;
 mod persistence;
 mod policy;
 mod temporal;
@@ -47,6 +48,7 @@ pub use approval::*;
 pub use config::*;
 pub use coordinator::{ApprovalProgress, ApprovalTicket};
 pub use deferred::{AdmissionProgress, AdmissionTicket};
+pub use launch::DocumentAdmissionTicket;
 pub use persistence::{PermissionPersistence, PermissionStorageFailure};
 pub use temporal::*;
 
@@ -98,6 +100,7 @@ pub struct RuntimePermissions {
     health: Health,
     max_requirements: usize,
     sources: BTreeMap<String, Source>,
+    preparations: BTreeMap<String, launch::Preparation>,
     pending: Vec<Pending>,
     invalidated: BTreeSet<String>,
     listeners: BTreeMap<u64, Box<dyn FnMut() + Send>>,
@@ -123,6 +126,7 @@ impl RuntimePermissions {
             health: Health::Ready,
             max_requirements: limits.max_requirements,
             sources: BTreeMap::new(),
+            preparations: BTreeMap::new(),
             pending: Vec::new(),
             invalidated: BTreeSet::new(),
             listeners: BTreeMap::new(),
@@ -249,6 +253,7 @@ impl RuntimePermissions {
     pub fn retire(&mut self, window_id: &str) {
         if let Some(mut source) = self.sources.remove(window_id) {
             self.invalidated.remove(window_id);
+            self.finish_preparation(window_id);
             source.cancel();
             self.pending.retain(|entry| entry.window_id != window_id);
             self.state = self
