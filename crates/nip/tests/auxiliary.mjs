@@ -139,6 +139,7 @@ function handlerVectors() {
     ['https://app/e/<bech32>', { bech32: 'nevent1abc' }],
     ['myapp://<raw>', { raw: 'deadbeef' }],
     ['x/<bech32>/<raw>/<bech32>', { bech32: 'B', raw: 'R' }],
+    ['n/<raw>/雪/<raw>', { raw: "30023:pk:雪$$-$&-$`-$'-$0-$" }],
     ['https://app/<bech32>', { raw: 'r' }], ['myapp://<raw>', { bech32: 'b' }],
     ['https://app/open', {}],
   ]

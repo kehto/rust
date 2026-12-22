@@ -1455,6 +1455,13 @@
         "url": "x/B/R/B"
       },
       {
+        "target": "n/<raw>/雪/<raw>",
+        "values": {
+          "raw": "30023:pk:雪$$-$&-$`-$'-$0-$"
+        },
+        "url": "n/30023:pk:雪$-<raw>-n/-/雪/<raw>-$0-$/雪/30023:pk:雪$-<raw>-n/<raw>/雪/--$0-$"
+      },
+      {
         "target": "https://app/<bech32>",
         "values": {
           "raw": "r"

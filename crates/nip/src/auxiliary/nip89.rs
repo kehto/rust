@@ -185,6 +185,8 @@ pub struct HandlerEntityValues {
 
 /// Expand a [`HandlerTarget`] or a template string, returning `None` if a value is missing.
 ///
+/// The web helper also supports a `<raw>` coordinate. Its replacement string
+/// follows JavaScript's dollar substitution rules, including `$$` and `$&`.
 /// The result is untrusted text. Apply the host's URL policy before opening it.
 pub fn build_handler_url(target: impl AsRef<str>, values: &HandlerEntityValues) -> Option<String> {
     let template = target.as_ref();
@@ -193,11 +195,50 @@ pub fn build_handler_url(target: impl AsRef<str>, values: &HandlerEntityValues) 
     {
         return None;
     }
-    Some(
-        template
-            .replace("<bech32>", values.bech32.as_deref().unwrap_or_default())
-            .replace("<raw>", values.raw.as_deref().unwrap_or_default()),
-    )
+    let encoded = substitute(
+        template,
+        "<bech32>",
+        values.bech32.as_deref().unwrap_or_default(),
+    );
+    Some(substitute(
+        &encoded,
+        "<raw>",
+        values.raw.as_deref().unwrap_or_default(),
+    ))
+}
+
+// The web implementation uses String.replace with a global, capture-free
+// pattern. Raw address identifiers can include dollars and non-ASCII text.
+fn substitute(source: &str, marker: &str, replacement: &str) -> String {
+    if !replacement.contains('$') {
+        return source.replace(marker, replacement);
+    }
+    let mut expanded = String::new();
+    let mut previous = 0;
+    for (at, _) in source.match_indices(marker) {
+        expanded.push_str(&source[previous..at]);
+        previous = at + marker.len();
+        let mut chars = replacement.chars().peekable();
+        while let Some(c) = chars.next() {
+            if c == '$' {
+                match chars.peek() {
+                    Some('$') => expanded.push('$'),
+                    Some('&') => expanded.push_str(marker),
+                    Some('`') => expanded.push_str(&source[..at]),
+                    Some('\'') => expanded.push_str(&source[previous..]),
+                    _ => {
+                        expanded.push(c);
+                        continue;
+                    }
+                }
+                chars.next();
+            } else {
+                expanded.push(c);
+            }
+        }
+    }
+    expanded.push_str(&source[previous..]);
+    expanded
 }
 
 /// One recommended handler coordinate and the optional hints that came with it.
