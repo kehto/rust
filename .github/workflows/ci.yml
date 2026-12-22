@@ -71,6 +71,13 @@ jobs:
           package-manager-cache: false
       - run: rustup toolchain install ${{ matrix.rust }} --profile minimal
       - run: cargo test --workspace --all-features --locked
+      - name: Run Field desk in a native Swift WKWebView
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          cargo build --locked -p kehto-host-shell
+          xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors tests/webkit/NativeHost.swift -o target/kehto-webkit-smoke
+          target/kehto-webkit-smoke target/debug/kehto-host-shell
 
   coverage:
     name: 100% Rust line coverage

@@ -109,6 +109,23 @@ its own evidence to `target/minimal-browser.json`. The final test injects
 14 faults, including six that require Chromium. Each fault must trigger
 exactly the expected failures.
 
+## Run Field desk in a Swift webview
+
+The macOS job loads the same signed applet in a native `WKWebView`.
+On macOS 14 or later with Xcode and Swift 6, run the following from the
+repository root.
+
+```sh
+cargo build --locked -p kehto-host-shell
+xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors tests/webkit/NativeHost.swift -o target/kehto-webkit-smoke
+target/kehto-webkit-smoke target/debug/kehto-host-shell
+```
+
+The test runs without a window. It checks the private handshake, sandbox,
+storage, theme update and remount, then closes the applet and stops the host.
+If you set `CARGO_TARGET_DIR`, use that directory in place of `target/`
+in the last two commands.
+
 ## Check portability and dependencies
 
 The [CI workflow](https://github.com/kehto/rust/blob/main/.github/workflows/ci.yml)
