@@ -1,6 +1,7 @@
 // Treat public names as discovery aids. The fixture runner checks behavior.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import * as projection from '../../../crates/shell/src/projection/browser.js'
 
 const code = text => '`' + text.replaceAll('|', '\\|') + '`'
 
@@ -9,13 +10,26 @@ function snake(name) {
     .replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toLowerCase()
 }
 
-function methodKey(name) {
+function findMethod(name, methods) {
   const members = name.split('.')
-  const method = snake(members.pop())
+  const prop = members.pop()
+  const method = prop === 'constructor' ? 'new' : snake(prop)
   const owner = members.join('.')
   // Nested object APIs use borrowing views on WmService in Rust.
   const borrow = { 'WmService.window': 'Windows', 'WmService.workspace': 'Workspaces', 'WmService.state': 'State' }
-  return (borrow[owner] ?? owner) + '.' + (owner === 'WmService.window' && method === 'move' ? 'move_to' : method)
+  const member = owner === 'WmService.window' && method === 'move' ? 'move_to' : method
+  const exact = methods.get((borrow[owner] ?? owner) + '.' + member)
+  if (exact) return exact
+
+  // Domain-specific controls in the web mocks share one Rust receiver.
+  const domain = /^Mock(\w+)Service$/.exec(owner)?.[1]
+  if (!domain) return
+  const suffix = snake(domain)
+  const keys = [method + '_' + suffix, suffix + '_' + method, method]
+  for (const key of keys) {
+    const candidate = methods.get('MockService.' + key)
+    if (candidate) return candidate
+  }
 }
 
 function declaration(html) {
@@ -66,29 +80,45 @@ function inspectRustdoc(target, pkg) {
 
 function compare(entry, web, rust) {
   const rows = []
-  for (const [name, params] of Object.entries(web.functions)) {
-    rows.push([name + '(' + params + ')', rust.functions.get(snake(name)), 'function'])
+  function add(kind, name, signature, candidate) {
+    const binding = entry === 'shell' && Object.hasOwn(projection, name)
+      ? 'WEB_PROJECTION_JS.' + name : undefined
+    rows.push({ kind, declaration: name + signature, candidate, binding })
   }
-  for (const [name, params] of Object.entries(web.methods)) {
-    rows.push([name + '(' + params + ')', rust.methods.get(methodKey(name)), 'method'])
+  for (const [name, signature] of Object.entries(web.functions)) {
+    add('Function', name, signature, rust.functions.get(snake(name)))
   }
-  for (const name of web.classes.concat(web.types)) rows.push([name, rust.types.get(name), 'type'])
-  for (const name of web.values) rows.push([name, rust.values.get(name), 'value'])
-  const functions = rows.filter(row => row[2] === 'function')
-  const count = items => items.filter(([, candidate]) => candidate).length + '/' + items.length
+  for (const [name, signature] of Object.entries(web.methods)) {
+    add('Member', name, signature, findMethod(name, rust.methods))
+  }
+  for (const name of web.classes.concat(web.types)) add('Type', name, '', rust.types.get(name))
+  for (const name of web.values) add('Value', name, '', rust.values.get(name))
+  const count = items => {
+    if (!items.length) return '—'
+    return items.filter(row => row.candidate).length + '/' + items.length
+  }
+  const group = kind => count(rows.filter(row => row.kind === kind))
+  const projectionOnly = rows.filter(row => row.binding && !row.candidate).length
+  const counts = [group('Function'), group('Member'), group('Type'), group('Value'), projectionOnly]
+  const detail = rows.map(({kind, declaration, candidate, binding}) => {
+    const location = candidate ? code(candidate) : binding ? code(binding) : 'Unmatched'
+    return '| ' + kind + ' | ' + code(declaration) + ' | ' + location + ' |'
+  })
   return {
-    summary: '| ' + code('@kehto/' + entry) + ' | ' + count(functions) + ' | ' + count(rows) + ' |',
+    summary: '| ' + code('@kehto/' + entry) + ' | ' + counts.join(' | ') + ' |',
     detail: ['## ' + code('@kehto/' + entry), '',
-      '| Kind | Web declaration | Rust candidate |', '| --- | --- | --- |',
-      ...rows.map(([webName, rustName, kind]) =>
-        '| ' + kind + ' | ' + code(webName) + ' | ' + (rustName ? code(rustName) : 'Unmatched') + ' |'), ''],
+      '| Kind | Web declaration | Rust or browser candidate |', '| --- | --- | --- |',
+      ...detail, ''],
   }
 }
 
 export function audit(root, api) {
   const target = resolve(root, process.env.CARGO_TARGET_DIR ?? 'target')
   const crates = new Map()
-  const summary = ['| Entry point | Functions | All rows |', '| --- | ---: | ---: |']
+  const summary = [
+    '| Entry point | Functions | Members | Types | Values | Browser only |',
+    '| --- | ---: | ---: | ---: | ---: | ---: |',
+  ]
   const details = []
   for (const [entry, symbols] of Object.entries(api.entries)) {
     const pkg = entry.split('/')[0]
@@ -102,12 +132,16 @@ export function audit(root, api) {
     '# Public API comparison', '',
     'Source [kehto/web at ' + api.revision.slice(0, 8) + '](https://github.com/kehto/web/tree/' + api.revision + ').', '',
     'Each fraction counts Rust name candidates over web exports at that entry point.',
-    'The last column also counts methods and callable interface properties.',
+    'Members include methods, constructors and callable properties on interfaces and type aliases.',
+    'Browser only counts additional bindings in the parent JavaScript module shipped with kehto-shell.',
     'A matching name alone says nothing about compatible types or behavior.',
     'Compare the signatures below, then check the recorded scenarios in the parity guide.', '',
     'The inventory repeats re-exports at every public import path.',
     'It matches snake_case functions, methods on the same named type, and exact type and value names.',
     'Nested WM methods use the borrowing view returned by the Rust service.',
+    'Mock controls also match methods on MockService with a domain prefix or suffix.',
+    'The member search inspects inherent methods and trait declarations. Trait implementations',
+    'on a specific type and callbacks represented by Rust fields may appear unmatched.',
     'A missing match may indicate a renamed operation, host responsibility or missing feature.',
     'The CLI ships as a binary. Browser assets and metadata lack typed entry points.', '',
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',

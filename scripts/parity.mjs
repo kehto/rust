@@ -37,6 +37,7 @@ function packageCaptures(web) {
     ['conformance/scripts/sync-web.mjs'],
     ['firewall/tests/web-vectors.mjs', 'web-vectors.json'],
     ['mocks/scripts/capture.mjs'],
+    ['mocks/scripts/cvm.mjs'],
     ['mocks/scripts/devices.mjs'],
     ['mocks/scripts/files.mjs'],
     ['mocks/scripts/intents.mjs'],
@@ -47,6 +48,7 @@ function packageCaptures(web) {
     ['nip/tests/auxiliary.mjs', 'auxiliary.json'],
     ['nip/tests/manifests.mjs'],
     ['rate-limit/tests/web.mjs', 'web.json'],
+    ['runtime/tests/denials-web.mjs', 'fixtures/denials.jsonl'],
     ['runtime/tests/inc-web.mjs', 'inc-web.json'],
     ['runtime/tests/permissions-web.mjs', 'permissions-web.json', '--experimental-strip-types'],
     ['services/tests/devices-web.mjs', 'devices-web.json'],
@@ -65,7 +67,13 @@ function packageCaptures(web) {
     const emitted = execFileSync(process.execPath, [...flags, ...args], {
       encoding: 'utf8', cwd: root, maxBuffer: 8 * 1024 * 1024,
     })
-    if (file) deepStrictEqual(JSON.parse(emitted), readJson(join(dirname(path), file)))
+    if (file) {
+      const golden = readFileSync(join(dirname(path), file), 'utf8')
+      const parse = file.endsWith('.jsonl')
+        ? text => text.trimEnd().split('\n').map(line => JSON.parse(line))
+        : JSON.parse
+      deepStrictEqual(parse(emitted), parse(golden))
+    }
     console.log('check', script)
   }
 }

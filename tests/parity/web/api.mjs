@@ -22,24 +22,29 @@ function entryPoints(web) {
   return { sources, assets, packages }
 }
 
-function params(signature) {
-  return signature.parameters.map((param, index) =>
-    param.name + (index < signature.minArgumentCount ? '' : '?')
-  ).join(', ')
+function signatures(items, checker, ts) {
+  const format = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
+  return items.map(sig => checker.signatureToString(sig, sig.declaration, format))
+    .join(' | ').replace(/\s+/g, ' ')
 }
 
-function signatures(type) {
-  return type.getCallSignatures().map(params).join(' | ')
+function visible(decl, ts) {
+  return decl && !(ts.getCombinedModifierFlags(decl) &
+    (ts.ModifierFlags.Private | ts.ModifierFlags.Protected))
 }
 
-function addMethods(api, name, type, checker, ts) {
+function addMethods(api, name, type, checker, ts, owner) {
   for (const prop of type.getProperties()) {
     const decl = prop.valueDeclaration
-    if (!decl || ts.getCombinedModifierFlags(decl) &
-      (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) continue
+    if (!visible(decl, ts)) continue
+    // Type aliases can extend a base interface by intersection. Count
+    // controls defined in that alias without copying all base methods again.
+    if (owner && (owner.getSourceFile() !== decl.getSourceFile() ||
+      decl.pos < owner.pos || decl.end > owner.end)) continue
     const member = checker.getTypeOfSymbolAtLocation(prop, decl).getNonNullableType()
-    if (member.getCallSignatures().length > 0) {
-      api.methods[name + '.' + prop.name] = signatures(member)
+    const calls = member.getCallSignatures()
+    if (calls.length > 0) {
+      api.methods[name + '.' + prop.name] = signatures(calls, checker, ts)
     } else if (decl.type && ts.isTypeLiteralNode(decl.type)) {
       addMethods(api, name + '.' + prop.name, member, checker, ts)
     }
@@ -61,15 +66,22 @@ function describeModule(path, checker, program, ts) {
     if (!target.declarations?.length) throw new Error('Unresolved export ' + name)
     const type = checker.getTypeOfSymbol(target)
     if (type.getCallSignatures().length > 0) {
-      api.functions[name] = signatures(type)
+      api.functions[name] = signatures(type.getCallSignatures(), checker, ts)
     } else if (target.flags & ts.SymbolFlags.Class) {
       api.classes.push(name)
+      const constructors = type.getConstructSignatures().filter(s => !s.declaration || visible(s.declaration, ts))
+      if (constructors.length) api.methods[name + '.constructor'] = signatures(constructors, checker, ts)
+      addMethods(api, name, type, checker, ts)
       addMethods(api, name, checker.getDeclaredTypeOfSymbol(target), checker, ts)
     } else if (target.flags & ts.SymbolFlags.Value) {
       api.values.push(name)
     } else {
       api.types.push(name)
-      if (target.flags & ts.SymbolFlags.Interface) addMethods(api, name, checker.getDeclaredTypeOfSymbol(target), checker, ts)
+      if (target.flags & ts.SymbolFlags.Interface) {
+        addMethods(api, name, checker.getDeclaredTypeOfSymbol(target), checker, ts)
+      } else if (target.flags & ts.SymbolFlags.TypeAlias) {
+        addMethods(api, name, checker.getDeclaredTypeOfSymbol(target), checker, ts, target.declarations[0])
+      }
     }
   }
   return api
