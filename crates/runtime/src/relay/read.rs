@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver};
 use serde_json::{Value, json};
 
 use super::buffer::{Key, key, local_recipient};
+use super::failure::service_call;
 use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
 use super::plan::{CANCELLED, filters, hint};
 use super::{
@@ -220,11 +221,17 @@ impl RelayHandler {
             self.close_read(&target, service);
         } else if let Some(handler) = service {
             let mut finished = false;
-            handler.execute_relay_operation(window, &message, &plan, &mut |reply| {
-                if !finished && text(&reply, "subId") == sub_id {
-                    finished = self.service_delivery(&target, &reply, send);
-                }
+            let executed = service_call(|| {
+                handler.execute_relay_operation(window, &message, &plan, &mut |reply| {
+                    if !finished && text(&reply, "subId") == sub_id {
+                        finished = self.service_delivery(&target, &reply, send);
+                    }
+                })
             });
+            if !finished && let Err(reason) = executed {
+                send(self.reads[&target].error(sub_id, reason));
+                finished = true;
+            }
             if finished {
                 self.close_read(&target, Some(handler));
             }
@@ -330,7 +337,8 @@ impl RelayHandler {
                         .as_mut()
                         .filter(|cache| cache.is_available())
                     {
-                        cache.store(&result["event"]);
+                        // Cache writes are best effort and never own the reader.
+                        let _ = service_call(|| cache.store(&result["event"]));
                     }
                     if self.read_event(target, result, send) {
                         return true;

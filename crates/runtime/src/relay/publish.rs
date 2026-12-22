@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
 use super::buffer::{Key, key};
+use super::failure::service_call;
 use super::handler::{PendingRelayPlan, RelayHandler, RelayService, failure, text};
 use super::plan::CANCELLED;
 use super::read::TIMEOUT_SECONDS;
@@ -153,11 +154,16 @@ impl RelayHandler {
             // Preserve a service's own storage, publisher echo and scoped fan-out.
             let message =
                 json!({"type":"relay.publish","id":id,"event":self.publishes[&target].signed});
-            handler.execute_relay_operation(&target.0, &message, &plan, &mut |response| {
-                if text(&response, "id") == id {
-                    self.publish_response(&target, &response, send);
-                }
+            let executed = service_call(|| {
+                handler.execute_relay_operation(&target.0, &message, &plan, &mut |response| {
+                    if text(&response, "id") == id {
+                        self.publish_response(&target, &response, send);
+                    }
+                })
             });
+            if let Err(reason) = executed {
+                self.settle_publish(&target, Err(reason), false, send);
+            }
         } else {
             let result = match &mut self.options.relay_pool {
                 Some(pool) if pool.is_available() => pool

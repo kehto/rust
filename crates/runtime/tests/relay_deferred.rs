@@ -279,3 +279,92 @@ fn abandoned_external_plans_are_not_reported_as_live_when_revoked() {
     handler.destroy_window("w1");
     handler.complete_relay_plan(active, Ok(local()), None, None, &mut |_| unreachable!());
 }
+
+enum FailingService {
+    Plan,
+    Start,
+    Poll,
+    Execute,
+    Close(usize),
+}
+
+impl ServiceHandler for FailingService {
+    fn descriptor(&self) -> ServiceDescriptor {
+        ServiceDescriptor::new("relay", "1")
+    }
+
+    fn plan_relay_operation(
+        &mut self,
+        _: &str,
+        _: &Value,
+    ) -> Option<Result<RelayOperationPlan, String>> {
+        if matches!(self, Self::Plan) {
+            panic!("private planning details")
+        }
+        Some(Ok(local()))
+    }
+
+    fn plan_relay_operation_async(&mut self, _: &str, _: &Value) -> Option<RelayPlanPoller> {
+        match self {
+            Self::Start => panic!("worker initialization failed"),
+            Self::Poll => Some(Box::new(|| panic!("worker failed"))),
+            _ => None,
+        }
+    }
+
+    fn handle_message(&mut self, _: &str, message: &Value, send: &mut dyn FnMut(Value)) {
+        if message["type"] == "relay.close" {
+            if let Self::Close(n) = self {
+                *n += 1;
+                panic!("unsubscribe failed")
+            }
+        } else if matches!(self, Self::Execute) {
+            panic!("private execution details")
+        } else {
+            send(json!({"type":"relay.eose","subId":message["subId"]}));
+        }
+    }
+}
+
+#[test]
+fn unwinding_services_do_not_leak_host_errors_or_leave_live_readers() {
+    let mut handler = RelayHandler::default();
+    for mut service in [
+        FailingService::Plan,
+        FailingService::Start,
+        FailingService::Poll,
+        FailingService::Execute,
+    ] {
+        let mut responses = Vec::new();
+        handler.handle_message("w1", &subscribe(), Some(&mut service), &mut |response| {
+            responses.push(response)
+        });
+        responses.extend(handler.poll(Some(&mut service)).into_iter().map(|(_, m)| m));
+        assert_eq!(
+            responses,
+            [json!({"type":"relay.closed","subId":"s1","reason":"relay service unavailable"})]
+        );
+        assert!(handler.get_subscriptions().is_empty());
+    }
+}
+
+#[test]
+fn a_panicking_unsubscribe_cannot_block_sibling_cleanup() {
+    let mut handler = RelayHandler::default();
+    let mut service = FailingService::Close(0);
+    for id in ["s1", "s2"] {
+        let mut request = subscribe();
+        request["subId"] = json!(id);
+        handler.handle_message("w1", &request, Some(&mut service), &mut |m| {
+            assert_eq!(m["type"], "relay.eose")
+        });
+    }
+    assert_eq!(
+        handler
+            .revoke_relay_subscriptions("w1", Some(&mut service))
+            .len(),
+        2
+    );
+    assert!(matches!(service, FailingService::Close(2)));
+    assert!(handler.get_subscriptions().is_empty());
+}

@@ -1,5 +1,5 @@
 use std::collections::{BTreeSet, HashSet};
-use std::sync::Mutex;
+use std::sync::{Mutex, TryLockError};
 
 use kehto_firewall::{PermissionCategory, PermissionRequirement, PermissionScope};
 use serde_json::Value;
@@ -144,7 +144,12 @@ impl RelayHandler {
             return Ok(ApprovalSignal::default());
         };
         let signal = {
-            let mut manager = manager.lock().map_err(|_| REFUSED)?;
+            // The grant prompt may re-enter a native event loop. Fail busy
+            // instead of blocking that same loop on its own permission lock.
+            let mut manager = manager.try_lock().map_err(|error| match error {
+                TryLockError::WouldBlock => "approval busy",
+                TryLockError::Poisoned(_) => "approval unavailable",
+            })?;
             if requirements.len() > manager.max_requirements() {
                 return Err(TOO_MANY);
             }

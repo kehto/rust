@@ -4,6 +4,7 @@ use crate::RuntimePermissions;
 use serde_json::{Value, json};
 
 use super::buffer::{Key, key};
+use super::failure::service_call;
 use super::handler::{RelayHandler, RelayService, text};
 use super::plan::CANCELLED;
 
@@ -40,7 +41,8 @@ impl RelayHandler {
             self.buffer.close(&target.0, &target.1);
             if let Some(service) = service.filter(|_| reader.service) {
                 let close = json!({"type":"relay.close","subId":target.1,"id":target.1});
-                service.handle_message(&target.0, &close, &mut std::mem::drop);
+                let _ =
+                    service_call(|| service.handle_message(&target.0, &close, &mut std::mem::drop));
             }
         }
     }

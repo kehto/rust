@@ -537,3 +537,35 @@ fn the_cache_does_not_store_malformed_or_off_filter_pool_events() {
     assert!(handler.poll(None).is_empty());
     assert!(pool.0.lock().unwrap().writes.is_empty());
 }
+
+struct FailedCache;
+
+impl CacheAdapter for FailedCache {
+    fn is_available(&self) -> bool {
+        true
+    }
+
+    fn query(&mut self, _: &[Value]) -> Result<Vec<Value>, String> {
+        Err("cache offline".into())
+    }
+
+    fn store(&mut self, _: &Value) {
+        panic!("cache writer unavailable")
+    }
+}
+
+#[test]
+fn unavailable_or_unwinding_cache_does_not_interrupt_a_live_reader() {
+    for cache in [None, Some(Box::new(FailedCache) as Box<dyn CacheAdapter>)] {
+        let pool = Pool::default();
+        let mut handler = RelayHandler::new(RelayOptions {
+            cache,
+            ..pool.options()
+        });
+        assert!(dispatch(&mut handler, subscription(), None).is_empty());
+        for event in [event(), addressed()] {
+            assert!(pool.send(0, RelayItem::Event(event.clone())));
+            assert_eq!(handler.poll(None), [(WINDOW.into(), reader_reply(event))]);
+        }
+    }
+}

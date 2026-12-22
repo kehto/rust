@@ -101,6 +101,7 @@ impl RelaySigner for MissingEncryptor {
 struct Publisher {
     executed: Vec<(String, Value)>,
     responses: Vec<Value>,
+    unwind: bool,
 }
 
 impl ServiceHandler for Publisher {
@@ -132,6 +133,9 @@ impl ServiceHandler for Publisher {
             .push((plan.operation.clone(), message.clone()));
         for response in &self.responses {
             send(response.clone());
+        }
+        if self.unwind {
+            panic!("private provider failure")
         }
     }
 
@@ -380,4 +384,27 @@ fn write_revocation_correlates_encrypted_results_and_suppresses_stale_acks() {
     assert!(receive(&mut handler, WINDOW, &accepted()).is_empty());
     assert!(dispatch(&mut handler, &mut publisher, &plain()).is_empty());
     assert_eq!(receive(&mut handler, WINDOW, &accepted())[0]["ok"], true);
+}
+
+#[test]
+fn a_panicking_publisher_releases_its_reservation_without_double_replying() {
+    let mut handler = RelayHandler::new(options());
+    let mut publisher = Publisher {
+        unwind: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        dispatch(&mut handler, &mut publisher, &plain()),
+        [
+            json!({"type":"relay.publish.result","id":"pe1","ok":false,"error":"relay service unavailable"})
+        ]
+    );
+    publisher.responses.push(accepted());
+    let responses = dispatch(&mut handler, &mut publisher, &plain());
+    assert_eq!(responses.len(), 1);
+    assert_eq!(responses[0]["ok"], true);
+    assert_eq!(
+        dispatch(&mut handler, &mut publisher, &plain())[0]["error"],
+        "duplicate: already processed"
+    );
 }

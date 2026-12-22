@@ -558,3 +558,22 @@ fn cancellation_during_encryption_or_signing_never_reaches_the_publisher() {
         }
     }
 }
+
+#[test]
+fn reentrant_or_poisoned_permission_locks_refuse_work_without_blocking() {
+    let mut handler = RelayHandler::default();
+    let manager = authority(allow());
+    let mut service = Planned::new(&[HINT]);
+    let guard = manager.lock().unwrap();
+    let responses = dispatch(&mut handler, &mut service, &subscription(), Some(&manager));
+    assert_eq!(responses[0]["reason"], "approval busy");
+    drop(guard);
+
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _guard = manager.lock().unwrap();
+        panic!("host failed while updating permissions")
+    }));
+    let responses = dispatch(&mut handler, &mut service, &subscription(), Some(&manager));
+    assert_eq!(responses[0]["reason"], "approval unavailable");
+    assert!(service.executions.is_empty());
+}

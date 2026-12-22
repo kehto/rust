@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::buffer::{Key, key};
 use super::deferred::{Deferred, PlanKey};
-use super::failure::INVALID_DESTINATION;
+use super::failure::{INVALID_DESTINATION, service_call};
 use super::plan::{NO_PUBLISH_PLAN, SERVICE_WARNING, UNPLANNED, filters};
 use super::publish::PendingPublish;
 use super::read::Reader;
@@ -204,15 +204,16 @@ impl RelayHandler {
             service = None;
         }
         let plan = match service.as_deref_mut() {
-            Some(handler) => {
-                if let Some(poller) =
-                    handler.plan_relay_operation_async(window_id, request.message())
-                {
+            Some(handler) => match service_call(|| {
+                handler.plan_relay_operation_async(window_id, request.message())
+            }) {
+                Ok(Some(poller)) => {
                     self.defer(request, poller, permissions.is_some());
                     return;
                 }
-                self.service_plan(&request, handler)
-            }
+                Ok(None) => self.service_plan(&request, handler),
+                Err(reason) => Err(reason),
+            },
             None => self.fallback_plan(&request.message, operation),
         };
         self.finish_plan(request, plan, service, permissions, send);
@@ -289,7 +290,9 @@ impl RelayHandler {
         request: &PendingRelayPlan,
         service: &mut dyn ServiceHandler,
     ) -> Result<RelayOperationPlan, &'static str> {
-        let Some(plan) = service.plan_relay_operation(&request.window_id, &request.message) else {
+        let Some(plan) =
+            service_call(|| service.plan_relay_operation(&request.window_id, &request.message))?
+        else {
             self.warn_once(SERVICE_WARNING);
             return Err(if request.operation.starts_with("publish") {
                 NO_PUBLISH_PLAN

@@ -2,6 +2,7 @@ use std::sync::Mutex;
 
 use serde_json::Value;
 
+use super::failure::service_call;
 use super::plan::REFUSED;
 use super::read::TIMEOUT_SECONDS;
 use super::{PendingRelayPlan, RELAY_SERVICE_UNAVAILABLE, RelayHandler, RelayService};
@@ -55,11 +56,15 @@ impl RelayHandler {
             }
             let plan = if now >= pending.deadline || service.is_none() {
                 Err(RELAY_SERVICE_UNAVAILABLE.into())
-            } else if let Some(plan) = (pending.poller)() {
-                plan
             } else {
-                self.deferred.insert(key, pending);
-                continue;
+                match service_call(&mut pending.poller) {
+                    Ok(Some(plan)) => plan,
+                    Err(error) => Err(error.into()),
+                    Ok(None) => {
+                        self.deferred.insert(key, pending);
+                        continue;
+                    }
+                }
             };
             self.complete_relay_plan(
                 pending.request,
