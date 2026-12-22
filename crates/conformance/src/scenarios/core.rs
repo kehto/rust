@@ -207,7 +207,11 @@ pub(super) fn shell(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, St
     }
     let first = ctx.bind(&ProbeSpec::new("first", grants.iter().copied()))?;
     let second = ctx.bind(&ProbeSpec::new("second", other_grants.iter().copied()))?;
-    let trusted = ctx.send("unregistered", &ready).is_empty()
+    let trusted = super::wire::rogue_ignored(observations.as_ref())
+        && observations
+            .as_ref()
+            .is_none_or(|e| e["windowTrafficIgnored"] == true)
+        && ctx.send("unregistered", &ready).is_empty()
         && ctx
             .send("first", &json!({"type":"shell.init","services":["forged"]}))
             .is_empty();

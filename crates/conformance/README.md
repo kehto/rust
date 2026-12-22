@@ -68,6 +68,17 @@ The driver passes each signed document through the Rust bridge. It records
 the actual private-port traffic and receiver counts. Native domain probes
 exercise the same runtime without requiring a browser adapter.
 
+Chromium tries each bootstrap fault in a separate signed document. It sends
+a hello with no port, a hello with two ports and a different window message
+with one port. Each fault must retire the frame before the genuine bootstrap
+can bind it. Three further documents prove that a second hello, another
+window message or a replacement retires a working port. Reports preserve
+the per-document observations and the Rust revocation reason.
+
+An unregistered sibling attempts its own handoff and requests. A passing
+browser result requires evidence of the unknown source, a completed probe,
+no replies and no dispatch. The sibling has no Rust registration or grants.
+
 ## Read the evidence
 
 Schema 1 follows `@kehto/conformance`. The transcript orders requests, replies

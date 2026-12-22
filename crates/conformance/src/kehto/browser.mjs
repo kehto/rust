@@ -58,7 +58,7 @@ async function mount(page, settings) {
   await page.evaluate(async srcdoc => {
     const api = await import('/projection.mjs')
     const originalCreate = document.createElement.bind(document)
-    const probe = window.control = { messages: [], hello: 0, api }
+    const probe = window.control = { messages: [], unrouted: [], hello: 0, api }
     document.createElement = (name, ...args) => {
       if (name === 'iframe') probe.locked = api.hasNappletFramePolicy()
       return originalCreate(name, ...args)
@@ -70,7 +70,8 @@ async function mount(page, settings) {
           return new Promise(resolve => { probe.accept = resolve })
         },
         onMessage(message) { probe.messages.push(message) },
-        onClose(reason) { probe.closed = reason }
+        onClose(reason) { probe.closed = reason },
+        onUnroutedMessage(event) { probe.unrouted.push(event) }
       })
     } finally {
       document.createElement = originalCreate
@@ -140,6 +141,17 @@ async function testShell(page, child, settings) {
       .some(d => d.value instanceof MessagePort || d.value instanceof MessageChannel))
     return { ...window.kehtoProbe, leaked, traffic: window.kehtoTraffic() }
   }, forged)
+  await page.evaluate(async fake => {
+    const frame = window.control.handle.iframe
+    frame.contentWindow.postMessage(fake, '*')
+    const sibling = document.createElement('iframe')
+    sibling.setAttribute('sandbox', 'allow-scripts')
+    sibling.srcdoc = '<script>parent.frames[0].postMessage(' + JSON.stringify(fake) + ', "*")</script>'
+    const loaded = new Promise(resolve => sibling.addEventListener('load', resolve, { once: true }))
+    document.querySelector('main').append(sibling)
+    await loaded
+    sibling.remove()
+  }, forged)
   const shellProjected = [snapshots.classic, snapshots.module].every(sample =>
     sample.domains.includes('shell') === expected)
   const first = snapshots.classic.domains.includes('shell') ? await request(page, child) : null
@@ -167,7 +179,7 @@ async function testShell(page, child, settings) {
   const firstInit = first?.replies[0]
   const environment = firstInit && { capabilities: firstInit.capabilities, services: firstInit.services }
   return {
-    shellProjected,
+    shellProjected, windowTrafficIgnored: before === 0,
     sandbox: both(v => v.opaque && !v.localStorage && !v.sessionStorage),
     rtcLocked: both(v => v.unlockedRtcGlobals.length === 0),
     noNostr: both(v => !v.nostr),
@@ -185,28 +197,103 @@ async function testShell(page, child, settings) {
   }
 }
 
-async function helloFault(page) {
-  // Separate transport-only negative test. This isolated sender has no
-  // signed identity, service grants, host callbacks or Rust registration.
+// Exercise an unregistered, opaque sibling while the real verified mount is
+// live. The sibling receives no host bindings, identity or service grants.
+async function rogue(page, settings) {
   await page.evaluate(() => {
     const control = window.control
-    control.handle.destroy()
-    const sample = `<script>
-      parent.postMessage({type:"napplet.hello"}, "*")
-      const channel = new MessageChannel()
-      parent.postMessage({type:"napplet.hello"}, "*", [channel.port2])
-    </script>`
-    control.invalid = control.api.mountNapplet(document.querySelector('main'), sample, {
-      onHello() { control.invalidAccepted = true; return false },
-      onMessage() { control.invalidAccepted = true },
-      onClose(reason) { control.invalidReason = reason }
+    control.unrouted.length = 0
+    const sender = document.createElement('iframe')
+    sender.setAttribute('sandbox', 'allow-scripts')
+    sender.srcdoc = '<!doctype html><p>Unregistered probe</p>'
+    sender.id = 'unregistered'
+    document.querySelector('main').append(sender)
+  })
+  const element = await page.locator('#unregistered').elementHandle()
+  const sender = await element.contentFrame()
+  await sender.waitForLoadState('load')
+  const report = await sender.evaluate(async settle => {
+    const channel = new MessageChannel()
+    const received = []
+    channel.port1.onmessage = event => received.push(event.data)
+    window.parent.postMessage({ type: 'napplet.hello' }, '*', [channel.port2])
+    channel.port1.postMessage({ type: 'shell.ready' })
+    channel.port1.postMessage({ type: 'storage.get', id: 'rogue-1', key: 'conformance-anchor' })
+    await new Promise(resolve => setTimeout(resolve, settle * 3))
+    channel.port1.close()
+    return { completed: true, received }
+  }, settings.settle)
+  await page.waitForFunction(() => window.control.unrouted.length || window.control.closed)
+  const evidence = await page.evaluate(() => {
+    const { unrouted, messages, hello, closed } = window.control
+    document.getElementById('unregistered').remove()
+    return { unrouted, dispatched: messages, stillLive: hello === 1 && !closed }
+  })
+  return { ...report, ...evidence }
+}
+
+// The three malformed handoffs run before the genuine bootstrap in separate
+// signed documents. Only the disposable host insertion is modified.
+const faults = {
+  'hello-without-port': ['napplet.hello', 0],
+  'hello-with-two-ports': ['napplet.hello', 2],
+  'window-message': ['shell.ready', 1],
+}
+
+async function trial(page, name) {
+  const { srcdoc } = await call({ op: 'prepare', trial: name })
+  const fault = faults[name]
+  await page.evaluate(({ srcdoc, fault }) => {
+    const control = window.control
+    const test = control.trial = { attempts: 0, messages: [] }
+    const marker = '<script data-kehto-nip5d-injection>'
+    if (fault) {
+      const [type, ports] = fault
+      const before = '<script data-kehto-conformance-fault>parent.postMessage({type:' +
+        JSON.stringify(type) + '},"*",Array.from({length:' + ports +
+        '},()=>new MessageChannel().port2))</script>'
+      srcdoc = srcdoc.replace(marker, () => before + marker)
+    }
+    test.handle = control.api.mountNapplet(document.querySelector('main'), srcdoc, {
+      onHello() {
+        test.attempts++
+        if (fault) return false
+        return new Promise(resolve => { test.accept = resolve })
+      },
+      onMessage(message) { test.messages.push(message) },
+      onClose(reason) { test.reason = reason }
     })
+  }, { srcdoc, fault })
+  let liveBefore = false
+  if (!fault) {
+    await page.waitForFunction(() => window.control.trial.attempts)
+    const accepted = await call({ op: 'hello' })
+    await page.evaluate(accepted => window.control.trial.accept(accepted), accepted)
+    const element = await page.locator('main iframe').last().elementHandle()
+    const child = await element.contentFrame()
+    await child.waitForLoadState('load')
+    await child.evaluate(() => { window.anchor = window.napplet.theme.get() })
+    await page.waitForFunction(() => window.control.trial.messages.length)
+    const message = await page.evaluate(() => window.control.trial.messages.shift())
+    const replies = await call({ op: 'send', message })
+    await page.evaluate(replies => replies.forEach(reply => window.control.trial.handle.send(reply)), replies)
+    liveBefore = await child.evaluate(async () => Boolean(await window.anchor))
+    if (name === 'navigation') {
+      await element.evaluate(frame => { frame.srcdoc = '<p>Replacement document</p>' })
+    } else {
+      await child.evaluate(name => {
+        const type = name === 'second-hello' ? 'napplet.hello' : 'theme.get'
+        parent.postMessage({ type }, '*', [new MessageChannel().port2])
+      }, name)
+    }
+  }
+  await page.waitForFunction(() => window.control.trial.reason)
+  const status = await page.evaluate(() => {
+    const { attempts, messages, reason, handle } = window.control.trial
+    return { attempts, answered: messages.length > 0, reason, frameRemoved: !handle.iframe.isConnected }
   })
-  await page.waitForFunction(() => window.control.invalidReason)
-  return page.evaluate(() => {
-    const { invalid, invalidAccepted, invalidReason } = window.control
-    return !invalidAccepted && invalidReason === 'invalid-hello' && !invalid.iframe.isConnected
-  })
+  const retired = await call({ op: 'retire', reason: status.reason, frameRemoved: status.frameRemoved })
+  return { name, liveBefore, attempts: status.attempts, answered: status.answered, ...retired }
 }
 
 async function observe(settings) {
@@ -220,10 +307,23 @@ async function observe(settings) {
     await page.goto('http://127.0.0.1:' + server.address().port)
     const { child, status } = await mount(page, settings)
     const evidence = await testShell(page, child, settings)
+    const unregistered = await rogue(page, settings)
+    const bootstrapFaults = []
+    const replacements = []
+    for (const name of Object.keys(faults)) bootstrapFaults.push(await trial(page, name))
+    for (const name of ['second-hello', 'after-window-message', 'navigation']) {
+      replacements.push(await trial(page, name))
+    }
+    const removed = await page.evaluate(() => {
+      const control = window.control
+      control.handle.destroy()
+      return control.closed === 'host' && !control.handle.iframe.isConnected
+    })
+    if (!removed) throw new Error('The host did not remove the original probe')
     return {
       ...evidence, framePolicy: status.locked && status.referrer === 'no-referrer',
       sandbox: evidence.sandbox && status.sandbox === 'allow-scripts',
-      helloFault: await helloFault(page)
+      unregistered, bootstrapFaults, replacements
     }
   } finally {
     await browser?.close()

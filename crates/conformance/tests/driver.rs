@@ -86,9 +86,70 @@ fn the_transport_records_actual_boot_traffic_and_requires_evidence() {
 }
 
 #[test]
+fn isolated_trials_bind_only_live_documents_and_reject_an_observed_rogue_delivery() {
+    let run = trace(|| process("trials")).unwrap();
+    assert_eq!(
+        run.transcript
+            .iter()
+            .filter(|entry| entry.endpoint == "browser-navigation")
+            .count(),
+        4
+    );
+    for row in &run.checks {
+        match row.definition.id.as_str() {
+            "nip5d/hello-fault" | "nip5d/port-binding" => {
+                assert_eq!(row.outcome.status, CheckStatus::Pass)
+            }
+            "nip5d/source-binding" | "shell/source-trust" => {
+                assert_eq!(row.outcome.status, CheckStatus::Fail)
+            }
+            _ => {}
+        }
+    }
+    let silent = trace(|| process("silent-rogue")).unwrap();
+    for row in &silent.checks {
+        if matches!(
+            row.definition.id.as_str(),
+            "nip5d/source-binding" | "shell/source-trust"
+        ) {
+            assert_eq!(row.outcome.status, CheckStatus::Pass);
+        }
+    }
+}
+
+#[test]
+fn a_driver_cannot_replace_an_existing_document_in_the_trial_slot() {
+    struct Occupied;
+    impl KehtoTamper for Occupied {
+        fn attached(&self, bridge: &mut kehto_shell::ShellBridge) {
+            let artifact = verified_probe(ProbeManifest::Named);
+            bridge
+                .prepare_napplet("browser-hello-without-port", &artifact, ["theme"])
+                .unwrap();
+        }
+    }
+    let options = RunOptions {
+        ready_timeout_ms: 1234,
+        settle_ms: 40,
+        ..RunOptions::default()
+    };
+    let browser = BrowserOptions {
+        driver: || process("trials"),
+        port: Some(1934),
+        ..BrowserOptions::from(&options)
+    };
+    let mut target = create_kehto_target()
+        .with_tamper(Occupied)
+        .with_browser(browser);
+    let error =
+        run_conformance_with(&mut target, options, &[nip5d_wire_scenario()], |_| {}).unwrap_err();
+    assert!(error.0.contains("occupied"), "{error}");
+}
+
+#[test]
 fn incomplete_or_invalid_parent_protocol_stops_the_run() {
     type Driver = fn() -> Command;
-    let cases: [(Driver, &str); 7] = [
+    let cases: [(Driver, &str); 10] = [
         (
             || Command::new("missing-kehto-browser-driver"),
             "Cannot launch",
@@ -99,6 +160,9 @@ fn incomplete_or_invalid_parent_protocol_stops_the_run() {
         (|| process("silent"), "without returning observations"),
         (|| process("failed"), "exited with"),
         (|| process("binary"), "UTF-8"),
+        (|| process("unknown"), "Unknown browser trial"),
+        (|| process("unordered"), "trial requested out of order"),
+        (|| process("unprepared"), "No active browser trial"),
     ];
     for (driver, reason) in cases {
         let error = trace(driver).unwrap_err();

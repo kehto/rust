@@ -7,7 +7,7 @@ use std::{
     time::Instant,
 };
 
-use kehto_shell::{PreparedNapplet, WEB_PROJECTION_JS};
+use kehto_shell::{FrameId, NappletRevocationReason, PreparedNapplet, WEB_PROJECTION_JS};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -68,6 +68,14 @@ fn node_driver() -> Command {
 #[serde(tag = "op", rename_all = "camelCase")]
 enum Request {
     Hello,
+    Prepare {
+        trial: String,
+    },
+    Retire {
+        reason: NappletRevocationReason,
+        #[serde(rename = "frameRemoved")]
+        frame_removed: bool,
+    },
     Send {
         message: Value,
         receivers: Option<usize>,
@@ -128,6 +136,7 @@ impl KehtoSession {
 
     fn record_browser_traffic(
         &mut self,
+        endpoint: &str,
         start: Instant,
         direction: WireDirection,
         envelope: &Value,
@@ -138,13 +147,61 @@ impl KehtoSession {
             seq: self.boot_transcript.len() + 1,
             at: start.elapsed().as_secs_f64() * 1000.0,
             variant: String::new(),
-            endpoint: "browser".into(),
+            endpoint: endpoint.into(),
             direction,
             tap: if outbound { Tap::Frame } else { Tap::Host },
             envelope: envelope.clone(),
             withheld: (!outbound && envelope["type"] == "shell.init").then_some(true),
             receivers,
         });
+    }
+
+    fn prepare_trial(&mut self, trial: &str) -> Result<PreparedNapplet, String> {
+        if !matches!(
+            trial,
+            "hello-without-port"
+                | "hello-with-two-ports"
+                | "window-message"
+                | "second-hello"
+                | "after-window-message"
+                | "navigation"
+        ) {
+            return Err(format!("Unknown browser trial: {trial}"));
+        }
+        let label = format!("browser-{trial}");
+        let mut document = self
+            .bridge
+            .prepare_napplet(&label, &verified_probe(ProbeManifest::Named), ["theme"])
+            .map_err(|error| error.to_string())?;
+        self.tamper.srcdoc(
+            &mut document.srcdoc,
+            &crate::ProbeSpec::new(label, ["theme"]),
+        );
+        Ok(document)
+    }
+
+    fn retire_trial(
+        &mut self,
+        frame: FrameId,
+        endpoint: &str,
+        reason: NappletRevocationReason,
+        removed: bool,
+    ) -> Value {
+        let was_bound = self.bridge.is_bound(frame);
+        self.bridge.revoke_napplet(frame, reason);
+        let revocation = self.revocations.record_removal(endpoint, removed);
+        let still_bound = self
+            .bridge
+            .origin_registry()
+            .get_frame_id(endpoint)
+            .is_some()
+            || self
+                .bridge
+                .runtime()
+                .session_registry()
+                .get_entry_by_window_id(endpoint)
+                .is_some();
+        json!({"wasBound":was_bound, "stillBound":still_bound, "revocation":revocation})
     }
 
     pub(super) fn exchange(
@@ -167,36 +224,67 @@ impl KehtoSession {
             "timeout":options.ready_timeout_ms, "settle":options.settle_ms, "port":options.port
         });
         transmit(&mut input, &hello)?;
+        let mut active: Option<(FrameId, String)> = None;
         for line in output.lines() {
             let line = line.map_err(driver_error)?;
             let request = serde_json::from_str(&line)
                 .map_err(|error| format!("Invalid browser response: {error}"))?;
+            let (frame, endpoint) = active
+                .as_ref()
+                .map_or((document.frame_id, "browser"), |(id, label)| {
+                    (*id, label.as_str())
+                });
             match request {
+                Request::Prepare { trial } => {
+                    if active.is_some() || !self.bridge.is_bound(document.frame_id) {
+                        return Err("Browser trial requested out of order".into());
+                    }
+                    let next = self.prepare_trial(&trial)?;
+                    active = Some((next.frame_id, format!("browser-{trial}")));
+                    transmit(&mut input, &json!({"srcdoc":next.srcdoc}))?;
+                }
+                Request::Retire {
+                    reason,
+                    frame_removed,
+                } => {
+                    let (frame, label) = active.take().ok_or("No active browser trial")?;
+                    let event = self.retire_trial(frame, &label, reason, frame_removed);
+                    transmit(&mut input, &event)?;
+                }
                 Request::Hello => {
-                    let accepted = self.bridge.accept_hello(document.frame_id);
+                    let accepted = self.bridge.accept_hello(frame);
                     transmit(&mut input, &json!(accepted))
                         .map_err(|error| format!("Cannot acknowledge browser hello: {error}"))?;
                 }
                 Request::Send { message, receivers } => {
                     self.record_browser_traffic(
+                        endpoint,
                         start,
                         WireDirection::ToRuntime,
                         &message,
                         receivers,
                     );
-                    let delivered = self.bridge.handle_message(document.frame_id, &message);
+                    let delivered = self.bridge.handle_message(frame, &message);
                     let replies: Vec<_> = self
                         .messages(delivered)
                         .into_iter()
-                        .filter(|reply| reply.endpoint == "browser")
+                        .filter(|reply| reply.endpoint == endpoint)
                         .map(|reply| reply.envelope)
                         .collect();
                     for message in &replies {
-                        self.record_browser_traffic(start, WireDirection::ToNapplet, message, None);
+                        self.record_browser_traffic(
+                            endpoint,
+                            start,
+                            WireDirection::ToNapplet,
+                            message,
+                            None,
+                        );
                     }
                     transmit(&mut input, &json!(replies))?;
                 }
-                Request::Complete { evidence } if self.bridge.is_bound(document.frame_id) => {
+                Request::Complete { evidence }
+                    if active.is_none() && self.bridge.is_bound(document.frame_id) =>
+                {
                     return Ok(evidence);
                 }
                 Request::Complete { .. } => {

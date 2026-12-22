@@ -16,11 +16,49 @@ assert.equal(config.timeout, 1234)
 assert.equal(config.settle, 40)
 assert.equal(config.port, 1934)
 
-const complete = () => output({ op: 'complete', evidence: {} })
+const complete = (evidence = {}) => output({ op: 'complete', evidence })
+
+async function trial(name, live, reason) {
+  output({ op: 'prepare', trial: name })
+  const document = await next()
+  assert.match(document.srcdoc, /data-kehto-nip5d-injection/)
+  if (live) {
+    output({ op: 'hello' })
+    assert.equal(await next(), true)
+    output({ op: 'send', message: { type: 'theme.get', id: name } })
+    const [reply] = await next()
+    assert.equal(reply.type, 'theme.get.result')
+    assert.equal(reply.id, name)
+  }
+  output({ op: 'retire', reason, frameRemoved: true })
+  const event = await next()
+  assert.equal(event.wasBound, live)
+  assert.equal(event.stillBound, false)
+  assert.equal(event.revocation.reason, reason)
+  return { ...event, name, liveBefore: live, attempts: live ? 1 : 0, answered: false }
+}
 
 async function exercise() {
   output({ op: 'hello' })
   assert.equal(await next(), true)
+  if (mode === 'unknown') return output({ op: 'prepare', trial: 'other' })
+  if (mode === 'trials' || mode === 'silent-rogue') {
+    const bootstrapFaults = [
+      await trial('hello-without-port', false, 'invalid-hello'),
+      await trial('hello-with-two-ports', false, 'invalid-hello'),
+      await trial('window-message', false, 'window-message')
+    ]
+    const replacements = [
+      await trial('second-hello', true, 'second-hello'),
+      await trial('after-window-message', true, 'window-message'),
+      await trial('navigation', true, 'second-load')
+    ]
+    // A completed report with an unexpected delivery must still fail.
+    return complete({ bootstrapFaults, replacements, shellProjected: true, windowTrafficIgnored: true, unregistered: {
+      completed: true, received: mode === 'trials' ? [{ type: 'shell.init' }] : [], dispatched: [],
+      stillLive: true, unrouted: [{ type: 'napplet.hello', origin: 'null', reason: 'unregistered-window' }]
+    } })
+  }
   if (config.domains.includes('shell')) {
     output({ op: 'send', message: { type: 'shell.ready' }, receivers: 1 })
     const [environment] = await next()
@@ -36,6 +74,8 @@ async function exercise() {
 }
 
 switch (mode) {
+  case 'unprepared': output({ op: 'retire', reason: 'host', frameRemoved: true }); break
+  case 'unordered': output({ op: 'prepare', trial: 'navigation' }); break
   case 'error': output({ op: 'error', message: 'driver fault' }); break
   case 'early': complete(); break
   case 'malformed': process.stdout.write('{\n'); break

@@ -62,6 +62,16 @@ pub trait KehtoTamper: Send + Sync {
 pub(super) struct Revocations(Arc<Mutex<Vec<RevocationEvidence>>>);
 
 impl Revocations {
+    pub fn record_removal(&self, endpoint: &str, removed: bool) -> Option<RevocationEvidence> {
+        let mut history = self.0.lock().expect("revocation journal");
+        let event = history
+            .iter_mut()
+            .rev()
+            .find(|event| event.endpoint == endpoint)?;
+        event.frame_removed = Some(removed);
+        Some(event.clone())
+    }
+
     pub fn observe(&self, options: &mut ShellBridgeOptions) {
         let events = self.0.clone();
         let mut previous = options.on_napplet_revoked.take();

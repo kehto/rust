@@ -43,6 +43,23 @@ function checkCli() {
   assert.equal(run.summary.fail, 0)
   const loaded = run.checks.filter(row => row.id === 'nip5d/sandbox')
   assert.deepEqual(loaded.map(row => row.status), ['pass', 'pass'])
+  for (const row of run.checks.filter(row => row.id === 'nip5d/hello-fault')) {
+    assert.deepEqual(row.diagnostics.map(fault => fault.name),
+      ['hello-without-port', 'hello-with-two-ports', 'window-message'])
+    assert(row.diagnostics.every(fault => fault.revocation.frameRemoved && !fault.wasBound))
+  }
+  for (const row of run.checks.filter(row => row.id === 'nip5d/source-binding')) {
+    const { unregistered } = row.diagnostics
+    assert(unregistered.completed)
+    assert.deepEqual(unregistered.received, [])
+    assert.deepEqual(unregistered.dispatched, [])
+    assert.equal(unregistered.unrouted[0].reason, 'unregistered-window')
+  }
+  for (const row of run.checks.filter(row => row.id === 'nip5d/port-binding')) {
+    const { browser } = row.diagnostics
+    assert.deepEqual(browser.map(trial => trial.name), ['second-hello', 'after-window-message', 'navigation'])
+    assert(browser.every(trial => trial.wasBound && trial.revocation.frameRemoved && !trial.stillBound))
+  }
   const missing = spawnSync(exe, args, {
     cwd: scratch, env: { ...env, NODE_PATH: '' }, encoding: 'utf8', timeout: 30000,
   })
@@ -83,12 +100,15 @@ async function checkFault(fault) {
   const finished = once(child, 'close')
   const send = record => child.stdin.write(JSON.stringify(record) + '\n')
   const responses = createInterface({ input: child.stdout })
-  send(transportOnly(fault))
+  const config = transportOnly(fault)
+  send(config)
   let outcome
   try {
     for await (const line of responses) {
       const item = JSON.parse(line)
       if (item.op === 'hello') send(true)
+      else if (item.op === 'prepare') send({ srcdoc: config.srcdoc })
+      else if (item.op === 'retire') send({ reason: item.reason })
       else if (item.op === 'send') {
         assert.equal(item.message.type, 'theme.get')
         send(fault === 'theme' ? [] : [{
@@ -109,7 +129,7 @@ async function checkFault(fault) {
     assert.match(outcome.message, /authenticated theme round trip failed/)
   } else {
     assert.equal(code, 0, outcome?.message)
-    assert.equal(outcome.evidence.helloFault, false)
+    assert(outcome.evidence.bootstrapFaults.some(trial => trial.attempts > 0 && trial.answered))
   }
 }
 

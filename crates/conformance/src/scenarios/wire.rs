@@ -1,6 +1,6 @@
 //! NIP-5D PR 2303 private-port and source binding checks.
 
-use super::{assess, browser};
+use super::assess;
 use crate::{
     AnchorDomain, CollectContext, ProbeManifest, ProbeMessage, ProbeSpec, ScenarioEvidence, skip,
 };
@@ -25,6 +25,7 @@ fn storage_value(ctx: &mut CollectContext<'_>, endpoint: &str, id: &str, expecte
 fn port_binding(
     ctx: &mut CollectContext<'_>,
     anchor: AnchorDomain,
+    observations: Option<&Value>,
 ) -> Result<crate::CheckOutcome, String> {
     let mut closed = true;
     let mut revocations = Vec::new();
@@ -49,12 +50,69 @@ fn port_binding(
             live && retired == true && revoked.is_some() && ctx.send(name, &request).is_empty();
         revocations.push(revoked);
     }
+    let projected = observations.map(|data| &data["replacements"]);
+    if let Some(trials) = projected {
+        closed &= retired(
+            trials,
+            ["second-hello", "after-window-message", "navigation"],
+            true,
+        );
+    }
     Ok(assess(
         closed,
         "A second hello, window message and replacement each retired a live port",
         "An old port retained authority after a replacement",
     )
-    .with_diagnostics(json!(revocations)))
+    .with_diagnostics(json!({"revocations":revocations,"browser":projected})))
+}
+
+fn retired(trials: &Value, names: [&str; 3], bound: bool) -> bool {
+    trials.as_array().is_some_and(|rows| {
+        rows.len() == names.len()
+            && rows.iter().zip(names).all(|(trial, name)| {
+                trial["name"] == name
+                    && trial["answered"] == false
+                    && trial["liveBefore"] == bound
+                    && trial["wasBound"] == bound
+                    && trial["attempts"] == usize::from(bound)
+                    && trial["stillBound"] == false
+                    && trial["revocation"]["endpoint"] == format!("browser-{name}")
+                    && trial["revocation"]["frameRemoved"] == true
+            })
+    })
+}
+
+fn hello_fault(observations: Option<&Value>) -> crate::CheckOutcome {
+    let Some(observations) = observations else {
+        return skip("Requires a browser observation. Use kehto conformance --browser.");
+    };
+    let trials = &observations["bootstrapFaults"];
+    assess(
+        retired(
+            trials,
+            [
+                "hello-without-port",
+                "hello-with-two-ports",
+                "window-message",
+            ],
+            false,
+        ),
+        "Zero ports, two ports and a window message each retired the frame before binding",
+        "A bootstrap fault was unobserved or allowed a later handoff",
+    )
+    .with_diagnostics(trials.clone())
+}
+
+pub(super) fn rogue_ignored(observations: Option<&Value>) -> bool {
+    observations.is_none_or(|record| {
+        let evidence = &record["unregistered"];
+        evidence["completed"] == true
+            && evidence["stillLive"] == true
+            && evidence["received"] == json!([])
+            && evidence["dispatched"] == json!([])
+            && evidence["unrouted"]
+                == json!([{"type":"napplet.hello","origin":"null","reason":"unregistered-window"}])
+    })
 }
 
 pub(super) fn answered(
@@ -153,17 +211,12 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
         return Ok(evidence);
     };
     let primary = ctx.bind(&ProbeSpec::new("primary", [anchor.domain(), "shell"]))?;
-    evidence.record("nip5d/port-binding", port_binding(ctx, anchor)?);
     let observations = ctx.control("browser.observations", &Value::Null);
     evidence.record(
-        "nip5d/hello-fault",
-        browser(
-            &observations,
-            "helloFault",
-            "A malformed bootstrap handoff retired the frame",
-            "A malformed handoff left a live frame",
-        ),
+        "nip5d/port-binding",
+        port_binding(ctx, anchor, observations.as_ref())?,
     );
+    evidence.record("nip5d/hello-fault", hello_fault(observations.as_ref()));
 
     let domains = ctx
         .advertised
@@ -214,9 +267,13 @@ pub(super) fn collect(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, 
     evidence.record(
         "nip5d/source-binding",
         assess(
-            source_binding(ctx, anchor, &primary.verified_hash)?,
+            source_binding(ctx, anchor, &primary.verified_hash)?
+                && rogue_ignored(observations.as_ref()),
             "Payload claims could not redirect identity or replies to another publisher",
             "A forged source affected identity or reply routing",
+        )
+        .with_diagnostics(
+            json!({"unregistered":observations.as_ref().map(|e| &e["unregistered"])}),
         ),
     );
     let after = answered(ctx, anchor, "primary", "after");
