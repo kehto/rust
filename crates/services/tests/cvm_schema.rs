@@ -19,16 +19,15 @@ fn web_jcs_vectors_preserve_numbers_utf16_order_and_schema_identity() {
     weather["name"] = json!("get_snow");
     assert_ne!(compute_cvm_tool_schema_hash(&weather).unwrap(), hash);
 
-    let unicode = json!({"name":"i18n","inputSchema":{"😀":true,"\u{E000}":1e30,"minimum":1e-8,"maximum":1e19,"x-test":false,"default":null}});
-    assert_eq!(
-        compute_cvm_tool_schema_hash(&unicode).unwrap(),
-        "952332b2acf2123d35b224e37be0d63ce37e33adc30e40aaef088222f51ee6fd"
-    );
-    let local = json!({"name":"simple","inputSchema":{"$defs":{"test":{"type":"string"}},"properties":{"a":{"$ref":"#/$defs/test"}}}});
-    assert_eq!(
-        compute_cvm_tool_schema_hash(&local).unwrap(),
-        "f115b71eee6f4d1b8fcf2731acf26b44e618e6822b183360e1bed5d73489ad1f"
-    );
+    let fixture: Value = serde_json::from_str(include_str!("cvm_protocol/web.json")).unwrap();
+    let cases = fixture["hashes"].as_array().unwrap();
+    assert_eq!(cases.len(), 3);
+    for case in cases {
+        assert_eq!(
+            compute_cvm_tool_schema_hash(&case["tool"]).unwrap(),
+            case["hash"]
+        );
+    }
 }
 
 #[test]

@@ -320,3 +320,18 @@ fn no_registry_and_unverified_or_incomplete_inventories_do_not_claim_a_match() {
         assert_eq!(send(&mut svc, "describe", selector.clone())["error"], error);
     }
 }
+
+#[test]
+fn registry_service_replays_the_built_web_package() {
+    let fixture: Value = serde_json::from_str(include_str!("cvm_protocol/web.json")).unwrap();
+    let registry = serde_json::from_value(fixture["registry"].clone()).unwrap();
+    let (_, mut service) = service(json!({"tools":[weather()]}), registry);
+    let exchanges = fixture["operations"].as_array().unwrap();
+    assert_eq!(exchanges.len(), 5);
+    for exchange in exchanges {
+        let mut results = vec![];
+        service.handle_message("a", &exchange["message"], &mut |m| results.push(m));
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0], exchange["reply"]);
+    }
+}
