@@ -59,7 +59,7 @@ impl Monitor {
         }
     }
 
-    fn stop(&self) {
+    pub(super) fn stop(&self) {
         self.0.live.store(false, Ordering::Release);
     }
 }
@@ -152,10 +152,9 @@ impl<T: Send + 'static> Worker<T> {
             if ready.send(Ok(metadata)).is_err() {
                 return;
             }
-            while let Ok(Some(job)) = rx.recv() {
-                if !running.monitor.available() {
-                    break;
-                }
+            while let Ok(Some(job)) = rx.recv()
+                && running.monitor.available()
+            {
                 let start = Instant::now();
                 job(&mut state);
                 let counters = &running.monitor.0;
@@ -163,6 +162,9 @@ impl<T: Send + 'static> Worker<T> {
                     .busy_micros
                     .fetch_add(start.elapsed().as_micros() as u64, Ordering::Relaxed);
                 counters.messages.fetch_add(1, Ordering::Relaxed);
+                if !running.monitor.available() {
+                    break;
+                }
             }
         })?;
         let metadata = receive(result, timeout)??;

@@ -53,6 +53,9 @@ pub enum WorkerError {
     /// Service construction failed in its worker.
     #[error("[KEHTO_SERVICE_WORKER_FAILED] {0}")]
     SetupFailed(String),
+    /// In-thread hosts already own the media path.
+    #[error("[KEHTO_MEDIA_PORT_REQUIRES_WORKER] attach_media_port needs worker placement")]
+    MediaRequiresWorker,
     /// The destination is absent.
     #[error("[KEHTO_MEDIA_PORT_TARGET] no worker for {0}")]
     UnknownTarget(String),

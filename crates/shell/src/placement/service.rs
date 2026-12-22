@@ -379,7 +379,18 @@ impl ServiceHandler for ForwardedService {
         // The native attachment is Send. Capability checks and authorizations
         // consult the runtime's live view even after a thread boundary.
         self.context = Some(context.clone());
-        self.post(move |service| service.handler.on_registered(context));
+        // The host may use a retained service controller as soon as setup
+        // returns. Wait for attachment before exposing that controller.
+        if self
+            .worker
+            .call(
+                deadline(self.policy.service_start_timeout_ms),
+                move |service| service.handler.on_registered(context),
+            )
+            .is_err()
+        {
+            self.fail();
+        }
     }
 
     fn on_unregistered(&mut self) {
