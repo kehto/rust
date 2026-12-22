@@ -82,6 +82,16 @@ impl ApprovalSignal {
         self.request.load(Ordering::Acquire) || self.generation.load(Ordering::Acquire)
     }
 
+    /// Return [`ApprovalFailure::Cancelled`] when the operation must stop.
+    /// Use this before each deferred side effect and before publishing a result.
+    pub fn check(&self) -> ApprovalOutcome<()> {
+        if self.aborted() {
+            Err(ApprovalFailure::Cancelled)
+        } else {
+            Ok(())
+        }
+    }
+
     /// Abort this request only. An unrelated operation in the same window stays live.
     pub fn cancel(&self) {
         self.request.store(true, Ordering::Release);

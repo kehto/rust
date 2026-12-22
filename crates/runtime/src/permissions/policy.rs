@@ -67,7 +67,7 @@ impl RuntimePermissions {
             ApprovalAnswer::Deny(lifetime) => (PermissionEffect::Deny, lifetime),
             ApprovalAnswer::Allow(lifetime) => (PermissionEffect::Allow, lifetime),
         };
-        if !entry.lifetimes.contains(&lifetime) {
+        if effect == PermissionEffect::Allow && !entry.lifetimes.contains(&lifetime) {
             return Err(ApprovalFailure::Unavailable);
         }
         let request = &entry.request;
@@ -97,6 +97,7 @@ impl RuntimePermissions {
                 PermissionError::GrantLimitExceeded => ApprovalFailure::Capacity,
                 _ => ApprovalFailure::Unavailable,
             })?;
+        entry.signal.check()?;
         // Eviction forgets cached answers without cancelling earlier executions.
         self.commit(admission.state, durable)?;
         if effect == PermissionEffect::Deny {

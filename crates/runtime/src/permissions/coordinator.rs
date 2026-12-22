@@ -1,6 +1,6 @@
 use super::{
     ApprovalAnswer, ApprovalFailure, ApprovalOutcome, ApprovalPrompt, ApprovalSignal,
-    PermissionPhase, RateLimitMode, RuntimePermissions, next_id,
+    PermissionPhase, RateLimitMode, RuntimePermissions,
 };
 use kehto_firewall::{
     PermissionLifetime, PermissionPrincipal, PermissionRequest, PermissionRequirement,
@@ -109,11 +109,12 @@ impl RuntimePermissions {
         if requirements.len() > self.max_requirements {
             return Err(ApprovalFailure::Denied);
         }
+        let request_id = self.request_id()?;
         let source = self.source(window_id)?;
         let mut request = PermissionRequest {
             principal: source.principal.clone(),
             session_id: source.session_id.clone(),
-            request_id: self.request_id(),
+            request_id,
             requirements: requirements.to_vec(),
         };
         request.requirements =
@@ -146,20 +147,26 @@ impl RuntimePermissions {
         Ok(ApprovalTicket { signal })
     }
 
-    fn request_id(&self) -> String {
-        // A restored durable record might already use a counter value from
-        // another process. Never let a fresh decision replace that grant.
-        loop {
-            let id = format!("request-{}", next_id());
+    fn request_id(&mut self) -> ApprovalOutcome<String> {
+        // A host can supply a deterministic identity generator. Refuse collisions
+        // with pending requests or restored records instead of replacing grants.
+        for _ in 0..4 {
+            let bytes = (self.adapter.random_id)().ok_or(ApprovalFailure::Unavailable)?;
+            let id = format!("{:032x}", u128::from_be_bytes(bytes));
             let prefix = format!("{id}-");
             if !self
-                .grants()
+                .pending
                 .iter()
-                .any(|grant| grant.id.starts_with(&prefix))
+                .any(|entry| entry.request.request_id == id)
+                && !self
+                    .grants()
+                    .iter()
+                    .any(|grant| grant.id.starts_with(&prefix))
             {
-                return id;
+                return Ok(id);
             }
         }
+        Err(ApprovalFailure::Unavailable)
     }
 
     /// Remove cancelled and timed-out approvals. Call this from a host timer to
@@ -306,11 +313,9 @@ impl RuntimePermissions {
         execute: impl FnOnce(&ApprovalSignal) -> T,
     ) -> ApprovalOutcome<T> {
         let signal = self.authorize(window_id, operation, requirements)?;
+        signal.check()?;
         let value = execute(&signal);
-        if signal.aborted() {
-            Err(ApprovalFailure::Cancelled)
-        } else {
-            Ok(value)
-        }
+        signal.check()?;
+        Ok(value)
     }
 }
