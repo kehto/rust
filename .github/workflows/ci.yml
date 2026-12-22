@@ -162,12 +162,15 @@ jobs:
       - name: Exercise the browser projection
         if: matrix.browser != 'chromium'
         run: npx playwright test --project="$ENGINE"
-      - name: Run the conformance CLI through the browser adapter
+      - name: Run both conformance profiles through the browser adapter
         if: matrix.browser == 'chromium'
         working-directory: .
         run: |
-          cargo run --locked -p kehto-cli -- conformance --profile minimal --browser --reporter json --out target/minimal-browser.json
-          test -s target/minimal-browser.json
+          for profile in minimal full; do
+            report="target/${profile}-browser.json"
+            cargo run --locked -p kehto-cli -- conformance --profile "$profile" --browser --reporter json --out "$report"
+            test -s "$report"
+          done
       - name: Verify the conformance suite catches each injected fault
         if: matrix.browser == 'chromium'
         working-directory: .
@@ -190,6 +193,7 @@ jobs:
           name: browser-${{ matrix.browser }}
           path: |
             target/minimal-browser.json
+            target/full-browser.json
             target/conformance-coverage.json
             tests/browser/test-results/projection-coverage.json
             tests/browser/test-results/**/trace.zip

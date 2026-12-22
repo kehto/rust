@@ -50,7 +50,7 @@ follow cargo-llvm-cov's standard exclusions. Playwright exercises Chromium,
 Firefox and WebKit. The macOS job also runs Field desk in a native Swift
 `WKWebView`. Chromium requires every executable line in the projection,
 upstream prelude, local edits, example UI and bundled applet to run. The CLI
-runs the full native profile and the minimal browser profile. Its browser
+runs the full native profile and both browser profiles. Its browser
 driver and live UI have a separate 100% JavaScript line coverage check.
 Negative controls check the failures from 14 faults.
 
