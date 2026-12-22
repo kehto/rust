@@ -30,6 +30,10 @@ struct Target {
     capabilities: BTreeSet<String>,
     domains: Option<BTreeSet<String>>,
     lease: Arc<AtomicBool>,
+    // Services may use capabilities outside their route table. A media
+    // handler can fetch a resource on the caller's behalf. Track only
+    // the capability sets in use, never URLs, operation IDs or request data.
+    operations: BTreeMap<BTreeSet<&'static str>, Arc<AtomicBool>>,
 }
 
 impl Target {
@@ -47,6 +51,41 @@ impl Target {
         crate::resolve_capabilities_nap(&requirement.operation)
             .sender_cap
             .is_none_or(|cap| self.capabilities.contains(cap))
+    }
+
+    fn operation_lease(&mut self, requirements: &[PermissionRequirement]) -> Arc<AtomicBool> {
+        let required: BTreeSet<_> = requirements
+            .iter()
+            .filter(|r| r.category != PermissionCategory::Interface)
+            .filter_map(|r| crate::resolve_capabilities_nap(&r.operation).sender_cap)
+            .collect();
+        if required.is_empty() {
+            return self.lease.clone();
+        }
+        if let Some(active) = self.operations.get(&required) {
+            return active.clone();
+        }
+        // A service with dynamic requirements must not accumulate old sets.
+        self.operations
+            .retain(|_, lease| Arc::strong_count(lease) > 1);
+        self.operations.entry(required).or_default().clone()
+    }
+
+    fn cancel_withdrawn(&mut self) {
+        self.operations.retain(|required, lease| {
+            let current = required.iter().all(|cap| self.capabilities.contains(*cap));
+            if !current {
+                lease.store(true, Ordering::Release);
+            }
+            current
+        });
+    }
+
+    fn retire(&self) {
+        self.lease.store(true, Ordering::Release);
+        for lease in self.operations.values() {
+            lease.store(true, Ordering::Release);
+        }
     }
 
     fn supersedes(&self, old: &Self) -> bool {
@@ -77,7 +116,7 @@ struct Attachment {
 impl Attachment {
     fn retire(&mut self, window_id: &str) {
         if let Some(target) = self.targets.remove(window_id) {
-            target.lease.store(true, Ordering::Release);
+            target.retire();
         }
         self.pending
             .retain(|delivery| delivery.token.window_id() != window_id);
@@ -165,12 +204,15 @@ impl ServiceRuntimeContext {
             capabilities,
             domains,
             lease: Arc::default(),
+            operations: BTreeMap::new(),
         };
-        if let Some(old) = state.targets.get(id) {
+        if let Some(old) = state.targets.get_mut(id) {
             if target.supersedes(old) {
                 state.retire(id);
             } else {
                 target.lease = old.lease.clone();
+                target.operations = std::mem::take(&mut old.operations);
+                target.cancel_withdrawn();
             }
         }
         state.targets.insert(id.to_owned(), target);
@@ -180,10 +222,19 @@ impl ServiceRuntimeContext {
         self.state().retire(window_id);
     }
 
+    // Retire cross-domain operations before calling the service's host
+    // callback. The callback may wake a producer on a different thread.
+    pub(crate) fn withdraw_capability(&self, window_id: &str, capability: &str) {
+        if let Some(target) = self.state().targets.get_mut(window_id) {
+            target.capabilities.remove(capability);
+            target.cancel_withdrawn();
+        }
+    }
+
     pub(crate) fn detach(&self) {
         let mut state = self.state();
         for target in state.targets.values() {
-            target.lease.store(true, Ordering::Release);
+            target.retire();
         }
         *state = Attachment::default();
     }
@@ -238,11 +289,15 @@ impl ServiceRuntimeContext {
     pub fn endpoint(&self, window_id: &str) -> Option<ServiceEndpoint> {
         let state = self.state();
         let target = state.targets.get(window_id)?;
-        Some(ServiceEndpoint {
+        Some(self.endpoint_for(target))
+    }
+
+    fn endpoint_for(&self, target: &Target) -> ServiceEndpoint {
+        ServiceEndpoint {
             context: self.clone(),
             token: target.token.clone(),
             lease: target.lease.clone(),
-        })
+        }
     }
 
     /// Schedule a push only if the current recipient is eligible to receive it.
@@ -274,21 +329,33 @@ impl ServiceRuntimeContext {
 
     /// Reserve one operation under the host's scope and temporal policies.
     ///
-    /// The returned signal tracks cancellation. Check it before every delayed
-    /// side effect. A host without scoped permissions still needs a live source.
+    /// The returned signal also tracks capabilities used on behalf of the
+    /// caller, such as a resource fetch for a media service. Check it before
+    /// every delayed side effect. Restoring a grant never revives older work.
     pub fn authorize_with_signal(
         &self,
         window_id: &str,
         operation: &str,
         requirements: &[PermissionRequirement],
     ) -> Result<ApprovalSignal, ApprovalFailure> {
-        let endpoint = self.endpoint(window_id).ok_or(ApprovalFailure::Cancelled)?;
-        endpoint.check_requirements(requirements)?;
-        let Some(permissions) = &self.permissions else {
-            return Ok(ApprovalSignal::issued(endpoint.lease));
+        let (endpoint, lease) = {
+            let mut state = self.state();
+            let target = state
+                .targets
+                .get_mut(window_id)
+                .ok_or(ApprovalFailure::Cancelled)?;
+            if !requirements.iter().all(|r| target.allows_requirement(r)) {
+                return Err(ApprovalFailure::Denied);
+            }
+            (
+                self.endpoint_for(target),
+                target.operation_lease(requirements),
+            )
         };
-        let signal =
-            permissions.authorize(window_id, operation, requirements, endpoint.lease.clone())?;
+        let Some(permissions) = &self.permissions else {
+            return Ok(ApprovalSignal::issued(lease));
+        };
+        let signal = permissions.authorize(window_id, operation, requirements, lease.clone())?;
         if let Err(failure) = signal
             .check()
             .and_then(|_| endpoint.check_requirements(requirements))
@@ -296,7 +363,9 @@ impl ServiceRuntimeContext {
             signal.cancel();
             return Err(failure);
         }
-        Ok(signal.bound_to(endpoint.lease))
+        let signal = signal.bound_to(lease);
+        signal.check()?;
+        Ok(signal)
     }
 
     fn allows_interface(&self, window_id: &str, domain: &str) -> bool {

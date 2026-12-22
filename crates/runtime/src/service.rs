@@ -165,15 +165,23 @@ pub trait ServiceHandler: Send {
     }
 
     /// Execute only the approved plan. Services with dynamic relay selection
-    /// should override this method to consume the supplied destinations.
+    /// should consume the supplied destinations. Carry the signal through
+    /// workers and check it before each network effect or delayed reply.
     fn execute_relay_operation(
         &mut self,
         window_id: &str,
         message: &Value,
         _plan: &RelayOperationPlan,
+        signal: &crate::ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
-        self.handle_message(window_id, message, send);
+        if !signal.aborted() {
+            self.handle_message(window_id, message, &mut |reply| {
+                if !signal.aborted() {
+                    send(reply);
+                }
+            });
+        }
     }
 }
 
@@ -249,8 +257,9 @@ impl<T: ServiceHandler + ?Sized> ServiceHandler for Box<T> {
         window_id: &str,
         message: &Value,
         plan: &RelayOperationPlan,
+        signal: &crate::ApprovalSignal,
         send: &mut dyn FnMut(Value),
     ) {
-        (**self).execute_relay_operation(window_id, message, plan, send);
+        (**self).execute_relay_operation(window_id, message, plan, signal, send);
     }
 }

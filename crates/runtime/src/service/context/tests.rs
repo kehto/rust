@@ -267,6 +267,120 @@ fn policy_decisions_and_reentrant_retirement_are_checked_before_return() {
     assert!(c.drain().is_empty());
 }
 
+fn artwork() -> PermissionRequirement {
+    // Theme background artwork needs independent permission to fetch bytes.
+    PermissionRequirement {
+        category: PermissionCategory::Resource,
+        domain: "resource".into(),
+        operation: "resource.bytes".into(),
+        scope: kehto_firewall::PermissionScope::exact("https://images.example.org/paper.png"),
+    }
+}
+
+#[test]
+fn withdrawing_a_delegated_grant_cancels_the_effect_without_retiring_the_caller() {
+    for policy in [
+        None,
+        Some(Arc::new(Policy {
+            revoke: Mutex::default(),
+            on_approval: Mutex::default(),
+        }) as Arc<dyn ServicePolicy>),
+    ] {
+        let c = ServiceRuntimeContext::new(policy, MessageCapabilities::new(), "theme");
+        let (entry, token) = active(&c);
+        let read = [PermissionRequirement::interface("theme")];
+        let caps = BTreeSet::from([CAP_THEME_READ.into(), "resource:fetch".into()]);
+        c.update_window(&entry, &token, caps.clone(), None);
+        let theme = c.authorize_with_signal("tab", "theme.get", &read).unwrap();
+        let request = [read[0].clone(), artwork()];
+        let art = c
+            .authorize_with_signal("tab", "theme.get", &request)
+            .unwrap();
+        let another = c
+            .authorize_with_signal("tab", "theme.get", &request)
+            .unwrap();
+        let endpoint = c.endpoint("tab").unwrap();
+        assert!(endpoint.push_with_signal(changed(), &art));
+        c.update_window(&entry, &token, caps.clone(), None);
+        assert!(!art.aborted());
+        c.update_window(
+            &entry,
+            &token,
+            BTreeSet::from([CAP_THEME_READ.into()]),
+            None,
+        );
+        assert!(art.aborted());
+        assert!(another.aborted());
+        assert!(!theme.aborted());
+        assert!(endpoint.is_current());
+        c.update_window(&entry, &token, caps, None);
+        assert_eq!(art.check(), Err(ApprovalFailure::Cancelled));
+        assert!(!endpoint.push_with_signal(changed(), &art));
+        assert!(c.drain().is_empty());
+        let fresh = c
+            .authorize_with_signal("tab", "theme.get", &request)
+            .unwrap();
+        assert!(!fresh.aborted());
+        assert!(endpoint.push_with_signal(changed(), &fresh));
+        assert_eq!(c.drain().len(), 1);
+        c.detach();
+        assert!(fresh.aborted());
+        assert!(theme.aborted());
+    }
+}
+
+#[test]
+fn host_revocation_is_visible_before_the_service_can_resume_its_worker() {
+    // The host invokes the service before its final window refresh. A worker
+    // woken by that callback must already see that the fetch was cancelled.
+    struct Artwork {
+        fetch: Option<ApprovalSignal>,
+        observed: std::sync::mpsc::Sender<bool>,
+    }
+
+    impl ServiceHandler for Artwork {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("theme", "1")
+        }
+
+        fn on_registered(&mut self, context: ServiceRuntimeContext) {
+            self.fetch = Some(
+                context
+                    .authorize_with_signal("tab", "theme.get", &[artwork()])
+                    .unwrap(),
+            );
+        }
+
+        fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {}
+
+        fn on_capability_revoked(&mut self, _: &str, _: Option<&str>) {
+            self.observed
+                .send(self.fetch.as_ref().unwrap().aborted())
+                .unwrap();
+        }
+    }
+
+    let mut runtime = crate::Runtime::default();
+    let source = SessionEntry::new("tab", "reader", "a".repeat(64))
+        .with_domains(["theme"])
+        .with_manifest_key(format!("nip5d:35129:{}:reader", "b".repeat(64)));
+    let who = source.identity();
+    let token = runtime.register_session(source);
+    let (observed, flags) = std::sync::mpsc::channel();
+    runtime.register_service(
+        "theme",
+        Artwork {
+            fetch: None,
+            observed,
+        },
+    );
+    assert!(runtime.revoke(&who, "state:read"));
+    assert!(!flags.try_recv().unwrap());
+    assert!(runtime.revoke(&who, "resource:fetch"));
+    assert!(flags.try_recv().unwrap());
+    assert!(runtime.is_current(&token));
+}
+
 #[test]
 fn service_operations_recheck_domain_and_resource_access_across_a_prompt() {
     let policy = Arc::new(Policy {
@@ -279,15 +393,8 @@ fn service_operations_recheck_domain_and_resource_access_across_a_prompt() {
     let caps = BTreeSet::from([CAP_THEME_READ.into(), "resource:fetch".into()]);
     c.update_window(&entry, &token, caps.clone(), exposed.clone());
 
-    // Theme background artwork needs independent permission to fetch bytes.
-    let bytes = PermissionRequirement {
-        category: PermissionCategory::Resource,
-        domain: "resource".into(),
-        operation: "resource.bytes".into(),
-        scope: kehto_firewall::PermissionScope::exact("https://images.example.org/paper.png"),
-    };
     let hidden = [PermissionRequirement::interface("resource")];
-    let request = [PermissionRequirement::interface("theme"), bytes];
+    let request = [PermissionRequirement::interface("theme"), artwork()];
     assert_eq!(c.authorize_operation("tab", "theme.get", &request), Ok(()));
     let host = c.clone();
     *policy.on_approval.lock().unwrap() = Some(Box::new(move || {
@@ -372,7 +479,10 @@ fn boxed_services_preserve_hook_defaults_and_callbacks() {
         relay_urls: vec![],
         local_only: true,
     };
-    handler.execute_relay_operation("t", &msg, &plan, &mut |v| received.push(v));
+    let signal = ApprovalSignal::default();
+    handler.execute_relay_operation("t", &msg, &plan, &signal, &mut |v| received.push(v));
+    signal.cancel();
+    handler.execute_relay_operation("t", &msg, &plan, &signal, &mut |v| received.push(v));
     assert_eq!(received, [msg.clone(), msg]);
     handler.on_window_destroyed("t");
     handler.on_unregistered();

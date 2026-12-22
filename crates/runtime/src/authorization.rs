@@ -353,6 +353,8 @@ impl Runtime {
                             self.leases.detach(domain, Some(&window));
                         }
                         context.retire_window(&window);
+                    } else if let Some(cap) = cap {
+                        context.withdraw_capability(&window, cap);
                     }
                     let _ = catch_unwind(AssertUnwindSafe(|| {
                         service.on_capability_revoked(&window, cap);
