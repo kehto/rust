@@ -629,6 +629,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kehto-browser-fixture"
+version = "0.1.0"
+dependencies = [
+ "kehto-nip",
+ "kehto-runtime",
+ "kehto-services",
+ "kehto-shell",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kehto-cli"
 version = "0.1.0"
 dependencies = [
@@ -685,9 +697,12 @@ dependencies = [
  "bech32 0.11.1",
  "hex",
  "kehto-runtime",
+ "percent-encoding",
  "serde",
  "serde_json",
+ "sha1",
  "sha2",
+ "unicode-normalization",
  "url",
 ]
 
@@ -1175,6 +1190,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1"
+version = "0.10.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "sha2"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1408,6 +1434,7 @@ checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "getrandom 0.4.4",
  "js-sys",
+ "serde_core",
  "wasm-bindgen",
 ]
 

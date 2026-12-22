@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "examples/host-shell", "tests/parity"]
+members = ["crates/*", "examples/host-shell", "tests/browser/fixture", "tests/parity"]
 
 [workspace.metadata.project]
 name = "Kehto Rust"
