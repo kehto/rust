@@ -14,7 +14,10 @@ cargo test --locked -p kehto-acl --no-default-features
 cargo test --locked -p kehto-conformance --no-default-features
 cargo run --locked -p kehto-cli -- conformance --profile full --reporter json --out target/full.json
 test -s target/full.json
-node --test scripts/release.test.mjs crates/shell/src/projection/binding.test.mjs
+node --test --experimental-test-coverage \
+  --test-coverage-include=scripts/release.mjs --test-coverage-include=scripts/coverage.mjs \
+  --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \
+  scripts/*.test.mjs crates/shell/src/projection/binding.test.mjs
 scripts/quality.sh
 scripts/docs.sh
 node scripts/parity.mjs audit

@@ -26,6 +26,11 @@ The source quality gate runs AIslop on the workspace and the sample host.
 Each scan must score 100/100 and run every enabled engine. CI saves both
 reports alongside the API comparison and the full conformance report.
 
+The release tests package a temporary workspace offline. They exercise an
+initial upload plan and a retry against a fixture registry index. The test
+gate requires full line, branch and function coverage of the release planner
+and the script that checks Rust coverage reports.
+
 The workspace job runs a [Cargo dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html)
 that builds interdependent crates together. Coverage fails on any uncovered
 instrumented Rust line. It also checks that every public crate and the host

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { pendingUploads, publishedVersions, releaseCrates } from './release.mjs';
 
@@ -64,4 +66,80 @@ test('a retry skips matching archives only and stops on a yanked or mismatched r
   assert.deepEqual(await resume(current), [second.name]);
   await assert.rejects(resume({ ...current, yanked: true }), /yanked/);
   await assert.rejects(resume({ ...current, cksum: digest.slice(1) }), /different archive/);
+});
+
+// Keep the real cargo package and checksum paths. No registry request or
+// upload is possible from this temporary, dependency-free workspace.
+function fixture(t) {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'kehto-release-')));
+  t.after(() => rmSync(cwd, { recursive: true }));
+  const env = { ...process.env, CARGO_NET_OFFLINE: 'true', CARGO_TARGET_DIR: join(cwd, 'target') };
+  delete env.GITHUB_OUTPUT;
+  writeFileSync(join(cwd, 'Cargo.toml'),
+    '[workspace]\nresolver = "3"\nmembers = ["crates/acl", "examples/host-shell"]\n');
+  for (const [dir, name, publish] of [
+    ['crates/acl', 'kehto-acl', true],
+    ['examples/host-shell', 'kehto-host-shell', false],
+  ]) {
+    mkdirSync(join(cwd, dir, 'src'), { recursive: true });
+    writeFileSync(join(cwd, dir, 'Cargo.toml'), `[package]
+name = "${name}"
+version = "0.1.0"
+edition = "2024"
+publish = ${publish}
+license = "MIT"
+description = "Kehto release test"
+repository = "https://github.com/kehto/rust"
+`);
+    writeFileSync(join(cwd, dir, 'src/lib.rs'), 'pub fn ready() -> bool { true }\n');
+  }
+  execFileSync('cargo', ['generate-lockfile'], { cwd, env });
+  return { cwd, env, encoding: 'utf8' };
+}
+
+test('the CLI packages only public crates and resumes with the same archive', t => {
+  const options = fixture(t);
+  const script = join(workspace.workspace_root, 'scripts', 'release.mjs');
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], options);
+  assert.equal(run('check', '0.1.0').status, 0);
+  for (const invalid of [['publish'], ['plan'], ['plan', '0.1.0', 'dry-run']]) {
+    assert.match(run(...invalid).stderr, /Expected check/);
+  }
+  const registry = join(options.cwd, 'registry.mjs');
+  const output = join(options.cwd, 'output');
+  const plan = () => spawnSync(process.execPath, [
+    '--import', registry, script, 'plan', '0.1.0', 'bootstrap',
+  ], options);
+  writeFileSync(registry, 'globalThis.fetch = async () => new Response(null, { status: 404 })');
+  const preview = plan();
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.match(preview.stdout, /Pending uploads: kehto-acl\n/);
+  options.env.GITHUB_OUTPUT = output;
+  assert.equal(plan().status, 0);
+  assert.equal(readFileSync(output, 'utf8'), 'packages=kehto-acl\n');
+  const archive = readFileSync(join(options.cwd, 'target/package/kehto-acl-0.1.0.crate'));
+  const cksum = createHash('sha256').update(archive).digest('hex');
+  const record = JSON.stringify({ name: 'kehto-acl', vers: '0.1.0', yanked: false, cksum });
+  writeFileSync(registry, 'globalThis.fetch = async () => new Response(' + JSON.stringify(record) + ')');
+  const resumed = plan();
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.match(resumed.stdout, /Pending uploads: none/);
+  assert.equal(readFileSync(output, 'utf8'), 'packages=kehto-acl\npackages=\n');
+});
+
+test('the coverage gate detects a missing public crate or omitted host', t => {
+  const options = fixture(t);
+  const script = join(workspace.workspace_root, 'scripts', 'coverage.mjs');
+  mkdirSync(options.env.CARGO_TARGET_DIR);
+  function report(...dirs) {
+    const files = dirs.map(dir => ({
+      filename: join(options.cwd, dir, 'src/lib.rs'),
+      summary: { lines: { count: 1, covered: 1 } },
+    }));
+    writeFileSync(join(options.cwd, 'target/coverage.json'), JSON.stringify({ data: [{ files }] }));
+    return spawnSync(process.execPath, [script], options);
+  }
+  assert.match(report('examples/host-shell').stderr, /No instrumented Rust lines for kehto-acl/);
+  assert.match(report('crates/acl').stderr, /No instrumented Rust lines for kehto-host-shell/);
+  assert.equal(report('crates/acl', 'examples/host-shell').status, 0);
 });
