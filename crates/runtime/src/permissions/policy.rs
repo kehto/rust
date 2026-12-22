@@ -120,8 +120,8 @@ impl RuntimePermissions {
             self.state = self.state.retain(|grant| !spent(grant));
         }
         if !self.missing(request, consumed.decision)?.is_empty()
-            || entry.signal.aborted()
             || !self.allowed(&entry.window_id, &request.requirements, entry.phase)
+            || entry.signal.aborted()
         {
             return Err(ApprovalFailure::Cancelled);
         }

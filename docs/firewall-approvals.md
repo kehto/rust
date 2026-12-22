@@ -198,6 +198,8 @@ Run `runtime.with_permissions(RuntimePermissions::expire_pending)` from a host t
 
 For a mounted frame, `Runtime::is_live` lets the host keep the frame during brief policy contention. Use `Runtime::is_current` to check delivery. A live frame can still be ineligible for delivery.
 
+An operation from a detached service cannot spend the replacement’s budget. Kehto checks the service registration before charging an operation and again before opening a dialog. A prompt already on screen shares the same cancellation signal.
+
 The synchronous convenience calls are `RuntimePermissions::authorize` and `run`. Standard service dispatch uses synchronous authorization. Starting a deferred operation yourself does not suspend or resume an unrelated service call. Release the manager lock before waiting on UI, a signer or a transport. Cancellation stops future work. It cannot undo bytes already sent.
 
 ### Plan destinations before asking

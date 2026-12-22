@@ -102,11 +102,19 @@ impl RuntimePermissions {
         lease: Option<Arc<AtomicBool>>,
     ) -> ApprovalOutcome<ApprovalTicket> {
         self.expire_pending();
-        self.source(window_id)?;
+        let source = self.source(window_id)?;
+        let mut signal = ApprovalSignal::issued(source.generation.clone());
+        if let Some(lease) = lease {
+            signal = signal.bound_to(lease);
+            // A service can detach after checking its endpoint but before
+            // entering the coordinator. Keep the replacement's budget intact.
+            signal.check()?;
+        }
         if !self.allowed(window_id, requirements, phase) {
             return Err(ApprovalFailure::Denied);
         }
         if phase == PermissionPhase::Operation {
+            signal.check()?;
             self.charge(window_id, operation, RateLimitMode::Enforce)?;
         }
         if self.pending.len() >= self.adapter.max_pending {
@@ -140,11 +148,7 @@ impl RuntimePermissions {
         {
             lifetimes.push(PermissionLifetime::Persistent);
         }
-        let mut signal = ApprovalSignal::issued(source.generation.clone());
-        if let Some(lease) = lease {
-            signal = signal.bound_to(lease);
-            signal.check()?;
-        }
+        signal.check()?;
         let owner = Arc::new(());
         self.pending.push(Pending {
             owner: Arc::downgrade(&owner),
@@ -211,6 +215,7 @@ impl RuntimePermissions {
         let entry = &self.pending[index];
         if !self.available()
             || !self.allowed(&entry.window_id, &entry.request.requirements, entry.phase)
+            || entry.signal.aborted()
         {
             self.pending.remove(index).signal.cancel();
             return Err(ApprovalFailure::Cancelled);
@@ -247,8 +252,10 @@ impl RuntimePermissions {
                 .execute_approved(&entry)
                 .map(ApprovalProgress::Authorized);
         }
+        entry.signal.check()?;
         can_prompt?;
         self.charge_prompt(&entry.window_id)?;
+        entry.signal.check()?;
         let prompt = entry.prompt(&missing);
         entry.displayed = Some(missing);
         self.pending.insert(index, entry);

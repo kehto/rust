@@ -126,6 +126,7 @@ impl Access<'_> {
             ApprovalProgress::Authorized(signal) => Ok(signal),
             ApprovalProgress::Prompt(display) => {
                 let mut callback = callback?;
+                display.signal.check()?;
                 let answer = catch_unwind(AssertUnwindSafe(|| callback(&display)));
                 drop(callback);
                 let Ok(answer) = answer else {
@@ -234,6 +235,152 @@ mod tests {
             "theme.get",
             &[PermissionRequirement::interface("theme")],
         )
+    }
+
+    fn approve_service(
+        manager: &Mutex<RuntimePermissions>,
+        lease: Arc<AtomicBool>,
+    ) -> ApprovalOutcome<ApprovalSignal> {
+        RuntimePermissions::authorize_bound(
+            manager,
+            "reader",
+            "theme.get",
+            &[PermissionRequirement::interface("theme")],
+            lease,
+        )
+    }
+
+    #[test]
+    fn a_detached_service_cannot_spend_the_replacements_last_token() {
+        use kehto_rate_limit::{RateLimitAction, create_rate_limiter, default_rate_limit_config};
+        let mut budget = default_rate_limit_config();
+        budget.capacity = 1.0;
+        budget.action = RateLimitAction::Block;
+        let mut policy = RuntimePermissions::new(PermissionAdapter {
+            now: Box::new(|| 0),
+            rate_limiter: Some(Box::new(create_rate_limiter(budget).unwrap())),
+            prompt: Some(Box::new(|_| {
+                ApprovalAnswer::Allow(PermissionLifetime::Once)
+            })),
+            ..Default::default()
+        })
+        .unwrap();
+        register(&mut policy);
+        let manager = Mutex::new(policy);
+        let retired = Arc::new(AtomicBool::new(true));
+        assert_eq!(
+            approve_service(&manager, retired).unwrap_err(),
+            ApprovalFailure::Cancelled
+        );
+        assert!(approve_service(&manager, Arc::default()).is_ok());
+        assert_eq!(
+            approve_service(&manager, Arc::default()).unwrap_err(),
+            ApprovalFailure::Busy
+        );
+    }
+
+    #[test]
+    fn service_withdrawal_during_a_focus_check_cannot_start_a_dialog() {
+        use kehto_rate_limit::{create_rate_limiter, default_rate_limit_config};
+        for on_prompt in [false, true] {
+            let lease = Arc::new(AtomicBool::new(false));
+            let withdraw = lease.clone();
+            let limiter = || create_rate_limiter(default_rate_limit_config()).unwrap();
+            let mut adapter = PermissionAdapter {
+                prompt: Some(Box::new(|prompt| {
+                    assert!(
+                        !prompt.signal.aborted(),
+                        "withdrawn service opened a dialog"
+                    );
+                    ApprovalAnswer::Allow(PermissionLifetime::Once)
+                })),
+                ..Default::default()
+            };
+            if on_prompt {
+                adapter.prompt_rate_limiter = Some(Box::new(limiter()));
+            } else {
+                adapter.rate_limiter = Some(Box::new(limiter()));
+            }
+            let mut policy = RuntimePermissions::new(adapter).unwrap();
+            policy.set_focus_provider(Box::new(move |_| {
+                withdraw.store(true, Ordering::Release);
+                crate::FocusContext {
+                    focused: true,
+                    ms_since_focus_gain: None,
+                }
+            }));
+            register(&mut policy);
+            let manager = Mutex::new(policy);
+            assert_eq!(
+                approve_service(&manager, lease).unwrap_err(),
+                ApprovalFailure::Cancelled
+            );
+            let mut policy = manager.lock().unwrap();
+            assert_eq!(policy.pending_count(), 0);
+            assert!(policy.grants().is_empty());
+            drop(policy);
+            assert!(approve_service(&manager, Arc::default()).is_ok());
+        }
+    }
+
+    #[test]
+    fn a_positive_gate_result_cannot_override_concurrent_service_withdrawal() {
+        use std::sync::atomic::AtomicUsize;
+        // The host gate runs at enqueue, queue selection, and execution.
+        for withdraw_at in 1..=3 {
+            let lease = Arc::new(AtomicBool::new(false));
+            let withdraw = lease.clone();
+            let visits = AtomicUsize::new(0);
+            let mut policy = RuntimePermissions::new(PermissionAdapter {
+                allowed: Some(Box::new(move |_, _, _| {
+                    if visits.fetch_add(1, Ordering::Relaxed) + 1 == withdraw_at {
+                        withdraw.store(true, Ordering::Release);
+                    }
+                    true
+                })),
+                default_decision: Some(Box::new(|_, _| crate::PermissionRuleAction::Allow)),
+                ..Default::default()
+            })
+            .unwrap();
+            register(&mut policy);
+            let manager = Mutex::new(policy);
+            assert_eq!(
+                approve_service(&manager, lease).unwrap_err(),
+                ApprovalFailure::Cancelled
+            );
+            assert_eq!(manager.lock().unwrap().pending_count(), 0);
+        }
+    }
+
+    #[test]
+    fn service_withdrawal_during_rule_evaluation_prevents_the_dialog() {
+        let lease = Arc::new(AtomicBool::new(false));
+        let withdraw = lease.clone();
+        let displayed = Arc::new(AtomicBool::new(false));
+        let show = displayed.clone();
+        let mut policy = RuntimePermissions::new(PermissionAdapter {
+            default_decision: Some(Box::new(move |_, _| {
+                withdraw.store(true, Ordering::Release);
+                crate::PermissionRuleAction::Ask
+            })),
+            prompt: Some(Box::new(move |_| {
+                show.store(true, Ordering::Release);
+                ApprovalAnswer::Allow(PermissionLifetime::Session)
+            })),
+            ..Default::default()
+        })
+        .unwrap();
+        register(&mut policy);
+        let manager = Mutex::new(policy);
+        assert_eq!(
+            approve_service(&manager, lease).unwrap_err(),
+            ApprovalFailure::Cancelled
+        );
+        assert!(!displayed.load(Ordering::Acquire));
+        assert!(manager.lock().unwrap().grants().is_empty());
+        assert!(approve_service(&manager, Arc::default()).is_ok());
+        assert!(displayed.load(Ordering::Acquire));
+        assert!(manager.lock().unwrap().has_interface("reader", "theme"));
     }
 
     #[test]
