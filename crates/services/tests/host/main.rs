@@ -3,6 +3,7 @@
 mod approval;
 mod cache;
 mod identity;
+mod keys;
 mod theme;
 
 use kehto_runtime::ServiceHandler;
@@ -36,4 +37,5 @@ fn matches_recorded_kehto_web_exchanges() {
     use kehto_services::*;
     check_web_service(create_theme_service(Theme::default()));
     check_web_service(create_identity_service(IdentityServiceOptions::default()));
+    check_web_service(create_keys_service(KeysServiceOptions::default()));
 }

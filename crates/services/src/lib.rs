@@ -21,3 +21,6 @@ mod identity;
 pub use identity::*;
 pub mod files;
 pub use files::*;
+
+mod keys;
+pub use keys::*;
