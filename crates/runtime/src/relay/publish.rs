@@ -48,9 +48,15 @@ impl RelayHandler {
         if !message["event"].is_object() {
             return Err("invalid event template".into());
         }
-        if self
-            .publishes
-            .contains_key(&key(window, text(message, "id")))
+        // The service acknowledges both operations as relay.publish.result.
+        // Never allow concurrent plans to compete for the same response.
+        let id = text(message, "id");
+        if self.publishes.contains_key(&key(window, id))
+            || ["publish", "publishEncrypted"].iter().any(|operation| {
+                self.pending
+                    .get(&(window.into(), operation, id.into()))
+                    .is_some_and(|token| token.strong_count() > 0)
+            })
         {
             return Err("publish already pending".into());
         }
@@ -127,7 +133,9 @@ impl RelayHandler {
             signed,
         };
         if pending.signal.aborted() {
-            self.replay.release(text(&pending.signed, "id"));
+            if !pending.encrypted {
+                self.replay.release(text(&pending.signed, "id"));
+            }
             return;
         }
         self.publishes.insert(target.clone(), pending);
@@ -158,15 +166,13 @@ impl RelayHandler {
         send: &mut dyn FnMut(Value),
     ) {
         let kind = text(response, "type");
-        if !self.publishes.contains_key(target)
-            || !matches!(kind, "relay.publish.result" | "relay.publish.error")
-        {
+        if !matches!(kind, "relay.publish.result" | "relay.publish.error") {
             return;
         }
-        if kind == "relay.publish.error"
+        let legacy = kind == "relay.publish.error"
             || response.get("accepted").is_some()
-            || response.get("message").is_some()
-        {
+            || response.get("message").is_some();
+        if legacy && self.publishes.contains_key(target) {
             self.warn_once(RESULT_WARNING);
         }
         let ok = kind == "relay.publish.result"
