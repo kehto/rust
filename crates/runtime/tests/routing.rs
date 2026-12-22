@@ -82,10 +82,12 @@ fn extension_pushes_require_exact_known_policy_entries() {
 fn native_async_events_recheck_their_owning_service_grants() {
     for (kind, cap) in [
         ("media.command", "media:control"),
+        ("media.controls", "media:control"),
         ("media.session.ended", "media:control"),
         ("keys.bindings", "keys:bind"),
         ("keys.action", "keys:bind"),
         ("notify.clicked", "notify:send"),
+        ("notify.controls", "notify:send"),
         ("notify.dismissed", "notify:send"),
     ] {
         assert!(eligible_push(

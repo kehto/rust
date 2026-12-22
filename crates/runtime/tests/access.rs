@@ -198,4 +198,6 @@ fn catalog_round_trips_web_pairs_but_never_persists_verification_memos() {
     let mut readonly = create_manifest_cache(Some(Box::new(ReadOnly)));
     assert!(readonly.set(entry).is_err());
     assert!(readonly.has(&publisher, "notes:home", &hash));
+    assert!(readonly.clear().is_err());
+    assert!(!readonly.has(&publisher, "notes:home", &hash));
 }

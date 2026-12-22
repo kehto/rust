@@ -94,6 +94,12 @@ fn invalid_scopes_and_unverified_owners_never_open_a_namespace() {
         host.request("a", get.clone())["error"],
         "missing verified storage identity"
     );
+    host.sessions
+        .register(session("a", "a").with_manifest_key("feed"));
+    assert_eq!(
+        host.request("a", get.clone())["error"],
+        "missing verified storage identity"
+    );
     let mut wrong = session("a", "b");
     wrong.aggregate_hash = "c".repeat(64);
     host.sessions.register(wrong);
@@ -229,4 +235,68 @@ fn cleanup_rejects_an_unauthenticated_storage_owner() {
     storage.set("other", "unrelated").unwrap();
     assert!(cleanup_napp_state(&source, &mut storage).is_err());
     assert_eq!(storage.get("other").unwrap().as_deref(), Some("unrelated"));
+}
+
+#[test]
+fn backend_failures_remain_private_and_never_look_like_success() {
+    // Enumerating keys and reading existing values can fail separately
+    // from the final write when a shared store goes offline.
+    struct Offline {
+        fault: &'static str,
+    }
+
+    impl Offline {
+        fn attempt<T>(&self, action: &str, value: T) -> io::Result<T> {
+            if self.fault == action {
+                Err(io::Error::other("private database path"))
+            } else {
+                Ok(value)
+            }
+        }
+    }
+
+    impl StatePersistence for Offline {
+        fn keys(&self, prefix: &str) -> io::Result<Vec<String>> {
+            self.attempt("list", vec![format!("{prefix}another")])
+        }
+        fn get(&self, _: &str) -> io::Result<Option<String>> {
+            self.attempt("read", Some("stored".into()))
+        }
+        fn set(&mut self, _: &str, _: &str) -> io::Result<()> {
+            self.attempt("write", ())
+        }
+        fn remove(&mut self, _: &str) -> io::Result<()> {
+            self.attempt("remove", ())
+        }
+    }
+
+    let mut sessions = SessionRegistry::default();
+    let source = session("source", "a");
+    sessions.register(source.clone());
+    let acl = create_acl_state(None, DefaultPolicy::Permissive);
+    for (kind, fault) in [
+        ("keys", "list"),
+        ("get", "read"),
+        ("set", "list"),
+        ("set", "read"),
+        ("set", "write"),
+        ("remove", "remove"),
+    ] {
+        let mut store = Offline { fault };
+        let request =
+            json!({"type":format!("storage.{kind}"),"id":"x","key":"pref","value":"dark"});
+        let reply = handle_storage_nap("source", &request, &sessions, &acl, &mut store);
+        assert_eq!(
+            reply,
+            Some(json!({
+                "type":format!("storage.{kind}.result"),"id":"x","error":"storage unavailable"
+            })),
+            "{kind} / {fault}"
+        );
+    }
+    for fault in ["list", "remove"] {
+        let mut store = Offline { fault };
+        assert!(cleanup_napp_state(&source, &mut store).is_err());
+        assert!(handle_storage_nap("source", &Value::Null, &sessions, &acl, &mut store).is_none());
+    }
 }
