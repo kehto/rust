@@ -278,7 +278,12 @@ impl<R: ShellRuntime> ShellBridge<R> {
         };
         let admission = self
             .runtime
-            .prepare_admission(&request.window_id, identity.principal(), &requirements)
+            .prepare_admission(
+                &request.window_id,
+                &identity.identity(),
+                identity.principal(),
+                &requirements,
+            )
             .ok_or(ShellError::AdmissionUnavailable)?;
         if !admission.is_admitted() {
             self.runtime

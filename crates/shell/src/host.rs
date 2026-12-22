@@ -2,8 +2,9 @@
 
 use crate::RuntimePlacement;
 use kehto_runtime::{
-    Delivery, Identity, PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal,
-    Runtime, SessionEntry, SessionToken,
+    AdmissionProgress, ApprovalAnswer, Delivery, DocumentAdmissionTicket, Identity,
+    PermissionAdmission, PermissionAdmissionRequest, PermissionPrincipal, Runtime, SessionEntry,
+    SessionToken,
 };
 use serde_json::Value;
 
@@ -24,6 +25,7 @@ pub trait ShellRuntime {
     fn prepare_admission(
         &mut self,
         window_id: &str,
+        identity: &Identity,
         principal: PermissionPrincipal,
         request: &PermissionAdmissionRequest,
     ) -> Option<PermissionAdmission>;
@@ -73,10 +75,11 @@ impl ShellRuntime for Runtime {
     fn prepare_admission(
         &mut self,
         window_id: &str,
+        identity: &Identity,
         principal: PermissionPrincipal,
         request: &PermissionAdmissionRequest,
     ) -> Option<PermissionAdmission> {
-        Runtime::prepare_admission(self, window_id, principal, request)
+        Runtime::prepare_admission_for(self, window_id, identity, principal, request)
     }
 
     fn cancel_admission(&mut self, window_id: &str, admission: &PermissionAdmission) {
@@ -132,5 +135,58 @@ impl ShellRuntime for Runtime {
 
     fn destroy(&mut self) {
         Runtime::destroy(self);
+    }
+}
+
+/// Runtime support for event loops that display launch prompts asynchronously.
+///
+/// The runtime retains the authenticated identity and the exact operation
+/// scopes. A ticket must only be settled on the runtime that issued it.
+pub trait AdmissionRuntime: ShellRuntime {
+    /// Start a launch decision. This must not block waiting for the user.
+    fn begin_document_admission(
+        &mut self,
+        window_id: &str,
+        identity: &Identity,
+        principal: PermissionPrincipal,
+        request: &PermissionAdmissionRequest,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>>;
+    /// Recheck a waiting prompt or collect a cancellation.
+    fn poll_document_admission(
+        &mut self,
+        ticket: DocumentAdmissionTicket,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>>;
+    /// Return a host decision for the existing runtime-owned prompt.
+    fn answer_document_admission(
+        &mut self,
+        ticket: DocumentAdmissionTicket,
+        answer: ApprovalAnswer,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>>;
+}
+
+impl AdmissionRuntime for Runtime {
+    fn begin_document_admission(
+        &mut self,
+        window_id: &str,
+        identity: &Identity,
+        principal: PermissionPrincipal,
+        request: &PermissionAdmissionRequest,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        Runtime::begin_document_admission(self, window_id, identity, principal, request)
+    }
+
+    fn poll_document_admission(
+        &mut self,
+        ticket: DocumentAdmissionTicket,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        Runtime::poll_document_admission(self, ticket)
+    }
+
+    fn answer_document_admission(
+        &mut self,
+        ticket: DocumentAdmissionTicket,
+        answer: ApprovalAnswer,
+    ) -> Option<AdmissionProgress<DocumentAdmissionTicket>> {
+        Runtime::answer_document_admission(self, ticket, answer)
     }
 }

@@ -209,7 +209,10 @@ fn invalid_handoffs_revoke_only_their_own_mount_and_release_the_slot() {
     bridge.destroy();
     bridge.destroy();
     assert!(bridge.runtime().is_destroyed());
-    assert_eq!(events.try_recv().unwrap().reason, NappletRevocationReason::Host);
+    assert_eq!(
+        events.try_recv().unwrap().reason,
+        NappletRevocationReason::Host
+    );
     assert!(events.try_recv().is_err());
     assert!(!bridge.accept_hello(last));
     assert_eq!(
@@ -279,4 +282,36 @@ fn blocking_at_prepare_handoff_or_after_hello_prevents_use() {
     assert!(!bridge.is_bound(id));
     assert!(bridge.drain_deliveries().is_empty());
     assert!(!bridge.runtime().session_registry().is_registered("a"));
+}
+
+#[test]
+fn disconnected_native_worker_retires_pending_and_committed_mounts() {
+    let (send, events) = channel();
+    let worker = kehto_shell::start_runtime_worker(Runtime::default(), Default::default()).unwrap();
+    let mut bridge = ShellBridge::with_options(
+        worker,
+        ShellBridgeOptions {
+            on_napplet_revoked: Some(Box::new(move |event| send.send(event).unwrap())),
+            ..Default::default()
+        },
+    );
+    let doc = artifact("theme");
+    let bound = bridge
+        .prepare_napplet("a", &doc, ["theme"])
+        .unwrap()
+        .frame_id;
+    let pending = bridge
+        .prepare_napplet("b", &doc, ["theme"])
+        .unwrap()
+        .frame_id;
+    assert!(bridge.accept_hello(bound));
+    assert_eq!(bridge.runtime_placement(), RuntimePlacement::Worker);
+    bridge.runtime().terminate();
+    assert!(bridge.drain_deliveries().is_empty());
+    assert_eq!(bridge.origin_registry().frame_ids().count(), 0);
+    for id in [bound, pending] {
+        let retired = events.try_recv().unwrap();
+        assert_eq!(retired.frame_id, id);
+        assert_eq!(retired.reason, NappletRevocationReason::RuntimeWorkerFailed);
+    }
 }
