@@ -3,14 +3,20 @@
 //! The service owns routing and retirement. Hosts choose their decoder,
 //! resource policy, native controls, and whether to support shell playback.
 
+mod browser;
 mod handle;
 mod opening;
 mod playback;
+mod player;
 mod session;
+mod stream;
 mod types;
 
+pub use browser::*;
 pub use handle::*;
 pub use playback::*;
+pub use player::*;
+pub use stream::*;
 pub use types::*;
 
 use crate::approval::{approval_failure, resource};

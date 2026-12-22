@@ -537,3 +537,14 @@ fn decoder_events_before_open_have_no_session_authority() {
     dispatch(&mut service, "editor", create("napplet"));
     assert!(drain(&mut service).is_empty());
 }
+
+#[test]
+fn closing_an_inactive_window_discards_its_queued_host_commands() {
+    let mut service = create_media_service(MediaServiceOptions::default());
+    dispatch(&mut service, "editor", create("napplet"));
+    dispatch(&mut service, "reader", create("napplet"));
+    assert!(service.command("tune", MediaPlaybackCommand::new(MediaAction::Play, None)));
+    service.on_window_destroyed("editor");
+    assert!(drain(&mut service).is_empty());
+    assert_eq!(service.get_sessions()[0].window_id, "reader");
+}

@@ -157,7 +157,7 @@ fn controls_and_warning_appear_only_at_the_correct_lifetime_boundaries() {
     let controls = json!({"type":"notify.controls","controls":["badges","channels"]});
     assert_eq!(
         dispatch(&mut service, "chat", bad.clone()),
-        [controls.clone()]
+        std::slice::from_ref(&controls)
     );
     assert!(dispatch(&mut service, "chat", bad.clone()).is_empty());
     for count in [

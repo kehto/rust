@@ -6,6 +6,7 @@ mod config;
 mod identity;
 mod keys;
 mod media;
+mod media_browser;
 mod notification;
 mod notify;
 mod theme;
