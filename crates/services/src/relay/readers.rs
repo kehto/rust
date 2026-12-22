@@ -17,6 +17,7 @@ use serde_json::Value;
 use super::{
     RelayDelivery,
     delivery::{BUFFER_LIMIT, DeliveryQueue},
+    discovery::Discovery,
     outbox_types::*,
     router::{POLICY_DENIED, RelayPoolOutboxRouterOptions, TIMEOUT, UNAVAILABLE, authors},
 };
@@ -33,6 +34,8 @@ impl Observation {
 }
 
 pub(super) struct OutboxReader {
+    pub discovery: Option<Discovery>,
+    attempted: HashSet<String>,
     queue: Option<DeliveryQueue<(String, RelayDelivery)>>,
     handles: BTreeMap<String, RelaySubscriptionHandle>,
     eosed: HashSet<String>,
@@ -58,44 +61,11 @@ impl OutboxReader {
         signal: ApprovalSignal,
     ) -> Self {
         let start = Instant::now();
-        let queue = DeliveryQueue::new();
-        let mut handles = BTreeMap::new();
-        let mut incomplete = plan.partial || !plan.missing_authors.is_empty();
-        let origin = match plan.source {
-            OutboxRelaySource::Fallback => OutboxRelayOrigin::Fallback,
-            OutboxRelaySource::Nip65 => OutboxRelayOrigin::Nip65,
-            _ => OutboxRelayOrigin::Hint,
-        };
-        let default_route = (origin, authors(filters, &options.authors));
-        if !signal.aborted() && host.relay_pool.is_available() {
-            for url in &plan.relays {
-                if signal.aborted() || handles.contains_key(url) {
-                    continue;
-                }
-                if !host.allowed(url) {
-                    incomplete = true;
-                    continue;
-                }
-                let (origin, owners) = plan.routing.get(url).unwrap_or(&default_route);
-                let source = url.clone();
-                let callback = queue.callback(move |item| (source.clone(), item));
-                match host.relay_pool.subscribe(
-                    filters,
-                    std::slice::from_ref(url),
-                    callback,
-                    *origin,
-                    owners,
-                ) {
-                    Ok(handle) => {
-                        handles.insert(url.clone(), handle);
-                    }
-                    Err(_) => incomplete = true,
-                }
-            }
-        }
-        Self {
-            queue: Some(queue),
-            handles,
+        let mut reader = Self {
+            queue: Some(DeliveryQueue::new(None)),
+            discovery: None,
+            attempted: HashSet::new(),
+            handles: BTreeMap::new(),
             eosed: HashSet::new(),
             signal,
             filters: filters.to_owned(),
@@ -106,18 +76,79 @@ impl OutboxReader {
             backfilled: 0,
             live_ids: HashSet::new(),
             observations: IndexMap::new(),
-            incomplete,
+            incomplete: false,
             settled: None,
+        };
+        reader.attach(host, plan, &authors(filters, &options.authors));
+        reader
+    }
+
+    fn attach(
+        &mut self,
+        host: &mut RelayPoolOutboxRouterOptions,
+        plan: &OutboxRelayPlan,
+        owners: &[String],
+    ) {
+        self.incomplete |= plan.partial || !plan.missing_authors.is_empty();
+        let origin = match plan.source {
+            OutboxRelaySource::Fallback => OutboxRelayOrigin::Fallback,
+            OutboxRelaySource::Nip65 => OutboxRelayOrigin::Nip65,
+            _ => OutboxRelayOrigin::Hint,
+        };
+        let default_route = (origin, owners.to_owned());
+        if let Some(queue) = &self.queue
+            && !self.signal.aborted()
+            && host.relay_pool.is_available()
+        {
+            for url in &plan.relays {
+                if self.signal.aborted() || !self.attempted.insert(url.clone()) {
+                    continue;
+                }
+                if !host.allowed(url) {
+                    self.incomplete = true;
+                    continue;
+                }
+                let (origin, owners) = plan.routing.get(url).unwrap_or(&default_route);
+                let source = url.clone();
+                let callback = queue.callback(move |item| (source.clone(), item));
+                match host.relay_pool.subscribe(
+                    &self.filters,
+                    std::slice::from_ref(url),
+                    callback,
+                    *origin,
+                    owners,
+                ) {
+                    Ok(handle) => {
+                        self.handles.insert(url.clone(), handle);
+                    }
+                    Err(_) => self.incomplete = true,
+                }
+            }
+        }
+    }
+
+    fn discover(&mut self) {
+        if let Some(mut pending) = self.discovery.take() {
+            match pending.poll() {
+                None => self.discovery = Some(pending),
+                Some(Err(_)) => self.incomplete = true,
+                Some(Ok(mut plan)) => {
+                    plan.relays
+                        .retain(|url| plan.routing[url].0 == OutboxRelayOrigin::Nip65);
+                    self.attach(&mut pending.router.host(), &plan, &[]);
+                }
+            }
         }
     }
 
     fn release(&mut self) {
         self.queue = None;
+        self.discovery = None;
         self.handles.clear();
     }
 
     fn exhausted(&self) -> bool {
-        self.handles.keys().all(|url| self.eosed.contains(url))
+        self.discovery.is_none() && self.handles.keys().all(|url| self.eosed.contains(url))
     }
 
     fn overflowed(&self) -> bool {
@@ -125,6 +156,14 @@ impl OutboxReader {
     }
 
     fn poll_ready(&mut self, live: bool, sink: &mut dyn FnMut(Value)) {
+        // Do not call a host waker while discovery holds the router lock.
+        if let Some(queue) = &self.queue {
+            queue.pause_wakes();
+        }
+        self.discover();
+        if let Some(queue) = &self.queue {
+            queue.begin_drain();
+        }
         for _ in 0..BUFFER_LIMIT {
             if self.signal.aborted() || (!live && self.exhausted()) {
                 return;
@@ -253,7 +292,7 @@ impl OutboxRouterSubscription for OutboxReader {
             POLICY_DENIED
         } else if self.overflowed() {
             "relay queue full"
-        } else if self.handles.is_empty() {
+        } else if self.handles.is_empty() && self.discovery.is_none() {
             UNAVAILABLE
         } else {
             return;

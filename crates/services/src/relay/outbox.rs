@@ -68,6 +68,7 @@ pub struct OutboxService {
     options: OutboxServiceOptions,
     runtime: Option<ServiceRuntimeContext>,
     reads: BTreeMap<(String, String, bool), ActiveRead>,
+    planning: BTreeMap<(String, String, bool), PendingRead>,
     warning: LegacyWarning,
 }
 
@@ -85,6 +86,7 @@ pub fn create_outbox_service(options: OutboxServiceOptions) -> OutboxService {
         options,
         runtime: None,
         reads: BTreeMap::new(),
+        planning: BTreeMap::new(),
         warning: LegacyWarning::new(),
     }
 }
@@ -150,229 +152,14 @@ impl<'a> Scoped<'a> {
     }
 }
 
-struct ActiveRead {
-    endpoint: Option<ServiceEndpoint>,
-    signal: ApprovalSignal,
-    reader: Reader,
-}
-
-enum Reader {
-    Query {
-        stream: Box<dyn OutboxQueryStream>,
-        event_id: Option<String>,
-        partial: bool,
-    },
-    Live(Box<dyn OutboxRouterSubscription>),
-}
-
-impl Drop for ActiveRead {
-    fn drop(&mut self) {
-        self.signal.cancel();
-        match &mut self.reader {
-            Reader::Query { stream, .. } => {
-                stream.close();
-            }
-            Reader::Live(subscription) => subscription.close(),
-        }
-    }
-}
-
-struct ProjectedSubscription<'a> {
-    sub_id: &'a str,
-    send: &'a mut dyn FnMut(Value),
-    done: bool,
-}
-
-impl OutboxSubscriptionSink for ProjectedSubscription<'_> {
-    fn event(&mut self, result: Value) {
-        if !self.done {
-            (self.send)(json!({"type":"outbox.event","subId":self.sub_id,"result":result}));
-        }
-    }
-    fn closed(&mut self, reason: Option<&str>) {
-        if !self.done {
-            self.done = true;
-            (self.send)(closed(self.sub_id, reason));
-        }
-    }
-}
-
-impl ActiveRead {
-    fn poll(&mut self, id: &str, send: &mut dyn FnMut(Value)) -> bool {
-        if self.signal.aborted() {
-            return false;
-        }
-        match &mut self.reader {
-            Reader::Live(sub) => {
-                let mut sink = ProjectedSubscription {
-                    sub_id: id,
-                    send,
-                    done: false,
-                };
-                sub.poll(&mut sink);
-                !sink.done
-            }
-            Reader::Query {
-                stream,
-                event_id,
-                partial,
-            } => {
-                let Some(mut result) = stream.poll(&mut |_| {}) else {
-                    return true;
-                };
-                if !self.signal.aborted() {
-                    result.incomplete |= *partial;
-                    send(read_result(id, event_id.as_deref(), result));
-                }
-                false
-            }
-        }
-    }
-
-    fn drain(&mut self, window: &str, id: &str, send: &mut dyn FnMut(&str, Value)) -> bool {
-        let Some(endpoint) = self.endpoint.clone() else {
-            return self.poll(id, &mut |v| send(window, v));
-        };
-        if !endpoint.is_current() {
-            return false;
-        }
-        let live = matches!(self.reader, Reader::Live(_));
-        self.poll(id, &mut |v| {
-            if live {
-                endpoint.push(v);
-            } else {
-                endpoint.reply(v);
-            }
-        })
-    }
-}
-
-fn network_error(error: String) -> OutboxResult {
-    let reason = if error == TIMEOUT {
-        TIMEOUT
-    } else {
-        UNAVAILABLE
-    };
-    OutboxResult::failure(reason, true)
-}
-
-fn start_read(
-    router: &mut dyn OutboxRouter,
-    scope: Option<Scoped<'_>>,
-    window: &str,
-    kind: &str,
-    request: ReadRequest,
-) -> Result<(Reader, ApprovalSignal), OutboxResult> {
-    let ReadRequest {
-        filters,
-        options,
-        event_id,
-    } = request;
-    let live = kind == SUBSCRIBE;
-    let Some(scope) = scope else {
-        let reader = if live {
-            Reader::Live(
-                router
-                    .subscribe(&filters, &options)
-                    .map_err(network_error)?,
-            )
-        } else {
-            Reader::Query {
-                stream: router
-                    .query_stream(&filters, &options)
-                    .map_err(network_error)?,
-                event_id,
-                partial: false,
-            }
-        };
-        return Ok((reader, ApprovalSignal::default()));
-    };
-    let plan = router
-        .plan_read(&filters, &options)
-        .map_err(network_error)?;
-    let plan = scope
-        .capture(plan)
-        .map_err(|_| OutboxResult::failure(UNAVAILABLE, true))?;
-    let signal = scope
-        .approve(window, kind, &plan)
-        .map_err(|why| OutboxResult::failure(why, false))?;
-    let reader = if live {
-        Reader::Live(
-            router
-                .subscribe_with_plan(&filters, &options, &plan, signal.clone())
-                .map_err(network_error)?,
-        )
-    } else {
-        let stream = router
-            .query_with_plan(&filters, &options, &plan, signal.clone())
-            .map_err(network_error)?;
-        Reader::Query {
-            stream,
-            event_id,
-            partial: plan.partial,
-        }
-    };
-    Ok((reader, signal))
-}
+mod reads;
+use reads::{ActiveRead, PendingRead};
 
 impl OutboxService {
     /// Capture the host-only execution warning, issued at most once per service.
     pub fn with_warning_sink(mut self, sink: impl FnMut(&str) + Send + 'static) -> Self {
         self.warning = self.warning.with_sink(sink);
         self
-    }
-
-    fn read(
-        &mut self,
-        window: &str,
-        msg: &Value,
-        kind: &str,
-        id: &str,
-        send: &mut dyn FnMut(Value),
-    ) {
-        let live = kind == SUBSCRIBE;
-        let key = (window.to_owned(), id.to_owned(), live);
-        self.reads.remove(&key);
-        let scope = Scoped::new(self.runtime.as_ref());
-        let request = guard_hints(msg, scope.is_some()).and_then(|_| ReadRequest::parse(msg));
-        let request = match request {
-            Ok(request) => request,
-            Err(error) => {
-                send(rejected(kind, id, error));
-                return;
-            }
-        };
-        if scope.is_none() {
-            self.warning.warn_once(LEGACY);
-        }
-        let mut selected = self
-            .options
-            .select(window, self.runtime.as_ref(), kind == QUERY);
-        let router = selected.as_deref_mut().unwrap_or(&mut *self.options.router);
-        let (reader, signal) = match start_read(router, scope, window, kind, request) {
-            Ok(active) => active,
-            Err(result) => {
-                if live {
-                    send(closed(id, result.error.as_deref()));
-                } else {
-                    send(read_result(
-                        id,
-                        msg["eventId"].as_str().filter(|_| kind != "outbox.query"),
-                        result,
-                    ));
-                }
-                return;
-            }
-        };
-        let endpoint = self.runtime.as_ref().and_then(|ctx| ctx.endpoint(window));
-        let mut active = ActiveRead {
-            endpoint,
-            reader,
-            signal,
-        };
-        if active.poll(id, send) {
-            self.reads.insert(key, active);
-        }
     }
 
     fn publish(&mut self, window: &str, msg: &Value) -> Result<OutboxPublishResult, String> {
@@ -409,8 +196,9 @@ impl ServiceHandler for OutboxService {
             }
             "outbox.close" => {
                 if let Some(sub_id) = msg["subId"].as_str() {
-                    self.reads
-                        .remove(&(window.to_owned(), sub_id.to_owned(), true));
+                    let key = (window.to_owned(), sub_id.to_owned(), true);
+                    self.reads.remove(&key);
+                    self.planning.remove(&key);
                     send(closed(sub_id, None));
                 }
             }
@@ -437,11 +225,13 @@ impl ServiceHandler for OutboxService {
         self.runtime = Some(context);
     }
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        self.poll_plans();
         self.reads
             .retain(|(window, id, _), read| read.drain(window, id, send));
     }
     fn on_window_destroyed(&mut self, window: &str) {
         self.reads.retain(|(key, _, _), _| key != window);
+        self.planning.retain(|(key, _, _), _| key != window);
     }
     fn on_capability_revoked(&mut self, window: &str, capability: Option<&str>) {
         if matches!(capability, None | Some("outbox:read")) {
@@ -450,6 +240,7 @@ impl ServiceHandler for OutboxService {
     }
     fn on_unregistered(&mut self) {
         self.reads.clear();
+        self.planning.clear();
         self.runtime = None;
     }
 }

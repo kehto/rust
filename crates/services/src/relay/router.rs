@@ -4,7 +4,10 @@ use indexmap::{IndexMap, IndexSet};
 use kehto_nip::NostrEvent;
 use kehto_runtime::ApprovalSignal;
 use serde_json::Value;
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex, MutexGuard},
+};
 
 use super::{
     OUTBOX_RELAY_ORIGIN_BUDGET, default_relay_allowed, outbox_types::*, parse_relay_url,
@@ -22,6 +25,10 @@ pub struct RelayPoolOutboxRouterOptions {
     pub relay_pool: Box<dyn OutboxRelayPool>,
     /// Read a host-owned index. Return promptly, with missing entries for unknown authors.
     pub load_relay_lists: RelayListLoader,
+    /// Optional deferred NIP-65 index for queries and subscriptions. Return
+    /// promptly and send one result. Publishing and diagnostic resolution
+    /// consult the synchronous index. Keep it current when lookups finish.
+    pub load_relay_lists_async: Option<RelayListLoaderAsync>,
     /// Host-configured relays for missing lists. Never replace a required inbox.
     pub fallback_relays: Vec<String>,
     /// Sign a template exactly once. Omission disables publishing.
@@ -50,6 +57,7 @@ impl RelayPoolOutboxRouterOptions {
         Self {
             relay_pool: Box::new(relay_pool),
             load_relay_lists: Box::new(load_relay_lists),
+            load_relay_lists_async: None,
             fallback_relays,
             sign_event: None,
             get_signer_pubkey: None,
@@ -71,7 +79,14 @@ impl RelayPoolOutboxRouterOptions {
 }
 
 /// Concrete [`OutboxRouter`] with independent planning and execution.
-pub struct RelayPoolOutboxRouter(RelayPoolOutboxRouterOptions);
+pub struct RelayPoolOutboxRouter(pub(super) Arc<Mutex<RelayPoolOutboxRouterOptions>>);
+impl RelayPoolOutboxRouter {
+    pub(super) fn host(&self) -> MutexGuard<'_, RelayPoolOutboxRouterOptions> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
 
 /// Create a router with a host-supplied NIP-65 index.
 ///
@@ -87,7 +102,7 @@ pub struct RelayPoolOutboxRouter(RelayPoolOutboxRouterOptions);
 pub fn create_relay_pool_outbox_router(
     options: RelayPoolOutboxRouterOptions,
 ) -> RelayPoolOutboxRouter {
-    RelayPoolOutboxRouter(options)
+    RelayPoolOutboxRouter(Arc::new(Mutex::new(options)))
 }
 
 pub(super) fn authors(filters: &[Value], hints: &[String]) -> Vec<String> {
@@ -103,13 +118,13 @@ pub(super) fn authors(filters: &[Value], hints: &[String]) -> Vec<String> {
         .collect()
 }
 
-impl RelayPoolOutboxRouter {
-    fn lookup(&mut self, keys: &[String]) -> BTreeMap<String, RelayListEntry> {
+impl RelayPoolOutboxRouterOptions {
+    pub(super) fn lookup(&mut self, keys: &[String]) -> BTreeMap<String, RelayListEntry> {
         if keys.is_empty() {
             return BTreeMap::new();
         }
         // Discovery failure is missing data, never a policy decision.
-        (self.0.load_relay_lists)(keys).unwrap_or_default()
+        (self.load_relay_lists)(keys).unwrap_or_default()
     }
 
     fn discover(
@@ -119,6 +134,16 @@ impl RelayPoolOutboxRouter {
         hints: &[String],
     ) -> OutboxRelayPlan {
         let lists = self.lookup(keys);
+        self.resolve(&lists, keys, direction, hints)
+    }
+
+    pub(super) fn resolve(
+        &self,
+        lists: &BTreeMap<String, RelayListEntry>,
+        keys: &[String],
+        direction: OutboxDirection,
+        hints: &[String],
+    ) -> OutboxRelayPlan {
         let mut candidates = IndexMap::<String, IndexSet<String>>::new();
         let mut plan = OutboxRelayPlan::default();
         for key in keys {
@@ -132,7 +157,7 @@ impl RelayPoolOutboxRouter {
             };
             for url in urls {
                 // Keep malformed URLs as lost-author evidence for the budget calculation.
-                if parse_relay_url(url).is_none() || self.0.allowed(url) {
+                if parse_relay_url(url).is_none() || self.allowed(url) {
                     candidates
                         .entry(url.clone())
                         .or_default()
@@ -145,12 +170,7 @@ impl RelayPoolOutboxRouter {
             plan.source = OutboxRelaySource::Nip65;
         } else {
             candidates.clear();
-            for url in self
-                .0
-                .fallback_relays
-                .iter()
-                .filter(|url| self.0.allowed(url))
-            {
+            for url in self.fallback_relays.iter().filter(|url| self.allowed(url)) {
                 candidates.insert(url.clone(), IndexSet::new());
                 plan.routing
                     .insert(url.clone(), (OutboxRelayOrigin::Fallback, keys.to_owned()));
@@ -159,12 +179,12 @@ impl RelayPoolOutboxRouter {
                 plan.source = OutboxRelaySource::Fallback;
             }
         }
-        for url in hints.iter().filter(|url| self.0.allowed(url)) {
+        for url in hints.iter().filter(|url| self.allowed(url)) {
             candidates.entry(url.clone()).or_default();
             plan.routing
                 .insert(url.clone(), (OutboxRelayOrigin::Hint, keys.to_owned()));
         }
-        let selected = select_read_relays(&candidates, self.0.max_relay_origins);
+        let selected = select_read_relays(&candidates, self.max_relay_origins);
         plan.relays = selected.relays;
         plan.partial = selected.partial;
         if plan.relays.is_empty() {
@@ -198,10 +218,9 @@ impl RelayPoolOutboxRouter {
                 self.require(urls, &mut targets)?;
             } else if allow_fallback {
                 targets.extend(
-                    self.0
-                        .fallback_relays
+                    self.fallback_relays
                         .iter()
-                        .filter(|url| self.0.allowed(url))
+                        .filter(|url| self.allowed(url))
                         .cloned(),
                 );
             }
@@ -220,7 +239,7 @@ impl RelayPoolOutboxRouter {
             options
                 .relays
                 .iter()
-                .filter(|url| self.0.allowed(url))
+                .filter(|url| self.allowed(url))
                 .cloned(),
         );
         Ok(OutboxRelayPlan {
@@ -235,7 +254,7 @@ impl RelayPoolOutboxRouter {
         if urls.is_empty() {
             return Err(UNAVAILABLE.into());
         }
-        let mut allowed = urls.iter().filter(|url| self.0.allowed(url)).peekable();
+        let mut allowed = urls.iter().filter(|url| self.allowed(url)).peekable();
         if allowed.peek().is_none() {
             return Err(POLICY_DENIED.into());
         }
@@ -244,7 +263,7 @@ impl RelayPoolOutboxRouter {
     }
 
     fn sign(&mut self, template: &Value) -> Result<Value, String> {
-        let signer = self.0.sign_event.as_mut().ok_or(PUBLISH_DENIED)?;
+        let signer = self.sign_event.as_mut().ok_or(PUBLISH_DENIED)?;
         let signed = signer(template)?;
         if !signed["pubkey"].is_string() || !signed["id"].is_string() {
             return Err(PUBLISH_DENIED.into());
@@ -266,7 +285,7 @@ impl RelayPoolOutboxRouter {
             result.error = Some("signing identity changed".into());
             return result;
         }
-        let statuses = match self.0.relay_pool.publish(&event, &plan.relays) {
+        let statuses = match self.relay_pool.publish(&event, &plan.relays) {
             Ok(statuses) => statuses,
             Err(error) => {
                 result.error = Some(publish_failure(&error).into());
@@ -308,7 +327,7 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         } else {
             authors(&[], &target.authors)
         };
-        Ok(self.discover(&keys, target.direction, &[]))
+        Ok(self.host().discover(&keys, target.direction, &[]))
     }
 
     fn plan_read(
@@ -316,11 +335,36 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         filters: &[Value],
         options: &OutboxQueryOptions,
     ) -> Result<OutboxRelayPlan, String> {
-        Ok(self.discover(
+        Ok(self.host().discover(
             &authors(filters, &options.authors),
             OutboxDirection::Read,
             &options.relays,
         ))
+    }
+
+    fn plan_read_async(
+        &mut self,
+        filters: &[Value],
+        options: &OutboxQueryOptions,
+    ) -> Option<OutboxReadPlanPoller> {
+        let mut pending = self.begin_discovery(&authors(filters, &options.authors), options)?;
+        Some(Box::new(move || pending.poll()))
+    }
+
+    fn query_stream(
+        &mut self,
+        filters: &[Value],
+        options: &OutboxQueryOptions,
+    ) -> Result<Box<dyn OutboxQueryStream>, String> {
+        Ok(Box::new(self.direct(filters, options, false)))
+    }
+
+    fn subscribe(
+        &mut self,
+        filters: &[Value],
+        options: &OutboxSubscribeOptions,
+    ) -> Result<Box<dyn OutboxRouterSubscription>, String> {
+        Ok(Box::new(self.direct(filters, options, true)))
     }
 
     fn query_with_plan(
@@ -331,7 +375,7 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         signal: ApprovalSignal,
     ) -> Result<Box<dyn OutboxQueryStream>, String> {
         Ok(Box::new(OutboxReader::open(
-            &mut self.0,
+            &mut self.host(),
             filters,
             options,
             plan,
@@ -347,7 +391,7 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         signal: ApprovalSignal,
     ) -> Result<Box<dyn OutboxRouterSubscription>, String> {
         Ok(Box::new(OutboxReader::open(
-            &mut self.0,
+            &mut self.host(),
             filters,
             options,
             plan,
@@ -356,9 +400,10 @@ impl OutboxRouter for RelayPoolOutboxRouter {
     }
 
     fn plan_publish(&mut self, options: &OutboxPublishOptions) -> Result<OutboxRelayPlan, String> {
-        let signer = self.0.get_signer_pubkey.as_mut().ok_or(PUBLISH_DENIED)?;
+        let mut host = self.host();
+        let signer = host.get_signer_pubkey.as_mut().ok_or(PUBLISH_DENIED)?;
         let key = signer()?;
-        self.publish_targets(&key, options, true)
+        host.publish_targets(&key, options, true)
     }
 
     fn publish_with_plan(
@@ -367,14 +412,15 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         plan: &OutboxRelayPlan,
         signal: &ApprovalSignal,
     ) -> Result<OutboxPublishResult, String> {
+        let mut host = self.host();
         let failure = |reason: &str| Ok(OutboxPublishResult::failure(reason));
         if signal.aborted() {
             return failure(POLICY_DENIED);
         }
-        if plan.relays.is_empty() || !self.0.relay_pool.is_available() {
+        if plan.relays.is_empty() || !host.relay_pool.is_available() {
             return failure(UNAVAILABLE);
         }
-        if plan.relays.iter().any(|url| !self.0.allowed(url))
+        if plan.relays.iter().any(|url| !host.allowed(url))
             || plan
                 .required_relays
                 .iter()
@@ -382,13 +428,13 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         {
             return failure(POLICY_DENIED);
         }
-        let Ok(event) = self.sign(template) else {
+        let Ok(event) = host.sign(template) else {
             return failure(PUBLISH_DENIED);
         };
         if signal.aborted() {
             return failure(POLICY_DENIED);
         }
-        Ok(self.dispatch(event, plan))
+        Ok(host.dispatch(event, plan))
     }
 
     fn publish(
@@ -396,18 +442,19 @@ impl OutboxRouter for RelayPoolOutboxRouter {
         template: &Value,
         options: &OutboxPublishOptions,
     ) -> Result<OutboxPublishResult, String> {
+        let mut host = self.host();
         // Trusted direct callers can supply only a signer. The service uses
         // plan_publish and publish_with_plan whenever scoped approval is active.
-        if !self.0.relay_pool.is_available() {
+        if !host.relay_pool.is_available() {
             return Ok(OutboxPublishResult::failure(UNAVAILABLE));
         }
-        let event = match self.sign(template) {
+        let event = match host.sign(template) {
             Ok(event) => event,
             Err(reason) => return Ok(OutboxPublishResult::failure(&reason)),
         };
         let key = event["pubkey"].as_str().unwrap_or_default();
-        match self.publish_targets(key, options, false) {
-            Ok(plan) if !plan.relays.is_empty() => Ok(self.dispatch(event, &plan)),
+        match host.publish_targets(key, options, false) {
+            Ok(plan) if !plan.relays.is_empty() => Ok(host.dispatch(event, &plan)),
             result => {
                 let reason = result.err().unwrap_or_else(|| UNAVAILABLE.to_owned());
                 Ok(OutboxPublishResult {

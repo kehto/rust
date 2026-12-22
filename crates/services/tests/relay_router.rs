@@ -11,7 +11,7 @@ use kehto_services::{
     OutboxDirection, OutboxEventOptions, OutboxPublishOptions, OutboxQueryOptions,
     OutboxRelayOrigin, OutboxRelayPlan, OutboxRelayPool, OutboxRelaySource, OutboxRouter,
     OutboxSubscriptionSink, OutboxTarget, RelayCallback, RelayDelivery, RelayListEntry,
-    RelayPoolOutboxRouterOptions, StreamingOutboxRouter, create_relay_pool_outbox_router,
+    RelayPoolOutboxRouterOptions, create_relay_pool_outbox_router,
 };
 use serde_json::{Value, json};
 

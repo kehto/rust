@@ -264,6 +264,16 @@ pub trait OutboxRelayPool: Send {
 pub type RelayListLoader =
     Box<dyn FnMut(&[String]) -> Result<BTreeMap<String, RelayListEntry>, String> + Send>;
 
+/// One deferred NIP-65 read. A closed receiver cancels the lookup.
+pub type RelayListReceiver =
+    std::sync::mpsc::Receiver<Result<BTreeMap<String, RelayListEntry>, String>>;
+
+/// Optional host-owned background read. Return `None` to use the synchronous index.
+pub type RelayListLoaderAsync = Box<dyn FnMut(&[String]) -> Option<RelayListReceiver> + Send>;
+
+/// Poll a pending relay plan without opening a subscription. Drop it to cancel.
+pub type OutboxReadPlanPoller = Box<dyn FnMut() -> Option<Result<OutboxRelayPlan, String>> + Send>;
+
 /// Host signer. Before returning, check that the user approved this template.
 pub type OutboxSigner = Box<dyn FnMut(&Value) -> Result<Value, String> + Send>;
 
@@ -312,6 +322,16 @@ pub trait OutboxRouter: Send {
         filters: &[Value],
         options: &OutboxQueryOptions,
     ) -> Result<OutboxRelayPlan, String>;
+
+    /// Delay read planning when the host needs time to resolve a NIP-65 index.
+    /// A scoped service approves the eventual snapshot before it opens any relays.
+    fn plan_read_async(
+        &mut self,
+        _filters: &[Value],
+        _options: &OutboxQueryOptions,
+    ) -> Option<OutboxReadPlanPoller> {
+        None
+    }
 
     /// Query only a fixed set of destinations, without rediscovery.
     fn query_with_plan(
@@ -389,10 +409,7 @@ pub trait OutboxRouter: Send {
         let plan = self.plan_publish(options)?;
         self.publish_with_plan(template, &plan, &ApprovalSignal::default())
     }
-}
 
-/// Incremental query convenience for trusted hosts that own their event loop.
-pub trait StreamingOutboxRouter: OutboxRouter {
     /// Begin collecting immediately. Poll and close the returned stream on the host's executor.
     fn query_stream(
         &mut self,
@@ -404,4 +421,5 @@ pub trait StreamingOutboxRouter: OutboxRouter {
     }
 }
 
-impl<T: OutboxRouter + ?Sized> StreamingOutboxRouter for T {}
+/// The streaming surface of the web package. Every Rust router supports it.
+pub use OutboxRouter as StreamingOutboxRouter;

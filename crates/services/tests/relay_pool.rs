@@ -407,3 +407,30 @@ fn runtime_adapter_works_as_a_service_without_a_second_transport() {
     let publish = json!({"type":"relay.publish","id":"p","event":event("a")});
     assert_eq!(handle(&mut service, "w", publish)[0]["ok"], true);
 }
+
+#[test]
+fn external_delivery_wakes_once_per_burst_and_retired_callbacks_go_quiet() {
+    use kehto_runtime::{Runtime, RuntimeAdapter, SessionEntry};
+    let (wake, woken) = std::sync::mpsc::channel();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || wake.send(()).unwrap())),
+        ..Default::default()
+    });
+    let host = Host::default();
+    runtime.register_service("relay", create_relay_pool_service(host.clone()));
+    runtime
+        .register_session(SessionEntry::new("w", "reader", "a".repeat(64)).with_domains(["relay"]));
+    assert!(runtime.handle_message("w", &subscribe("feed")).is_empty());
+    let callback = host.0.lock().unwrap().callbacks.remove(0);
+    assert!(callback(RelayDelivery::Eose));
+    assert!(callback(RelayDelivery::Eose));
+    assert_eq!(woken.try_iter().count(), 1);
+    let replies = runtime.poll();
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0].message["type"], "relay.eose");
+    assert!(callback(RelayDelivery::Eose));
+    assert_eq!(woken.try_iter().count(), 1);
+    runtime.unregister_service("relay");
+    assert!(!callback(RelayDelivery::Eose));
+    assert!(woken.try_recv().is_err());
+}

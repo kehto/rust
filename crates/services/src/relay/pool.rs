@@ -7,8 +7,9 @@ use std::{
 
 use indexmap::IndexSet;
 use kehto_runtime::{
-    RelayItem, RelayOperationPlan, RelayPoolAdapter, RelaySubscriptionHandle, ServiceDescriptor,
-    ServiceHandler, create_relay_event_result_with_hints, matches_any_filter,
+    DeliveryWaker, RelayItem, RelayOperationPlan, RelayPoolAdapter, RelaySubscriptionHandle,
+    ServiceDescriptor, ServiceHandler, ServiceRuntimeContext, create_relay_event_result_with_hints,
+    matches_any_filter,
 };
 use serde_json::{Value, json};
 
@@ -126,6 +127,7 @@ pub struct RelayPoolService {
     pool: Box<dyn RelayPoolServiceOptions>,
     cache: Option<Box<dyn CacheServiceOptions>>,
     timeout: Duration,
+    waker: Option<DeliveryWaker>,
     live: BTreeMap<(String, String), Reader>,
 }
 
@@ -146,6 +148,7 @@ pub fn create_relay_pool_service(
         cache: None,
         timeout: Duration::from_millis(EOSE_TIMEOUT_MS),
         live: BTreeMap::new(),
+        waker: None,
     }
 }
 
@@ -169,6 +172,7 @@ pub fn create_coordinated_relay(options: CoordinatedRelayOptions) -> RelayPoolSe
         cache: Some(options.cache),
         timeout: Duration::from_millis(options.eose_timeout_ms),
         live: BTreeMap::new(),
+        waker: None,
     }
 }
 
@@ -221,6 +225,7 @@ impl Reader {
         cache: &mut Option<Box<dyn CacheServiceOptions>>,
         send: &mut dyn FnMut(Value),
     ) -> bool {
+        self.queue.begin_drain();
         if self.queue.overflowed() {
             send(json!({"type":"relay.closed","subId":sub_id,"reason":"relay queue full"}));
             return false;
@@ -332,7 +337,7 @@ impl RelayPoolService {
             return;
         }
 
-        let queue = DeliveryQueue::new();
+        let queue = DeliveryQueue::new(self.waker.clone());
         let callback = queue.callback(std::convert::identity);
         let handle = self
             .pool
@@ -393,6 +398,10 @@ impl ServiceHandler for RelayPoolService {
             "relay-pool"
         };
         ServiceDescriptor::new(name, "1.0.0")
+    }
+
+    fn on_registered(&mut self, context: ServiceRuntimeContext) {
+        self.waker = context.delivery_waker();
     }
 
     fn plan_relay_operation(
@@ -463,5 +472,6 @@ impl ServiceHandler for RelayPoolService {
 
     fn on_unregistered(&mut self) {
         self.live.clear();
+        self.waker = None;
     }
 }

@@ -237,6 +237,8 @@ fn distinguishes_network_errors_from_approval_and_marks_trimmed_reads_partial() 
 #[test]
 fn trusted_router_convenience_drives_a_stream_without_changing_the_plan() {
     let mut router = Route::Normal;
+    let mut live = router.subscribe(&[json!({})], &Default::default()).unwrap();
+    live.close();
     let read = router.query(&[json!({})], &Default::default()).unwrap();
     assert_eq!(read, OutboxResult::default());
     let publish = router

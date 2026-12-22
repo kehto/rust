@@ -4,6 +4,7 @@ use std::sync::{
     mpsc::{self, Receiver, SyncSender, TrySendError},
 };
 
+use kehto_runtime::DeliveryWaker;
 use serde_json::Value;
 
 /// One observation from a relay transport. The host retains the socket and its credentials.
@@ -33,7 +34,8 @@ impl RelayDelivery {
 }
 
 /// A callback that can move to a transport thread or to the host's executor.
-/// Stop producing events when the callback returns false.
+/// Release transport locks before invoking this callback. It may wake the host
+/// event loop. Stop producing events when the callback returns false.
 pub type RelayCallback = Box<dyn Fn(RelayDelivery) -> bool + Send + Sync>;
 
 // One bounded receiver per generation. An old callback cannot enqueue into a
@@ -44,16 +46,29 @@ pub(super) struct DeliveryQueue<T> {
     sender: SyncSender<T>,
     receiver: Receiver<T>,
     overflow: Arc<AtomicBool>,
+    notified: Arc<AtomicBool>,
+    waker: Option<DeliveryWaker>,
 }
 
 impl<T: Send + 'static> DeliveryQueue<T> {
-    pub fn new() -> Self {
+    pub fn new(waker: Option<DeliveryWaker>) -> Self {
         let (sender, receiver) = mpsc::sync_channel(BUFFER_LIMIT);
         Self {
             sender,
             receiver,
             overflow: Arc::default(),
+            // Synchronous callbacks from subscribe are drained by the caller.
+            notified: Arc::new(AtomicBool::new(true)),
+            waker,
         }
+    }
+
+    pub fn begin_drain(&self) {
+        self.notified.store(false, Ordering::Release);
+    }
+
+    pub fn pause_wakes(&self) {
+        self.notified.store(true, Ordering::Release);
     }
 
     pub fn callback(
@@ -62,8 +77,18 @@ impl<T: Send + 'static> DeliveryQueue<T> {
     ) -> RelayCallback {
         let sender = self.sender.clone();
         let overflow = self.overflow.clone();
+        let notified = self.notified.clone();
+        let waker = self.waker.clone();
         Box::new(move |item| match sender.try_send(tag(item)) {
-            Ok(()) => true,
+            Ok(()) => {
+                if !notified.swap(true, Ordering::AcqRel)
+                    && let Some(wake) = &waker
+                {
+                    // Notification is best effort. The accepted item remains queued.
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| wake()));
+                }
+                true
+            }
             Err(TrySendError::Disconnected(_)) => false,
             Err(TrySendError::Full(_)) => {
                 overflow.store(true, Ordering::Release);

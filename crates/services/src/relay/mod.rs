@@ -51,3 +51,4 @@ mod readers;
 mod outbox;
 mod outbox_wire;
 pub use outbox::*;
+mod discovery;
