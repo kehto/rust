@@ -301,3 +301,6 @@ mod gamepad;
 
 #[path = "devices/serial.rs"]
 mod serial;
+
+#[path = "devices/ble.rs"]
+mod ble;

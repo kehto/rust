@@ -9,7 +9,7 @@ use super::session::{DeviceError, DeviceResult};
 use kehto_runtime::ServiceRuntimeContext;
 use serde_json::{Value, json};
 use std::sync::{
-    Arc,
+    Arc, OnceLock,
     atomic::{AtomicBool, Ordering},
 };
 use uuid::Uuid;
@@ -19,6 +19,7 @@ pub type BleServiceContext = DeviceContext;
 
 pub(super) struct Subscription {
     target: BleAttribute,
+    resolved: OnceLock<(Uuid, Uuid)>,
     active: Arc<AtomicBool>,
 }
 
@@ -33,6 +34,10 @@ impl DeviceContext {
             || !subscription.active.load(Ordering::Acquire)
             || !subscription.target.matches(service, characteristic)
             || data.len() > MAX_DEVICE_BYTES
+            || *subscription
+                .resolved
+                .get_or_init(|| (service, characteristic))
+                != (service, characteristic)
         {
             return false;
         }
@@ -113,6 +118,7 @@ fn set_notifications(
     if subscribe {
         context.subscription = Some(Arc::new(Subscription {
             target: target.clone(),
+            resolved: OnceLock::new(),
             active: active.clone(),
         }));
     }
