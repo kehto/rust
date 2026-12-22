@@ -111,6 +111,30 @@ fn try_servers(
             mismatched.push(base);
         }
     }
+    Err(no_matching_server(sha256_hex, &mismatched))
+}
+
+/// Async version of [`fetch_blob`]. Requests run in server order on the
+/// caller's executor. Cancellation follows the host transport's drop behavior.
+pub async fn fetch_blob_async<E>(
+    servers: &[String],
+    sha256_hex: &str,
+    mut fetch_bytes: impl AsyncFnMut(&str) -> Result<Vec<u8>, E>,
+) -> ResolutionResult<Vec<u8>> {
+    let mut mismatched = Vec::new();
+    for server in servers {
+        let base = server.strip_suffix('/').unwrap_or(server);
+        if let Ok(bytes) = fetch_bytes(&format!("{base}/{sha256_hex}")).await {
+            if verify_blob_hash(&bytes, sha256_hex) {
+                return Ok(bytes);
+            }
+            mismatched.push(base);
+        }
+    }
+    Err(no_matching_server(sha256_hex, &mismatched))
+}
+
+fn no_matching_server(sha256_hex: &str, mismatched: &[&str]) -> Error {
     let mut message = format!("no server served blob {sha256_hex}");
     if !mismatched.is_empty() {
         message.push_str(&format!(
@@ -118,7 +142,7 @@ fn try_servers(
             mismatched.join(", ")
         ));
     }
-    Err(Error::new(Code::BlobUnavailable, message))
+    Error::new(Code::BlobUnavailable, message)
 }
 
 /// Resolution inputs. The host resolves the event from a relay and controls
@@ -132,12 +156,24 @@ pub struct ResolveNappletOptions<'a, F> {
     pub cache: Option<&'a mut dyn NappletArtifactCache>,
 }
 
-impl<'a, F> ResolveNappletOptions<'a, F>
-where
-    F: FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
-{
+impl<'a, F> ResolveNappletOptions<'a, F> {
     /// Start a network-only resolution with a host-supplied fetcher.
-    pub fn new(event: &'a NostrEvent, fetch_blob: F) -> Self {
+    pub fn new(event: &'a NostrEvent, fetch_blob: F) -> Self
+    where
+        F: FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
+    {
+        Self {
+            event,
+            fetch_blob,
+            cache: None,
+        }
+    }
+
+    /// Build options for [`resolve_napplet_async`] with an async network callback.
+    pub fn new_async(event: &'a NostrEvent, fetch_blob: F) -> Self
+    where
+        F: AsyncFnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
+    {
         Self {
             event,
             fetch_blob,
@@ -279,6 +315,49 @@ fn resolve(
             Some(bytes) => bytes,
             None => {
                 let bytes = fetch_blob(&entry.sha256, &manifest.servers)?;
+                check_blob(&bytes, &entry.sha256, &entry.path)?;
+                bytes
+            }
+        };
+        files.insert(entry.path.clone(), bytes);
+    }
+    finish(event, manifest, files, cache)
+}
+
+/// Resolve a signed artifact with an asynchronous host fetcher. Just like
+/// [`resolve_napplet`], this verifies the signature before asking for bytes
+/// and checks every digest before publishing the result to the cache.
+/// Cache operations remain synchronous and should be short.
+///
+/// ```
+/// use kehto_nip::{NostrEvent, ResolveNappletOptions, fetch_blob_async, resolve_napplet_async};
+/// # async fn example(event: &NostrEvent) -> kehto_nip::ResolutionResult<()> {
+/// # async fn download(url: &str) -> Result<Vec<u8>, ()> { Err(()) }
+/// let options = ResolveNappletOptions::new_async(event, async |hash, servers| {
+///     fetch_blob_async(servers, hash, download).await
+/// });
+/// let artifact = resolve_napplet_async(options).await?;
+/// assert_eq!(artifact.event().id, event.id);
+/// # Ok(()) }
+/// ```
+pub async fn resolve_napplet_async<F>(
+    options: ResolveNappletOptions<'_, F>,
+) -> ResolutionResult<ResolvedNapplet>
+where
+    F: AsyncFnMut(&str, &[String]) -> ResolutionResult<Vec<u8>>,
+{
+    let ResolveNappletOptions {
+        event,
+        mut fetch_blob,
+        mut cache,
+    } = options;
+    let manifest = authenticate(event)?;
+    let mut files = IndexMap::new();
+    for entry in &manifest.paths {
+        let bytes = match cached_blob(&mut cache, &entry.sha256) {
+            Some(bytes) => bytes,
+            None => {
+                let bytes = fetch_blob(&entry.sha256, &manifest.servers).await?;
                 check_blob(&bytes, &entry.sha256, &entry.path)?;
                 bytes
             }
