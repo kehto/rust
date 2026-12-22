@@ -1,6 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "tests/parity"]
+members = ["crates/*", "examples/host-shell", "tests/parity"]
+
+[workspace.metadata.project]
+name = "Kehto Rust"
+description = "Composable Rust packages for hosting Nostr applets"
 
 [workspace.package]
 version = "0.1.0"
