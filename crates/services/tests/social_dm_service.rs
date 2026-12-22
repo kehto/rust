@@ -465,3 +465,29 @@ fn a_slow_window_keeps_bounded_live_queues() {
     rt.destroy_window("w");
     assert!(rt.drain_deliveries().is_empty());
 }
+#[test]
+fn asynchronous_dm_callbacks_wake_the_host_once_per_batch() {
+    let (wake, woken) = mpsc::channel();
+    let mut rt = create_runtime(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || wake.send(()).unwrap())),
+        ..Default::default()
+    });
+    let bridge = Bridge::default();
+    rt.register_session(SessionEntry::new("w", "chat", "a".repeat(64)).with_domains(["dm"]));
+    rt.register_service("dm", service(&bridge));
+    rt.handle_message("w", &json!({"type":"dm.subscribe","id":"s"}));
+    let _ = woken.try_iter().count();
+    let producer = bridge.clone();
+    std::thread::spawn(move || {
+        producer.emit(0, "thread");
+        producer.emit(0, "thread");
+    })
+    .join()
+    .unwrap();
+    assert_eq!(woken.try_iter().count(), 1);
+    assert_eq!(rt.drain_deliveries().len(), 2);
+    rt.destroy_window("w");
+    let _ = woken.try_iter().count();
+    bridge.emit(0, "thread");
+    assert!(woken.try_recv().is_err());
+}

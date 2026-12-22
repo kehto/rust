@@ -6,7 +6,11 @@ use kehto_runtime::{
     ApprovalSignal, ServiceDescriptor, ServiceEndpoint, ServiceHandler, ServiceRuntimeContext,
 };
 use serde_json::{Value, json};
-use std::sync::{Arc, mpsc};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+    mpsc,
+};
 
 const LEGACY: &str = "[FW-DM-LEGACY-001] Configure an approval-aware DM adapter with immutable relay planning. Legacy adapter execution is deprecated. Warning once per service instance.";
 const MAX_PENDING: usize = 1024;
@@ -39,11 +43,13 @@ struct Live {
     window: String,
     endpoint: Option<ServiceEndpoint>,
     pending: mpsc::Receiver<DmMessage>,
+    notified: Arc<AtomicBool>,
     signal: ApprovalSignal,
 }
 
 impl Live {
     fn drain(&self, id: &str, send: &mut dyn FnMut(Value)) {
+        self.notified.store(false, Ordering::Release);
         for message in self.pending.try_iter().take(MAX_PENDING) {
             if self.signal.aborted() {
                 break;
@@ -143,9 +149,20 @@ impl DmService {
         let (tx, pending) = mpsc::sync_channel(MAX_PENDING);
         let filter = request.clone();
         let signal = access.signal.clone();
+        // The first drain follows the subscribe acknowledgement. A later
+        // batch needs one host wake, including when a native provider calls in.
+        let notified = Arc::new(AtomicBool::new(true));
+        let queued = notified.clone();
+        let runtime = self.runtime.clone();
         let listener = Arc::new(move |message: DmMessage| {
-            if !signal.aborted() && filter.accepts(&message) && lower_hex(&message.sender_pubkey) {
-                let _ = tx.try_send(message);
+            if !signal.aborted()
+                && filter.accepts(&message)
+                && lower_hex(&message.sender_pubkey)
+                && tx.try_send(message).is_ok()
+                && !queued.swap(true, Ordering::AcqRel)
+                && let Some(runtime) = &runtime
+            {
+                runtime.wake();
             }
         });
         let result = self.options.adapter.subscribe_with_relays(
@@ -179,6 +196,7 @@ impl DmService {
                 window: window.into(),
                 endpoint,
                 pending,
+                notified,
                 signal: access.signal,
             },
         );
