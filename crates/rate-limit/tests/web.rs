@@ -57,3 +57,33 @@ fn replay_web_limiter() {
         }
     }
 }
+
+#[derive(Deserialize)]
+struct LegacyVectors {
+    persisted: String,
+    steps: Vec<LegacyStep>,
+}
+
+#[derive(Deserialize)]
+struct LegacyStep {
+    input: kehto_rate_limit::legacy::Observation,
+    result: kehto_rate_limit::legacy::EvaluateResult,
+}
+
+#[test]
+fn replay_web_legacy_settings_and_decisions() {
+    use kehto_rate_limit::legacy::{
+        create_state, default_config, deserialize, evaluate, serialize,
+    };
+    let raw: serde_json::Value = serde_json::from_str(include_str!("web.json")).unwrap();
+    let v: LegacyVectors = serde_json::from_value(raw["legacy"].clone()).unwrap();
+    let config = deserialize(&v.persisted);
+    assert_ne!(config, default_config());
+    assert_eq!(config, deserialize(&serialize(&config)));
+    let mut counters = create_state();
+    for step in v.steps {
+        let result = evaluate(&config, &counters, &step.input).unwrap();
+        assert_eq!(result, step.result);
+        counters = result.new_state;
+    }
+}

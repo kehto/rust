@@ -126,6 +126,12 @@ pub enum RateLimitError {
     InvalidConfig,
     /// An identity is empty, the clock is invalid or elapsed time is negative.
     InvalidObservation,
+    /// The legacy background multiplier must be finite and positive.
+    InvalidUnfocusedMultiplier,
+    /// The legacy startup window must be finite and nonnegative.
+    InvalidBurstWindow,
+    /// The legacy startup count is outside the safe integer range.
+    InvalidBurstLimit,
 }
 
 impl fmt::Display for RateLimitError {
@@ -135,6 +141,13 @@ impl fmt::Display for RateLimitError {
             Self::InvalidObservation => {
                 "Rate observations require a subject, operation, lifecycle and finite clock"
             }
+            Self::InvalidUnfocusedMultiplier => {
+                "unfocusedMultiplier must be a finite number above zero"
+            }
+            Self::InvalidBurstWindow => {
+                "burstGuard.windowMs must be a finite number of zero or more"
+            }
+            Self::InvalidBurstLimit => "burstGuard.maxOps must be a non-negative safe integer",
         })
     }
 }

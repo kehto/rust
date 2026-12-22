@@ -51,6 +51,38 @@ Retire a lifecycle when its endpoint closes. This releases its startup count.
 Opening the same applet in another frame leaves its spent operation tokens
 in effect. A clock rollback cannot refill the same interval twice.
 
+## Migrate stored behavioral rules
+
+Use the `legacy` module when a host still has web firewall settings. The adapter
+loads JSON on `load()` and writes it on `persist()`. Its counters stay in memory.
+Malformed settings restore the defaults. Storage writes are best effort.
+
+```rust
+use kehto_rate_limit::legacy::{Action, Decision, Observation, RateLimit, create_firewall_state};
+
+fn main() -> Result<(), kehto_rate_limit::RateLimitError> {
+    let mut adapter = create_firewall_state(None);
+    adapter.set_rate_limit("chat", "relay:write", RateLimit {
+        capacity: 1.0,
+        window_ms: 5_000.0,
+        action: Action::Block,
+    });
+    let event = Observation {
+        napplet: "chat".into(), op_class: "relay:write".into(),
+        focused: true, now: 1_000.0, ..Default::default()
+    };
+    assert_eq!(adapter.evaluate(&event)?.decision, Decision::Pass);
+    assert_eq!(adapter.evaluate(&event)?.decision, Decision::Reject);
+    Ok(())
+}
+```
+
+A legacy allow rule skips content matchers. Startup and operation budgets
+still apply. Legacy keys join the applet and operation with a colon, so callers
+must avoid ambiguous pairs. For new installations use scoped permissions and
+the pair-keyed `RateLimiter`. The runtime owns the once-per-instance migration
+warning (`FW-RUNTIME-LEGACY-GATE-001`).
+
 ## Check web parity
 
 Run `cargo test -p kehto-rate-limit` from the workspace. The replay checks
