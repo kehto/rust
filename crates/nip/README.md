@@ -121,8 +121,12 @@ resolution continues.
 every file. A successful legacy load emits `KEHTO_COMPAT_LEGACY_MANIFEST`
 once per process. Republish with the single-artifact schema to migrate.
 Ambiguous index aliases, duplicate paths, embedded line breaks and malformed
-hashes fail resolution. Use `artifact_hash` in new code. The manifest's
-`aggregate_hash` field mirrors that value for web compatibility.
+hashes fail resolution.
+
+Use `artifact.artifact_hash()` in new code. Calling the deprecated
+`artifact.aggregate_hash()` emits `KEHTO_COMPAT_AGGREGATE_HASH` once per
+process. The manifest's `aggregate_hash` field mirrors the same value for
+web compatibility. Reading this plain field has no runtime hook.
 
 ## Verification
 

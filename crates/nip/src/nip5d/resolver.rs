@@ -59,6 +59,17 @@ impl VerifiedArtifact {
         &self.manifest().artifact_hash
     }
 
+    /// Web compatibility alias. Use [`Self::artifact_hash`] for both
+    /// single artifacts and verified multi-file aggregates.
+    #[deprecated(note = "KEHTO_COMPAT_AGGREGATE_HASH: use artifact_hash()")]
+    pub fn aggregate_hash(&self) -> &str {
+        static WARNING: std::sync::Once = std::sync::Once::new();
+        WARNING.call_once(|| {
+            eprintln!("[KEHTO_COMPAT_AGGREGATE_HASH] Use artifact_hash() for single artifacts and legacy aggregates. This warning appears once per process.");
+        });
+        self.artifact_hash()
+    }
+
     /// Publisher from the verified signature.
     pub fn pubkey(&self) -> &str {
         &self.event().pubkey

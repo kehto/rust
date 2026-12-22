@@ -215,10 +215,20 @@ fn legacy_warning_only_after_success_and_once_per_process() {
     if let Ok(mode) = std::env::var(MODE) {
         let current = event(CURRENT);
         let legacy = event(include_str!("fixtures/alias.json"));
-        resolve_napplet(ResolveNappletOptions::new(&current, |_, _| {
+        let artifact = resolve_napplet(ResolveNappletOptions::new(&current, |_, _| {
             Ok(HTML.to_vec())
         }))
         .unwrap();
+        assert_eq!(artifact.artifact_hash(), artifact.manifest().aggregate_hash);
+        if mode == "getter" {
+            #[expect(
+                deprecated,
+                reason = "exercise the web output alias and its migration warning"
+            )]
+            for _ in 0..2 {
+                assert_eq!(artifact.aggregate_hash(), artifact.artifact_hash());
+            }
+        }
         resolve_napplet(ResolveNappletOptions::new(&legacy, |_, _| {
             Ok(b"lie".to_vec())
         }))
@@ -234,7 +244,7 @@ fn legacy_warning_only_after_success_and_once_per_process() {
         }
         return;
     }
-    for (mode, count) in [("current", 0), ("legacy", 1)] {
+    for (mode, count) in [("current", 0), ("legacy", 1), ("getter", 0)] {
         let output = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -250,6 +260,15 @@ fn legacy_warning_only_after_success_and_once_per_process() {
             stderr.matches("KEHTO_COMPAT_LEGACY_MANIFEST").count(),
             count
         );
+        assert_eq!(
+            stderr.matches("KEHTO_COMPAT_AGGREGATE_HASH").count(),
+            usize::from(mode == "getter")
+        );
+        if mode == "getter" {
+            assert!(stderr.contains("artifact_hash()"));
+            assert!(stderr.contains("once per process"));
+            assert!(!stderr.contains("<html>"));
+        }
         if count == 1 {
             assert!(stderr.contains("@napplet/vite-plugin >=0.15"));
             assert!(stderr.contains("once per process"));
