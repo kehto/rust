@@ -113,6 +113,23 @@ impl OriginRegistry {
         self.frames.get(&frame_id).map(|f| f.window_id.as_str())
     }
 
+    /// List prepared and bound window IDs in host slot order. Use this for
+    /// the shell UI. Keep [`FrameId`] for source checks and asynchronous work.
+    pub fn get_all_window_ids(&self) -> Vec<&str> {
+        self.windows.keys().map(String::as_str).collect()
+    }
+
+    /// Has this document already claimed its port or been retired?
+    ///
+    /// Foreign handles are unusable here and count as spent. A fresh handle
+    /// still requires [`super::ShellBridge::can_mount`] before a delayed mount.
+    pub fn is_spent(&self, frame_id: FrameId) -> bool {
+        !matches!(
+            self.frames.get(&frame_id).map(|f| &f.phase),
+            Some(Phase::Prepared(_))
+        )
+    }
+
     /// Retrieve the document's verified identity.
     pub fn get_identity(&self, frame_id: FrameId) -> Option<&OriginIdentity> {
         self.frames.get(&frame_id).map(|f| &f.identity)

@@ -33,12 +33,12 @@ pub use storage::*;
 pub use kehto_nip::{NostrEvent, VerifiedArtifact};
 pub use kehto_runtime::{
     ALL_CAPABILITIES, AclStateContainer as AclStore, ApprovalAnswer, ApprovalCancellation,
-    ApprovalFailure, ApprovalPrompt, ApprovalSignal, DefaultPolicy, EnforceResult, Identity,
-    ManifestCache, ManifestCacheEntry, MemoryStorage, NappletMessage, PendingUpdate,
-    PermissionAdapter, PermissionAdmission, PermissionAdmissionRequest, PermissionLifetime,
-    PermissionPersistence, PermissionPrincipal, PermissionRateEvent, PermissionStorageFailure,
-    Runtime, RuntimeAdapter as ShellAdapter, RuntimePermissions, ServiceDescriptor, ServiceHandler,
-    ServiceRegistry, SessionEntry, SessionRegistry, StatePersistence as StorageLike,
-    TemporalDecision, TemporalObservation, TemporalPolicy, create_enforce_gate,
-    create_nap_enforce_gate, format_denial_reason,
+    ApprovalFailure, ApprovalPrompt, ApprovalSignal, ConsentHandler, DefaultPolicy, EnforceResult,
+    FirewallEvent, Identity, ManifestCache, ManifestCacheEntry, MemoryStorage, NappletMessage,
+    PendingUpdate, PermissionAdapter, PermissionAdmission, PermissionAdmissionRequest,
+    PermissionLifetime, PermissionPersistence, PermissionPrincipal, PermissionRateEvent,
+    PermissionStorageFailure, Runtime, RuntimeAdapter as ShellAdapter, RuntimePermissions,
+    ServiceDescriptor, ServiceHandler, ServiceRegistry, SessionEntry, SessionRegistry,
+    StatePersistence as StorageLike, TemporalDecision, TemporalObservation, TemporalPolicy,
+    create_enforce_gate, create_nap_enforce_gate, format_denial_reason,
 };

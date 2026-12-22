@@ -1,6 +1,7 @@
 //! Document lifetime, one-time port handoff and source-bound routing.
 
 mod admission;
+mod consent;
 mod dispatch;
 mod hooks;
 mod launch;
@@ -299,12 +300,19 @@ impl<R: ShellRuntime> ShellBridge<R> {
         }
     }
 
+    /// Retire every prepared and bound document while keeping the runtime
+    /// and its services. Call this when replacing the trusted parent page.
+    /// Cancel any outstanding admission tickets separately.
+    pub fn clear_frames(&mut self) {
+        self.revoke_all(NappletRevocationReason::Host);
+    }
+
     /// Permanently close this bridge. The host also closes every browser port
     /// and removes its mount via the parent's `destroy()`.
     pub fn destroy(&mut self) {
         if !self.destroyed {
             self.destroyed = true;
-            self.revoke_all(NappletRevocationReason::Host);
+            self.clear_frames();
             self.runtime.destroy();
         }
     }

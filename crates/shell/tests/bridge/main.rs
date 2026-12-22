@@ -29,6 +29,7 @@ fn hello_binds_verified_identity_before_first_request_and_ready_only_describes_i
     assert!(prepared.srcdoc.ends_with("<body>Verified</body></html>\n"));
     assert_eq!(bridge.origin_registry().get_frame_id("view"), Some(id));
     assert_eq!(bridge.origin_registry().get_window_id(id), Some("view"));
+    assert_eq!(bridge.origin_registry().get_all_window_ids(), ["view"]);
     assert_eq!(
         bridge.origin_registry().get_identity(id),
         Some(&OriginIdentity::from(&doc))
@@ -90,6 +91,7 @@ fn hello_binds_verified_identity_before_first_request_and_ready_only_describes_i
     assert!(bridge.is_bound(id));
     assert!(bridge.destroy_window("view"));
     assert!(!bridge.destroy_window("view"));
+    assert!(bridge.origin_registry().get_all_window_ids().is_empty());
     assert!(!bridge.close_frame(id));
     assert!(!bridge.runtime().session_registry().is_registered("view"));
 }
@@ -357,3 +359,36 @@ fn worker_failure_during_dispatch_revokes_before_returning_control_to_host() {
 mod storage;
 
 mod contention;
+
+mod consent;
+
+#[test]
+fn parent_replacement_consumes_old_handles_without_destroying_the_runtime() {
+    let doc = artifact("theme");
+    let mut bridge = create_shell_bridge(Runtime::default());
+    let prepare = |host: &mut ShellBridge, slot: &str| {
+        host.prepare_napplet(slot, &doc, ["theme"])
+            .unwrap()
+            .frame_id
+    };
+    let previous = prepare(&mut bridge, "left");
+    assert!(!bridge.origin_registry().is_spent(previous));
+    assert!(bridge.accept_hello(previous));
+    assert!(bridge.origin_registry().is_spent(previous));
+    let pending = prepare(&mut bridge, "right");
+    assert_eq!(
+        bridge.origin_registry().get_all_window_ids(),
+        ["left", "right"]
+    );
+    assert!(!bridge.origin_registry().is_spent(pending));
+    bridge.clear_frames();
+    assert!(bridge.origin_registry().get_all_window_ids().is_empty());
+    assert!(bridge.origin_registry().is_spent(previous));
+    assert!(bridge.origin_registry().is_spent(pending));
+    let replacement = prepare(&mut bridge, "left");
+    assert_ne!(replacement, previous);
+    assert!(!bridge.accept_hello(pending));
+    assert!(!bridge.accept_hello(previous));
+    assert!(bridge.accept_hello(replacement));
+    assert!(bridge.is_bound(replacement));
+}

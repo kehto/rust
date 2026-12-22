@@ -99,6 +99,25 @@ messages use the private port. An applet discovers domains by checking
 `shell.init` with the domain and service snapshot. Other domains work without
 that exchange.
 
+### Channels and intents
+
+The applet opens a channel with the runtime-attested endpoint from an INC
+event's `sender`, a channel's `peer` or the host's
+`Runtime::get_inc_endpoint_id`. A manifest name can identify several running
+instances. Only an endpoint identifies the intended one. A closed endpoint
+leaves a terminal notice for its peers.
+
+Use `normalize_intent_uri` to apply the same query rules as the browser.
+For example, `napplet:profile/open?q=a+b%20c` names the convention
+`TOPICS.profile_open` and supplies the text `a+b c`. A query and an explicit
+payload would compete for the same field, so the parser rejects that pair.
+Register `intent.onDelivery` in the receiving applet. With both domains
+enabled, the default compatibility setting allows an older exact-topic INC
+listener to consume an otherwise unhandled delivery. This warns once per
+frame. Set `NappletCompatOptions::intent_over_inc` to false for strict
+buffering. See the [compatibility register](https://github.com/kehto/rust/blob/main/docs/compatibility.md)
+for the remaining migration paths.
+
 ## Choose a policy
 
 - **Host grants.** `prepare_napplet` intersects the offered domains with live
@@ -124,6 +143,40 @@ that exchange.
   the document. Call `sync_host_state()` to recheck all frames immediately.
   Use `is_configured` to describe setup state in the host UI.
 
+## Show approvals in the parent
+
+For browser controls, serve `WEB_APPROVAL_JS` and the optional
+`BROWSER_APPROVAL_UI_STYLES` alongside the trusted parent. Call
+`connectBrowserApprovalUi({ mount, labelForPrincipal, exchange })` there.
+The host provides labels and a private `exchange` callback. Keep one
+`create_browser_approval_ui(Default::default())` per permission manager.
+Route management commands through the live runtime so revocations reach
+active sessions.
+
+```rust
+use kehto_shell::{
+    BrowserApprovalCommand, BrowserApprovalState, BrowserApprovalUi, ShellBridge,
+};
+
+fn exchange(
+    bridge: &mut ShellBridge,
+    ui: &mut BrowserApprovalUi,
+    command: BrowserApprovalCommand,
+) -> Option<BrowserApprovalState> {
+    let state = bridge.runtime_mut().with_permissions(|live| ui.manage(live, command));
+    bridge.sync_host_state();
+    state
+}
+```
+
+For a launch prompt, send `BrowserApprovalPrompt::from(prompt.as_ref())` to the parent
+and retain the original prompt and ticket in Rust. Validate the returned
+`BrowserApprovalReply` with `answer_for` before `answer_browser_admission`.
+Launch prompts omit standing rules. For operation prompts that offer standing
+rules, use `BrowserApprovalUi::answer_approval` to apply the choice to the
+original ticket. Abort the dialog when the ticket expires. Destroy the UI
+when its parent closes.
+
 ## Compose a host
 
 | Need | API |
@@ -132,13 +185,34 @@ that exchange.
 | Stable applet instances | `prepare_instance(window_id, instance_id, &artifact, grants)` keeps a host-owned storage slot across window changes. `prepare_napplet` uses the window ID as the instance ID. Storage also distinguishes signed manifest identities. |
 | Service routing | Register handlers on `Runtime` before preparation. Use `create_identity_proxy`, `create_theme_proxy`, `create_keys_proxy`, `create_media_proxy` or `create_notify_proxy` for domain-specific routing. |
 | Host events | Use `publish_theme` and `publish_identity_changed` for protected updates. `inject_event` and `TOPICS` support host event delivery. |
+| Host records | `ManifestCache` tracks verified versions. `AudioManager` tracks each player and its mute state. The host applies those choices to its audio backend. |
 | Worker placement | Pass `start_runtime_worker(runtime, options)?` to `create_shell_bridge`. Arrange a wake-up to drain asynchronous replies. |
 | Temporary pauses | Return `NappletMessageDecision::Defer` from `filter_napplet_message`, then call `release_deferred`. The combined queue holds 1,024 envelopes per frame. Overflow revokes the frame. Rejecting established INC emissions, broadcasts or closes revokes the sender and notifies peers. |
+
+For [controller input](https://github.com/kehto/rust/blob/main/docs/gamepad.md),
+register the gamepad service and route focus through the host. The projection
+blocks direct controller access. [Model providers](https://github.com/kehto/rust/blob/main/docs/llm.md)
+are host utilities. The pinned protocol set has no LLM namespace.
+
+## Moving a Web host to Rust
+
+| Web entry point | Rust or trusted parent |
+| --- | --- |
+| `createShellBridge(hooks, options)` | Build `Runtime::new(hooks)` and pass it to `ShellBridge::with_options`. The bridge also accepts a placed runtime worker. |
+| `observeFrame`, `bindPort`, `getPort` | `mountNapplet` owns the exact source, load and nested-frame checks, and private port for its entire lifetime. Keep the returned mount. Its `send` and `destroy` methods are the parent-side transport. |
+| `originRegistry.register`, `setEnvironment`, `getRegistrationId` | A verified preparation records a frozen environment and returns a fresh `FrameId`. `accept_hello` consumes the single handoff. The host cannot overwrite a live identity or grant set through the registry. |
+| `originRegistry` lookups | Use `bridge.origin_registry()` with `get_frame_id`, `get_window_id`, `get_all_window_ids`, `get_identity`, `get_environment` and `is_spent`. Call `close_frame` to unregister one source or `clear_frames` to replace the parent while keeping the runtime. |
+| `postToNapplet`, `getNappletTarget` | Use the registered destination of each `FrameDelivery` and the trusted mount's `send`. Check `can_deliver` to catch grants withdrawn while a reply waited. |
+| Proxy methods | All five proxy types share `DomainProxy::dispatch`. Keys, media and notifications also expose `emit`. Direct theme and identity emits fail to compile. Use the bridge's checked publish methods. |
+| `ShellAdapter` callbacks | Keep `on_acl_check`, `get_focus_context` and `on_firewall_event` on the runtime adapter. Set `on_napplet_message`, `filter_napplet_message`, `on_napplet_revoked` and `capabilities` in `ShellBridgeOptions`. Handle a hash mismatch at `verify_artifact`, before preparing a frame. |
+| `registerConsentHandler` | For older behavioral firewall policies, call `bridge.register_consent_handler` before launch. The callback changes future policy. The original request stays denied. New hosts use scoped approvals. |
+| Service and worker hooks | Supply native handlers from `kehto-services` or implement `ServiceHandler`. Set `ShellAdapter::on_deliveries_pending` to wake the host loop. Worker setup uses native channels and supports ordered updates through `RuntimeWorker::sync_host_state`. |
 
 ## Reference
 
 - [Webview integration](https://github.com/kehto/rust/blob/main/docs/how-tos/webviews.md)
 - [Approval policy and prompts](https://github.com/kehto/rust/blob/main/docs/firewall-approvals.md)
+- [Browser approval controls](https://github.com/kehto/rust/blob/main/docs/how-tos/browser-approvals.md)
 - [NIP-5D conformance](https://github.com/kehto/rust/blob/main/docs/policies/NIP-5D-CONFORMANCE.md)
 - [Web shell API](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/shell)
 

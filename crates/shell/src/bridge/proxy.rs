@@ -87,6 +87,13 @@ pub fn create_identity_proxy<R: ShellRuntime>(bridge: &mut ShellBridge<R>) -> Id
 }
 
 /// Connect a theme handler. Changes use the bridge's live recipient checks.
+///
+/// ```compile_fail
+/// use kehto_shell::{FrameId, ShellBridge, create_theme_proxy};
+/// fn send(bridge: &mut ShellBridge, id: FrameId) {
+///     create_theme_proxy(bridge).emit(id, &serde_json::json!({"type":"theme.changed"}));
+/// }
+/// ```
 pub fn create_theme_proxy<R: ShellRuntime>(bridge: &mut ShellBridge<R>) -> ThemeProxy<'_, R> {
     DomainProxy {
         bridge,

@@ -29,4 +29,5 @@ indexmap = { version = "2", features = ["serde"] }
 tempfile = "3"
 
 [dev-dependencies]
+kehto-rate-limit.workspace = true
 kehto-services.workspace = true
