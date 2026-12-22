@@ -10,7 +10,7 @@ use crate::{
     service::ServicePolicy,
     snapshot_approval_envelope,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Dispatch a validated message to an exact registered service. Callers using
 /// this primitive directly must enforce identity, direction and permissions.
@@ -230,7 +230,19 @@ impl Runtime {
                 if message["type"] == "keys.forward"
                     && let Some(hotkeys) = &mut self.hotkeys
                 {
-                    hotkeys(id, message);
+                    // NAP-KEYS #9 carries wire modifiers. Project just the
+                    // six keyboard fields into the host's hotkey convention.
+                    hotkeys(
+                        id,
+                        &json!({
+                            "key": field(message, "key"),
+                            "code": field(message, "code"),
+                            "ctrlKey": message["ctrl"] == true,
+                            "altKey": message["alt"] == true,
+                            "shiftKey": message["shift"] == true,
+                            "metaKey": message["meta"] == true,
+                        }),
+                    );
                     return;
                 }
                 if route_service_message(&mut self.services, id, message, &mut |v| {

@@ -62,6 +62,8 @@ pub type AclObserver = Box<dyn FnMut(&Identity, &EnforceResult) + Send>;
 /// Optional host query for the current signer's public identity and relay hints.
 pub type IdentityProvider = Box<dyn FnMut(&str) -> (String, Value) + Send>;
 /// Optional host keyboard receiver, called after source and grant checks.
+/// Receives the trusted window ID and a keyboard event with `key`, `code`,
+/// `ctrlKey`, `altKey`, `shiftKey` and `metaKey`.
 pub type HotkeyAdapter = Box<dyn FnMut(&str, &Value) + Send>;
 
 /// Host choices. No browser, webview, network executor or disk store is required.

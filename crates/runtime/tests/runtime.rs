@@ -365,12 +365,18 @@ fn host_identity_hook_and_safe_fallbacks_preserve_the_request_id() {
         runtime
             .handle_message(
                 "trusted",
-                &json!({"type":"keys.forward","windowId":"spoof","key":"f","code":"KeyF"})
+                &json!({"type":"keys.forward","windowId":"spoof","key":"f","code":"KeyF",
+                        "ctrl":true,"alt":false,"shift":true,"meta":false,"metaKey":true})
             )
             .is_empty()
     );
     assert_eq!(hotkeys.lock().unwrap()[0].0, "trusted");
-    assert_eq!(hotkeys.lock().unwrap()[0].1["key"], "f");
+    assert_eq!(
+        hotkeys.lock().unwrap()[0].1,
+        json!({
+            "key":"f","code":"KeyF","ctrlKey":true,"altKey":false,"shiftKey":true,"metaKey":false
+        })
+    );
     assert!(
         runtime
             .handle_message("trusted", &json!({"type":"common.react"}))
