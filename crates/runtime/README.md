@@ -188,6 +188,16 @@ actual foreground window at each charge. Scoped approvals supersede the
 legacy firewall. The runtime warns once when it uses the migration gate or
 ignores legacy inputs.
 
+For a host migrating from the old firewall, `register_consent_handler`
+accepts an immediate answer or a deferred decision. To ask from another
+thread, retain `event.consent_request()` and return `None`. The UI calls
+`request.resolve(allowed)` once. This wakes the host, which applies and
+saves the answer on `runtime.poll()` or the next operation. The original
+request stays denied. Repeated requests share one unanswered dialog per
+applet name. Closing the source or replacing the consent handler retires
+the dialog. Getting mutable access through `legacy_firewall()` retires all
+unanswered dialogs so a stale answer cannot overwrite a manual policy.
+
 ## Relay and INC lifetimes
 
 Register a `relay` service or a `relay-pool` service. If both are present,
@@ -244,7 +254,7 @@ without blocking the host.
 | `ConfigAdapter.getNappUpdateBehavior`, `PendingUpdate.resolve` | Attach a host callback with `PendingUpdate::new(&entry, new_hash).with_resolver(callback)`. Register the proposal with `runtime.set_pending_update(&token, proposal)`, then call `resolve` with `PendingUpdateAction::Accept` or `Block`. |
 | `WindowManagerAdapter`, `DmAdapter` | Create windows in your UI layer and use `kehto-wm` for window state. Register a `dm` service for messaging. |
 | `EnforceConfig`, `NapEnforceConfig`, `onAclCheck` | Use `create_enforce_gate_with` or `create_nap_enforce_gate_with` for custom lookup, policy and audit callbacks. The standalone hook can inspect an optional message. `RuntimeAdapter.on_acl_check` receives the verified identity and `EnforceResult` without the payload. |
-| `ConsentRequest.resolve`, `ApprovalSignal` | A legacy consent handler returns the decision. For scoped approvals use `ApprovalAnswer` and check `signal.aborted()` before deferred effects. |
+| `ConsentRequest.resolve`, `ApprovalSignal` | A legacy consent handler can return the choice or give the UI a `ConsentRequest`. For scoped approvals use `ApprovalAnswer` and check `signal.aborted()` before deferred effects. |
 | `onFirewallEvent`, `getFocusContext`, `onPendingUpdate` | Supply the corresponding snake-case callbacks on `RuntimeAdapter`. Clock, storage-error and rate-limit callbacks live on `PermissionAdapter`. |
 
 The shell checks required interfaces and reports launch errors. A failed

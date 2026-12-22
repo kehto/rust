@@ -339,6 +339,9 @@ impl Runtime {
                 if cap.is_none() {
                     self.sessions.forget_update(&window);
                 }
+                if let Some(gate) = &mut self.legacy {
+                    gate.retire(&window);
+                }
                 self.leases.revoke(&window, cap);
                 if let Some(manager) = &self.permissions {
                     if cap.is_some() {

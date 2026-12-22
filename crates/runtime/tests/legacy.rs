@@ -222,3 +222,157 @@ fn invalid_budget_does_not_disable_enforcement() {
     let reply = runtime.handle_message("sender", &json!({"type":"storage.keys","id":"bad"}));
     assert_eq!(reply[0].message["error"], "firewall: policy unavailable");
 }
+
+fn consent_host(adapter: RuntimeAdapter) -> Runtime {
+    let mut gate = create_firewall_state(None);
+    gate.set_policy("test-napp", NappletPolicy::Ask);
+    let mut host = Runtime::new(RuntimeAdapter {
+        legacy_firewall: Some(Box::new(gate)),
+        ..adapter
+    });
+    host.register_session(entry());
+    host
+}
+
+fn receive_consent(host: &mut Runtime) -> std::sync::mpsc::Receiver<ConsentRequest> {
+    let (prompt, dialog) = std::sync::mpsc::channel();
+    host.register_consent_handler(Box::new(move |event| {
+        let request = event.consent_request().unwrap();
+        assert_eq!(request.window_id, "sender");
+        assert_eq!(request.napplet, "test-napp");
+        assert_eq!(request.pubkey, "");
+        prompt.send(request).unwrap();
+        None
+    }));
+    dialog
+}
+
+fn read_preference(host: &mut Runtime) -> Value {
+    let get = json!({"type":"storage.get","id":"a1","key":"theme","windowId":"untrusted"});
+    host.handle_message("sender", &get)[0].message.clone()
+}
+
+#[test]
+fn a_deferred_decision_wakes_the_runtime_and_persists_only_for_future_requests() {
+    use kehto_rate_limit::legacy::{FirewallPersistence, deserialize};
+    use std::sync::mpsc::channel;
+    struct Settings(Log);
+    impl FirewallPersistence for Settings {
+        fn load(&mut self) -> std::io::Result<Option<String>> {
+            Ok(None)
+        }
+        fn persist(&mut self, serialized: &str) -> std::io::Result<()> {
+            self.0.lock().unwrap().push(serialized.to_string());
+            Ok(())
+        }
+    }
+    for allowed in [true, false] {
+        let records = Log::default();
+        let mut gate = create_firewall_state(Some(Box::new(Settings(records.clone()))));
+        gate.set_policy("test-napp", NappletPolicy::Ask);
+        let (wake, wakes) = channel();
+        let mut host = Runtime::new(RuntimeAdapter {
+            legacy_firewall: Some(Box::new(gate)),
+            on_deliveries_pending: Some(Arc::new(move || wake.send(()).unwrap())),
+            on_firewall_event: Some(Box::new(|event| assert!(event.consent_request().is_none()))),
+            ..Default::default()
+        });
+        host.register_session(entry());
+        let prompts = receive_consent(&mut host);
+        let first = read_preference(&mut host);
+        assert!(first["error"].as_str().unwrap().contains("ask policy"));
+        let answer = prompts.try_recv().unwrap();
+        // Unrelated registrations and repeated arrivals never supersede the dialog.
+        host.register_session(SessionEntry::new("peer", "other", "b"));
+        assert_eq!(read_preference(&mut host), first);
+        assert!(prompts.try_recv().is_err());
+        assert!(wakes.try_recv().is_err());
+        let duplicate = answer.clone();
+        assert!(
+            std::thread::spawn(move || answer.resolve(allowed))
+                .join()
+                .unwrap()
+        );
+        assert!(!duplicate.resolve(!allowed));
+        wakes.try_recv().unwrap();
+        assert!(wakes.try_recv().is_err());
+        assert!(records.lock().unwrap().is_empty());
+        if allowed {
+            assert!(host.poll().is_empty());
+            assert_eq!(records.lock().unwrap().len(), 1);
+        }
+        let future = read_preference(&mut host);
+        assert_eq!(future.get("value").is_some(), allowed);
+        assert_eq!(future["error"].is_string(), !allowed);
+        assert!(prompts.try_recv().is_err());
+        let records = records.lock().unwrap();
+        assert_eq!(records.len(), 1);
+        assert_eq!(
+            deserialize(&records[0]).napplets["test-napp"].policy,
+            Some(if allowed {
+                NappletPolicy::Allow
+            } else {
+                NappletPolicy::Deny
+            })
+        );
+    }
+}
+
+#[test]
+fn stale_consent_never_grants_a_replacement_or_overwrites_a_manual_policy() {
+    let mut host = consent_host(RuntimeAdapter::default());
+    let first = read_preference(&mut host);
+    assert!(first["error"].as_str().unwrap().contains("ask policy"));
+    host.register_consent_handler(Box::new(|_| None));
+    assert_eq!(read_preference(&mut host), first);
+    let mut prompts = receive_consent(&mut host);
+    for action in [
+        "dismiss",
+        "callback",
+        "registration",
+        "revoke",
+        "manual",
+        "destroy",
+    ] {
+        assert_eq!(read_preference(&mut host), first);
+        let request = prompts.try_recv().unwrap();
+        match action {
+            "dismiss" => {
+                drop(request);
+                continue;
+            }
+            "callback" => prompts = receive_consent(&mut host),
+            "registration" => {
+                host.register_session(entry());
+            }
+            "revoke" => {
+                host.revoke(&entry().identity(), "state:read");
+                host.grant(&entry().identity(), "state:read");
+            }
+            "manual" => host
+                .legacy_firewall()
+                .unwrap()
+                .set_policy("test-napp", NappletPolicy::Ask),
+            _ => host.destroy(),
+        }
+        assert!(!request.resolve(true));
+    }
+}
+
+#[test]
+fn an_immediate_answer_consumes_the_retained_request() {
+    let mut host = consent_host(RuntimeAdapter::default());
+    let (tx, rx) = std::sync::mpsc::channel();
+    host.register_consent_handler(Box::new(move |event| {
+        tx.send(event.consent_request().unwrap()).unwrap();
+        Some(false)
+    }));
+    assert!(
+        read_preference(&mut host)["error"]
+            .as_str()
+            .unwrap()
+            .contains("ask policy")
+    );
+    assert!(!rx.try_recv().unwrap().resolve(true));
+    assert!(read_preference(&mut host)["error"].is_string());
+}

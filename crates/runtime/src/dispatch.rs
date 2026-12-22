@@ -370,6 +370,9 @@ impl Runtime {
 
     /// Collect authorized deferred replies, service pushes and relay deliveries.
     pub fn drain_deliveries(&mut self) -> Vec<Delivery> {
+        if let Some(gate) = &mut self.legacy {
+            gate.flush();
+        }
         if self.apply_invalidations().is_err() {
             return Vec::new();
         }

@@ -171,6 +171,7 @@ impl Runtime {
             adapter.permissions.is_some(),
             adapter.legacy_firewall,
             adapter.on_firewall_event,
+            adapter.on_deliveries_pending.as_ref(),
             &mut warn,
         );
         let mut sessions = SessionRegistry::default();
@@ -292,8 +293,8 @@ impl Runtime {
     }
 
     pub(crate) fn bind(&mut self, entry: SessionEntry) -> SessionToken {
-        if let Some(adapter) = self.legacy_firewall() {
-            adapter.reset_init_budget(&entry.window_id);
+        if let Some(gate) = &mut self.legacy {
+            gate.adapter.reset_init_budget(&entry.window_id);
         }
         // A standalone handler can arrive with subscriptions from a prior
         // host. Keep its event buffer, but never transfer a reader by name.
@@ -319,6 +320,10 @@ impl Runtime {
     pub fn destroy_window(&mut self, window_id: &str) {
         if self.sessions.unregister(window_id).is_none() {
             return;
+        }
+        if let Some(gate) = &mut self.legacy {
+            gate.flush();
+            gate.retire(window_id);
         }
         self.leases.retire(window_id);
         self.admissions.remove(window_id);
