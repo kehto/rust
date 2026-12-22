@@ -28,6 +28,7 @@ assert!(bridge.get_runtime_worker_stats().is_some());
 assert!(bridge.get_service_worker_stats().contains_key("theme"));
 
 controls.publish_theme(Theme::new("#fff", "#000", "#0066cc"));
+assert!(bridge.sync_host_state()); // Check bindings without consuming deliveries.
 assert!(bridge.drain_deliveries().is_empty()); // No frames mounted yet.
 bridge.destroy();
 ```
@@ -39,9 +40,11 @@ For a real launch, pass your configured runtime to `start_runtime_worker`. Regis
 ## Deliver replies on the host's event loop
 
 1. Mount the prepared `srcdoc`. Keep its `FrameId` with that mount. Accept the first `napplet.hello` only after the parent checks the sending frame and port.
-2. Pass each inbound envelope and the mount's ID to `bridge.handle_message`. Send each returned `FrameDelivery.message` through the port identified by its `FrameDelivery.frame_id`. One request can send messages to other frames.
+2. Pass each inbound envelope and the mount's ID to `bridge.handle_message`. Check `bridge.can_deliver(&delivery)` before sending `delivery.message` through the port for `delivery.frame_id`. One request can send messages to other frames.
 3. Call `bridge.drain_deliveries()` on subsequent event-loop ticks, including ticks without input. A relay plan can finish, a push can arrive, or an approval can expire while the applet is idle.
 4. Call `bridge.close_frame(frame_id)` when the document leaves. Close the parent port and remove the matching mount. A replacement in the same window gets a fresh ID.
+
+If a permission check is busy, keep the reply in order while `bridge.is_live(delivery.frame_id)` is true and `delivery.is_revoked()` is false. Recheck `can_deliver` before sending it on a later tick.
 
 By default, the bridge waits for the runtime's immediate replies. Dedicated services reply asynchronously. Set `RuntimeWorkerOptions::deferred_replies` to collect the runtime's replies on a later drain too. Admission, current-session checks and teardown still wait for acknowledgements. If the UI thread cannot wait, keep the bridge on a host task and pass its deliveries back to the UI.
 
@@ -76,6 +79,7 @@ ready.recv_timeout(Duration::from_secs(5)).unwrap();
 let replies = worker.drain_deliveries();
 assert_eq!(replies[0].token, token);
 assert!(worker.is_current(&token));
+assert!(!replies[0].is_revoked());
 assert_eq!(replies[0].message["id"], "initial");
 worker.destroy();
 ```
@@ -84,7 +88,9 @@ A wake carries no payload. Several replies can share one wake, and a drain may o
 
 The runtime and its dedicated workers inherit this callback. `RuntimeWorkerOptions::on_deliveries_pending` and `ServiceWorkerOptions::on_deliveries_pending` override worker queue notifications. External service events still use the runtime adapter's callback.
 
-If you manage sessions directly, capture the original `SessionToken` at registration. Use `is_current` to check delivery. A busy permission check can leave a session live while temporarily preventing delivery. Use `is_live` only to decide whether to retain a binding. A replacement can reuse the same window name.
+If you manage sessions directly, keep the original `SessionToken`. A replacement can reuse the window name, and a grant can change while the same document remains open. Before delivery, check that `worker.is_current(&token)` is true and `delivery.is_revoked()` is false. If you encode a message for later delivery, keep `delivery.lease()` with the encoded data on the host.
+
+A busy permission check can leave a session live while temporarily preventing delivery. Use `is_live` only to decide whether to retain a binding.
 
 ## Put a relay pool on its own thread
 

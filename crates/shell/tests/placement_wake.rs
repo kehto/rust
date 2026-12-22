@@ -270,6 +270,7 @@ fn transient_policy_contention_neither_authorizes_nor_retires_deferred_work() {
     for retire in [false, true] {
         let context = context.clone();
         worker.submit(&token, &get("before")).unwrap();
+        worker.submit(&token, &get("next")).unwrap();
         assert!(worker.is_current(&token));
         pause.store(true, Ordering::Release);
         let operation = thread::spawn(move || {
@@ -296,8 +297,9 @@ fn transient_policy_contention_neither_authorizes_nor_retires_deferred_work() {
             break;
         }
         let replies = worker.drain_deliveries();
-        assert_eq!(replies.len(), 2);
+        assert_eq!(replies.len(), 3);
         assert_eq!(replies[0].message["id"], "before");
-        assert_eq!(replies[1].message["id"], "during");
+        assert_eq!(replies[1].message["id"], "next");
+        assert_eq!(replies[2].message["id"], "during");
     }
 }

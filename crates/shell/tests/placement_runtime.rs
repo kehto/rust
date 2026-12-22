@@ -12,6 +12,8 @@ use kehto_shell::{
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -87,7 +89,10 @@ fn same_host_api_and_wire_envelopes_in_both_placements() {
 
 #[test]
 fn admission_proofs_remain_owned_by_the_issuing_worker_and_document() {
+    let allowed = Arc::new(AtomicBool::new(true));
+    let shared = allowed.clone();
     let permissions = RuntimePermissions::new(PermissionAdapter {
+        allowed: Some(Box::new(move |_, _, _| shared.load(Ordering::Acquire))),
         prompt: Some(Box::new(|_| {
             ApprovalAnswer::Allow(PermissionLifetime::Session)
         })),
@@ -130,8 +135,39 @@ fn admission_proofs_remain_owned_by_the_issuing_worker_and_document() {
         worker.handle_bound_message(&token, &get("t1"))[0].message["id"],
         "t1"
     );
+    worker.submit(&token, &get("deferred")).unwrap();
+    assert!(worker.is_current(&token));
+    allowed.store(false, Ordering::Release);
+    assert!(!worker.is_live(&token));
+    assert!(worker.drain_deliveries().is_empty());
+    allowed.store(true, Ordering::Release);
+    assert!(worker.drain_deliveries().is_empty());
     worker.destroy();
     assert!(!worker.is_available());
+}
+
+#[test]
+fn an_old_delivery_remains_revoked_after_a_grant_returns() {
+    let mut worker = configured(Default::default());
+    let token = worker.register_session(entry()).unwrap();
+    worker.submit(&token, &get("original")).unwrap();
+    let original = worker.drain_deliveries().pop().unwrap();
+    let lease = original.lease();
+    assert!(!original.is_revoked());
+    worker
+        .sync_host_state(|runtime| {
+            let id = entry().identity();
+            assert!(runtime.revoke(&id, "theme:read"));
+            assert!(runtime.grant(&id, "theme:read"));
+        })
+        .unwrap();
+    assert!(worker.is_current(&token));
+    assert!(original.is_revoked());
+    assert!(lease.is_revoked());
+    worker.submit(&token, &get("fresh")).unwrap();
+    let fresh = worker.drain_deliveries().pop().unwrap();
+    assert_eq!(fresh.message["id"], "fresh");
+    assert!(!fresh.is_revoked());
 }
 
 #[test]

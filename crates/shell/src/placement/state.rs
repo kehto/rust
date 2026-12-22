@@ -10,7 +10,7 @@ pub(super) struct State {
     pub(super) runtime: Runtime,
     monitor: Monitor,
     waiting: VecDeque<(SessionToken, Value)>,
-    deferred: Vec<Delivery>,
+    deferred: VecDeque<Delivery>,
     active: BTreeMap<String, SessionToken>,
     first_activity: Option<Instant>,
 }
@@ -21,7 +21,7 @@ impl State {
             runtime,
             monitor,
             waiting: VecDeque::new(),
-            deferred: Vec::new(),
+            deferred: VecDeque::new(),
             active: BTreeMap::new(),
             first_activity: None,
         }
@@ -66,14 +66,23 @@ impl State {
 
     pub(super) fn drain(&mut self) -> Vec<Delivery> {
         self.dispatch_ready();
-        let fresh = self.runtime.drain_deliveries();
-        let mut ready: Vec<_> = self
-            .deferred
-            .extract_if(.., |delivery| self.runtime.is_current(&delivery.token))
-            .collect();
-        self.deferred
-            .retain(|delivery| self.runtime.is_live(&delivery.token));
-        ready.extend(fresh);
+        let mut ready = Vec::new();
+        while let Some(delivery) = self.deferred.pop_front() {
+            if self.runtime.is_current(&delivery.token) {
+                ready.push(delivery);
+            } else if self.runtime.is_live(&delivery.token) {
+                // A policy lock can become available halfway through a batch.
+                // Keep later replies and fresh events behind this one.
+                self.deferred.push_front(delivery);
+                break;
+            }
+        }
+        if self.deferred.is_empty() && self.monitor.available() {
+            ready.extend(self.runtime.drain_deliveries());
+        }
+        // A capability can be revoked and granted again without replacing
+        // the document. Its original delivery must stay retired.
+        ready.retain(|delivery| !delivery.is_revoked());
         ready
     }
 
