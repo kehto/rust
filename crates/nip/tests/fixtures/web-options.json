@@ -1,0 +1,32 @@
+{
+  "controls": {
+    "touched": 1000001,
+    "foreground": false,
+    "background": true,
+    "pinned": 93,
+    "released": false,
+    "coordinate": {
+      "key": "35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:verified",
+      "kind": 35129,
+      "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+      "dTag": "verified",
+      "aggregateHash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "lastResolvedAt": 1000000,
+      "foregroundTtlMs": 0,
+      "backgroundTtlMs": 3600000,
+      "fresh": true
+    }
+  },
+  "trace": [
+    {
+      "hash": "d9a628e5b309df3f6aa2aaeb973e7235c1771404d2fd7fe51220d63fcac7bc41",
+      "servers": [
+        "https://blossom.example.com"
+      ]
+    },
+    {
+      "bytes": "efbbbf3c68746d6c3e3c686561643e3c6d657461206e616d653d226e6170706c65742d72657175697265732220636f6e74656e743d226b657973223e3c2f686561643e3c626f64793e56657269666965643c2f626f64793e3c2f68746d6c3e0a"
+    }
+  ],
+  "indexHtml": "<html><head><meta name=\"napplet-requires\" content=\"keys\"></head><body>Verified</body></html>\n"
+}

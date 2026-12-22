@@ -47,6 +47,14 @@ fn load(
 }
 ```
 
+`ResolveNappletOptions::new` stores the callback in `fetch_blob`. Supply
+a custom UTF-8 decoder with `options.with_text_decode(decode)`, where
+`decode` takes `&[u8]` and returns `ResolutionResult<String>`. Both sync and
+async resolution call it once after the signature, all hashes and UTF-8
+have passed validation. A decoder error prevents caching and playback.
+Since the shell executes `index_html()`, Kehto rejects any change to the
+signed text except removing one leading byte order mark.
+
 Treat server hints as untrusted. In `download`, restrict destinations and
 redirects, set a timeout, and bound the response size. Hosts that already
 use an async HTTP client can use `ResolveNappletOptions::new_async`,
@@ -124,7 +132,9 @@ The resolver checks the event before consulting the cache. It rehashes each
 hit, deletes corrupt bytes, and saves a complete resolution only after all
 files pass. Coordinate freshness defaults to 15 minutes in the foreground
 and one hour in the background. A fresh coordinate can guide a refresh
-decision. It never authenticates an event.
+decision. It never authenticates an event. Pass an explicit Unix timestamp
+in milliseconds to `get_coordinate` for repeatable comparisons with web.
+When omitted, the Rust cache uses its configured clock.
 
 Active aggregates survive ordinary eviction. The hard byte limit can still
 evict them. Set `on_diagnostic` to observe storage failures while network
@@ -152,8 +162,9 @@ cargo test -p kehto-nip
 cargo doc -p kehto-nip --no-deps --open
 ```
 
-Check the signed manifests, cache index and discovery fixtures against a
-built checkout of [kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/nip).
+Check the signed manifests, decoder inputs, cache behavior and discovery
+fixtures against a built checkout of
+[kehto/web at cce65053](https://github.com/kehto/web/tree/cce65053597a0145130761c2a3689e3a4649d55d/packages/nip).
 
 ```sh
 node crates/nip/tests/manifests.mjs /path/to/kehto-web

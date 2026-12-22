@@ -304,3 +304,79 @@ fn legacy_warning_only_after_success_and_once_per_process() {
         }
     }
 }
+
+#[test]
+fn web_decode_callback_sees_exact_signed_bytes_after_the_last_hash_check() {
+    use serde_json::{Value, json};
+    let web: Value = serde_json::from_str(include_str!("fixtures/web-options.json")).unwrap();
+    let bom = [b"\xef\xbb\xbf".as_slice(), HTML].concat();
+    let signed = event(include_str!("fixtures/bom.json"));
+    let trace = Mutex::new(Vec::new());
+    let resolved = resolve_napplet(
+        ResolveNappletOptions::new(&signed, |hash, servers| {
+            trace
+                .lock()
+                .unwrap()
+                .push(json!({"hash":hash,"servers":servers}));
+            Ok(bom.clone())
+        })
+        .with_text_decode(|bytes| {
+            trace
+                .lock()
+                .unwrap()
+                .push(json!({"bytes":hex::encode(bytes)}));
+            let original = std::str::from_utf8(bytes).unwrap();
+            Ok(original.strip_prefix('\u{feff}').unwrap().to_owned())
+        }),
+    )
+    .unwrap();
+    assert_eq!(json!(trace.into_inner().unwrap()), web["trace"]);
+    assert_eq!(resolved.index_html(), web["indexHtml"]);
+    assert_eq!(resolved.bytes(), bom);
+    for proof in [
+        verify_artifact(&signed, &bom).unwrap(),
+        resolve_napplet(
+            ResolveNappletOptions::new(&signed, |_, _| Ok(bom.clone()))
+                .with_text_decode(|bytes| Ok(std::str::from_utf8(bytes).unwrap().to_owned())),
+        )
+        .unwrap(),
+    ] {
+        assert_eq!(proof.index_html(), web["indexHtml"]);
+        assert_eq!(proof.bytes(), bom);
+    }
+}
+
+#[test]
+fn decoder_errors_and_substituted_documents_cannot_reach_the_cache_or_shell() {
+    let signed = event(CURRENT);
+    let (mut cache, history) = observed_cache(None);
+    let changed = ResolveNappletOptions::new(&signed, |_, _| Ok(HTML.to_vec()))
+        .with_text_decode(|_| Ok("<script>changed()</script>".into()))
+        .with_cache(&mut cache);
+    assert_eq!(
+        resolve_napplet(changed).unwrap_err().code,
+        Code::InvalidManifest
+    );
+    let rejected = ResolveNappletOptions::new(&signed, |_, _| Ok(HTML.to_vec()))
+        .with_cache(&mut cache)
+        .with_text_decode(|_| {
+            Err(NappletResolutionError::new(
+                Code::InvalidManifest,
+                "host rejected the entry",
+            ))
+        });
+    assert_eq!(
+        resolve_napplet(rejected).unwrap_err().message,
+        "host rejected the entry"
+    );
+    assert_eq!(*history.lock().unwrap(), ["read", "read"]);
+    let bad = event(include_str!("fixtures/badutf.json"));
+    for (event, code) in [
+        (&signed, Code::BlobHashMismatch),
+        (&bad, Code::InvalidManifest),
+    ] {
+        let options = ResolveNappletOptions::new(event, |_, _| Ok(vec![0xff]))
+            .with_text_decode(|_| panic!("untrusted or malformed bytes reached the decoder"));
+        assert_eq!(resolve_napplet(options).unwrap_err().code, code);
+    }
+}

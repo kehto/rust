@@ -80,6 +80,7 @@ fn run(
     event: &NostrEvent,
     cache: &mut Cache,
     replies: &mut VecDeque<Reply>,
+    decodes: &mut u32,
 ) -> Poll<ResolutionResult<VerifiedArtifact>> {
     let options = ResolveNappletOptions::new_async(event, async |hash, _| {
         assert_eq!(hash.len(), 64);
@@ -92,7 +93,12 @@ fn run(
             Reply::Pending => pending().await,
         }
     })
-    .with_cache(cache);
+    .with_cache(cache)
+    .with_text_decode(|bytes| {
+        *decodes += 1;
+        assert_eq!(bytes, HTML);
+        Ok(String::from_utf8(bytes.to_vec()).unwrap())
+    });
     poll_once(resolve_napplet_async(options))
 }
 
@@ -102,11 +108,12 @@ fn cancellation_and_failed_legacy_downloads_never_commit_partial_results() {
         MemoryCacheStorage::default(),
     ))
     .unwrap();
+    let mut decodes = 0;
     let mut altered = event();
     altered.tags.clear();
     let mut none = VecDeque::new();
     assert_eq!(
-        ready(run(&altered, &mut cache, &mut none))
+        ready(run(&altered, &mut cache, &mut none, &mut decodes))
             .unwrap_err()
             .code,
         Code::InvalidSignature
@@ -118,7 +125,7 @@ fn cancellation_and_failed_legacy_downloads_never_commit_partial_results() {
         (Reply::Bytes(b"wrong"), Some(Code::BlobHashMismatch)),
     ] {
         let mut downloads = VecDeque::from([Reply::Bytes(HTML), reply]);
-        let result = run(&signed, &mut cache, &mut downloads);
+        let result = run(&signed, &mut cache, &mut downloads, &mut decodes);
         if let Some(code) = expected {
             assert_eq!(ready(result).unwrap_err().code, code);
         } else {
@@ -127,12 +134,14 @@ fn cancellation_and_failed_legacy_downloads_never_commit_partial_results() {
         assert!(downloads.is_empty());
         assert_eq!(cache.snapshot_index().cached_size(), 0);
     }
+    assert_eq!(decodes, 0);
     let mut downloads = VecDeque::from([Reply::Bytes(HTML), Reply::Bytes(b"About")]);
-    let first = ready(run(&signed, &mut cache, &mut downloads)).unwrap();
+    let first = ready(run(&signed, &mut cache, &mut downloads, &mut decodes)).unwrap();
     assert_eq!(first.files()["/about.txt"], b"About");
     assert!(downloads.is_empty());
-    let warm = ready(run(&event(), &mut cache, &mut downloads)).unwrap();
+    let warm = ready(run(&event(), &mut cache, &mut downloads, &mut decodes)).unwrap();
     assert_eq!(warm.bytes(), HTML);
+    assert_eq!(decodes, 2);
     assert_eq!(
         cache.snapshot_index().blobs[warm.artifact_hash()].ref_count,
         2

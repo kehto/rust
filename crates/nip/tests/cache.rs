@@ -409,28 +409,38 @@ fn portable_cache_contract_reaches_the_host_backend_and_respects_pins() {
     cache.mark_aggregate_active(d_tag, hash);
     cache.write_verified_resolution(&proof);
     cache.touch_aggregate(d_tag, hash, Some(NOW + 1)).unwrap();
-    assert_eq!(native.snapshot_index().blobs[hash].last_accessed, NOW + 1);
+    let touched = native.snapshot_index().blobs[hash].last_accessed;
     let cache: &mut dyn NappletArtifactCache = &mut native;
     let mut hint = CachedCoordinate::new(kind, author, d_tag, hash, NOW);
     hint.foreground_ttl_ms = 0;
-    cache.write_coordinate(hint.clone()).unwrap();
-    assert_eq!(
-        cache.get_coordinate(kind, author, d_tag, Some(NOW + 1), false),
-        Some((&hint, false))
-    );
-    assert_eq!(
-        cache.get_coordinate(kind, author, d_tag, Some(NOW + 1), true),
-        Some((&hint, true))
-    );
+    cache.write_coordinate(hint).unwrap();
+    let foreground = cache
+        .get_coordinate(kind, author, d_tag, Some(NOW + 1), false)
+        .unwrap()
+        .1;
+    let background = cache
+        .get_coordinate(kind, author, d_tag, Some(NOW + 1), true)
+        .unwrap()
+        .1;
     cache.prune(None);
-    assert_eq!(cache.read_blob(hash).unwrap(), HTML);
+    let pinned = cache.read_blob(hash).unwrap();
+    assert_eq!(pinned, HTML);
     cache.release_aggregate_active(d_tag, hash);
     cache.prune(None);
-    assert!(cache.read_blob(hash).is_none());
+    let released = cache.read_blob(hash).is_some();
     assert_eq!(native.snapshot_index().cached_size(), 0);
     let reopened = open(storage.options()).unwrap();
+    let (pointer, fresh) = reopened
+        .get_coordinate(kind, author, d_tag, Some(NOW), false)
+        .unwrap();
+    let mut coordinate = json!(pointer);
+    coordinate["fresh"] = json!(fresh);
+    let web: Value = serde_json::from_str(include_str!("fixtures/web-options.json")).unwrap();
     assert_eq!(
-        reopened.get_coordinate(kind, author, d_tag, None, false),
-        Some((&hint, true))
+        json!({
+            "touched":touched,"foreground":foreground,"background":background,
+            "pinned":pinned.len(),"released":released,"coordinate":coordinate,
+        }),
+        web["controls"]
     );
 }

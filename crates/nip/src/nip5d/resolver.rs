@@ -87,7 +87,7 @@ impl VerifiedArtifact {
 
     /// Entry document as UTF-8, excluding a leading BOM like TextDecoder.
     pub fn index_html(&self) -> &str {
-        self.0.html.strip_prefix('\u{feff}').unwrap_or(&self.0.html)
+        &self.0.html
     }
 
     /// All verified files in declaration order. The keys retain their signed spellings.
@@ -156,6 +156,8 @@ fn no_matching_server(sha256_hex: &str, mismatched: &[&str]) -> Error {
     Error::new(Code::BlobUnavailable, message)
 }
 
+type TextDecode<'a> = Box<dyn FnOnce(&[u8]) -> ResolutionResult<String> + Send + 'a>;
+
 /// Resolution inputs. The host resolves the event from a relay and controls
 /// all network access. No cache is required.
 pub struct ResolveNappletOptions<'a, F> {
@@ -163,6 +165,8 @@ pub struct ResolveNappletOptions<'a, F> {
     pub event: &'a NostrEvent,
     /// Callback receiving the hash and untrusted Blossom server hints.
     pub fetch_blob: F,
+    /// Optional UTF-8 decoder for the signed entry bytes. See [`Self::with_text_decode`].
+    pub text_decode: Option<TextDecode<'a>>,
     /// Optional cache. Every successful read still undergoes digest verification.
     pub cache: Option<&'a mut dyn NappletArtifactCache>,
 }
@@ -176,6 +180,7 @@ impl<'a, F> ResolveNappletOptions<'a, F> {
         Self {
             event,
             fetch_blob,
+            text_decode: None,
             cache: None,
         }
     }
@@ -188,8 +193,31 @@ impl<'a, F> ResolveNappletOptions<'a, F> {
         Self {
             event,
             fetch_blob,
+            text_decode: None,
             cache: None,
         }
+    }
+
+    /// Supply the host's UTF-8 decoder. It runs once on the verified entry
+    /// after every file passes its hash check, including on a warm cache.
+    /// Decoders may omit a leading byte order mark. Other changes to the
+    /// text fail resolution, because the shell can execute [`VerifiedArtifact::index_html`].
+    ///
+    /// ```
+    /// use kehto_nip::{NostrEvent, ResolveNappletOptions, resolve_napplet};
+    /// # fn example(event:&NostrEvent, bytes:&[u8]) -> kehto_nip::ResolutionResult<()> {
+    /// let options = ResolveNappletOptions::new(event, |_, _| Ok(bytes.to_vec()))
+    ///     .with_text_decode(|verified| Ok(String::from_utf8_lossy(verified).into_owned()));
+    /// let artifact = resolve_napplet(options)?;
+    /// assert_eq!(artifact.bytes(), bytes);
+    /// # Ok(()) }
+    /// ```
+    pub fn with_text_decode(
+        mut self,
+        decode: impl FnOnce(&[u8]) -> ResolutionResult<String> + Send + 'a,
+    ) -> Self {
+        self.text_decode = Some(Box::new(decode));
+        self
     }
 
     /// Reuse a host cache for verified bytes.
@@ -239,10 +267,31 @@ fn cached_blob(cache: &mut Option<&mut dyn NappletArtifactCache>, hash: &str) ->
     None
 }
 
+fn decode_entry(bytes: &[u8], text_decode: Option<TextDecode<'_>>) -> ResolutionResult<String> {
+    // The web projection executes index_html(). A host decoder can reject
+    // input but cannot replace the signed bytes with a different document.
+    let original =
+        std::str::from_utf8(bytes).map_err(|_| Error::invalid("index.html is not valid UTF-8"))?;
+    let canonical = original.strip_prefix('\u{feff}').unwrap_or(original);
+    if let Some(decode) = text_decode {
+        let decoded = decode(bytes)?;
+        if decoded == canonical {
+            return Ok(decoded);
+        }
+        if decoded != original {
+            return Err(Error::invalid(
+                "text decoder changed the signed entry document",
+            ));
+        }
+    }
+    Ok(canonical.to_owned())
+}
+
 fn finish(
     event: &NostrEvent,
     manifest: NappletManifest,
     files: IndexMap<String, Vec<u8>>,
+    text_decode: Option<TextDecode<'_>>,
     cache: Option<&mut dyn NappletArtifactCache>,
 ) -> ResolutionResult<VerifiedArtifact> {
     let (path, bytes) = files
@@ -250,11 +299,7 @@ fn finish(
         .find(|(path, _)| index_path(path))
         .ok_or_else(|| Error::new(Code::MissingIndex, "manifest has no /index.html entry"))?;
     let index = path.clone();
-    // Reject invalid UTF-8 instead of silently substituting codepoints in a
-    // signed document. The original bytes remain available to the projection.
-    let html = std::str::from_utf8(bytes)
-        .map_err(|_| Error::invalid("index.html is not valid UTF-8"))?
-        .to_owned();
+    let html = decode_entry(bytes, text_decode)?;
     let result = VerifiedArtifact(Arc::new(Resolution {
         event: event.clone(),
         manifest,
@@ -281,7 +326,7 @@ pub fn verify_artifact(event: &NostrEvent, bytes: &[u8]) -> ResolutionResult<Ver
     }
     check_blob(bytes, &manifest.artifact_hash, "/index.html")?;
     let files = IndexMap::from([("/index.html".into(), bytes.to_vec())]);
-    finish(event, manifest, files, None)
+    finish(event, manifest, files, None, None)
 }
 
 /// Resolve a signed artifact or legacy aggregate. Verification precedes
@@ -307,9 +352,10 @@ where
     let ResolveNappletOptions {
         event,
         mut fetch_blob,
+        text_decode,
         cache,
     } = options;
-    resolve(event, &mut fetch_blob, cache)
+    resolve(event, &mut fetch_blob, text_decode, cache)
 }
 
 type Fetcher<'a> = dyn FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>> + 'a;
@@ -317,6 +363,7 @@ type Fetcher<'a> = dyn FnMut(&str, &[String]) -> ResolutionResult<Vec<u8>> + 'a;
 fn resolve(
     event: &NostrEvent,
     fetch_blob: &mut Fetcher<'_>,
+    text_decode: Option<TextDecode<'_>>,
     mut cache: Option<&mut dyn NappletArtifactCache>,
 ) -> ResolutionResult<ResolvedNapplet> {
     let manifest = authenticate(event)?;
@@ -332,7 +379,7 @@ fn resolve(
         };
         files.insert(entry.path.clone(), bytes);
     }
-    finish(event, manifest, files, cache)
+    finish(event, manifest, files, text_decode, cache)
 }
 
 /// Resolve a signed artifact with an asynchronous host fetcher. Just like
@@ -360,6 +407,7 @@ where
     let ResolveNappletOptions {
         event,
         mut fetch_blob,
+        text_decode,
         mut cache,
     } = options;
     let manifest = authenticate(event)?;
@@ -375,5 +423,5 @@ where
         };
         files.insert(entry.path.clone(), bytes);
     }
-    finish(event, manifest, files, cache)
+    finish(event, manifest, files, text_decode, cache)
 }

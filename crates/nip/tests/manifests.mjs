@@ -55,9 +55,54 @@ const cache = await nip.openNappletArtifactCache({
 for (const name of ['legacy', 'named', 'root', 'snapshot', 'alias', 'title']) {
   await nip.resolveNapplet({ event: event(name), fetchBlob, cache })
 }
+
+// Compare the optional decoder and full cache management contract independently
+// of the default resolver path, including the interaction of pinning and quota.
+const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), html])
+const trace = []
+const decoded = await nip.resolveNapplet({
+  event: event('bom'),
+  fetchBlob: async (hash, servers) => {
+    trace.push({ hash, servers })
+    return bom
+  },
+  textDecode(bytes) {
+    trace.push({ bytes: Buffer.from(bytes).toString('hex') })
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  },
+})
+assert.equal(decoded.indexHtml, html.toString('utf8'))
+
+const policy = await nip.openNappletArtifactCache({
+  cacheStorage, now: () => 1_000_000, baseUrl: 'https://policy.test/',
+  storage: { estimate: async () => ({ quota: 5000 }) },
+})
+const named = event('named')
+const verified = await nip.resolveNapplet({ event: named, fetchBlob })
+const { dTag, aggregateHash } = verified
+const address = { kind: named.kind, pubkey: named.pubkey, dTag }
+policy.markAggregateActive(dTag, aggregateHash)
+await policy.writeVerifiedResolution({ event: named, ...verified })
+await policy.touchAggregate(dTag, aggregateHash, 1_000_001)
+const touched = (await policy.snapshotIndex()).blobs[aggregateHash].lastAccessed
+await policy.writeCoordinate({ ...address, aggregateHash, foregroundTtlMs: 0 })
+const foreground = await policy.getCoordinate(address, { now: 1_000_001 })
+const background = await policy.getCoordinate(address, { now: 1_000_001, background: true })
+await policy.prune()
+const pinned = await policy.readBlob(aggregateHash)
+policy.releaseAggregateActive(dTag, aggregateHash)
+await policy.prune()
+const released = await policy.readBlob(aggregateHash)
+const controls = {
+  touched, foreground: foreground.fresh, background: background.fresh,
+  pinned: pinned.length, released: released !== undefined,
+  coordinate: await policy.getCoordinate(address, { now: 1_000_000 }),
+}
+
 for (const [filename, value] of [
   ['web-manifests.json', expected],
   ['web-cache.json', await cache.snapshotIndex()],
+  ['web-options.json', { controls, trace, indexHtml: decoded.indexHtml }],
 ]) {
   const output = file(filename)
   const json = JSON.stringify(value, null, 2) + '\n'
