@@ -118,6 +118,7 @@ fn failed_subscription_cannot_keep_a_notification_callback() {
     let options = BleServiceOptions {
         subscribe: Some(Box::new(move |_, _, ctx| {
             *callback.lock().unwrap() = Some(ctx.clone());
+            assert!(ctx.emit_notification(BATTERY, LEVEL, &[58]));
             Err(DeviceError::OPERATION_NOT_SUPPORTED)
         })),
         ..ble_options()

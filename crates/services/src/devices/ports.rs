@@ -264,17 +264,21 @@ fn session_action<H: Peripheral>(
     msg: &Value,
     action: &str,
 ) -> DeviceResult<Value> {
-    let id = msg["sessionId"]
-        .as_str()
-        .ok_or(DeviceError::SESSION_NOT_FOUND)?;
-    let sessions = service
-        .sessions
-        .get_mut(window)
-        .ok_or(DeviceError::SESSION_NOT_FOUND)?;
+    // Web serial checks byte validity before reporting ownership. Validate
+    // missing writes here so that a live write only decodes its frame once.
+    let missing = || {
+        if H::DOMAIN == "serial" && action == "write" && bytes(&msg["data"]).is_err() {
+            DeviceError::INVALID_DATA
+        } else {
+            DeviceError::SESSION_NOT_FOUND
+        }
+    };
+    let id = msg["sessionId"].as_str().ok_or_else(missing)?;
+    let sessions = service.sessions.get_mut(window).ok_or_else(missing)?;
     let live = sessions
         .get_mut(id)
         .filter(|live| live.context.active())
-        .ok_or(DeviceError::SESSION_NOT_FOUND)?;
+        .ok_or_else(missing)?;
     if action == "close" {
         if msg.get("reason").is_some_and(|v| !v.is_string()) {
             return Err(DeviceError::INVALID_DATA);

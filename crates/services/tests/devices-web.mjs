@@ -49,6 +49,7 @@ const serial = await capture(approved(createSerialService({
   ['serial.write', { sessionId:'serial-1', data:[13] }, 'two'],
   ['serial.close', { sessionId:'serial-1', reason:'done' }],
   ['serial.write', { sessionId:'serial-1', data:[] }],
+  ['serial.write', { sessionId:'serial-1', data:[-1] }],
 ]);
 
 const service = '0000180f-0000-1000-8000-00805f9b34fb';

@@ -285,3 +285,30 @@ fn malformed_operations_and_native_close_failures_do_not_keep_a_session_alive() 
         assert_eq!(one(&mut host, body)["error"], error);
     }
 }
+
+#[test]
+fn closing_another_windows_port_never_reaches_the_native_close_hook() {
+    // The Rust host checks ownership even if the native backend only uses
+    // globally named sessions. NAP-SERIAL requires window-scoped access.
+    let mut host = runtime();
+    let closed = Arc::new(AtomicUsize::new(0));
+    let calls = closed.clone();
+    host.register_service(
+        "serial",
+        create_serial_service(SerialServiceOptions {
+            close: Some(Box::new(move |_, _, ctx| {
+                assert_eq!(ctx.window_id, "one");
+                calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })),
+            ..serial_options()
+        }),
+    );
+    one(&mut host, request("open"));
+    let close = reference()["serial"][5]["request"].clone();
+    let wrong = host.handle_message("two", &close);
+    assert_eq!(wrong[0].message["error"], "session not found");
+    assert_eq!(closed.load(Ordering::SeqCst), 0);
+    one(&mut host, close);
+    assert_eq!(closed.load(Ordering::SeqCst), 1);
+}

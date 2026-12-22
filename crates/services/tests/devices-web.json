@@ -172,6 +172,24 @@
           "error": "session not found"
         }
       ]
+    },
+    {
+      "windowId": "one",
+      "request": {
+        "type": "serial.write",
+        "id": "8",
+        "sessionId": "serial-1",
+        "data": [
+          -1
+        ]
+      },
+      "replies": [
+        {
+          "type": "serial.write.result",
+          "id": "8",
+          "error": "invalid data"
+        }
+      ]
     }
   ],
   "ble": [
