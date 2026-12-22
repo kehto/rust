@@ -1,0 +1,2105 @@
+<script data-kehto-nip5d-injection>(function nappletNamespacePrelude(domains, normalizeIntentUri2, frameLock, compat) {
+  const target = window;
+  const allowed = new Set(domains);
+  const requestTimeoutMs = 3e4;
+  const rtcGlobals = /* @__PURE__ */ new Set([
+    "webkitRTCPeerConnection",
+    "mozRTCPeerConnection",
+    "webkitRTCSessionDescription",
+    "mozRTCSessionDescription",
+    "webkitRTCIceCandidate",
+    "mozRTCIceCandidate"
+  ]);
+  for (const key of Object.getOwnPropertyNames(target)) {
+    if (key.startsWith("RTC")) rtcGlobals.add(key);
+  }
+  for (const rtcName of rtcGlobals) {
+    try {
+      Object.defineProperty(target, rtcName, {
+        value: void 0,
+        writable: false,
+        configurable: false,
+        enumerable: false
+      });
+    } catch {
+      target.stop();
+      target.parent.postMessage({ type: "napplet.hello" }, "*");
+      return;
+    }
+  }
+  frameLock(target);
+  function id() {
+    if (target.crypto?.randomUUID) return target.crypto.randomUUID();
+    return `napplet-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+  // Bind operations while this is still the only script in the realm.
+  // Never run application code on a real MessageEvent. Its target and the
+  // legacy window.event would otherwise expose the private MessagePort.
+  const channel = new target.MessageChannel();
+  const port = channel.port1;
+  const postToHost = port.postMessage.bind(port);
+  const defer = target.setTimeout.bind(target);
+  const readData = Function.prototype.call.bind(
+    Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get
+  );
+  const subscribers = new EventTarget();
+  const subscribe = subscribers.addEventListener.bind(subscribers);
+  const unsubscribe = subscribers.removeEventListener.bind(subscribers);
+  const dispatch = subscribers.dispatchEvent.bind(subscribers);
+  const LocalEvent = MessageEvent;
+  let delivering;
+  port.addEventListener("message", event => {
+    const data = readData(event);
+    defer(() => {
+      delivering = new LocalEvent("message", { data });
+      try {
+        dispatch(delivering);
+      } finally {
+        delivering = undefined;
+      }
+    }, 0);
+  });
+  port.start();
+  target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
+
+  // INC uses the common JSON value model that reaches both web and native
+  // recipients unchanged. Snapshot getters before measuring or delivering.
+  const loneSurrogate = /[\uD800-\uDFFF]/u;
+  function checkValue(value, seen) {
+    if (value === null || typeof value === "boolean" || typeof value === "string" && !loneSurrogate.test(value)
+      || Number.isFinite(value)) return;
+    // Reserve room for the native IPC envelope in serde_json's depth budget.
+    if (typeof value !== "object" || seen.has(value) || seen.size >= 120) {
+      throw new TypeError("INC expects acyclic JSON data up to 120 levels deep");
+    }
+    const keys = Object.keys(value);
+    if (Array.isArray(value) ? keys.length !== value.length || keys.some((key, i) => key !== String(i))
+      : Object.getPrototypeOf(value) !== Object.prototype || keys.some(key => loneSurrogate.test(key))) {
+      throw new TypeError("INC expects plain objects and dense arrays");
+    }
+    seen.add(value);
+    for (const key of keys) checkValue(value[key], seen);
+    seen.delete(value);
+  }
+
+  function post(message) {
+    const { type } = message;
+    if ((type === "inc.emit" || type === "inc.channel.emit" || type === "inc.channel.broadcast")
+      && Object.hasOwn(message, "payload")) {
+      message.payload = structuredClone(message.payload);
+      checkValue(message.payload, new Set());
+      if (type === "inc.emit" && new TextEncoder().encode(JSON.stringify(message.payload)).length > 1048576) {
+        throw new RangeError("INC topic payload exceeds 1 MiB");
+      }
+    }
+    postToHost(message);
+  }
+
+  function listen(listener) {
+    subscribe("message", listener);
+    return () => unsubscribe("message", listener);
+  }
+
+  function isShellMessage(event) {
+    return event === delivering;
+  }
+  function request(message, resultType, map, options = {}) {
+    const requestId = id();
+    const outbound = { ...message, id: requestId };
+    const timeoutMs = options.timeoutMs === void 0 ? requestTimeoutMs : options.timeoutMs;
+    if (options.signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+    return new Promise((resolve, reject) => {
+      let timer;
+      let off;
+      const cleanup = () => {
+        off?.();
+        if (timer !== void 0) clearTimeout(timer);
+        options.signal?.removeEventListener("abort", abort);
+      };
+      const abort = () => {
+        cleanup();
+        if (options.cancelOnAbort) post({ type: "resource.cancel", id: requestId });
+        reject(new DOMException("Aborted", "AbortError"));
+      };
+      off = listen((event) => {
+        if (!isShellMessage(event)) return;
+        const incoming = event.data;
+        if (typeof incoming !== "object" || incoming === null) return;
+        const msg = incoming;
+        if (msg.type !== resultType && msg.type !== `${message.type}.error`) return;
+        if (msg.id !== requestId) return;
+        cleanup();
+        const error = typeof msg.error === "string" ? msg.error : "";
+        if (error && options.rejectOnError !== false) {
+          reject(new Error(error));
+          return;
+        }
+        try {
+          resolve(map(msg));
+        } catch (err) {
+          reject(err);
+        }
+      });
+      if (timeoutMs !== null) {
+        timer = setTimeout(() => {
+          cleanup();
+          reject(new Error(`${message.type} timed out`));
+        }, timeoutMs);
+      }
+      options.signal?.addEventListener("abort", abort, { once: true });
+      post(outbound);
+    });
+  }
+  function fire(message) {
+    post(message);
+  }
+  function isConventionTopic(topic) {
+    const pathEnd = topic.search(/[?#]/);
+    const path = pathEnd === -1 ? topic : topic.slice(0, pathEnd);
+    return /^napplet:[^/?#]+\/[^/?#]+$/.test(path);
+  }
+  function normalizeConventionUri(topic, hasExplicitPayload) {
+    if (typeof topic !== "string") throw new TypeError("INC topic must be text");
+    if (!isConventionTopic(topic)) return { topic };
+    if (topic.includes("#")) throw new TypeError("Convention topics cannot contain fragments");
+    const queryStart = topic.indexOf("?");
+    if (queryStart === -1) {
+      return { topic };
+    }
+    if (hasExplicitPayload) {
+      throw new TypeError("Convention queries cannot be combined with an explicit payload");
+    }
+    const entries = [];
+    const names = /* @__PURE__ */ new Set();
+    const query = topic.slice(queryStart + 1);
+    if (query) {
+      for (const pair of query.split("&")) {
+        const separator = pair.indexOf("=");
+        if (separator < 0) {
+          throw new TypeError("Convention query parameters must use name=value form");
+        }
+        let name;
+        let value;
+        try {
+          name = decodeURIComponent(pair.slice(0, separator));
+          value = decodeURIComponent(pair.slice(separator + 1));
+        } catch {
+          throw new TypeError("Convention query contains malformed percent encoding");
+        }
+        if (names.has(name)) throw new TypeError("Convention query names must be unique");
+        names.add(name);
+        entries.push([name, value]);
+      }
+    }
+    return { topic: topic.slice(0, queryStart), payload: Object.fromEntries(entries) };
+  }
+  function resultOrError(msg) {
+    return msg;
+  }
+  function withoutEnvelope(msg) {
+    const { type: _type, id: _id, ...result } = msg;
+    return result;
+  }
+  function fieldOrThrow(msg, field, fallback) {
+    if (Object.prototype.hasOwnProperty.call(msg, field)) return msg[field];
+    throw new Error(typeof msg.error === "string" ? msg.error : fallback);
+  }
+  function voidResult(msg, fallback) {
+    if (typeof msg.error === "string" && msg.error) throw new Error(msg.error);
+    if (msg.ok === false) throw new Error(fallback);
+  }
+  function subscriptionHandle(close) {
+    let closed = false;
+    return {
+      close() {
+        if (closed) return;
+        closed = true;
+        close();
+      }
+    };
+  }
+  function makeShell() {
+    const emptyServices = Object.freeze([]);
+    const readyHandlers = /* @__PURE__ */ new Set();
+    let environment;
+    let resolveReady = () => void 0;
+    const ready = new Promise((resolve) => {
+      resolveReady = resolve;
+    });
+    const off = listen((event) => {
+      if (!isShellMessage(event) || environment) return;
+      const incoming = event.data;
+      if (typeof incoming !== "object" || incoming === null) return;
+      const message = incoming;
+      if (message.type !== "shell.init") return;
+      const rawCapabilities = message.capabilities;
+      const rawDomains = typeof rawCapabilities === "object" && rawCapabilities !== null ? rawCapabilities.domains : void 0;
+      if (!Array.isArray(rawDomains)) return;
+      const domains2 = freezeStrings(rawDomains);
+      const services = freezeStrings(Array.isArray(message.services) ? message.services : []);
+      environment = Object.freeze({
+        capabilities: Object.freeze({ domains: domains2 }),
+        services
+      });
+      off();
+      resolveReady(environment);
+      for (const handler of readyHandlers) handler(environment);
+      readyHandlers.clear();
+    });
+    function freezeStrings(values) {
+      const seen = /* @__PURE__ */ new Set();
+      const strings = [];
+      for (const value of values) {
+        if (typeof value !== "string" || value.length === 0 || seen.has(value)) continue;
+        seen.add(value);
+        strings.push(value);
+      }
+      return Object.freeze(strings);
+    }
+    function supports(domain) {
+      return typeof domain === "string" && !!target.napplet && Object.prototype.hasOwnProperty.call(target.napplet, domain);
+    }
+    const shell2 = {
+      ready: () => ready,
+      supports,
+      get services() {
+        return environment?.services ?? emptyServices;
+      },
+      set services(_services) {
+      },
+      onReady(handler) {
+        if (environment) {
+          handler(environment);
+          return subscriptionHandle(() => void 0);
+        }
+        readyHandlers.add(handler);
+        return subscriptionHandle(() => readyHandlers.delete(handler));
+      }
+    };
+    post({ type: "shell.ready" });
+    return shell2;
+  }
+  function domainEventHandle(eventType, callback, select2 = (message) => message.event) {
+    const off = listen((event) => {
+      if (!isShellMessage(event)) return;
+      const msg = event.data;
+      if (typeof msg === "object" && msg !== null && msg.type === eventType) callback(select2(msg));
+    });
+    return subscriptionHandle(off);
+  }
+  function makeRelay() {
+    return {
+      subscribe(filters, onEvent, onEose, options) {
+        const subId = id();
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg !== "object" || msg === null || msg.subId !== subId) return;
+          if (msg.type === "relay.event") onEvent(msg.result);
+          else if (msg.type === "relay.eose") onEose();
+          else if (msg.type === "relay.closed") off();
+        });
+        fire({
+          type: "relay.subscribe",
+          id: id(),
+          subId,
+          filters: Array.isArray(filters) ? filters : [filters],
+          ...options?.relay ? { relay: options.relay } : {}
+        });
+        return subscriptionHandle(() => {
+          fire({ type: "relay.close", id: id(), subId });
+          off();
+        });
+      },
+      publish(template) {
+        return request(
+          { type: "relay.publish", event: template },
+          "relay.publish.result",
+          (msg) => {
+            if (!msg.event) throw new Error("relay.publish.result missing event");
+            return msg.event;
+          }
+        );
+      },
+      publishEncrypted(template, recipient, encryption = "nip44") {
+        return request(
+          { type: "relay.publishEncrypted", event: template, recipient, encryption },
+          "relay.publishEncrypted.result",
+          (msg) => {
+            if (!msg.event) throw new Error("relay.publishEncrypted.result missing event");
+            return msg.event;
+          }
+        );
+      },
+      query(filters) {
+        return request(
+          { type: "relay.query", filters: Array.isArray(filters) ? filters : [filters] },
+          "relay.query.result",
+          (msg) => Array.isArray(msg.events) ? msg.events : []
+        );
+      }
+    };
+  }
+  function makeInc() {
+    const topicStates = /* @__PURE__ */ new Map();
+    const maxRetainedEvents = 32;
+    const channelStates = /* @__PURE__ */ new Map();
+    const openedHandlers = /* @__PURE__ */ new Set();
+    const pendingOpened = [];
+    const unopenedEvents = /* @__PURE__ */ new Map();
+    const unopenedClosed = /* @__PURE__ */ new Map();
+    function stableSubscriptionTopic(topic) {
+      if (typeof topic !== "string") throw new TypeError("INC topic must be text");
+      if (isConventionTopic(topic) && (topic.includes("?") || topic.includes("#"))) {
+        throw new TypeError("INC subscriptions require a queryless topic identity");
+      }
+      return topic;
+    }
+    function closeChannelState(state, closed, notifyShell) {
+      if (state.closed) return;
+      state.closed = closed;
+      if (notifyShell) fire({ type: "inc.channel.close", channelId: state.channelId });
+      for (const handler of state.closedHandlers) handler(closed);
+    }
+    function makeChannelHandle(state) {
+      return {
+        id: state.channelId,
+        peer: state.peer,
+        emit(payload) {
+          if (state.closed) return;
+          fire({ type: "inc.channel.emit", channelId: state.channelId, ...payload === void 0 ? {} : { payload } });
+        },
+        on(handler) {
+          if (typeof handler !== "function") throw new TypeError("INC channel event handler must be a function");
+          state.eventHandlers.add(handler);
+          const pending = state.pendingEvents.splice(0);
+          for (const event of pending) handler(event);
+          return subscriptionHandle(() => state.eventHandlers.delete(handler));
+        },
+        onClosed(handler) {
+          if (typeof handler !== "function") throw new TypeError("INC channel close handler must be a function");
+          state.closedHandlers.add(handler);
+          if (state.closed) handler(state.closed);
+          return subscriptionHandle(() => state.closedHandlers.delete(handler));
+        },
+        close() {
+          closeChannelState(state, { channelId: state.channelId }, true);
+        }
+      };
+    }
+    function materializeChannel(channelId, peer) {
+      const existing = channelStates.get(channelId);
+      if (existing) return existing;
+      const state = {
+        channelId,
+        peer,
+        eventHandlers: /* @__PURE__ */ new Set(),
+        closedHandlers: /* @__PURE__ */ new Set(),
+        pendingEvents: unopenedEvents.get(channelId) ?? []
+      };
+      unopenedEvents.delete(channelId);
+      channelStates.set(channelId, state);
+      const closed = unopenedClosed.get(channelId);
+      unopenedClosed.delete(channelId);
+      if (closed) closeChannelState(state, closed, false);
+      return state;
+    }
+    function deliverOpened(state) {
+      const handle = makeChannelHandle(state);
+      if (openedHandlers.size > 0) {
+        for (const handler of openedHandlers) handler(handle);
+        return;
+      }
+      pendingOpened.push(state);
+    }
+    function receiveChannelEvent(channelId, sender, payloadPresent, payload) {
+      const event = payloadPresent ? { channelId, sender, payload } : { channelId, sender };
+      const state = channelStates.get(channelId);
+      if (!state) {
+        const pending = unopenedEvents.get(channelId) ?? [];
+        if (pending.length >= maxRetainedEvents) {
+          unopenedEvents.delete(channelId);
+          unopenedClosed.set(channelId, { channelId, reason: "buffer overflow" });
+          fire({ type: "inc.channel.close", channelId });
+          return;
+        }
+        pending.push(event);
+        unopenedEvents.set(channelId, pending);
+        return;
+      }
+      if (state.closed) return;
+      if (state.eventHandlers.size > 0) {
+        for (const handler of state.eventHandlers) handler(event);
+        return;
+      }
+      if (state.pendingEvents.length >= maxRetainedEvents) {
+        closeChannelState(state, { channelId, reason: "buffer overflow" }, true);
+        return;
+      }
+      state.pendingEvents.push(event);
+    }
+    listen((event) => {
+      if (!isShellMessage(event)) return;
+      const msg = event.data;
+      if (typeof msg !== "object" || msg === null || typeof msg.type !== "string") return;
+      if (msg.type === "inc.channel.opened" && typeof msg.channelId === "string" && typeof msg.peer === "string") {
+        deliverOpened(materializeChannel(msg.channelId, msg.peer));
+        return;
+      }
+      if (msg.type === "inc.channel.event" && typeof msg.channelId === "string" && typeof msg.sender === "string") {
+        receiveChannelEvent(msg.channelId, msg.sender, Object.prototype.hasOwnProperty.call(msg, "payload"), msg.payload);
+        return;
+      }
+      if (msg.type === "inc.channel.closed" && typeof msg.channelId === "string") {
+        const closed = typeof msg.reason === "string" ? { channelId: msg.channelId, reason: msg.reason } : { channelId: msg.channelId };
+        const state = channelStates.get(msg.channelId);
+        if (state) closeChannelState(state, closed, false);
+        else if (!unopenedClosed.has(msg.channelId)) unopenedClosed.set(msg.channelId, closed);
+      }
+    });
+    return {
+      emit(topic, payload) {
+        const transposed = normalizeConventionUri(topic, arguments.length > 1);
+        fire({
+          type: "inc.emit",
+          topic: transposed.topic,
+          ...transposed.payload === void 0 && payload === void 0 ? {} : { payload: transposed.payload ?? payload }
+        });
+      },
+      on(topic, callback) {
+        const stableTopic = stableSubscriptionTopic(topic);
+        if (typeof callback !== "function") throw new TypeError("INC subscription handler must be a function");
+        let state = topicStates.get(stableTopic);
+        if (!state) {
+          const handlers = /* @__PURE__ */ new Set();
+          const subscriptionId = id();
+          const offEvent = listen((event) => {
+            if (!isShellMessage(event)) return;
+            const msg = event.data;
+            if (typeof msg !== "object" || msg === null || msg.type !== "inc.event" || msg.topic !== stableTopic || typeof msg.sender !== "string") return;
+            const delivered = Object.prototype.hasOwnProperty.call(msg, "payload") ? { topic: stableTopic, sender: msg.sender, payload: msg.payload } : { topic: stableTopic, sender: msg.sender };
+            for (const handler of handlers) handler(delivered);
+          });
+          const offResult = listen((event) => {
+            if (!isShellMessage(event)) return;
+            const msg = event.data;
+            if (typeof msg !== "object" || msg === null || msg.type !== "inc.subscribe.result" || msg.id !== subscriptionId) return;
+            offResult();
+            if (typeof msg.error === "string" && msg.error) {
+              offEvent();
+              topicStates.delete(stableTopic);
+            }
+          });
+          state = { handlers, offEvent, offResult };
+          topicStates.set(stableTopic, state);
+          fire({ type: "inc.subscribe", id: subscriptionId, topic: stableTopic });
+        }
+        const registration = event => callback(event);
+        state.handlers.add(registration);
+        const offLegacy = !compat.intentOverInc ? void 0 : intentDelivery?.onLegacy(stableTopic, (delivery) => callback({
+          topic: delivery.convention,
+          sender: delivery.sender,
+          ...Object.prototype.hasOwnProperty.call(delivery, "payload") ? { payload: delivery.payload } : {}
+        }));
+        return subscriptionHandle(() => {
+          offLegacy?.();
+          const current = topicStates.get(stableTopic);
+          if (!current) return;
+          current.handlers.delete(registration);
+          if (current.handlers.size !== 0) return;
+          current.offEvent();
+          current.offResult();
+          topicStates.delete(stableTopic);
+          fire({ type: "inc.unsubscribe", topic: stableTopic });
+        });
+      },
+      channel: {
+        open(target2) {
+          return request(
+            { type: "inc.channel.open", target: target2 },
+            "inc.channel.open.result",
+            (msg) => {
+              if (typeof msg.channelId !== "string" || typeof msg.peer !== "string") {
+                throw new Error("inc.channel.open.result missing channel identity");
+              }
+              return makeChannelHandle(materializeChannel(msg.channelId, msg.peer));
+            }
+          );
+        },
+        onOpened(handler) {
+          if (typeof handler !== "function") throw new TypeError("INC opened handler must be a function");
+          openedHandlers.add(handler);
+          const pending = pendingOpened.splice(0);
+          for (const state of pending) handler(makeChannelHandle(state));
+          return subscriptionHandle(() => openedHandlers.delete(handler));
+        },
+        list() {
+          return request(
+            { type: "inc.channel.list" },
+            "inc.channel.list.result",
+            (msg) => Object.freeze((Array.isArray(msg.channels) ? msg.channels : []).flatMap((channel2) => channel2 && typeof channel2 === "object" && typeof channel2.id === "string" && typeof channel2.peer === "string" ? [Object.freeze({
+              id: channel2.id,
+              peer: channel2.peer
+            })] : []))
+          );
+        },
+        broadcast(payload) {
+          fire({ type: "inc.channel.broadcast", ...payload === void 0 ? {} : { payload } });
+        }
+      }
+    };
+  }
+  function makeStorage() {
+    const makeScope = (scope) => ({
+      getItem(key) {
+        return request(
+          { type: "storage.get", key, ...scope ? { scope } : {} },
+          "storage.get.result",
+          (msg) => msg.value ?? null
+        );
+      },
+      setItem(key, value) {
+        return request(
+          { type: "storage.set", key, value, ...scope ? { scope } : {} },
+          "storage.set.result",
+          () => void 0
+        );
+      },
+      removeItem(key) {
+        return request(
+          { type: "storage.remove", key, ...scope ? { scope } : {} },
+          "storage.remove.result",
+          () => void 0
+        );
+      },
+      keys() {
+        return request(
+          { type: "storage.keys", ...scope ? { scope } : {} },
+          "storage.keys.result",
+          (msg) => Array.isArray(msg.keys) ? msg.keys : []
+        );
+      }
+    });
+    return { ...makeScope(), instance: makeScope("instance") };
+  }
+  function makeIdentity() {
+    const read2 = (type, field, fallback, payload = {}) => request(
+      { ...payload, type },
+      `${type}.result`,
+      (msg) => Object.prototype.hasOwnProperty.call(msg, field) ? msg[field] : fallback,
+      { rejectOnError: type !== "identity.getPublicKey" }
+    );
+    return Object.freeze({
+      getPublicKey: () => read2("identity.getPublicKey", "pubkey", ""),
+      getRelays: () => read2("identity.getRelays", "relays", {}),
+      getProfile: () => read2("identity.getProfile", "profile", null),
+      getFollows: () => read2("identity.getFollows", "pubkeys", []),
+      getList: (listType) => read2("identity.getList", "entries", [], { listType }),
+      getZaps: () => read2("identity.getZaps", "zaps", []),
+      getMutes: () => read2("identity.getMutes", "pubkeys", []),
+      getBlocked: () => read2("identity.getBlocked", "pubkeys", []),
+      getBadges: () => read2("identity.getBadges", "badges", []),
+      onChanged(handler) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg !== "object" || msg === null || msg.type !== "identity.changed") return;
+          if (typeof msg.pubkey === "string") handler(msg.pubkey);
+        });
+        return subscriptionHandle(off);
+      }
+    });
+  }
+  function makeTheme() {
+    return {
+      get: () => request({ type: "theme.get" }, "theme.get.result", (msg) => msg.theme),
+      onChanged(handler) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "theme.changed") handler(msg.theme);
+        });
+        return subscriptionHandle(off);
+      }
+    };
+  }
+  const keyActionCallbacks = /* @__PURE__ */ new Map();
+  const keyBindingActions = /* @__PURE__ */ new Map();
+  const modifierKeys = /* @__PURE__ */ new Set(["Control", "Alt", "Shift", "Meta"]);
+  const reservedKeyNames = /* @__PURE__ */ new Set(["Tab", "Escape"]);
+  const nonTextInputTypes = /* @__PURE__ */ new Set([
+    "button",
+    "checkbox",
+    "color",
+    "file",
+    "hidden",
+    "image",
+    "radio",
+    "range",
+    "reset",
+    "submit"
+  ]);
+  let keysSmartForwardingInstalled = false;
+  function normalizeKeyName(key) {
+    if (typeof key !== "string") return "";
+    return key.length === 1 ? key.toUpperCase() : key;
+  }
+  function keyComboKey(value) {
+    return `${value.ctrl}|${value.alt}|${value.shift}|${value.meta}|${normalizeKeyName(value.key)}`;
+  }
+  function bindingComboKey(binding) {
+    if (typeof binding !== "string" || binding.trim() === "") return null;
+    const parts = binding.split("+");
+    const key = parts.pop()?.trim();
+    if (!key) return null;
+    const combo = { ctrl: false, alt: false, shift: false, meta: false, key };
+    for (const raw of parts) {
+      const token = raw.trim().toLowerCase();
+      if (!token) continue;
+      if (token === "ctrl" || token === "control") combo.ctrl = true;
+      else if (token === "alt" || token === "option") combo.alt = true;
+      else if (token === "shift") combo.shift = true;
+      else if (token === "meta" || token === "cmd" || token === "command" || token === "win" || token === "super") combo.meta = true;
+      else return null;
+    }
+    return keyComboKey(combo);
+  }
+  function eventComboKey(event) {
+    const key = typeof event.key === "string" ? event.key : "";
+    if (!key) return null;
+    return keyComboKey({
+      ctrl: Boolean(event.ctrlKey),
+      alt: Boolean(event.altKey),
+      shift: Boolean(event.shiftKey),
+      meta: Boolean(event.metaKey),
+      key
+    });
+  }
+  function isTextEntryTarget(value) {
+    if (!value || typeof value !== "object") return false;
+    const targetNode = value;
+    if (targetNode.isContentEditable === true) return true;
+    const tagName = typeof targetNode.tagName === "string" ? targetNode.tagName.toLowerCase() : "";
+    if (tagName === "textarea" || tagName === "select") return true;
+    if (tagName === "input") {
+      const type = typeof targetNode.type === "string" && targetNode.type ? targetNode.type.toLowerCase() : "text";
+      return !nonTextInputTypes.has(type);
+    }
+    if (typeof targetNode.closest === "function") {
+      try {
+        return Boolean(targetNode.closest('[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]'));
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+  function rememberKeyBinding(actionId, binding) {
+    if (typeof actionId !== "string") return;
+    const combo = bindingComboKey(binding);
+    if (combo) keyBindingActions.set(combo, actionId);
+  }
+  function removeKeyBindingsForAction(actionId) {
+    for (const [combo, boundActionId] of keyBindingActions) {
+      if (boundActionId === actionId) keyBindingActions.delete(combo);
+    }
+  }
+  function replaceKeyBindings(bindings) {
+    keyBindingActions.clear();
+    if (!Array.isArray(bindings)) return;
+    for (const binding of bindings) {
+      if (!binding || typeof binding !== "object") continue;
+      const entry = binding;
+      rememberKeyBinding(entry.actionId, entry.key);
+    }
+  }
+  function notifyKeyAction(actionId) {
+    for (const callback of keyActionCallbacks.get(actionId) ?? []) callback();
+  }
+  function forwardKeyEvent(event = {}) {
+    fire({
+      type: "keys.forward",
+      key: typeof event.key === "string" ? event.key : "",
+      code: typeof event.code === "string" ? event.code : "",
+      ctrl: Boolean(event.ctrl ?? event.ctrlKey),
+      alt: Boolean(event.alt ?? event.altKey),
+      shift: Boolean(event.shift ?? event.shiftKey),
+      meta: Boolean(event.meta ?? event.metaKey)
+    });
+  }
+  function installKeysSmartForwarding() {
+    if (keysSmartForwardingInstalled) return;
+    keysSmartForwardingInstalled = true;
+    listen((event) => {
+      if (!isShellMessage(event)) return;
+      const msg = event.data;
+      if (typeof msg === "object" && msg !== null && msg.type === "keys.bindings") {
+        replaceKeyBindings(msg.bindings);
+      }
+    });
+    const documentLike = target.document;
+    const listenerTarget = typeof documentLike?.addEventListener === "function" ? documentLike : target;
+    if (typeof listenerTarget.addEventListener !== "function") return;
+    listenerTarget.addEventListener("keydown", (event) => {
+      const keyEvent = event;
+      if (keyEvent.isComposing) return;
+      if (typeof keyEvent.key === "string" && modifierKeys.has(keyEvent.key)) return;
+      if (isTextEntryTarget(keyEvent.target ?? documentLike?.activeElement)) return;
+      const combo = eventComboKey(keyEvent);
+      const actionId = combo ? keyBindingActions.get(combo) : void 0;
+      const isReserved = typeof keyEvent.key === "string" && reservedKeyNames.has(keyEvent.key);
+      if (actionId && !isReserved) {
+        keyEvent.preventDefault?.();
+        notifyKeyAction(actionId);
+        return;
+      }
+      forwardKeyEvent(keyEvent);
+    });
+  }
+  function makeKeys() {
+    installKeysSmartForwarding();
+    return {
+      forward: forwardKeyEvent,
+      registerAction: (action) => request(
+        { type: "keys.registerAction", action },
+        "keys.registerAction.result",
+        resultOrError
+      ).then((result) => {
+        const actionRecord = action && typeof action === "object" ? action : {};
+        const resultRecord = result;
+        rememberKeyBinding(
+          typeof resultRecord.actionId === "string" ? resultRecord.actionId : actionRecord.id,
+          resultRecord.binding
+        );
+        return result;
+      }),
+      unregisterAction: (actionId) => {
+        removeKeyBindingsForAction(actionId);
+        fire({ type: "keys.unregisterAction", actionId });
+      },
+      onAction(actionId, callback) {
+        let callbacks = keyActionCallbacks.get(actionId);
+        if (!callbacks) {
+          callbacks = /* @__PURE__ */ new Set();
+          keyActionCallbacks.set(actionId, callbacks);
+        }
+        callbacks.add(callback);
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "keys.action" && msg.actionId === actionId) callback();
+        });
+        return subscriptionHandle(() => {
+          off();
+          callbacks.delete(callback);
+          if (callbacks.size === 0) keyActionCallbacks.delete(actionId);
+        });
+      }
+    };
+  }
+  function makeMedia() {
+    const sessions = /* @__PURE__ */ new Set();
+    const ended = /* @__PURE__ */ new Map();
+    const retained = /* @__PURE__ */ new Map();
+    const callbacks = /* @__PURE__ */ new Map();
+    const warnings = /* @__PURE__ */ new Set();
+    const warn = (name, replacement) => {
+      if (warnings.has(name)) return;
+      warnings.add(name);
+      console.warn(`[KEHTO-MEDIA-${name}] Deprecated media API; use ${replacement}. Warned once per endpoint.`);
+    };
+    listen((event) => {
+      if (!isShellMessage(event)) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== "object" || typeof msg.sessionId !== "string") return;
+      const sessionId = msg.sessionId;
+      if (msg.type === "media.session.create.result" && !msg.error) {
+        if (!ended.has(sessionId)) sessions.add(sessionId);
+        return;
+      }
+      if (!sessions.has(sessionId) || ended.has(sessionId)) return;
+      if (msg.type === "media.session.ended") {
+        ended.set(sessionId, msg);
+        retained.delete(sessionId);
+        sessions.delete(sessionId);
+      } else if (["media.state", "media.capabilities", "media.controls"].includes(msg.type)) {
+        const cache = retained.get(sessionId) ?? /* @__PURE__ */ new Map();
+        cache.set(msg.type, msg);
+        retained.set(sessionId, cache);
+      } else if (msg.type !== "media.command") return;
+      const delivery = Array.from(callbacks.get(sessionId)?.get(msg.type) ?? []);
+      for (const callback of delivery) callback(msg);
+      if (ended.has(sessionId)) callbacks.delete(sessionId);
+    });
+    const on = (type, sessionId, callback) => {
+      const terminal = ended.get(sessionId);
+      if (terminal) {
+        if (type === "media.session.ended") callback(terminal);
+        return subscriptionHandle(() => {
+        });
+      }
+      const byType = callbacks.get(sessionId) ?? /* @__PURE__ */ new Map();
+      const handlers = byType.get(type) ?? /* @__PURE__ */ new Set();
+      handlers.add(callback);
+      byType.set(type, handlers);
+      callbacks.set(sessionId, byType);
+      const cached = retained.get(sessionId)?.get(type);
+      if (cached) callback(cached);
+      return subscriptionHandle(() => {
+        handlers.delete(callback);
+      });
+    };
+    const command = (sessionId, value) => {
+      if (ended.has(sessionId)) return;
+      fire({ ...value && typeof value === "object" ? value : {}, type: "media.command", sessionId });
+    };
+    return Object.freeze({
+      createSession: (options) => request(
+        { ...options && typeof options === "object" ? options : {}, type: "media.session.create" },
+        "media.session.create.result",
+        withoutEnvelope,
+        { rejectOnError: false }
+      ),
+      updateSession: (sessionId, metadata) => fire({ type: "media.session.update", sessionId, metadata }),
+      destroySession: (sessionId) => fire({ type: "media.session.destroy", sessionId }),
+      reportState: (sessionId, state) => fire({ ...state && typeof state === "object" ? state : {}, type: "media.state", sessionId }),
+      reportCapabilities: (sessionId, actions) => fire({ type: "media.capabilities", sessionId, actions }),
+      command,
+      sendCommand: (sessionId, action, value, reason) => {
+        warn("SEND-COMMAND", "media.command(sessionId, { action, value, reason })");
+        command(sessionId, { action, ...value === void 0 ? {} : { value }, ...reason === void 0 ? {} : { reason } });
+      },
+      onCommand: (sessionId, callback) => {
+        const legacy = callback.length >= 2;
+        if (legacy) warn("COMMAND-CALLBACK", "media.onCommand(sessionId, command => ...)");
+        return on("media.command", sessionId, (msg) => legacy ? callback(msg.action, msg.value, msg.reason) : callback({ action: msg.action, ...msg.value === void 0 ? {} : { value: msg.value }, ...msg.reason === void 0 ? {} : { reason: msg.reason } }));
+      },
+      onState: (sessionId, callback) => on("media.state", sessionId, (msg) => {
+        const { type: _type, sessionId: _sessionId, ...state } = msg;
+        callback(state);
+      }),
+      onCapabilities: (sessionId, callback) => on("media.capabilities", sessionId, (msg) => callback(msg.actions)),
+      onControls: (sessionId, callback) => on("media.controls", sessionId, (msg) => callback(msg.controls)),
+      onEnded: (sessionId, callback) => on("media.session.ended", sessionId, (msg) => callback({ sessionId: msg.sessionId, reason: msg.reason }))
+    });
+  }
+  function makeNotify() {
+    const on = (type, callback) => {
+      const off = listen((event) => {
+        if (!isShellMessage(event)) return;
+        const msg = event.data;
+        if (typeof msg === "object" && msg !== null && msg.type === type) callback(msg);
+      });
+      return subscriptionHandle(off);
+    };
+    return {
+      send: (notification) => request(
+        { ...notification, type: "notify.send" },
+        "notify.send.result",
+        (msg) => ({ notificationId: fieldOrThrow(msg, "notificationId", "notify.send.result missing notificationId") })
+      ),
+      dismiss: (notificationId) => fire({ type: "notify.dismiss", notificationId }),
+      badge: (count) => fire({ type: "notify.badge", count }),
+      registerChannel: (channel2) => fire({ ...channel2, type: "notify.channel.register" }),
+      requestPermission: (channel2) => request(
+        { type: "notify.permission.request", ...channel2 ? { channel: channel2 } : {} },
+        "notify.permission.result",
+        (msg) => ({ granted: msg.granted })
+      ),
+      onAction: (callback) => on("notify.action", (msg) => callback(msg.notificationId, msg.actionId)),
+      onClicked: (callback) => on("notify.clicked", (msg) => callback(msg.notificationId)),
+      onDismissed: (callback) => on("notify.dismissed", (msg) => callback(msg.notificationId, msg.reason)),
+      onControls: (callback) => on("notify.controls", (msg) => callback(msg.controls))
+    };
+  }
+  function makeConfig() {
+    let schema = null;
+    return {
+      registerSchema: (nextSchema, version) => request(
+        { type: "config.registerSchema", schema: nextSchema, ...version === void 0 ? {} : { version } },
+        "config.registerSchema.result",
+        (msg) => {
+          if (!msg.error) schema = nextSchema;
+          return void 0;
+        }
+      ),
+      get: () => request({ type: "config.get" }, "config.values", (msg) => msg.values ?? {}),
+      subscribe(callback) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "config.values") callback(msg.values ?? {});
+        });
+        fire({ type: "config.subscribe" });
+        return subscriptionHandle(() => {
+          fire({ type: "config.unsubscribe" });
+          off();
+        });
+      },
+      openSettings: (options) => fire({ ...options && typeof options === "object" ? options : {}, type: "config.openSettings" }),
+      onSchemaError(callback) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "config.schemaError") callback(msg);
+        });
+        return off;
+      },
+      get schema() {
+        return schema;
+      }
+    };
+  }
+  function makeResource() {
+    const objectUrls = /* @__PURE__ */ new Set();
+    const decode = (value, mime) => {
+      if (typeof value !== "string" || typeof mime !== "string" || value.length % 4 !== 0 || /[^A-Za-z0-9+/=]/u.test(value)) {
+        throw new TypeError("resource result has non-canonical base64");
+      }
+      let binary;
+      try {
+        binary = atob(value);
+      } catch {
+        throw new TypeError("resource result has non-canonical base64");
+      }
+      if (btoa(binary) !== value) throw new TypeError("resource result has non-canonical base64");
+      const bytes2 = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) bytes2[index] = binary.charCodeAt(index);
+      return new Blob([bytes2], { type: mime });
+    };
+    const bytes = (url, options) => request({
+      type: "resource.bytes",
+      url
+    }, "resource.bytes.result", (msg) => decode(msg.blob, msg.mime), {
+      timeoutMs: null,
+      signal: options?.signal,
+      cancelOnAbort: true
+    });
+    return {
+      info: () => request({ type: "resource.info" }, "resource.info.result", (msg) => msg.info),
+      bytes,
+      bytesMany: (urls, options) => request({
+        type: "resource.bytesMany",
+        urls: Array.from(urls || [])
+      }, "resource.bytesMany.result", (msg) => Array.isArray(msg.items) ? msg.items.map((item) => {
+        if (!item || typeof item !== "object") throw new TypeError("resource bulk result is malformed");
+        const record = item;
+        return record.ok === true ? { ...item, blob: decode(record.blob, record.mime) } : item;
+      }) : [], {
+        timeoutMs: null,
+        signal: options?.signal,
+        cancelOnAbort: true
+      }),
+      bytesAsObjectURL(url) {
+        let objectUrl = "";
+        const handle = {
+          get url() {
+            return objectUrl;
+          },
+          revoke() {
+            if (objectUrl) {
+              URL.revokeObjectURL(objectUrl);
+              objectUrls.delete(objectUrl);
+              objectUrl = "";
+            }
+          }
+        };
+        void bytes(url).then((blob) => {
+          objectUrl = URL.createObjectURL(blob);
+          objectUrls.add(objectUrl);
+        });
+        return handle;
+      },
+      hydrateResourceCache: () => void 0,
+      revokeAllObjectURLs() {
+        for (const url of objectUrls) URL.revokeObjectURL(url);
+        objectUrls.clear();
+      }
+    };
+  }
+  function makeCvm() {
+    const req = (type, payload, map, options) => request(
+      { ...payload, type },
+      `${type}.result`,
+      map,
+      { timeoutMs: typeof options?.timeoutMs === "number" && Number.isInteger(options.timeoutMs) && options.timeoutMs > 0 && options.timeoutMs <= 3e5 ? options.timeoutMs + 1e3 : void 0 }
+    );
+    const awaitsResponse = (message) => typeof message === "object" && message !== null && message.method !== void 0 && message.id !== void 0;
+    const cvmRequest = (server, message, options) => req(
+      "cvm.request",
+      { server, message, ...options === void 0 ? {} : { options } },
+      (msg) => awaitsResponse(message) ? fieldOrThrow(msg, "message", "cvm.request.result missing message") : null,
+      options
+    );
+    const mcpCall = async (server, method, params, options) => {
+      const reply = await cvmRequest(server, {
+        jsonrpc: "2.0",
+        id: id(),
+        method,
+        ...params === void 0 ? {} : { params }
+      }, options);
+      if (reply.error !== void 0) {
+        const error = reply.error;
+        throw new Error(typeof error === "object" && error !== null && typeof error.message === "string" ? `${method}: ${error.message}` : `${method} failed`);
+      }
+      return reply.result;
+    };
+    let warnedFamily = false;
+    const registryRequest = (action, selected, options, extra = {}) => {
+      let selector = selected;
+      let canonicalOptions = options;
+      if (typeof selected === "string") {
+        if (!warnedFamily) {
+          warnedFamily = true;
+          console.warn("[KEHTO_CVM_FAMILY_SELECTOR] Use cvm.registry methods with { family } or { schemaHash } selectors. String-family calls are deprecated; warning once per iframe.");
+        }
+        selector = { family: selected, ...options?.schemaHash === void 0 ? {} : { schemaHash: options.schemaHash } };
+        if (options) {
+          canonicalOptions = { ...options };
+          delete canonicalOptions.schemaHash;
+        }
+      }
+      return req(
+        `cvm.registry.${action}`,
+        { selector, ...extra, ...canonicalOptions === void 0 ? {} : { options: canonicalOptions } },
+        (msg) => fieldOrThrow(msg, action === "has" ? "has" : action === "describe" ? "entry" : "result", `cvm.registry.${action}.result missing payload`),
+        options
+      );
+    };
+    return {
+      registry: {
+        list: (query) => req("cvm.registry.list", query === void 0 ? {} : { query }, (msg) => fieldOrThrow(msg, "entries", "cvm.registry.list.result missing entries")),
+        has: (selector, options) => registryRequest("has", selector, options),
+        describe: (selector, options) => registryRequest("describe", selector, options),
+        call: (selector, tool, args, options) => registryRequest("call", selector, options, { tool, ...args === void 0 ? {} : { args } })
+      },
+      // NAP-CVM #31 @ 28cf1bdb: "On success, the operation's payload is required",
+      // so a reply with neither `error` nor a `servers` list rejects (kehto/web#518).
+      discover: (query) => req("cvm.discover", query === void 0 ? {} : { query }, (msg) => {
+        if (!Array.isArray(msg.servers)) throw new Error("cvm.discover.result missing servers");
+        return msg.servers;
+      }),
+      request: cvmRequest,
+      listTools: async (server, options) => {
+        const result = await mcpCall(server, "tools/list", void 0, options);
+        return result?.tools ?? [];
+      },
+      callTool: (server, name, args, options) => mcpCall(
+        server,
+        "tools/call",
+        { name, ...args === void 0 ? {} : { arguments: args } },
+        options
+      ),
+      listResources: async (server, options) => {
+        const result = await mcpCall(server, "resources/list", void 0, options);
+        return result?.resources ?? [];
+      },
+      readResource: async (server, uri, options) => {
+        const result = await mcpCall(server, "resources/read", { uri }, options);
+        const first = result?.contents?.[0];
+        if (!first) throw new Error(`resources/read returned no contents for ${uri}`);
+        return first;
+      },
+      close: (server) => req("cvm.close", { server }, (msg) => voidResult(msg, "cvm close failed")),
+      onEvent(callback) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "cvm.event" && msg.server !== void 0 && msg.message !== void 0) {
+            callback(msg.server, msg.message);
+          }
+        });
+        return subscriptionHandle(off);
+      }
+    };
+  }
+  function makeOutbox() {
+    const req = (type, payload, resultType = `${type}.result`) => request(
+      { ...payload, type },
+      resultType,
+      resultOrError,
+      { rejectOnError: false }
+    );
+    return {
+      getEvent: (eventId, options) => req("outbox.getEvent", { eventId, ...options ? { options } : {} }),
+      query: (filters, options) => req("outbox.query", { filters: Array.isArray(filters) ? filters : [filters], ...options ? { options } : {} }),
+      subscribe(filters, options) {
+        const subId = id();
+        const handlers = { event: /* @__PURE__ */ new Set(), closed: /* @__PURE__ */ new Set() };
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg !== "object" || msg === null || msg.subId !== subId) return;
+          if (msg.type === "outbox.event") for (const handler of handlers.event) handler(msg.result);
+          if (msg.type === "outbox.closed") {
+            for (const handler of handlers.closed) handler(msg.reason);
+            off();
+          }
+        });
+        fire({ type: "outbox.subscribe", id: id(), subId, filters: Array.isArray(filters) ? filters : [filters], ...options ? { options } : {} });
+        return {
+          on(event, handler) {
+            handlers[event].add(handler);
+            return { close: () => handlers[event].delete(handler) };
+          },
+          close() {
+            fire({ type: "outbox.close", id: id(), subId });
+            off();
+            handlers.event.clear();
+            handlers.closed.clear();
+          }
+        };
+      },
+      publish: (event, options) => req("outbox.publish", { event, ...options ? { options } : {} }),
+      resolveRelays: (targetValue) => req("outbox.resolveRelays", { target: targetValue }).then((msg) => msg.plan ?? msg)
+    };
+  }
+  function makeUpload() {
+    return {
+      info: () => request({ type: "upload.info" }, "upload.info.result", (msg) => fieldOrThrow(msg, "info", "upload info unavailable")),
+      upload: (requestPayload) => request({ type: "upload.upload", request: requestPayload }, "upload.upload.result", (msg) => fieldOrThrow(msg, "result", "upload failed")),
+      status: (uploadId) => request({ type: "upload.status", uploadId }, "upload.status.result", (msg) => fieldOrThrow(msg, "status", "upload status unavailable")),
+      onStatus(callback) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "upload.status.changed" && msg.status !== void 0) callback(msg.status);
+        });
+        return subscriptionHandle(off);
+      }
+    };
+  }
+  function makeIntentDelivery() {
+    const handlers = /* @__PURE__ */ new Set();
+    const legacy = /* @__PURE__ */ new Map();
+    const pending = [];
+    let draining = false;
+    let warned2 = false;
+    function drain() {
+      if (draining) return;
+      draining = true;
+      try {
+        while (pending.length > 0) {
+          const index = handlers.size > 0 ? 0 : pending.findIndex((delivery2) => [...legacy.values()].includes(delivery2.convention));
+          if (index < 0) break;
+          const [delivery] = pending.splice(index, 1);
+          const canonical = handlers.size > 0;
+          const recipients = canonical ? [...handlers] : [...legacy.entries()].filter(([, topic]) => topic === delivery.convention).map(([handler]) => handler);
+          if (!canonical && !warned2) {
+            warned2 = true;
+            console.warn("[KEHTO_COMPAT_INTENT_INC] Intent delivered to a legacy INC listener. Migrate to window.napplet.intent.onDelivery. Warned once per iframe. See docs/compatibility.md.");
+          }
+          for (const handler of recipients) {
+            try {
+              handler(delivery);
+            } catch (error) {
+              console.error("Intent delivery handler failed", error);
+            }
+          }
+        }
+      } finally {
+        draining = false;
+      }
+    }
+    listen((event) => {
+      if (!isShellMessage(event)) return;
+      const message = event.data;
+      if (!message || message.type !== "intent.deliver") return;
+      const value = message.delivery;
+      if (!value || typeof value !== "object" || Array.isArray(value)) return;
+      const delivery = value;
+      if (typeof delivery.sender !== "string" || delivery.sender === "" || typeof delivery.archetype !== "string" || typeof delivery.action !== "string" || typeof delivery.convention !== "string") return;
+      pending.push(Object.freeze({
+        sender: delivery.sender,
+        archetype: delivery.archetype,
+        action: delivery.action,
+        convention: delivery.convention,
+        ...Object.prototype.hasOwnProperty.call(delivery, "payload") ? { payload: delivery.payload } : {}
+      }));
+      drain();
+    });
+    return {
+      onDelivery(handler) {
+        if (typeof handler !== "function") throw new TypeError("Intent delivery handler must be a function");
+        handlers.add(handler);
+        drain();
+        return subscriptionHandle(() => handlers.delete(handler));
+      },
+      onLegacy(topic, handler) {
+        legacy.set(handler, topic);
+        drain();
+        return () => legacy.delete(handler);
+      }
+    };
+  }
+  function makeIntent() {
+    const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+    let warnedLegacyObject = false;
+    const warnLegacyObject = () => {
+      if (warnedLegacyObject) return;
+      warnedLegacyObject = true;
+      console.warn("[KEHTO_COMPAT_INTENT_OBJECT_INVOKE] Object-form intent.invoke/open is deprecated; use intent.invoke(uri, options) or intent.open(uri, options). Warns once per napplet. See docs/compatibility.md.");
+    };
+    const normalizeLegacyRequest = (value) => {
+      warnLegacyObject();
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new TypeError("Intent request must be an object");
+      }
+      const supplied = value;
+      if (hasOwn(supplied, "sender")) {
+        throw new TypeError("Intent callers cannot supply sender");
+      }
+      const allowed2 = ["archetype", "action", "convention", "payload", "handler", "handlerHint", "behavior"];
+      if (Object.keys(supplied).some((field) => !allowed2.includes(field))) {
+        throw new TypeError("Intent request contains unsupported fields");
+      }
+      if (typeof supplied.archetype !== "string" || supplied.archetype.length === 0) {
+        throw new TypeError("Intent request requires an archetype");
+      }
+      const action = supplied.action === void 0 ? "open" : supplied.action;
+      if (typeof action !== "string" || action.length === 0) {
+        throw new TypeError("Intent action must be a non-empty string");
+      }
+      const uri = supplied.convention === void 0 ? `napplet:${supplied.archetype}/${action}` : supplied.convention;
+      if (typeof uri !== "string") throw new TypeError("Intent convention must be text");
+      if (uri.includes("?") || uri.includes("#")) throw new TypeError("Legacy intent convention must be queryless");
+      return normalizeIntentUri2(uri, {
+        ...hasOwn(supplied, "payload") ? { payload: supplied.payload } : {},
+        ...hasOwn(supplied, "handler") ? { handler: supplied.handler } : {},
+        ...hasOwn(supplied, "handlerHint") ? { handlerHint: supplied.handlerHint } : {},
+        ...hasOwn(supplied, "behavior") ? { behavior: supplied.behavior } : {}
+      });
+    };
+    const requestInvoke = (normalized) => request(
+      {
+        type: "intent.invoke",
+        request: normalized
+      },
+      "intent.invoke.result",
+      (msg) => fieldOrThrow(msg, "result", "intent.invoke.result missing result")
+    );
+    const invoke = (uri, options) => {
+      const normalized = typeof uri === "string" ? normalizeIntentUri2(uri, options) : normalizeLegacyRequest(uri);
+      return requestInvoke(normalized);
+    };
+    const open = (uri, options, legacyOptions) => {
+      if (typeof uri === "string" && uri.startsWith("napplet:") && legacyOptions === void 0) {
+        const normalized2 = normalizeIntentUri2(uri, options);
+        if (normalized2.action !== "open") throw new TypeError("intent.open requires a /open URI");
+        return requestInvoke(normalized2);
+      }
+      if (typeof uri !== "string" || !uri) throw new TypeError("Intent archetype must be non-empty text");
+      warnLegacyObject();
+      if (legacyOptions !== void 0 && (!legacyOptions || typeof legacyOptions !== "object" || Array.isArray(legacyOptions))) {
+        throw new TypeError("Intent options must be an object");
+      }
+      const legacy = legacyOptions;
+      const convention = legacy?.convention === void 0 ? `napplet:${uri}/open` : legacy.convention;
+      if (typeof convention !== "string" || convention.includes("?") || convention.includes("#")) {
+        throw new TypeError("Legacy intent convention must be queryless");
+      }
+      const normalized = normalizeIntentUri2(`napplet:${uri}/open`, {
+        ...options === void 0 ? {} : { payload: options },
+        ...legacy === void 0 ? {} : Object.fromEntries(
+          Object.entries(legacy).filter(([key]) => key !== "convention")
+        )
+      });
+      const legacyNormalized = convention === `napplet:${uri}/open` ? normalized : normalizeIntentUri2(convention, {
+        ...options === void 0 ? {} : { payload: options },
+        ...legacy === void 0 ? {} : Object.fromEntries(
+          Object.entries(legacy).filter(([key]) => key !== "convention")
+        )
+      });
+      if (legacyNormalized.action !== "open") throw new TypeError("intent.open requires a /open URI");
+      return requestInvoke(legacyNormalized);
+    };
+    return {
+      onDelivery: intentDelivery.onDelivery,
+      invoke,
+      open,
+      available: (archetype) => request(
+        { type: "intent.available", archetype },
+        "intent.available.result",
+        (msg) => fieldOrThrow(msg, "availability", "intent.available.result missing availability")
+      ),
+      handlers: () => request(
+        { type: "intent.handlers" },
+        "intent.handlers.result",
+        (msg) => fieldOrThrow(msg, "handlers", "intent.handlers.result missing handlers")
+      ),
+      onChanged: (callback) => domainEventHandle(
+        "intent.changed",
+        callback,
+        (msg) => msg.availability
+      )
+    };
+  }
+  function makeWebrtc() {
+    return {
+      open: (requestPayload) => request(
+        { type: "webrtc.open", request: requestPayload },
+        "webrtc.open.result",
+        (msg) => ({ session: fieldOrThrow(msg, "session", "webrtc.open.result missing session") })
+      ),
+      send: (sessionId, payload) => request(
+        { type: "webrtc.send", sessionId, payload },
+        "webrtc.send.result",
+        (msg) => voidResult(msg, "webrtc send failed")
+      ),
+      // NAP-WEBRTC #59 @ fb4dd6f0: `bytes` is canonical padded base64, passed through
+      // as given; the shell service validates it or answers `unsupported`.
+      sendBytes: (sessionId, bytes) => request(
+        { type: "webrtc.sendBytes", sessionId, bytes },
+        "webrtc.sendBytes.result",
+        (msg) => voidResult(msg, "webrtc sendBytes failed")
+      ),
+      close: (sessionId, reason) => request(
+        { type: "webrtc.close", sessionId, ...reason ? { reason } : {} },
+        "webrtc.close.result",
+        (msg) => voidResult(msg, "webrtc close failed")
+      ),
+      onEvent: (callback) => domainEventHandle("webrtc.event", callback)
+    };
+  }
+  function makeBle() {
+    const req = (action, payload, map) => request(
+      { type: `ble.${action}`, ...payload },
+      `ble.${action}.result`,
+      map
+    );
+    return {
+      open: (requestPayload) => req("open", { request: requestPayload }, (msg) => ({ session: fieldOrThrow(msg, "session", "ble.open.result missing session") })),
+      services: (sessionId) => req("services", { sessionId }, (msg) => fieldOrThrow(msg, "services", "ble.services.result missing services")),
+      read: (sessionId, targetValue) => req("read", { sessionId, target: targetValue }, (msg) => fieldOrThrow(msg, "data", "ble.read.result missing data")),
+      write: (sessionId, targetValue, data, options) => req(
+        "write",
+        { sessionId, target: targetValue, data, ...options ? { options } : {} },
+        (msg) => voidResult(msg, "ble write failed")
+      ),
+      subscribe: (sessionId, targetValue) => req("subscribe", { sessionId, target: targetValue }, (msg) => voidResult(msg, "ble subscribe failed")),
+      unsubscribe: (sessionId, targetValue) => req("unsubscribe", { sessionId, target: targetValue }, (msg) => voidResult(msg, "ble unsubscribe failed")),
+      close: (sessionId, reason) => req("close", { sessionId, ...reason ? { reason } : {} }, (msg) => voidResult(msg, "ble close failed")),
+      onEvent: (callback) => domainEventHandle("ble.event", callback)
+    };
+  }
+  function makeSerial() {
+    return {
+      open: (requestPayload) => request(
+        { type: "serial.open", request: requestPayload },
+        "serial.open.result",
+        (msg) => ({ session: fieldOrThrow(msg, "session", "serial.open.result missing session") })
+      ),
+      write: (sessionId, data) => request(
+        { type: "serial.write", sessionId, data: Array.from(data) },
+        "serial.write.result",
+        (msg) => voidResult(msg, "serial write failed")
+      ),
+      close: (sessionId, reason) => request(
+        { type: "serial.close", sessionId, ...reason === void 0 ? {} : { reason } },
+        "serial.close.result",
+        (msg) => voidResult(msg, "serial close failed")
+      ),
+      onEvent: (callback) => domainEventHandle("serial.event", callback)
+    };
+  }
+  function makeLink() {
+    return {
+      open: (url, options) => request(
+        { type: "link.open", url, ...options ? { options } : {} },
+        "link.open.result",
+        resultOrError,
+        { rejectOnError: false }
+      )
+    };
+  }
+  function makeCount() {
+    return {
+      query: (filters, options) => request(
+        { type: "count.query", filters: Array.isArray(filters) ? filters : [filters], ...options ? { options } : {} },
+        "count.query.result",
+        resultOrError,
+        { rejectOnError: false }
+      )
+    };
+  }
+  function makeLists() {
+    const req = (type, payload) => request({ ...payload, type }, `${type}.result`, resultOrError, { rejectOnError: false });
+    return {
+      supported: () => req("lists.supported", {}),
+      add: (list, items, options) => req("lists.add", { list, items, ...options ? { options } : {} }),
+      remove: (list, items, options) => req("lists.remove", { list, items, ...options ? { options } : {} })
+    };
+  }
+  function makeCommon() {
+    const req = (type, payload) => request({ ...payload, type }, `${type}.result`, withoutEnvelope, { rejectOnError: false });
+    return {
+      encodeNip19: (input) => req("common.encodeNip19", { input }),
+      decodeNip19: (value) => req("common.decodeNip19", { value }),
+      getProfile: (targetValue) => req("common.getProfile", { target: targetValue }),
+      follows: () => req("common.follows", {}),
+      follow: (...pubkeys) => req("common.follow", { pubkeys }),
+      unfollow: (...pubkeys) => req("common.unfollow", { pubkeys }),
+      react: (targetEventId, reaction, customEmojiHref) => req("common.react", {
+        targetEventId,
+        reaction,
+        ...customEmojiHref === void 0 ? {} : { customEmojiHref }
+      }),
+      report: (targetValue, reason, text) => req("common.report", {
+        target: targetValue,
+        reason,
+        text
+      })
+    };
+  }
+  function makeGamepad() {
+    let state = { available: true, focused: false, pads: [] };
+    const handlers = /* @__PURE__ */ new Set();
+    const copy = (value) => ({
+      available: value.available,
+      focused: value.focused,
+      ...value.reason === void 0 ? {} : { reason: value.reason },
+      pads: value.pads.map((pad) => pad === null ? null : {
+        index: pad.index,
+        id: pad.id,
+        mapping: pad.mapping,
+        connected: true,
+        timestamp: pad.timestamp,
+        axes: [...pad.axes],
+        buttons: pad.buttons.map(({ value: value2, pressed, touched }) => ({ value: value2, pressed, touched }))
+      })
+    });
+    const numberIn = (value, min, max) => typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+    const valid = (value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+      const candidate = value;
+      if (typeof candidate.available !== "boolean" || typeof candidate.focused !== "boolean" || !Array.isArray(candidate.pads)) return false;
+      if (candidate.available ? candidate.reason !== void 0 : candidate.focused || !["blocked", "unavailable"].includes(candidate.reason ?? "")) return false;
+      return Array.from(candidate.pads).every((pad) => {
+        if (pad === null) return true;
+        if (!pad || typeof pad !== "object" || !Number.isInteger(pad.index) || pad.index < 0 || typeof pad.id !== "string" || typeof pad.mapping !== "string" || pad.connected !== true || !Number.isFinite(pad.timestamp) || !Array.isArray(pad.axes) || !Array.isArray(pad.buttons)) return false;
+        if (!candidate.focused && pad.timestamp !== 0) return false;
+        if (!Array.from(pad.axes).every((axis) => numberIn(axis, -1, 1) && (candidate.focused || axis === 0))) return false;
+        return Array.from(pad.buttons).every((button) => button && numberIn(button.value, 0, 1) && typeof button.pressed === "boolean" && typeof button.touched === "boolean" && (candidate.focused || button.value === 0 && !button.pressed && !button.touched));
+      });
+    };
+    listen((event) => {
+      if (!isShellMessage(event)) return;
+      const incoming = event.data;
+      if (!incoming || incoming.type !== "gamepad.state" || "id" in incoming || !valid(incoming)) return;
+      state = copy(incoming);
+      const snapshot = copy(state);
+      const recipients = Array.from(handlers);
+      for (const entry of recipients) if (handlers.has(entry)) entry.handler(copy(snapshot));
+    });
+    const api = {
+      get available() {
+        return state.available;
+      },
+      get focused() {
+        return state.focused;
+      },
+      getGamepads: () => copy(state).pads,
+      onChange(handler) {
+        const entry = { handler };
+        handlers.add(entry);
+        return subscriptionHandle(() => handlers.delete(entry));
+      }
+    };
+    post({ type: "gamepad.subscribe" });
+    return api;
+  }
+  function makeDm() {
+    const req = (type, payload) => request({ ...payload, type }, `${type}.result`, withoutEnvelope, { rejectOnError: false });
+    return {
+      status: () => req("dm.status", {}),
+      conversations: (query) => req("dm.conversations", query ?? {}),
+      messages: (query) => req("dm.messages", query ?? {}),
+      send: (requestPayload) => req("dm.send", requestPayload ?? {}),
+      subscribe: (requestPayload) => req("dm.subscribe", requestPayload ?? {}),
+      unsubscribe: (subscriptionId) => req("dm.unsubscribe", { subscriptionId }),
+      onMessage(callback) {
+        const off = listen((event) => {
+          if (!isShellMessage(event)) return;
+          const msg = event.data;
+          if (typeof msg === "object" && msg !== null && msg.type === "dm.message" && typeof msg.subscriptionId === "string") {
+            callback(msg.message, msg.subscriptionId);
+          }
+        });
+        return subscriptionHandle(off);
+      }
+    };
+  }
+  function makeFs() {
+    const withOptions = (payload, options) => {
+      if (options !== void 0) payload.options = options;
+      return payload;
+    };
+    const req = (action, payload, map) => request({ type: `fs.${action}`, ...payload }, `fs.${action}.result`, map);
+    return {
+      info: () => req("info", {}, (msg) => fieldOrThrow(msg, "info", "fs.info.result missing info")),
+      pickFile: (options) => req("pickFile", withOptions({}, options), (msg) => fieldOrThrow(msg, "result", "fs.pickFile.result missing result")),
+      pickFiles: (options) => req("pickFiles", withOptions({}, options), (msg) => fieldOrThrow(msg, "result", "fs.pickFiles.result missing result")),
+      pickDirectory: (options) => req("pickDirectory", withOptions({}, options), (msg) => fieldOrThrow(msg, "result", "fs.pickDirectory.result missing result")),
+      pickSaveFile: (options) => req("pickSaveFile", withOptions({}, options), (msg) => fieldOrThrow(msg, "result", "fs.pickSaveFile.result missing result")),
+      stat: (path) => req("stat", { path }, (msg) => fieldOrThrow(msg, "metadata", "fs.stat.result missing metadata")),
+      list: (path) => req("list", { path }, (msg) => fieldOrThrow(msg, "entries", "fs.list.result missing entries")),
+      read: (path, options) => req("read", withOptions({ path }, options), (msg) => fieldOrThrow(msg, "result", "fs.read.result missing result")),
+      write: (path, data, options) => req("write", withOptions({ path, data }, options), (msg) => fieldOrThrow(msg, "result", "fs.write.result missing result")),
+      mkdir: (path, options) => req("mkdir", withOptions({ path }, options), (msg) => voidResult(msg, "fs mkdir failed")),
+      remove: (path, recursive) => req("remove", { path, ...recursive === void 0 ? {} : { recursive } }, (msg) => voidResult(msg, "fs remove failed")),
+      move: (fromPath, toPath) => req("move", { fromPath, toPath }, (msg) => voidResult(msg, "fs move failed")),
+      watch: (path, options) => req("watch", withOptions({ path }, options), (msg) => fieldOrThrow(msg, "watchId", "fs.watch.result missing watchId")),
+      unwatch: (watchId) => req("unwatch", { watchId }, (msg) => voidResult(msg, "fs unwatch failed")),
+      onChanged: (callback) => domainEventHandle("fs.changed", callback, (msg) => msg.change)
+    };
+  }
+  const intentDelivery = allowed.has("intent") ? makeIntentDelivery() : void 0;
+  const shell = allowed.has("shell") ? makeShell() : void 0;
+  let gamepad;
+  let inc;
+  let identity;
+  let theme;
+  let intent;
+  function makeProtectedInc(existing) {
+    const extensions = existing && typeof existing === "object" ? existing : {};
+    inc ??= makeInc();
+    return { ...extensions, ...inc };
+  }
+  function makeProtectedIdentity() {
+    identity ??= makeIdentity();
+    return identity;
+  }
+  function makeProtectedTheme() {
+    theme ??= Object.freeze(makeTheme());
+    return theme;
+  }
+  function makeProtectedIntent() {
+    intent ??= Object.freeze(makeIntent());
+    return intent;
+  }
+  let media;
+  function isProtectedDomain(domain) {
+    return domain === "media" || domain === "gamepad" || domain === "shell" || domain === "inc" || domain === "identity" || domain === "theme" || domain === "intent";
+  }
+  function makeDomain(domain, existing) {
+    if (domain === "media") return media ??= makeMedia();
+    if (domain === "gamepad") return gamepad ??= makeGamepad();
+    if (domain === "shell") return shell;
+    if (domain === "inc") return makeProtectedInc(existing);
+    if (domain === "identity") return makeProtectedIdentity();
+    if (domain === "theme") return makeProtectedTheme();
+    if (domain === "intent") return makeProtectedIntent();
+    if (existing && typeof existing === "object" && Object.keys(existing).length > 0) return existing;
+    switch (domain) {
+      case "relay":
+        return makeRelay();
+      case "storage":
+        return makeStorage();
+      case "keys":
+        return makeKeys();
+      case "notify":
+        return makeNotify();
+      case "config":
+        return makeConfig();
+      case "resource":
+        return makeResource();
+      case "cvm":
+        return makeCvm();
+      case "outbox":
+        return makeOutbox();
+      case "upload":
+        return makeUpload();
+      case "webrtc":
+        return makeWebrtc();
+      case "ble":
+        return makeBle();
+      case "link":
+        return makeLink();
+      case "count":
+        return makeCount();
+      case "lists":
+        return makeLists();
+      case "common":
+        return makeCommon();
+      case "serial":
+        return makeSerial();
+      case "dm":
+        return makeDm();
+      case "fs":
+        return makeFs();
+      default:
+        return {};
+    }
+  }
+  function guardNappletNamespace(namespace) {
+    return new Proxy(namespace, {
+      set(obj, prop, value) {
+        if (typeof prop !== "string" || !allowed.has(prop)) return true;
+        obj[prop] = makeDomain(prop, value);
+        return true;
+      },
+      defineProperty(obj, prop, descriptor) {
+        if (typeof prop !== "string" || !allowed.has(prop)) return true;
+        if (isProtectedDomain(prop)) {
+          return Reflect.defineProperty(obj, prop, {
+            value: makeDomain(prop, descriptor.value),
+            enumerable: true,
+            configurable: true,
+            writable: true
+          });
+        }
+        return Reflect.defineProperty(obj, prop, {
+          ...descriptor,
+          value: makeDomain(prop, descriptor.value)
+        });
+      },
+      deleteProperty(obj, prop) {
+        if (typeof prop === "string" && allowed.has(prop) && isProtectedDomain(prop)) return true;
+        return Reflect.deleteProperty(obj, prop);
+      }
+    });
+  }
+  function buildNappletNamespace(value) {
+    const candidate = typeof value === "object" && value !== null ? value : {};
+    const next = {};
+    for (const domain of domains) {
+      if (!allowed.has(domain)) continue;
+      Object.defineProperty(next, domain, {
+        value: makeDomain(
+          domain,
+          Object.prototype.hasOwnProperty.call(candidate, domain) ? candidate[domain] : void 0
+        ),
+        enumerable: true,
+        configurable: true,
+        writable: true
+      });
+    }
+    return guardNappletNamespace(next);
+  }
+  let root = buildNappletNamespace(target.napplet);
+  Object.defineProperty(target, "napplet", {
+    get() {
+      return root;
+    },
+    set(value) {
+      root = buildNappletNamespace(value);
+    },
+    enumerable: false,
+    configurable: false
+  });
+})(["__KEHTO_DOMAINS__"], (function createIntentUriNormalizer() {
+  const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+  const fail = (message) => {
+    throw new TypeError(message);
+  };
+  const decode = (value, label) => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return fail(`Intent URI has malformed percent-encoding in ${label}`);
+    }
+  };
+  const decodeUtf8 = (bytes) => {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+    } catch {
+      return fail("Intent URI fragment contains invalid UTF-8");
+    }
+  };
+  const decodeHint = (fragment) => {
+    if (!fragment.startsWith("naddr") || fragment !== fragment.toLowerCase()) {
+      return fail("Intent URI fragment must be a bare lowercase naddr");
+    }
+    const separator = fragment.lastIndexOf("1");
+    if (separator <= 0 || separator + 7 > fragment.length) fail("Intent URI fragment is not a valid naddr");
+    const alphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    const values = [];
+    for (const character of fragment.slice(separator + 1)) {
+      const value = alphabet.indexOf(character);
+      if (value < 0) fail("Intent URI fragment is not a valid naddr");
+      values.push(value);
+    }
+    const polymod = (input) => {
+      let checksum = 1;
+      for (const value of input) {
+        const top = checksum >>> 25;
+        checksum = (checksum & 33554431) << 5 ^ value;
+        if (top & 1) checksum ^= 996825010;
+        if (top & 2) checksum ^= 642813549;
+        if (top & 4) checksum ^= 513874426;
+        if (top & 8) checksum ^= 1027748829;
+        if (top & 16) checksum ^= 705979059;
+      }
+      return checksum;
+    };
+    const hrp = fragment.slice(0, separator);
+    const hrpValues = [...hrp].map((character) => character.charCodeAt(0) >>> 5).concat([0], [...hrp].map((character) => character.charCodeAt(0) & 31));
+    if (hrp !== "naddr" || polymod(hrpValues.concat(values)) !== 1) fail("Intent URI fragment is not a valid naddr");
+    const words = values.slice(0, -6);
+    const bytes = [];
+    let accumulator = 0;
+    let bits = 0;
+    for (const word of words) {
+      accumulator = accumulator << 5 | word;
+      bits += 5;
+      while (bits >= 8) {
+        bits -= 8;
+        bytes.push(accumulator >>> bits & 255);
+      }
+    }
+    if (bits >= 5 || (accumulator << 8 - bits & 255) !== 0) fail("Intent URI fragment is not a valid naddr");
+    let index = 0;
+    let identifier;
+    let pubkey;
+    let kind;
+    const relays = [];
+    while (index < bytes.length) {
+      if (index + 2 > bytes.length) fail("Intent URI fragment is not a valid naddr");
+      const type = bytes[index++];
+      const length = bytes[index++];
+      if (index + length > bytes.length) fail("Intent URI fragment is not a valid naddr");
+      const value = bytes.slice(index, index + length);
+      index += length;
+      if (type === 0) {
+        if (identifier !== void 0) fail("Intent URI fragment repeats its identifier");
+        identifier = decodeUtf8(value);
+      } else if (type === 1) {
+        const relay = decodeUtf8(value);
+        if (!relay) fail("Intent URI fragment has an empty relay hint");
+        relays.push(relay);
+      } else if (type === 2) {
+        if (pubkey !== void 0 || value.length !== 32) fail("Intent URI fragment has an invalid pubkey");
+        pubkey = value.map((part) => part.toString(16).padStart(2, "0")).join("");
+      } else if (type === 3) {
+        if (kind !== void 0 || value.length !== 4) fail("Intent URI fragment has an invalid kind");
+        kind = (value[0] << 24 >>> 0 | value[1] << 16 | value[2] << 8 | value[3]) >>> 0;
+      } else {
+        fail("Intent URI fragment has unsupported naddr data");
+      }
+    }
+    if (!identifier || !pubkey || kind !== 35129) fail("Intent URI fragment must recommend a named 35129 napplet");
+    return { address: `${kind}:${pubkey}:${identifier}`, ...relays.length > 0 ? { relays } : {} };
+  };
+  const normalizeHint = (value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) fail("Intent handlerHint must be an object");
+    const hint = value;
+    if (Object.keys(hint).some((key) => key !== "address" && key !== "relays")) fail("Intent handlerHint contains unsupported fields");
+    const address = hint.address;
+    if (typeof address !== "string" || !/^35129:[0-9a-f]{64}:.+$/u.test(address)) {
+      fail("Intent handlerHint address must be a named 35129 coordinate");
+    }
+    const relays = hint.relays;
+    if (relays !== void 0 && (!Array.isArray(relays) || relays.some((relay) => typeof relay !== "string" || relay.length === 0))) {
+      fail("Intent handlerHint relays must be non-empty text");
+    }
+    return { address, ...relays === void 0 ? {} : { relays: [...relays] } };
+  };
+  return function normalizeIntentUri2(uri, options) {
+    if (typeof uri !== "string") throw new TypeError("Intent URI must be text");
+    const match = /^napplet:([^/?#\s]+)\/([^/?#\s]+)(?:\?([^#]*))?(?:#(.*))?$/u.exec(uri);
+    if (match === null) return fail("Intent URI must be napplet:<archetype>/<action>");
+    const archetype = match[1];
+    const action = match[2];
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(archetype) || !/^[a-z0-9][a-z0-9-]*$/u.test(action)) {
+      fail("Intent URI archetype and action must be lowercase slugs");
+    }
+    const query = match[3];
+    const fragment = match[4];
+    const supplied = options === void 0 ? {} : options;
+    if (!supplied || typeof supplied !== "object" || Array.isArray(supplied)) fail("Intent options must be an object");
+    const parsedOptions = supplied;
+    if (Object.keys(parsedOptions).some((key) => key !== "payload" && key !== "handler" && key !== "handlerHint" && key !== "behavior")) {
+      fail("Intent options contain unsupported fields");
+    }
+    const handler = parsedOptions.handler;
+    if (handler !== void 0 && (typeof handler !== "string" || handler.length === 0)) {
+      fail("Intent handler must be non-empty text");
+    }
+    let behavior;
+    if (parsedOptions.behavior !== void 0) {
+      if (!parsedOptions.behavior || typeof parsedOptions.behavior !== "object" || Array.isArray(parsedOptions.behavior)) fail("Intent behavior must be an object");
+      const value = parsedOptions.behavior;
+      if (Object.keys(value).some((key) => key !== "focus" && key !== "reuse") || hasOwn(value, "focus") && typeof value.focus !== "boolean" || hasOwn(value, "reuse") && typeof value.reuse !== "boolean") fail("Intent behavior contains unsupported fields");
+      behavior = {
+        ...hasOwn(value, "focus") ? { focus: value.focus } : {},
+        ...hasOwn(value, "reuse") ? { reuse: value.reuse } : {}
+      };
+    }
+    let payload;
+    if (query !== void 0) {
+      if (hasOwn(parsedOptions, "payload")) fail("Intent URI query cannot accompany options.payload");
+      if (query.length > 0) {
+        const fields = /* @__PURE__ */ Object.create(null);
+        for (const field of query.split("&")) {
+          const equal = field.indexOf("=");
+          if (equal <= 0 || field.indexOf("=", equal + 1) >= 0) fail("Intent URI query fields must be name=value");
+          const name = decode(field.slice(0, equal), "a query name");
+          const value = decode(field.slice(equal + 1), "a query value");
+          if (!name || hasOwn(fields, name)) fail("Intent URI query names must be unique after decoding");
+          Object.defineProperty(fields, name, { value, enumerable: true, writable: true, configurable: true });
+        }
+        payload = fields;
+      }
+    } else if (hasOwn(parsedOptions, "payload")) {
+      payload = parsedOptions.payload;
+    }
+    if (fragment !== void 0) {
+      if (!fragment) fail("Intent URI fragment must be a bare naddr");
+      if (parsedOptions.handlerHint !== void 0) fail("Intent URI fragment cannot accompany options.handlerHint");
+    }
+    const handlerHint = fragment === void 0 ? parsedOptions.handlerHint === void 0 ? void 0 : normalizeHint(parsedOptions.handlerHint) : decodeHint(fragment);
+    return {
+      archetype,
+      action,
+      convention: `napplet:${archetype}/${action}`,
+      ...payload === void 0 ? {} : { payload },
+      ...handlerHint === void 0 ? {} : { handlerHint },
+      ...handler === void 0 ? {} : { handler },
+      ...behavior === void 0 ? {} : { behavior }
+    };
+  };
+})(), (function(win){var guards=[],elementGuards=[];(function nappletFrameLock(win, guards, elementGuards) {
+  const FRAME_ELEMENTS2 = /* @__PURE__ */ new Set([
+    "iframe",
+    "frame",
+    "frameset",
+    "object",
+    "embed",
+    "portal",
+    "fencedframe"
+  ]);
+  const message = "kehto: napplets may not create nested browsing contexts";
+  const isFrameTag = (value) => FRAME_ELEMENTS2.has(String(value).toLowerCase());
+  const FRAME_TAG2 = /<\/?(?:[^\s/>:!?]+:)?(?:iframe|frame|frameset|object|embed|portal|fencedframe)(?=[\s/>]|$)/i;
+  const FRAME_TAG_PREFIX = /<[\w:.-]*$/;
+  guards.push((input, sink) => {
+    const blocked = /write/i.test(sink) ? FRAME_TAG2.test(input) || FRAME_TAG_PREFIX.test(input) : FRAME_TAG2.test(input);
+    return blocked ? message : null;
+  });
+  const XHTML = "http://www.w3.org/1999/xhtml";
+  elementGuards.push((element2) => element2.namespaceURI === XHTML && isFrameTag(element2.localName) ? message : null);
+  const pin = (object, name, value) => {
+    try {
+      Object.defineProperty(object, name, { value, writable: false, configurable: false, enumerable: false });
+    } catch {
+    }
+  };
+  pin(win, "XSLTProcessor", void 0);
+  const localName = (qualified) => String(qualified ?? "").split(":").pop().toLowerCase();
+  const HTML_NS = "http://www.w3.org/1999/xhtml";
+  const docProto = win.Document?.prototype;
+  if (docProto) {
+    const createElement = docProto.createElement;
+    pin(docProto, "createElement", function(tagName, ...rest) {
+      if (isFrameTag(tagName)) throw new TypeError(message);
+      return createElement.call(this, tagName, ...rest);
+    });
+    const createElementNS = docProto.createElementNS;
+    pin(docProto, "createElementNS", function(namespace, qualifiedName, ...rest) {
+      if (namespace === HTML_NS && FRAME_ELEMENTS2.has(localName(qualifiedName))) throw new TypeError(message);
+      return createElementNS.call(this, namespace, qualifiedName, ...rest);
+    });
+  }
+  const domImpl = win.DOMImplementation?.prototype;
+  if (domImpl) {
+    const createDocument = domImpl.createDocument;
+    pin(domImpl, "createDocument", function(namespace, qualifiedName, ...rest) {
+      if (namespace === HTML_NS && FRAME_ELEMENTS2.has(localName(qualifiedName))) throw new TypeError(message);
+      return createDocument.call(this, namespace, qualifiedName, ...rest);
+    });
+  }
+})(win, guards, elementGuards);(function nappletHintLock(win, guards, elementGuards) {
+  const message = "kehto: napplets may not add dns-prefetch, preconnect or prerender hints";
+  const HINTS = /* @__PURE__ */ new Set(["dns-prefetch", "preconnect", "prerender"]);
+  const hasHint = (value) => String(value ?? "").toLowerCase().split(/[\t\n\f\r ]+/).some((token) => HINTS.has(token));
+  const reject = () => {
+    throw new TypeError(message);
+  };
+  const LinkElement = win.HTMLLinkElement;
+  const isLink = (node) => !!LinkElement && node instanceof LinkElement;
+  const isRel = (name) => String(name ?? "").split(":").pop().toLowerCase() === "rel";
+  elementGuards.push((element2) => element2.namespaceURI === "http://www.w3.org/1999/xhtml" && element2.localName === "link" && hasHint(element2.getAttribute("rel")) ? message : null);
+  const inert = win.document.implementation.createHTMLDocument("");
+  guards.push((input, sink) => {
+    if (/write/i.test(sink) && /<[^>]*$/.test(input)) return message;
+    if (/<[^\s/>:!?]+:link(?=[\s/>]|$)/i.test(input)) return message;
+    const template = inert.createElement("template");
+    template.innerHTML = input;
+    const fragments = [template.content];
+    while (fragments.length) {
+      const root = fragments.pop();
+      for (const element2 of root.querySelectorAll("link, template")) {
+        if (element2.localName === "template") fragments.push(element2.content);
+        else if (hasHint(element2.getAttribute("rel"))) return message;
+      }
+    }
+    return null;
+  });
+  const define = (object, name, descriptor) => {
+    if (!object) return;
+    try {
+      Object.defineProperty(object, name, { ...descriptor, configurable: false, enumerable: false });
+    } catch {
+    }
+  };
+  const accessor = (object, name) => object ? Object.getOwnPropertyDescriptor(object, name) : void 0;
+  define(win, "XSLTProcessor", { value: void 0, writable: false });
+  const linkProto = LinkElement?.prototype;
+  const rel = accessor(linkProto, "rel");
+  if (rel?.set) {
+    define(linkProto, "rel", { get: rel.get, set(value) {
+      if (hasHint(value)) reject();
+      rel.set.call(this, value);
+    } });
+  }
+  const linkLists = /* @__PURE__ */ new WeakSet();
+  const relList = accessor(linkProto, "relList");
+  if (relList?.get) {
+    define(linkProto, "relList", {
+      get() {
+        const list = relList.get.call(this);
+        linkLists.add(list);
+        return list;
+      },
+      set: relList.set
+    });
+  }
+  const tokenProto = win.DOMTokenList?.prototype;
+  for (const method of ["add", "toggle", "replace"]) {
+    const original = tokenProto?.[method];
+    if (!tokenProto || !original) continue;
+    define(tokenProto, method, {
+      writable: false,
+      value(...tokens) {
+        const added = method === "replace" ? tokens.slice(1) : method === "toggle" ? tokens.slice(0, 1) : tokens;
+        if (linkLists.has(this) && added.some(hasHint)) reject();
+        return original.apply(this, tokens);
+      }
+    });
+  }
+  const tokenValue = accessor(tokenProto, "value");
+  if (tokenProto && tokenValue?.set) {
+    define(tokenProto, "value", { get: tokenValue.get, set(value) {
+      if (linkLists.has(this) && hasHint(value)) reject();
+      tokenValue.set.call(this, value);
+    } });
+  }
+  const elementProto = win.Element?.prototype;
+  const wrapMethod = (object, name, check) => {
+    const original = object ? object[name] : void 0;
+    if (!object || typeof original !== "function") return;
+    define(object, name, { writable: false, value(...args) {
+      if (check(this, args)) reject();
+      return original.apply(this, args);
+    } });
+  };
+  wrapMethod(elementProto, "setAttribute", (self, [name, value]) => isLink(self) && isRel(name) && hasHint(value));
+  wrapMethod(elementProto, "setAttributeNS", (self, [, name, value]) => isLink(self) && isRel(name) && hasHint(value));
+  const hintAttr = (attr) => {
+    const node = attr;
+    return !!node && isRel(node.localName ?? node.name) && hasHint(node.value);
+  };
+  for (const name of ["setAttributeNode", "setAttributeNodeNS"]) wrapMethod(elementProto, name, (self, [attr]) => isLink(self) && hintAttr(attr));
+  for (const name of ["setNamedItem", "setNamedItemNS"]) wrapMethod(win.NamedNodeMap?.prototype, name, (_self, [attr]) => hintAttr(attr));
+  const AttrType = win.Attr;
+  const guardsAttr = (self, value) => {
+    if (!AttrType || !(self instanceof AttrType)) return false;
+    return isRel(self.localName) && hasHint(value) && (self.ownerElement === null || isLink(self.ownerElement));
+  };
+  for (const [object, name] of [[AttrType?.prototype, "value"], [win.Node?.prototype, "nodeValue"], [win.Node?.prototype, "textContent"]]) {
+    const original = accessor(object, name);
+    if (!original?.set) continue;
+    define(object, name, { get: original.get, set(value) {
+      if (guardsAttr(this, value)) reject();
+      original.set.call(this, value);
+    } });
+  }
+})(win, guards, elementGuards);(function installDefaultPolicy(win, guards, elementGuards) {
+  const parserProto = win.DOMParser?.prototype;
+  if (parserProto && elementGuards.length) {
+    const parse = parserProto.parseFromString;
+    const inspect = (root) => {
+      for (const element2 of root.querySelectorAll("*")) {
+        for (const guard of elementGuards) {
+          const rejection2 = guard(element2);
+          if (rejection2) return rejection2;
+        }
+        const nested = element2.content ?? element2.shadowRoot;
+        const rejection = nested ? inspect(nested) : null;
+        if (rejection) return rejection;
+      }
+      return null;
+    };
+    try {
+      Object.defineProperty(parserProto, "parseFromString", {
+        value(...args) {
+          const parsed = parse.apply(this, args);
+          const rejection = inspect(parsed);
+          if (rejection) throw new TypeError(rejection);
+          return parsed;
+        },
+        writable: false,
+        configurable: false,
+        enumerable: false
+      });
+    } catch {
+    }
+  }
+  const { trustedTypes } = win;
+  if (!trustedTypes) return;
+  let busy = false;
+  try {
+    trustedTypes.createPolicy("default", {
+      createHTML: (input, ...rest) => {
+        if (busy) return input;
+        const sink = rest.length >= 2 ? String(rest[1]) : "";
+        busy = true;
+        try {
+          for (const guard of guards) {
+            const rejection = guard(input, sink);
+            if (rejection) throw new TypeError(rejection);
+          }
+        } finally {
+          busy = false;
+        }
+        return input;
+      },
+      createScript: (input) => input,
+      createScriptURL: (input) => input
+    });
+  } catch {
+  }
+  const apply = Reflect.apply;
+  const toText = String;
+  const freeze = Object.freeze;
+  const Rejection = TypeError;
+  const createPolicy = function createPolicy2(name, rules) {
+    const policyName = toText(name);
+    if (policyName === "default") {
+      throw new Rejection('kehto: the Trusted Types policy "default" is already registered by the shell');
+    }
+    const member = (key) => {
+      const callback = rules ? rules[key] : void 0;
+      return (input, ...args) => {
+        if (typeof callback !== "function") {
+          throw new Rejection(`kehto: Trusted Types policy "${policyName}" has no ${key} member`);
+        }
+        const value = apply(callback, void 0, [toText(input), ...args]);
+        return value === null || value === void 0 ? "" : toText(value);
+      };
+    };
+    return freeze({
+      name: policyName,
+      createHTML: member("createHTML"),
+      createScript: member("createScript"),
+      createScriptURL: member("createScriptURL")
+    });
+  };
+  for (const target of [Object.getPrototypeOf(trustedTypes), trustedTypes]) {
+    if (!target) continue;
+    try {
+      Object.defineProperty(target, "createPolicy", { value: createPolicy, writable: false, configurable: false, enumerable: false });
+    } catch {
+    }
+  }
+})(win, guards, elementGuards);}), {"intentOverInc":true});</script>

@@ -1,0 +1,1483 @@
+{
+  "nip51": {
+    "lists": {
+      "10000": "mute",
+      "10001": "pinned-notes",
+      "10003": "bookmarks",
+      "10004": "communities",
+      "10005": "public-chats",
+      "10006": "blocked-relays",
+      "10007": "search-relays",
+      "10009": "simple-groups",
+      "10012": "relay-feeds",
+      "10015": "interests",
+      "10020": "media-follows",
+      "10030": "emojis",
+      "10050": "dm-relays",
+      "10101": "good-wiki-authors",
+      "10102": "good-wiki-relays"
+    },
+    "sets": {
+      "30000": "follow-sets",
+      "30002": "relay-sets",
+      "30003": "bookmark-sets",
+      "30004": "curation-sets",
+      "30005": "video-curation-sets",
+      "30007": "kind-mute-sets",
+      "30015": "interest-sets",
+      "30019": "release-sets",
+      "30020": "release-artifact-sets",
+      "30030": "emoji-sets",
+      "30063": "release-artifact-sets",
+      "30267": "app-curation-sets"
+    },
+    "itemTags": [
+      "e",
+      "p",
+      "a",
+      "t",
+      "r",
+      "word",
+      "emoji",
+      "relay",
+      "g",
+      "i",
+      "k"
+    ],
+    "cases": [
+      {
+        "input": {
+          "kind": 10000,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "p",
+              "spammer1"
+            ],
+            [
+              "p",
+              "spammer2"
+            ],
+            [
+              "word",
+              "crypto"
+            ],
+            [
+              "t",
+              "nsfw"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 10000,
+          "family": "list",
+          "type": "mute",
+          "pubkey": "author1",
+          "identifier": "",
+          "publicItems": [
+            [
+              "p",
+              "spammer1"
+            ],
+            [
+              "p",
+              "spammer2"
+            ],
+            [
+              "word",
+              "crypto"
+            ],
+            [
+              "t",
+              "nsfw"
+            ]
+          ]
+        },
+        "pubkeys": [
+          "spammer1",
+          "spammer2"
+        ]
+      },
+      {
+        "input": {
+          "kind": 10003,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "e",
+              "note1"
+            ],
+            [
+              "a",
+              "30023:author:slug"
+            ],
+            [
+              "r",
+              "https://example.com"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 10003,
+          "family": "list",
+          "type": "bookmarks",
+          "pubkey": "author1",
+          "identifier": "",
+          "publicItems": [
+            [
+              "e",
+              "note1"
+            ],
+            [
+              "a",
+              "30023:author:slug"
+            ],
+            [
+              "r",
+              "https://example.com"
+            ]
+          ]
+        },
+        "pubkeys": []
+      },
+      {
+        "input": {
+          "kind": 30000,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "d",
+              "close-friends"
+            ],
+            [
+              "title",
+              "Close Friends"
+            ],
+            [
+              "image",
+              "https://img.example/x.png"
+            ],
+            [
+              "description",
+              "people I trust"
+            ],
+            [
+              "p",
+              "friend1"
+            ],
+            [
+              "p",
+              "friend2"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 30000,
+          "family": "set",
+          "type": "follow-sets",
+          "pubkey": "author1",
+          "identifier": "close-friends",
+          "address": "30000:author1:close-friends",
+          "title": "Close Friends",
+          "image": "https://img.example/x.png",
+          "description": "people I trust",
+          "publicItems": [
+            [
+              "p",
+              "friend1"
+            ],
+            [
+              "p",
+              "friend2"
+            ]
+          ]
+        },
+        "pubkeys": [
+          "friend1",
+          "friend2"
+        ]
+      },
+      {
+        "input": {
+          "kind": 30030,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "d",
+              "gnostr"
+            ],
+            [
+              "emoji",
+              "gleeful",
+              "https://cdn.example/gleeful.png"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 30030,
+          "family": "set",
+          "type": "emoji-sets",
+          "pubkey": "author1",
+          "identifier": "gnostr",
+          "address": "30030:author1:gnostr",
+          "publicItems": [
+            [
+              "emoji",
+              "gleeful",
+              "https://cdn.example/gleeful.png"
+            ]
+          ]
+        },
+        "pubkeys": []
+      },
+      {
+        "input": {
+          "kind": 39999,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "p",
+              "x"
+            ],
+            [
+              "d",
+              "whatever"
+            ],
+            [
+              "other",
+              "ignored"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 39999,
+          "family": "unknown",
+          "pubkey": "author1",
+          "identifier": "whatever",
+          "publicItems": [
+            [
+              "p",
+              "x"
+            ]
+          ]
+        },
+        "pubkeys": [
+          "x"
+        ]
+      },
+      {
+        "input": {
+          "kind": 10000,
+          "pubkey": "author1",
+          "tags": [
+            [
+              "p",
+              "public1"
+            ],
+            [
+              "p"
+            ],
+            []
+          ],
+          "content": "CIPHERTEXT",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "kind": 10000,
+          "family": "list",
+          "type": "mute",
+          "pubkey": "author1",
+          "identifier": "",
+          "publicItems": [
+            [
+              "p",
+              "public1"
+            ],
+            [
+              "p"
+            ]
+          ],
+          "encryptedContent": "CIPHERTEXT"
+        },
+        "pubkeys": [
+          "public1"
+        ]
+      }
+    ],
+    "plaintext": "[[\"p\",\"secret-mute\"],[\"word\",\"hidden\"]]",
+    "decrypted": {
+      "kind": 10000,
+      "family": "list",
+      "type": "mute",
+      "pubkey": "author1",
+      "identifier": "",
+      "publicItems": [
+        [
+          "p",
+          "public1"
+        ],
+        [
+          "p"
+        ]
+      ],
+      "encryptedContent": "CIPHERTEXT",
+      "privateItems": [
+        [
+          "p",
+          "secret-mute"
+        ],
+        [
+          "word",
+          "hidden"
+        ]
+      ]
+    }
+  },
+  "nip65": {
+    "cases": [
+      {
+        "input": {
+          "kind": 10002,
+          "pubkey": "alice",
+          "tags": [
+            [
+              "r",
+              "wss://shared.example"
+            ],
+            [
+              "r",
+              "wss://alice-write.example",
+              "write"
+            ],
+            [
+              "r",
+              "wss://alice-read.example",
+              "read"
+            ],
+            [
+              "r",
+              "wss://shared.example"
+            ],
+            [
+              "r"
+            ],
+            [
+              "r",
+              ""
+            ],
+            [
+              "p",
+              "other"
+            ],
+            []
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "entries": [
+          {
+            "url": "wss://shared.example",
+            "read": true,
+            "write": true
+          },
+          {
+            "url": "wss://alice-write.example",
+            "read": false,
+            "write": true
+          },
+          {
+            "url": "wss://alice-read.example",
+            "read": true,
+            "write": false
+          },
+          {
+            "url": "wss://shared.example",
+            "read": true,
+            "write": true
+          }
+        ],
+        "read": [
+          "wss://shared.example",
+          "wss://alice-read.example"
+        ],
+        "write": [
+          "wss://shared.example",
+          "wss://alice-write.example"
+        ]
+      },
+      {
+        "input": {
+          "kind": 10002,
+          "pubkey": "bob",
+          "tags": [
+            [
+              "r",
+              "wss://shared.example"
+            ],
+            [
+              "r",
+              "wss://bob-write.example",
+              "write"
+            ],
+            [
+              "r",
+              "wss://x.example",
+              "bogus"
+            ],
+            [
+              "r",
+              "wss://dup.example",
+              "read"
+            ],
+            [
+              "r",
+              "wss://dup.example",
+              "write"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "entries": [
+          {
+            "url": "wss://shared.example",
+            "read": true,
+            "write": true
+          },
+          {
+            "url": "wss://bob-write.example",
+            "read": false,
+            "write": true
+          },
+          {
+            "url": "wss://x.example",
+            "read": true,
+            "write": true
+          },
+          {
+            "url": "wss://dup.example",
+            "read": true,
+            "write": false
+          },
+          {
+            "url": "wss://dup.example",
+            "read": false,
+            "write": true
+          }
+        ],
+        "read": [
+          "wss://shared.example",
+          "wss://x.example",
+          "wss://dup.example"
+        ],
+        "write": [
+          "wss://shared.example",
+          "wss://bob-write.example",
+          "wss://x.example",
+          "wss://dup.example"
+        ]
+      }
+    ],
+    "authors": [
+      "alice",
+      "nobody",
+      "bob",
+      "alice"
+    ],
+    "read": [
+      "wss://shared.example",
+      "wss://alice-read.example",
+      "wss://x.example",
+      "wss://dup.example"
+    ],
+    "write": [
+      "wss://shared.example",
+      "wss://alice-write.example",
+      "wss://bob-write.example",
+      "wss://x.example",
+      "wss://dup.example"
+    ]
+  },
+  "nip66": {
+    "inputs": [
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "n",
+            "clearnet"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://relay-indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "N",
+            "66"
+          ],
+          [
+            "T",
+            "RelayIndexer"
+          ],
+          [
+            "k",
+            "30166"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "T",
+            "Indexer"
+          ],
+          [
+            "k",
+            "10002"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://search.relay"
+          ],
+          [
+            "x-kehto-role",
+            "profile-search"
+          ],
+          [
+            "n",
+            "77"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://prefix.example"
+          ],
+          [
+            "N",
+            "  +77notes"
+          ],
+          [
+            "N",
+            "-3"
+          ],
+          [
+            "N",
+            "invalid"
+          ],
+          [
+            "N",
+            ""
+          ],
+          [
+            ""
+          ],
+          [],
+          [
+            "",
+            "x"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://relay-indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "t",
+            "relay_indexer"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "T",
+            "INDEXER"
+          ],
+          [
+            "k",
+            "10002"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "d",
+            ""
+          ],
+          [
+            "d",
+            "wss://ignored.example"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      },
+      {
+        "kind": 30166,
+        "pubkey": "monitor-pubkey-001",
+        "tags": [
+          [
+            "N",
+            "77"
+          ]
+        ],
+        "content": "",
+        "created_at": 0,
+        "sig": "",
+        "id": ""
+      }
+    ],
+    "reports": [
+      {
+        "url": "wss://indexer.relay",
+        "tags": [
+          [
+            "d",
+            "wss://indexer.relay"
+          ],
+          [
+            "T",
+            "INDEXER"
+          ],
+          [
+            "k",
+            "10002"
+          ]
+        ],
+        "supportedNips": [
+          65
+        ],
+        "values": {
+          "d": [
+            "wss://indexer.relay"
+          ],
+          "T": [
+            "INDEXER"
+          ],
+          "k": [
+            "10002"
+          ]
+        }
+      },
+      {
+        "url": "wss://relay-indexer.relay",
+        "tags": [
+          [
+            "d",
+            "wss://relay-indexer.relay"
+          ],
+          [
+            "N",
+            "65"
+          ],
+          [
+            "t",
+            "relay_indexer"
+          ]
+        ],
+        "supportedNips": [
+          65
+        ],
+        "values": {
+          "d": [
+            "wss://relay-indexer.relay"
+          ],
+          "N": [
+            "65"
+          ],
+          "t": [
+            "relay_indexer"
+          ]
+        }
+      },
+      {
+        "url": "wss://search.relay",
+        "tags": [
+          [
+            "d",
+            "wss://search.relay"
+          ],
+          [
+            "x-kehto-role",
+            "profile-search"
+          ],
+          [
+            "n",
+            "77"
+          ]
+        ],
+        "supportedNips": [],
+        "values": {
+          "d": [
+            "wss://search.relay"
+          ],
+          "x-kehto-role": [
+            "profile-search"
+          ],
+          "n": [
+            "77"
+          ]
+        }
+      },
+      {
+        "url": "wss://prefix.example",
+        "tags": [
+          [
+            "d",
+            "wss://prefix.example"
+          ],
+          [
+            "N",
+            "  +77notes"
+          ],
+          [
+            "N",
+            "-3"
+          ],
+          [
+            "N",
+            "invalid"
+          ],
+          [
+            "N",
+            ""
+          ],
+          [
+            ""
+          ],
+          [],
+          [
+            "",
+            "x"
+          ]
+        ],
+        "supportedNips": [
+          77,
+          -3
+        ],
+        "values": {
+          "d": [
+            "wss://prefix.example"
+          ],
+          "N": [
+            "  +77notes",
+            "-3",
+            "invalid",
+            ""
+          ]
+        }
+      }
+    ],
+    "support": [
+      {
+        "nip": 65,
+        "relays": [
+          "wss://relay-indexer.relay",
+          "wss://indexer.relay"
+        ]
+      },
+      {
+        "nip": 66,
+        "relays": []
+      },
+      {
+        "nip": 77,
+        "relays": [
+          "wss://prefix.example"
+        ]
+      },
+      {
+        "nip": -3,
+        "relays": [
+          "wss://prefix.example"
+        ]
+      }
+    ],
+    "groups": {
+      "Indexer": [
+        "wss://indexer.relay"
+      ],
+      "RelayIndexer": [
+        "wss://relay-indexer.relay"
+      ]
+    },
+    "roles": [
+      "wss://search.relay"
+    ],
+    "stopped": [
+      "wss://indexer.relay",
+      "wss://relay-indexer.relay",
+      "wss://search.relay",
+      "wss://prefix.example"
+    ],
+    "reset": [],
+    "subscriptions": [
+      {
+        "relays": [
+          "wss://monitor.example.com"
+        ],
+        "filter": {
+          "kinds": [
+            30166
+          ],
+          "#n": [
+            "clearnet",
+            "tor"
+          ]
+        }
+      },
+      {
+        "relays": [
+          "wss://monitor.example.com"
+        ],
+        "filter": {
+          "kinds": [
+            30166
+          ],
+          "#n": [
+            "clearnet",
+            "tor"
+          ]
+        }
+      }
+    ],
+    "closed": 2,
+    "defaults": {
+      "Indexer": [
+        {
+          "tag": "T",
+          "values": [
+            "Indexer",
+            "indexer"
+          ]
+        },
+        {
+          "tag": "t",
+          "values": [
+            "Indexer",
+            "indexer"
+          ]
+        },
+        {
+          "tag": "k",
+          "values": [
+            "10002"
+          ]
+        }
+      ],
+      "RelayIndexer": [
+        {
+          "tag": "T",
+          "values": [
+            "RelayIndexer",
+            "relay-indexer",
+            "relay_indexer"
+          ]
+        },
+        {
+          "tag": "t",
+          "values": [
+            "RelayIndexer",
+            "relay-indexer",
+            "relay_indexer"
+          ]
+        },
+        {
+          "tag": "k",
+          "values": [
+            "30166",
+            "10166"
+          ]
+        }
+      ]
+    }
+  },
+  "nip89": {
+    "infoKind": 31990,
+    "recommendationKind": 31989,
+    "platforms": [
+      "web",
+      "ios",
+      "android",
+      "macos",
+      "windows",
+      "linux"
+    ],
+    "announcements": [
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "d",
+              "my-reader"
+            ],
+            [
+              "k",
+              "1"
+            ],
+            [
+              "k",
+              "30023"
+            ],
+            [
+              "web",
+              "https://app.example/e/<bech32>",
+              "nevent"
+            ],
+            [
+              "web",
+              "https://app.example/a/<bech32>",
+              "naddr"
+            ],
+            [
+              "ios",
+              "myapp://<raw>"
+            ]
+          ],
+          "content": "{\"name\":\"My Reader\",\"about\":\"reads things\"}",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "my-reader",
+          "address": "31990:app-pubkey:my-reader",
+          "kinds": [
+            1,
+            30023
+          ],
+          "metadata": {
+            "name": "My Reader",
+            "about": "reads things"
+          },
+          "platforms": {
+            "web": [
+              {
+                "url": "https://app.example/e/<bech32>",
+                "entity": "nevent"
+              },
+              {
+                "url": "https://app.example/a/<bech32>",
+                "entity": "naddr"
+              }
+            ],
+            "ios": [
+              {
+                "url": "myapp://<raw>"
+              }
+            ]
+          }
+        },
+        "handlesNote": true
+      },
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "k",
+              "1"
+            ],
+            [
+              "k",
+              "1"
+            ],
+            [
+              "k",
+              "notakind"
+            ],
+            [
+              "k",
+              "7"
+            ]
+          ],
+          "content": "not json{",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "",
+          "address": "31990:app-pubkey:",
+          "kinds": [
+            1,
+            7
+          ],
+          "metadata": {},
+          "platforms": {}
+        },
+        "handlesNote": true
+      },
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "k",
+              ""
+            ],
+            [
+              "k",
+              " "
+            ],
+            [
+              "k",
+              "0x10"
+            ],
+            [
+              "k",
+              "0b111"
+            ],
+            [
+              "k",
+              "0o11"
+            ],
+            [
+              "k",
+              "1.1"
+            ],
+            [
+              "k",
+              "1e3"
+            ],
+            [
+              "k",
+              "0x-1"
+            ],
+            [
+              "k",
+              "12xx"
+            ],
+            [
+              "k"
+            ],
+            [],
+            [
+              "d",
+              "stale"
+            ],
+            [
+              "d"
+            ],
+            [
+              "web",
+              ""
+            ],
+            [
+              "unknown",
+              "ignored"
+            ]
+          ],
+          "content": "[1,2,3]",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "",
+          "address": "31990:app-pubkey:",
+          "kinds": [
+            0,
+            16,
+            7,
+            9,
+            1000
+          ],
+          "metadata": {},
+          "platforms": {}
+        },
+        "handlesNote": false
+      },
+      {
+        "input": {
+          "kind": 31990,
+          "pubkey": "app-pubkey",
+          "tags": [
+            [
+              "d",
+              "7d8a1f"
+            ],
+            [
+              "k",
+              "35129"
+            ],
+            [
+              "k",
+              "5129"
+            ],
+            [
+              "N",
+              "relay"
+            ],
+            [
+              "N",
+              "storage"
+            ],
+            [
+              "N",
+              "theme"
+            ],
+            [
+              "web",
+              "https://shell.example.com/open/<bech32>",
+              "naddr"
+            ],
+            [
+              "web",
+              "https://shell.example.com/open/<bech32>",
+              "nevent"
+            ]
+          ],
+          "content": "{\"name\":\"Example Shell\",\"picture\":\"https://shell.example.com/icon.png\"}",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "app-pubkey",
+          "identifier": "7d8a1f",
+          "address": "31990:app-pubkey:7d8a1f",
+          "kinds": [
+            35129,
+            5129
+          ],
+          "metadata": {
+            "name": "Example Shell",
+            "picture": "https://shell.example.com/icon.png"
+          },
+          "platforms": {
+            "web": [
+              {
+                "url": "https://shell.example.com/open/<bech32>",
+                "entity": "naddr"
+              },
+              {
+                "url": "https://shell.example.com/open/<bech32>",
+                "entity": "nevent"
+              }
+            ]
+          }
+        },
+        "handlesNote": false
+      }
+    ],
+    "recommendations": [
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [
+            [
+              "d",
+              "1"
+            ],
+            [
+              "a",
+              "31990:handler-pk:reader",
+              "wss://relay.example",
+              "web"
+            ],
+            [
+              "a",
+              "31990:other-pk:viewer"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendedKind": 1,
+          "recommendations": [
+            {
+              "address": "31990:handler-pk:reader",
+              "handlerPubkey": "handler-pk",
+              "identifier": "reader",
+              "relay": "wss://relay.example",
+              "platform": "web"
+            },
+            {
+              "address": "31990:other-pk:viewer",
+              "handlerPubkey": "other-pk",
+              "identifier": "viewer"
+            }
+          ]
+        }
+      },
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [
+            [
+              "d",
+              "30023"
+            ],
+            [
+              "a",
+              "30023:someone:article"
+            ],
+            [
+              "a",
+              "31990:handler:x"
+            ],
+            [
+              "a",
+              "31990:handler:with:colon",
+              "",
+              ""
+            ],
+            [
+              "a",
+              "31990::"
+            ],
+            [
+              "a",
+              "31990:"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendedKind": 30023,
+          "recommendations": [
+            {
+              "address": "31990:handler:x",
+              "handlerPubkey": "handler",
+              "identifier": "x"
+            },
+            {
+              "address": "31990:handler:with:colon",
+              "handlerPubkey": "handler",
+              "identifier": "with"
+            },
+            {
+              "address": "31990::",
+              "identifier": ""
+            },
+            {
+              "address": "31990:"
+            }
+          ]
+        }
+      },
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [
+            [
+              "d",
+              "1"
+            ],
+            [
+              "d",
+              "notakind"
+            ]
+          ],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendations": []
+        }
+      },
+      {
+        "input": {
+          "kind": 31989,
+          "pubkey": "user-pubkey",
+          "tags": [],
+          "content": "",
+          "created_at": 0,
+          "sig": "",
+          "id": ""
+        },
+        "parsed": {
+          "pubkey": "user-pubkey",
+          "recommendations": []
+        }
+      }
+    ],
+    "templates": [
+      {
+        "target": "https://app/e/<bech32>",
+        "values": {
+          "bech32": "nevent1abc"
+        },
+        "url": "https://app/e/nevent1abc"
+      },
+      {
+        "target": "myapp://<raw>",
+        "values": {
+          "raw": "deadbeef"
+        },
+        "url": "myapp://deadbeef"
+      },
+      {
+        "target": "x/<bech32>/<raw>/<bech32>",
+        "values": {
+          "bech32": "B",
+          "raw": "R"
+        },
+        "url": "x/B/R/B"
+      },
+      {
+        "target": "n/<raw>/雪/<raw>",
+        "values": {
+          "raw": "30023:pk:雪$$-$&-$`-$'-$0-$"
+        },
+        "url": "n/30023:pk:雪$-<raw>-n/-/雪/<raw>-$0-$/雪/30023:pk:雪$-<raw>-n/<raw>/雪/--$0-$"
+      },
+      {
+        "target": "https://app/<bech32>",
+        "values": {
+          "raw": "r"
+        }
+      },
+      {
+        "target": "myapp://<raw>",
+        "values": {
+          "bech32": "b"
+        }
+      },
+      {
+        "target": "https://app/open",
+        "values": {},
+        "url": "https://app/open"
+      }
+    ]
+  }
+}

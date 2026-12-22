@@ -1,0 +1,5428 @@
+{
+  "identity": "Fixture <fixture@example.org> 100 +0100",
+  "commits": [
+    "a407e7bb4f4578c623157565e09f1b39197a34b3",
+    "99335f0c91d643b721387a7006af6d61c54f6c11"
+  ],
+  "refs": {
+    "refs/heads/main": "99335f0c91d643b721387a7006af6d61c54f6c11",
+    "refs/tags/v0.1": "5b11962da7f754313bf31369333a612340425ed7"
+  },
+  "references": [
+    [
+      "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+      {
+        "kind": "cid",
+        "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        }
+      }
+    ],
+    [
+      "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+      {
+        "kind": "cid",
+        "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "key": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6"
+        }
+      }
+    ],
+    [
+      "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+      {
+        "kind": "nhash",
+        "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        }
+      }
+    ],
+    [
+      "hashtree:nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+      {
+        "kind": "nhash",
+        "ref": "hashtree:nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        }
+      }
+    ],
+    [
+      "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6",
+      {
+        "kind": "nhash",
+        "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6",
+        "cid": {
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+          "key": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6"
+        }
+      }
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+      {
+        "kind": "htree",
+        "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": ""
+      }
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS#k=05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+      {
+        "kind": "htree",
+        "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS#k=05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": "SHA256SUMS",
+        "visibility": "link-visible",
+        "shareSecret": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a"
+      }
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros#private",
+      {
+        "kind": "htree",
+        "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros#private",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": "",
+        "visibility": "private"
+      }
+    ],
+    [
+      "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/debian-12-netinst",
+      {
+        "kind": "npub-path",
+        "ref": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/debian-12-netinst",
+        "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+        "treePath": "distros",
+        "entryPath": "debian-12-netinst"
+      }
+    ],
+    [
+      "htree://alice/docs%2F2026/note%20%C3%A5.md",
+      {
+        "kind": "htree",
+        "ref": "htree://alice/docs%2F2026/note%20%C3%A5.md",
+        "identifier": "alice",
+        "treePath": "docs/2026",
+        "entryPath": "note å.md"
+      }
+    ],
+    [
+      "htree://a/tree?",
+      null
+    ],
+    [
+      "htree://a/tree/%zz",
+      null
+    ],
+    [
+      "htree://a/x:y",
+      null
+    ],
+    [
+      "htree://a/#k=8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+      null
+    ],
+    [
+      "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros#link-visible",
+      null
+    ],
+    [
+      "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/",
+      null
+    ],
+    [
+      "nhash1nope",
+      null
+    ],
+    [
+      "htree://alice",
+      null
+    ],
+    [
+      "npub1bad/tree",
+      null
+    ],
+    [
+      "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:a",
+      null
+    ],
+    [
+      "8531EB929AA039E1EAC6256303887F66240439087DB4F822D0B2EB6840863488",
+      null
+    ],
+    [
+      "",
+      null
+    ]
+  ],
+  "scenarios": [
+    {
+      "domain": "git",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": ""
+          },
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": 8
+          },
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "3",
+            "source": "file:///tmp/x"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "3",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid source"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "4",
+            "source": "ftp://example.org"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "4",
+                "error": {
+                  "code": "unsupported",
+                  "message": "unsupported source scheme"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "5",
+            "signer": 1
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "5",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "unknown field signer"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "6",
+            "source": "https://git.example.org/distro-notes.git"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "6",
+                "result": {
+                  "repository": "repo-1",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "7",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "7",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                    },
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "8",
+            "repository": "repo-1",
+            "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "8",
+                "result": {
+                  "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814",
+                  "kind": "tag",
+                  "size": 127,
+                  "target": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "9",
+            "repository": "repo-1",
+            "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "9",
+                "result": {
+                  "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+                  "kind": "commit",
+                  "size": 203,
+                  "commit": {
+                    "tree": "91af3926b6f1313502ae19b9a9046282c7266017",
+                    "parents": [
+                      "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "QWRkIFNIQTI1NlNVTVMK"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "10",
+            "repository": "repo-1",
+            "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+            "limit": 2
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "10",
+                "result": {
+                  "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+                  "kind": "tree",
+                  "size": 107,
+                  "entries": [
+                    {
+                      "name": "UkVBRE1FLm1k",
+                      "mode": "100644",
+                      "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752"
+                    },
+                    {
+                      "name": "U0hBMjU2U1VNUw==",
+                      "mode": "100644",
+                      "oid": "b1a6641eadf51998b9424a03b3162a0a692a470d"
+                    }
+                  ],
+                  "next": "c2:2"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "11",
+            "repository": "repo-1",
+            "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+            "limit": 2,
+            "cursor": "c2:2"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "11",
+                "result": {
+                  "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+                  "kind": "tree",
+                  "size": 107,
+                  "entries": [
+                    {
+                      "name": "bm90ZXM=",
+                      "mode": "040000",
+                      "oid": "8ee82f677de0506bfb8b64dd95f2a532f79eb70f"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "12",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "12",
+                "result": {
+                  "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+                  "kind": "blob",
+                  "size": 52
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "13",
+            "repository": "repo-1",
+            "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814",
+            "limit": 1
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "13",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "cursor/limit are valid only for trees"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "14",
+            "repository": "repo-1",
+            "oid": "0000000000000000000000000000000000000000"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "14",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid oid"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "15",
+            "repository": "repo-1",
+            "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "15",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "16",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+            "offset": 2,
+            "length": 10
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "16",
+                "result": {
+                  "data": "ZGlzdHJvLW5vdA==",
+                  "offset": 2,
+                  "size": 52,
+                  "eof": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "17",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+            "offset": 9999,
+            "length": 2
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "17",
+                "result": {
+                  "data": "",
+                  "offset": 9999,
+                  "size": 52,
+                  "eof": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "18",
+            "repository": "repo-1",
+            "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+            "offset": 0,
+            "length": 0
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "18",
+                "result": {
+                  "data": "",
+                  "offset": 0,
+                  "size": 203,
+                  "eof": false
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "19",
+            "repository": "repo-1",
+            "oid": "91af3926b6f1313502ae19b9a9046282c7266017",
+            "offset": 0,
+            "length": 512
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "19",
+                "result": {
+                  "data": "MTAwNjQ0IFJFQURNRS5tZABk87D901KGoKRb8DjQF3gsWul3UjEwMDY0NCBTSEEyNTZTVU1TALGmZB6t9RmYuUJKA7MWKgppKkcNNDAwMDAgbm90ZXMAjugvZ33gUGv7i2TdlfKlMveetw8=",
+                  "offset": 0,
+                  "size": 107,
+                  "eof": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "20",
+            "repository": "repo-1",
+            "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+            "offset": -1,
+            "length": 5
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "20",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "offset and length must be non-negative integers"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.read",
+            "id": "21",
+            "repository": "repo-1",
+            "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752",
+            "offset": 0,
+            "length": 1048577
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.read.result",
+                "id": "21",
+                "error": {
+                  "code": "too-large"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "b",
+          "message": {
+            "type": "git.refs",
+            "id": "22",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "b",
+              "message": {
+                "type": "git.refs.result",
+                "id": "22",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "23",
+            "repository": "repo-1",
+            "limit": 0
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "23",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "limit must be positive"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "24",
+            "repository": "repo-1",
+            "limit": 1
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "24",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                    }
+                  ],
+                  "next": "c3:1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "25",
+            "repository": "repo-1",
+            "cursor": "c3:1",
+            "limit": 2
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "25",
+                "error": {
+                  "code": "invalid-cursor"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "26",
+            "repository": "repo-1",
+            "cursor": "nonsense"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "26",
+                "error": {
+                  "code": "invalid-cursor"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "27",
+            "repository": "repo-1",
+            "request": {
+              "parent": null,
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "UkVBRE1FLm1k",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Initial\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "27",
+                "result": {
+                  "oid": "eb7f6a0e5a12e427bec3f9af5fd505fc2efc1fa4"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "28",
+            "repository": "repo-1",
+            "request": {
+              "parent": "eb7f6a0e5a12e427bec3f9af5fd505fc2efc1fa4",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "UkVBRE1FLm1k",
+                  "data": "SGVsbG8K",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Update README\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "28",
+                "result": {
+                  "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "29",
+            "repository": "repo-1",
+            "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "29",
+                "result": {
+                  "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+                  "kind": "commit",
+                  "size": 202,
+                  "commit": {
+                    "tree": "dc0a29da1d9b3f68dcd56af0e34f8df4fbf8b24f",
+                    "parents": [
+                      "eb7f6a0e5a12e427bec3f9af5fd505fc2efc1fa4"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "VXBkYXRlIFJFQURNRQo="
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "30",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "30",
+                "result": {
+                  "ref": "refs/heads/draft",
+                  "expected": null,
+                  "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "31",
+            "repository": "repo-1",
+            "limit": 1,
+            "cursor": "c3:1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "31",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "32",
+            "repository": "repo-1",
+            "limit": 1,
+            "cursor": "c3:1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "32",
+                "error": {
+                  "code": "invalid-cursor"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "33",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "33",
+                "error": {
+                  "code": "conflict"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "34",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+              "oid": null
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "34",
+                "result": {
+                  "ref": "refs/heads/draft",
+                  "expected": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+                  "oid": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "35",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/tags/x",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "35",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "ref must be refs/heads/…"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "36",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": null
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "36",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "expected and oid cannot both be null"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "37",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": "no",
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "37",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid expected"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "38",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "64f3b0fdd35286a0a45bf038d017782c5ae97752"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "38",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "64f3b0fdd35286a0a45bf038d017782c5ae97752 is not a commit"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "39",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/draft",
+              "expected": null,
+              "oid": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+              "force": 1
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "39",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "unknown request field force"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "40",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "40",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "request required"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.updateRef",
+            "id": "41",
+            "repository": "repo-1",
+            "request": {
+              "ref": "refs/heads/main"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.updateRef.result",
+                "id": "41",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "missing expected"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "42",
+            "repository": "repo-1",
+            "request": {
+              "parent": "800cea77c0e8f383c0c6fb6c52b16980d634c17c",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "UkVBRE1FLm1k"
+                }
+              ],
+              "message": "Remove\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "42",
+                "result": {
+                  "oid": "dd999a3f01fc2f426efcf43855ecfc27c26a4ca4"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "43",
+            "repository": "repo-1",
+            "oid": "dd999a3f01fc2f426efcf43855ecfc27c26a4ca4"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "43",
+                "result": {
+                  "oid": "dd999a3f01fc2f426efcf43855ecfc27c26a4ca4",
+                  "kind": "commit",
+                  "size": 195,
+                  "commit": {
+                    "tree": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+                    "parents": [
+                      "800cea77c0e8f383c0c6fb6c52b16980d634c17c"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "UmVtb3ZlCg=="
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "44",
+            "repository": "repo-1",
+            "request": {
+              "parent": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YmluL3J1bg==",
+                  "data": "ZWNobyB0ZXN0Cg==",
+                  "mode": "100755"
+                },
+                {
+                  "action": "delete",
+                  "path": "bm90ZXMvYXJjaC5tZA=="
+                }
+              ],
+              "message": "Notes\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "44",
+                "result": {
+                  "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "45",
+            "repository": "repo-1",
+            "request": {
+              "parent": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "YmluL3J1bg=="
+                }
+              ],
+              "message": "No bin\n"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "45",
+                "result": {
+                  "oid": "e959915259d015444f49aadd358ea7c3260a4651"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "46",
+            "repository": "repo-1",
+            "oid": "e959915259d015444f49aadd358ea7c3260a4651"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "46",
+                "result": {
+                  "oid": "e959915259d015444f49aadd358ea7c3260a4651",
+                  "kind": "commit",
+                  "size": 195,
+                  "commit": {
+                    "tree": "ede8e31bbb3450311ec2c0af7428f2dc978f4355",
+                    "parents": [
+                      "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                    ],
+                    "author": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "committer": "RXhhbXBsZSA8ZXhhbXBsZUBleGFtcGxlLm9yZz4gMCArMDAwMA==",
+                    "message": "Tm8gYmluCg=="
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "47",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "refs/heads/main"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "47",
+                "result": {
+                  "ref": "refs/heads/main",
+                  "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "48",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "HEAD"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "48",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid ref"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "49",
+            "repository": "repo-1",
+            "remote": "another",
+            "ref": "refs/heads/main"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "49",
+                "error": {
+                  "code": "not-found",
+                  "message": "unknown remote"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "50",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "refs/heads/missing"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "50",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "51",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/main",
+              "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "51",
+                "result": {
+                  "outcome": "complete",
+                  "receipts": [
+                    {
+                      "effect": "objects",
+                      "destination": "remote-1:objects",
+                      "status": "accepted",
+                      "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                    },
+                    {
+                      "effect": "ref",
+                      "destination": "remote-1:refs",
+                      "status": "accepted",
+                      "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd",
+                      "ref": "refs/heads/main"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "52",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/main",
+              "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "52",
+                "error": {
+                  "code": "conflict",
+                  "message": "non-fast-forward"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "53",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/topic",
+              "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "53",
+                "result": {
+                  "outcome": "complete",
+                  "receipts": [
+                    {
+                      "effect": "objects",
+                      "destination": "remote-1:objects",
+                      "status": "accepted",
+                      "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688"
+                    },
+                    {
+                      "effect": "ref",
+                      "destination": "remote-1:refs",
+                      "status": "accepted",
+                      "oid": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+                      "ref": "refs/heads/topic"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.fetch",
+            "id": "54",
+            "repository": "repo-1",
+            "remote": "remote-1",
+            "ref": "refs/heads/main"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.fetch.result",
+                "id": "54",
+                "result": {
+                  "ref": "refs/heads/main",
+                  "oid": "29bfc0de91492f2e735aea58f14ef2a7fc1fc4dd"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "55",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "Review",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "55",
+                "result": {
+                  "outcome": "complete",
+                  "receipts": [
+                    {
+                      "effect": "proposal",
+                      "destination": "remote-1:proposals",
+                      "status": "accepted",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+                      "locator": "https://forge.example.org/distro-notes/proposals/1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "56",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "Review",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "56",
+                "error": {
+                  "code": "conflict",
+                  "message": "base must be a proper ancestor of head"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "57",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "57",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "title and description required"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "58",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/tags/v1",
+              "base": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "head": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+              "title": "Review",
+              "description": "Add sums"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "58",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "target must be refs/heads/…"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "59",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "59",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "8b49ab8efd36736021fd6eddb68dd81b898e550f"
+                    },
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "b",
+          "message": {
+            "type": "git.close",
+            "id": "60",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "b",
+              "message": {
+                "type": "git.close.result",
+                "id": "60",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.close",
+            "id": "61",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.close.result",
+                "id": "61",
+                "result": null
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.close",
+            "id": "62",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.close.result",
+                "id": "62",
+                "result": null
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "63",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "63",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "64"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "64",
+                "result": {
+                  "repository": "repo-2",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "destroy": "a",
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "66",
+            "repository": "repo-2"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "66",
+                "error": {
+                  "code": "invalid-handle"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "git",
+      "options": {
+        "publishPolicy": "deny",
+        "pageSize": 1,
+        "identity": "Fixture <fixture@example.org> 100 +0100"
+      },
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "1",
+                "result": {
+                  "repository": "repo-1",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "2",
+            "repository": "repo-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "2",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/heads/main",
+                      "oid": "99335f0c91d643b721387a7006af6d61c54f6c11"
+                    }
+                  ],
+                  "next": "c1:1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.refs",
+            "id": "3",
+            "repository": "repo-1",
+            "cursor": "c1:1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.refs.result",
+                "id": "3",
+                "result": {
+                  "entries": [
+                    {
+                      "ref": "refs/tags/v0.1",
+                      "oid": "5b11962da7f754313bf31369333a612340425ed7"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.get",
+            "id": "4",
+            "repository": "repo-1",
+            "oid": "99335f0c91d643b721387a7006af6d61c54f6c11"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.get.result",
+                "id": "4",
+                "result": {
+                  "oid": "99335f0c91d643b721387a7006af6d61c54f6c11",
+                  "kind": "commit",
+                  "size": 207,
+                  "commit": {
+                    "tree": "91af3926b6f1313502ae19b9a9046282c7266017",
+                    "parents": [
+                      "a407e7bb4f4578c623157565e09f1b39197a34b3"
+                    ],
+                    "author": "Rml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLm9yZz4gMTAwICswMTAw",
+                    "committer": "Rml4dHVyZSA8Zml4dHVyZUBleGFtcGxlLm9yZz4gMTAwICswMTAw",
+                    "message": "QWRkIFNIQTI1NlNVTVMK"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.push",
+            "id": "5",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "ref": "refs/heads/main",
+              "oid": "99335f0c91d643b721387a7006af6d61c54f6c11"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.push.result",
+                "id": "5",
+                "error": {
+                  "code": "denied"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.propose",
+            "id": "6",
+            "repository": "repo-1",
+            "request": {
+              "remote": "remote-1",
+              "target": "refs/heads/main",
+              "base": "a407e7bb4f4578c623157565e09f1b39197a34b3",
+              "head": "99335f0c91d643b721387a7006af6d61c54f6c11",
+              "title": "Review",
+              "description": ""
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.propose.result",
+                "id": "6",
+                "error": {
+                  "code": "denied"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "git",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.open",
+            "id": "1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.open.result",
+                "id": "1",
+                "result": {
+                  "repository": "repo-1",
+                  "objectFormat": "sha1",
+                  "operations": [
+                    "open",
+                    "close",
+                    "refs",
+                    "get",
+                    "read",
+                    "createCommit",
+                    "updateRef",
+                    "fetch",
+                    "push",
+                    "propose"
+                  ],
+                  "remotes": [
+                    {
+                      "remote": "remote-1",
+                      "operations": [
+                        "fetch",
+                        "push",
+                        "propose"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "2",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "2",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "changes must be non-empty"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "3",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                null
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "3",
+                "error": {
+                  "code": "invalid-request"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "4",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "4",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "put needs path, action, mode, data"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "5",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "dGVzdA==",
+                  "mode": "040000"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "5",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid mode"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "6",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "6",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "delete takes path and action only"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "7",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "move"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "7",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid action"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "8",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YS8uR2l0L2NvbmZpZw==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "8",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "9",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                },
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "9",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "paths overlap"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "10",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YS9i",
+                  "data": "SGkK",
+                  "mode": "100644"
+                },
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "10",
+                "error": {
+                  "code": "conflict",
+                  "message": "paths overlap"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "11",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "bWlzc2luZw=="
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "11",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "12",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "YS9i"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "12",
+                "error": {
+                  "code": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "13",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "delete",
+                  "path": "bm90ZXM="
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "13",
+                "error": {
+                  "code": "conflict",
+                  "message": "cannot delete a tree"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "14",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "bm90ZXM=",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "14",
+                "error": {
+                  "code": "conflict",
+                  "message": "put replaces only regular files"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "15",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "UkVBRE1FLm1kL2E=",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "15",
+                "error": {
+                  "code": "conflict",
+                  "message": "README.md is not a tree"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "16",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YQ==",
+                  "data": "!!",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "16",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid data"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "17",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "YVxi",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "17",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "18",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "Li4vc2VjcmV0",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": "Test"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "18",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "git.createCommit",
+            "id": "19",
+            "repository": "repo-1",
+            "request": {
+              "parent": "06502b95ecc3bafcddf5ae6bced91ded3382f688",
+              "changes": [
+                {
+                  "action": "put",
+                  "path": "eA==",
+                  "data": "SGkK",
+                  "mode": "100644"
+                }
+              ],
+              "message": ""
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "git.createCommit.result",
+                "id": "19",
+                "error": {
+                  "code": "invalid-request",
+                  "message": "invalid message"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "hashtree",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.capabilities",
+            "id": "1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.capabilities.result",
+                "id": "1",
+                "capabilities": {
+                  "canReadImmutable": true,
+                  "canResolveMutable": true,
+                  "canWrite": true,
+                  "canPublishRoots": true,
+                  "canPin": true,
+                  "canImportRuntimeFiles": true,
+                  "canExportRuntimeFiles": true,
+                  "supportsFips": false,
+                  "supportsBlossom": true,
+                  "supportsLocalStore": true,
+                  "maxReadBytes": 1048576,
+                  "maxWriteBytes": 1048576
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.parseRef",
+            "id": "2",
+            "ref": "nope"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.parseRef.result",
+                "id": "2",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-ref"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.parseRef",
+            "id": "3",
+            "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.parseRef.result",
+                "id": "3",
+                "result": {
+                  "ok": true,
+                  "ref": {
+                    "kind": "cid",
+                    "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "key": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "4",
+            "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "4",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "5",
+            "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488:05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "5",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "key": "05d4d4b867f780467d8645e8b3a3c754787ac0d51ee85803c72feeb3a662e91a",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqpyqzaf49cvlmcq3nasez73varca28s7kq650wskqrcuh7avaxvt535jkfat6"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "6",
+            "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "6",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "7",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "7",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "distros",
+                      "entryPath": ""
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767230600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "distros"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b"
+                          ],
+                          [
+                            "visibility",
+                            "unencrypted"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "f9807aff5b87385a2cb2a2f2ea5ee3135d235ff45d2273e11faa8939e790a0f43ee30e49ac862ef4c6519bbcab0fb37f35a0f86801033c0f8bd5252095354e50"
+                      }
+                    },
+                    "eventId": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "distros",
+                    "visibility": "unencrypted"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "8",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/missing"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "8",
+                "result": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "9",
+            "ref": "htree://invalid/distros"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "9",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-ref",
+                  "reason": "identifier must be npub or hex"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "10",
+            "ref": "htree://edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe/other"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "10",
+                "result": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "11",
+            "ref": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "11",
+                "result": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.stat",
+            "id": "12",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.stat.result",
+                "id": "12",
+                "result": {
+                  "ok": true,
+                  "entry": {
+                    "path": "SHA256SUMS",
+                    "type": "file",
+                    "cid": {
+                      "hash": "881290f106424732e52060ede05ba15b09186699feb6f88803161c2c07946f1f",
+                      "nhash": "nhash1qqsgsy5s7yryy3eju5sxpm0qtws4kzgcv6vladhc3qp3v8pvq72x78cv8rnku"
+                    },
+                    "name": "SHA256SUMS",
+                    "size": 816,
+                    "mime": "text/plain"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.list",
+            "id": "13",
+            "ref": "garbage"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.list.result",
+                "id": "13",
+                "result": {
+                  "ok": false,
+                  "entries": [],
+                  "error": "invalid-ref"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.list",
+            "id": "14",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.list.result",
+                "id": "14",
+                "result": {
+                  "ok": false,
+                  "entries": [],
+                  "error": "not-directory"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.list",
+            "id": "15",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+            "options": {
+              "recursive": true,
+              "limit": 3
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.list.result",
+                "id": "15",
+                "result": {
+                  "ok": true,
+                  "entries": [
+                    {
+                      "path": "SHA256SUMS",
+                      "type": "file",
+                      "cid": {
+                        "hash": "881290f106424732e52060ede05ba15b09186699feb6f88803161c2c07946f1f",
+                        "nhash": "nhash1qqsgsy5s7yryy3eju5sxpm0qtws4kzgcv6vladhc3qp3v8pvq72x78cv8rnku"
+                      },
+                      "name": "SHA256SUMS",
+                      "size": 816,
+                      "mime": "text/plain"
+                    },
+                    {
+                      "path": "alpine-3-20-standard",
+                      "type": "dir",
+                      "cid": {
+                        "hash": "fe01c27aeb7b45157611b9340cc14895df367343d3f390d6fe15b9515976be96",
+                        "nhash": "nhash1qqs0uqwz0t4hk3g4wcgmjdqvc9yfthekwdpa8uus6mlptw23t9mta9sj0l382"
+                      },
+                      "name": "alpine-3-20-standard"
+                    },
+                    {
+                      "path": "alpine-3-20-standard/alpine-standard-3.20.3-x86_64.iso",
+                      "type": "file",
+                      "cid": {
+                        "hash": "c40986c4b07de96a742d79ebd953b2ac119850040a4ed9cb1a3d8a63285ed68b",
+                        "nhash": "nhash1qqsvgzvxcjc8m6t2wskhn67e2we2cyvc2qzq5nkeevdrmznr9p0ddzc78mk6e"
+                      },
+                      "name": "alpine-standard-3.20.3-x86_64.iso",
+                      "size": 1024,
+                      "mime": "application/x-iso9660-image"
+                    }
+                  ],
+                  "root": {
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "distros",
+                      "entryPath": ""
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767230600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "distros"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b"
+                          ],
+                          [
+                            "visibility",
+                            "unencrypted"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "f9807aff5b87385a2cb2a2f2ea5ee3135d235ff45d2273e11faa8939e790a0f43ee30e49ac862ef4c6519bbcab0fb37f35a0f86801033c0f8bd5252095354e50"
+                      }
+                    },
+                    "eventId": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "distros",
+                    "visibility": "unencrypted"
+                  },
+                  "truncated": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.read",
+            "id": "16",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.read.result",
+                "id": "16",
+                "result": {
+                  "ok": false,
+                  "error": "is-directory"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.read",
+            "id": "17",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/debian-12-netinst/debian-12.7.0-amd64-netinst.iso",
+            "options": {
+              "offset": 4,
+              "length": 10,
+              "maxBytes": 5
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.read.result",
+                "id": "17",
+                "result": {
+                  "ok": true,
+                  "blob": [
+                    165,
+                    206,
+                    240,
+                    154,
+                    164
+                  ],
+                  "entry": {
+                    "path": "debian-12-netinst/debian-12.7.0-amd64-netinst.iso",
+                    "type": "file",
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    },
+                    "name": "debian-12.7.0-amd64-netinst.iso",
+                    "size": 1024,
+                    "mime": "application/x-iso9660-image"
+                  },
+                  "root": {
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/debian-12-netinst/debian-12.7.0-amd64-netinst.iso",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "distros",
+                      "entryPath": "debian-12-netinst/debian-12.7.0-amd64-netinst.iso"
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767230600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "distros"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b"
+                          ],
+                          [
+                            "visibility",
+                            "unencrypted"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "f9807aff5b87385a2cb2a2f2ea5ee3135d235ff45d2273e11faa8939e790a0f43ee30e49ac862ef4c6519bbcab0fb37f35a0f86801033c0f8bd5252095354e50"
+                      }
+                    },
+                    "eventId": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "distros",
+                    "visibility": "unencrypted"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.read",
+            "id": "18",
+            "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+            "options": {
+              "length": 2000000
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.read.result",
+                "id": "18",
+                "result": {
+                  "ok": false,
+                  "error": "too-large"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pin",
+            "id": "19",
+            "request": {
+              "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+              "label": "distros"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pin.result",
+                "id": "19",
+                "result": {
+                  "ok": true,
+                  "pin": {
+                    "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "label": "distros",
+                    "bytesStored": 0,
+                    "createdAt": 1767225600
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pin",
+            "id": "20",
+            "request": {
+              "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pin.result",
+                "id": "20",
+                "result": {
+                  "ok": true,
+                  "pin": {
+                    "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    },
+                    "bytesStored": 1024,
+                    "createdAt": 1767225600
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pin",
+            "id": "21",
+            "request": {
+              "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+              "label": "selected"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pin.result",
+                "id": "21",
+                "result": {
+                  "ok": true,
+                  "pin": {
+                    "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "label": "selected",
+                    "bytesStored": 0,
+                    "createdAt": 1767225600
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pin",
+            "id": "22",
+            "request": {
+              "ref": "junk"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pin.result",
+                "id": "22",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-ref"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pins",
+            "id": "23"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pins.result",
+                "id": "23",
+                "pins": [
+                  {
+                    "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "label": "selected",
+                    "bytesStored": 0,
+                    "createdAt": 1767225600
+                  },
+                  {
+                    "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0",
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    },
+                    "bytesStored": 1024,
+                    "createdAt": 1767225600
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.unpin",
+            "id": "24",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.unpin.result",
+                "id": "24",
+                "result": {
+                  "ok": true,
+                  "pin": {
+                    "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros",
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "label": "selected",
+                    "bytesStored": 0,
+                    "createdAt": 1767225600
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.unpin",
+            "id": "25",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.unpin.result",
+                "id": "25",
+                "result": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "hashtree",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putBytes",
+            "id": "1",
+            "request": {
+              "data": [
+                100,
+                101,
+                98,
+                105,
+                97,
+                110,
+                32,
+                110,
+                101,
+                116,
+                105,
+                110,
+                115,
+                116,
+                32,
+                118,
+                101,
+                114,
+                105,
+                102,
+                105,
+                101,
+                100,
+                10
+              ],
+              "options": {
+                "filename": "note.txt",
+                "mime": "text/plain",
+                "pin": true
+              }
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putBytes.result",
+                "id": "1",
+                "result": {
+                  "ok": true,
+                  "cid": {
+                    "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                    "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                    "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+                  },
+                  "entry": {
+                    "path": "note.txt",
+                    "type": "file",
+                    "cid": {
+                      "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                      "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                      "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+                    },
+                    "name": "note.txt",
+                    "size": 24,
+                    "mime": "text/plain"
+                  },
+                  "size": 24
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putBytes",
+            "id": "2",
+            "request": {
+              "data": [
+                1,
+                2
+              ],
+              "options": {
+                "visibility": "unencrypted"
+              }
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putBytes.result",
+                "id": "2",
+                "result": {
+                  "ok": true,
+                  "cid": {
+                    "hash": "6ab6054904bfb13af1738d8bcacec7dc52d3bc0512383db9567fad1f1d0d64e4",
+                    "nhash": "nhash1qqsx4ds9fyztlvf679ecmz72emrac5knhsz3ywpah9t8ltglr5xkfeqtl4ld6"
+                  },
+                  "entry": {
+                    "path": "6ab6054904bfb13af1738d8bcacec7dc52d3bc0512383db9567fad1f1d0d64e4",
+                    "type": "file",
+                    "cid": {
+                      "hash": "6ab6054904bfb13af1738d8bcacec7dc52d3bc0512383db9567fad1f1d0d64e4",
+                      "nhash": "nhash1qqsx4ds9fyztlvf679ecmz72emrac5knhsz3ywpah9t8ltglr5xkfeqtl4ld6"
+                    },
+                    "name": "6ab6054904bfb13af1738d8bcacec7dc52d3bc0512383db9567fad1f1d0d64e4",
+                    "size": 2,
+                    "mime": "application/octet-stream"
+                  },
+                  "size": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putBytes",
+            "id": "3",
+            "request": {
+              "data": 42
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putBytes.result",
+                "id": "3",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-request",
+                  "reason": "data must be bytes"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pins",
+            "id": "4"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pins.result",
+                "id": "4",
+                "pins": [
+                  {
+                    "ref": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2",
+                    "cid": {
+                      "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                      "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                      "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+                    },
+                    "bytesStored": 24,
+                    "createdAt": 1767225600
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putTree",
+            "id": "5",
+            "request": {
+              "entries": [
+                {
+                  "path": "notes/note.txt",
+                  "cid": {
+                    "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf"
+                  }
+                },
+                {
+                  "path": "README",
+                  "data": [
+                    104,
+                    105
+                  ],
+                  "mime": "text/plain"
+                }
+              ],
+              "options": {
+                "visibility": "unencrypted",
+                "pin": true
+              }
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putTree.result",
+                "id": "5",
+                "result": {
+                  "ok": true,
+                  "cid": {
+                    "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                    "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+                  },
+                  "entry": {
+                    "path": "",
+                    "type": "dir",
+                    "cid": {
+                      "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                      "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+                    },
+                    "name": ""
+                  },
+                  "size": 26
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.list",
+            "id": "6",
+            "ref": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896",
+            "options": {
+              "recursive": true
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.list.result",
+                "id": "6",
+                "result": {
+                  "ok": true,
+                  "entries": [
+                    {
+                      "path": "README",
+                      "type": "file",
+                      "cid": {
+                        "hash": "b4b36c1bb960e0cca7e9cda86f98fb89082de3dd9a05bcc9074fa7ae39260786",
+                        "nhash": "nhash1qqstfvmvrwukpcxv5l5um2r0nracjzpdu0we5pdueyr5lfaw8ynq0psfktsfx"
+                      },
+                      "name": "README",
+                      "size": 2,
+                      "mime": "text/plain"
+                    },
+                    {
+                      "path": "notes",
+                      "type": "dir",
+                      "cid": {
+                        "hash": "e187d28b5d1367c8fa2dde3b0f2ef02476374e51346ede3118858d35dd1541d6",
+                        "nhash": "nhash1qqswrp7j3dw3xe7glgkauwc09mczga3hfegngmk7xyvgtrf4m525r4s8pgvtm"
+                      },
+                      "name": "notes"
+                    },
+                    {
+                      "path": "notes/note.txt",
+                      "type": "file",
+                      "cid": {
+                        "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                        "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0nc0ldkg7"
+                      },
+                      "name": "note.txt",
+                      "size": 24,
+                      "mime": "text/plain"
+                    }
+                  ],
+                  "root": {
+                    "cid": {
+                      "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                      "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putTree",
+            "id": "7",
+            "request": {
+              "entries": []
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putTree.result",
+                "id": "7",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-tree"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putTree",
+            "id": "8",
+            "request": {
+              "entries": [
+                {
+                  "path": "../x",
+                  "data": [
+                    100,
+                    101,
+                    98,
+                    105,
+                    97,
+                    110,
+                    32,
+                    110,
+                    101,
+                    116,
+                    105,
+                    110,
+                    115,
+                    116,
+                    32,
+                    118,
+                    101,
+                    114,
+                    105,
+                    102,
+                    105,
+                    101,
+                    100,
+                    10
+                  ]
+                }
+              ]
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putTree.result",
+                "id": "8",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-path"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putTree",
+            "id": "9",
+            "request": {
+              "entries": [
+                {
+                  "path": "x"
+                }
+              ]
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putTree.result",
+                "id": "9",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-request"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putTree",
+            "id": "10",
+            "request": {
+              "entries": [
+                {
+                  "path": "x",
+                  "cid": {
+                    "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+                  }
+                }
+              ]
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putTree.result",
+                "id": "10",
+                "result": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "11",
+            "request": {}
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "11",
+                "result": {
+                  "ok": false,
+                  "error": "invalid-request"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "12",
+            "request": {
+              "cid": {
+                "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              "treeName": "x"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "12",
+                "result": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "13",
+            "request": {
+              "cid": {
+                "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+              },
+              "treeName": "notes/2026",
+              "visibility": "unencrypted",
+              "relays": [
+                "wss://relay-a.example.org"
+              ]
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "13",
+                "result": {
+                  "ok": true,
+                  "eventId": "8590780f3961ecb8259e10bee078a8e9e847102ec6e7802ad9d9763070aa3afa",
+                  "event": {
+                    "id": "8590780f3961ecb8259e10bee078a8e9e847102ec6e7802ad9d9763070aa3afa",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 30064,
+                    "tags": [
+                      [
+                        "d",
+                        "notes/2026"
+                      ],
+                      [
+                        "l",
+                        "hashtree"
+                      ],
+                      [
+                        "hash",
+                        "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c"
+                      ],
+                      [
+                        "visibility",
+                        "unencrypted"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "a1fe2ca4837fb00592d1beb7a946a1049ef2c8e1ab3d698fa125c5ffadc50f9d74b067ad6fa5418d75847bd2e94913a73e545f84ecbc1de1ff6f9b36fb6da220"
+                  },
+                  "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/notes%2F2026",
+                  "relays": {
+                    "wss://relay-a.example.org": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.read",
+            "id": "14",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/notes%2F2026/notes/note.txt"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.read.result",
+                "id": "14",
+                "result": {
+                  "ok": true,
+                  "blob": [
+                    100,
+                    101,
+                    98,
+                    105,
+                    97,
+                    110,
+                    32,
+                    110,
+                    101,
+                    116,
+                    105,
+                    110,
+                    115,
+                    116,
+                    32,
+                    118,
+                    101,
+                    114,
+                    105,
+                    102,
+                    105,
+                    101,
+                    100,
+                    10
+                  ],
+                  "entry": {
+                    "path": "notes/note.txt",
+                    "type": "file",
+                    "cid": {
+                      "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                      "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0nc0ldkg7"
+                    },
+                    "name": "note.txt",
+                    "size": 24,
+                    "mime": "text/plain"
+                  },
+                  "root": {
+                    "cid": {
+                      "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                      "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/notes%2F2026/notes/note.txt",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "notes/2026",
+                      "entryPath": "notes/note.txt"
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "8590780f3961ecb8259e10bee078a8e9e847102ec6e7802ad9d9763070aa3afa",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767225600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "notes/2026"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c"
+                          ],
+                          [
+                            "visibility",
+                            "unencrypted"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "a1fe2ca4837fb00592d1beb7a946a1049ef2c8e1ab3d698fa125c5ffadc50f9d74b067ad6fa5418d75847bd2e94913a73e545f84ecbc1de1ff6f9b36fb6da220"
+                      }
+                    },
+                    "eventId": "8590780f3961ecb8259e10bee078a8e9e847102ec6e7802ad9d9763070aa3afa",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "notes/2026",
+                    "visibility": "unencrypted"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "15",
+            "request": {
+              "cid": {
+                "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+              },
+              "treeName": "public",
+              "content": "Notes"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "15",
+                "result": {
+                  "ok": true,
+                  "eventId": "81a335e38ada2d90f861cea7944e76afa0cedb7788946d98e7028bb48601de1c",
+                  "event": {
+                    "id": "81a335e38ada2d90f861cea7944e76afa0cedb7788946d98e7028bb48601de1c",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 30064,
+                    "tags": [
+                      [
+                        "d",
+                        "public"
+                      ],
+                      [
+                        "l",
+                        "hashtree"
+                      ],
+                      [
+                        "hash",
+                        "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf"
+                      ],
+                      [
+                        "visibility",
+                        "public"
+                      ],
+                      [
+                        "key",
+                        "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3"
+                      ]
+                    ],
+                    "content": "Notes",
+                    "sig": "edaf9b4bb2741e28b52ac5c25b96393524c0c75fe8116ac0b584fcad14fdf7590a076781af22a5471bbc9ba3be6a4187ea3b0e75099e01fedb6ca7ba0d53902a"
+                  },
+                  "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/public",
+                  "relays": {
+                    "wss://relay-a.example.org": true,
+                    "wss://relay-b.example.net": true,
+                    "wss://relay-c.example.com": true,
+                    "wss://discovery.example.org": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "16",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/public"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "16",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                      "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                      "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/public",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "public",
+                      "entryPath": ""
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "81a335e38ada2d90f861cea7944e76afa0cedb7788946d98e7028bb48601de1c",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767225600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "public"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf"
+                          ],
+                          [
+                            "visibility",
+                            "public"
+                          ],
+                          [
+                            "key",
+                            "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3"
+                          ]
+                        ],
+                        "content": "Notes",
+                        "sig": "edaf9b4bb2741e28b52ac5c25b96393524c0c75fe8116ac0b584fcad14fdf7590a076781af22a5471bbc9ba3be6a4187ea3b0e75099e01fedb6ca7ba0d53902a"
+                      }
+                    },
+                    "eventId": "81a335e38ada2d90f861cea7944e76afa0cedb7788946d98e7028bb48601de1c",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "public",
+                    "visibility": "public"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "17",
+            "request": {
+              "cid": {
+                "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+              },
+              "treeName": "shared",
+              "visibility": "link-visible"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "17",
+                "result": {
+                  "ok": true,
+                  "eventId": "0bb6817dbbf1bd78dcedce0b7fefafb141f6f709e30c9a7e1059c9af8b4af222",
+                  "event": {
+                    "id": "0bb6817dbbf1bd78dcedce0b7fefafb141f6f709e30c9a7e1059c9af8b4af222",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 30064,
+                    "tags": [
+                      [
+                        "d",
+                        "shared"
+                      ],
+                      [
+                        "l",
+                        "hashtree"
+                      ],
+                      [
+                        "hash",
+                        "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c"
+                      ],
+                      [
+                        "visibility",
+                        "link-visible"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "83e478dde38db89cd6420b20098d8a45dae5981029218178759221281f359d2a0128c6456460ea030152699dcdda022517ae9b9084160b92299a9ce8a25696ce"
+                  },
+                  "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/shared#k=04141028def999fedf2b52e74b4c2ef3a04f8e9f1c226fc55cf9d610b6db86fe",
+                  "relays": {
+                    "wss://relay-a.example.org": true,
+                    "wss://relay-b.example.net": true,
+                    "wss://relay-c.example.com": true,
+                    "wss://discovery.example.org": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "18",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/shared"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "18",
+                "result": {
+                  "ok": false,
+                  "error": "missing-key"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "19",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/shared#k=04141028def999fedf2b52e74b4c2ef3a04f8e9f1c226fc55cf9d610b6db86fe"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "19",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c",
+                      "nhash": "nhash1qqs938jc0qejrmzgdf3tqtwa848sxlzd4rm92l95nc4cwqfw0mg3ghqxja896"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/shared#k=04141028def999fedf2b52e74b4c2ef3a04f8e9f1c226fc55cf9d610b6db86fe",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "shared",
+                      "entryPath": "",
+                      "visibility": "link-visible",
+                      "shareSecret": "04141028def999fedf2b52e74b4c2ef3a04f8e9f1c226fc55cf9d610b6db86fe"
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "0bb6817dbbf1bd78dcedce0b7fefafb141f6f709e30c9a7e1059c9af8b4af222",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767225600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "shared"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "589e58783321ec486a62b02ddd3d4f037c4da8f6557cb49e2b87012e7ed1145c"
+                          ],
+                          [
+                            "visibility",
+                            "link-visible"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "83e478dde38db89cd6420b20098d8a45dae5981029218178759221281f359d2a0128c6456460ea030152699dcdda022517ae9b9084160b92299a9ce8a25696ce"
+                      }
+                    },
+                    "eventId": "0bb6817dbbf1bd78dcedce0b7fefafb141f6f709e30c9a7e1059c9af8b4af222",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "shared",
+                    "visibility": "link-visible"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "20",
+            "request": {
+              "cid": {
+                "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+              },
+              "treeName": "personal",
+              "visibility": "private"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "20",
+                "result": {
+                  "ok": true,
+                  "eventId": "a678169e1ce81bef1e46b75b67e523dbd1f2d05c604f0994f473b47ff3d1e5e0",
+                  "event": {
+                    "id": "a678169e1ce81bef1e46b75b67e523dbd1f2d05c604f0994f473b47ff3d1e5e0",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 30064,
+                    "tags": [
+                      [
+                        "d",
+                        "personal"
+                      ],
+                      [
+                        "l",
+                        "hashtree"
+                      ],
+                      [
+                        "hash",
+                        "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf"
+                      ],
+                      [
+                        "visibility",
+                        "private"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "0100a9b1f247871b9d9d6b8006935422780d5dd8daa0959afd66e2237bdca777bb527d0b3711692b37470c0ad4e54ce7707b0095c3b30962f4607afbecdf6ff6"
+                  },
+                  "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/personal#private",
+                  "relays": {
+                    "wss://relay-a.example.org": true,
+                    "wss://relay-b.example.net": true,
+                    "wss://relay-c.example.com": true,
+                    "wss://discovery.example.org": true
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "21",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/personal#private"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "21",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf",
+                      "key": "51d19189849701d7b204d40a19fb3aabe8a64b9c4dc792cede8efacc308b96f3",
+                      "nhash": "nhash1qqsx0hntchq0v7vezaf3js3wg6ukszx6jzmqu7wynatz80xjs9tu0ncpypgaryvfsjtsr4ajqn2q5x0m82473fjtn3xu0ykwm6804nps3wt0x36u3u2"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/personal#private",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "personal",
+                      "entryPath": "",
+                      "visibility": "private"
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "a678169e1ce81bef1e46b75b67e523dbd1f2d05c604f0994f473b47ff3d1e5e0",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767225600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "personal"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "67de6bc5c0f67999175319422e46b96808da90b60e79c49f5623bcd28157c7cf"
+                          ],
+                          [
+                            "visibility",
+                            "private"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "0100a9b1f247871b9d9d6b8006935422780d5dd8daa0959afd66e2237bdca777bb527d0b3711692b37470c0ad4e54ce7707b0095c3b30962f4607afbecdf6ff6"
+                      }
+                    },
+                    "eventId": "a678169e1ce81bef1e46b75b67e523dbd1f2d05c604f0994f473b47ff3d1e5e0",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "personal",
+                    "visibility": "private"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "hashtree",
+      "options": {
+        "signedIn": false,
+        "capabilities": {
+          "maxReadBytes": 2,
+          "maxWriteBytes": 3
+        }
+      },
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.capabilities",
+            "id": "1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.capabilities.result",
+                "id": "1",
+                "capabilities": {
+                  "canReadImmutable": true,
+                  "canResolveMutable": true,
+                  "canWrite": true,
+                  "canPublishRoots": true,
+                  "canPin": true,
+                  "canImportRuntimeFiles": true,
+                  "canExportRuntimeFiles": true,
+                  "supportsFips": false,
+                  "supportsBlossom": true,
+                  "supportsLocalStore": true,
+                  "maxReadBytes": 2,
+                  "maxWriteBytes": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.read",
+            "id": "2",
+            "ref": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.read.result",
+                "id": "2",
+                "result": {
+                  "ok": true,
+                  "blob": [
+                    65,
+                    203
+                  ],
+                  "entry": {
+                    "path": "debian-12.7.0-amd64-netinst.iso",
+                    "type": "file",
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    },
+                    "name": "debian-12.7.0-amd64-netinst.iso",
+                    "size": 1024,
+                    "mime": "application/x-iso9660-image"
+                  },
+                  "root": {
+                    "cid": {
+                      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                      "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.putBytes",
+            "id": "3",
+            "request": {
+              "data": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.putBytes.result",
+                "id": "3",
+                "result": {
+                  "ok": false,
+                  "error": "too-large"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.publishRoot",
+            "id": "4",
+            "request": {
+              "cid": {
+                "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488"
+              },
+              "treeName": "x"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.publishRoot.result",
+                "id": "4",
+                "result": {
+                  "ok": false,
+                  "error": "not-signed-in"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "hashtree",
+      "options": {},
+      "actions": [
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pickFiles",
+            "id": "1",
+            "options": {
+              "directory": true
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pickFiles.result",
+                "id": "1",
+                "result": {
+                  "ok": true,
+                  "fileSet": {
+                    "runtimeFileSetId": "fs-1",
+                    "files": [
+                      {
+                        "path": "debian-12-netinst/debian-12.7.0-amd64-netinst.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                        },
+                        "name": "debian-12.7.0-amd64-netinst.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "ubuntu-24-04-desktop/ubuntu-24.04.1-desktop-amd64.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "b22ae589b76256fcabf97b6e2e0bd5d13e76f8e952c2ed1fa0c2eea6cc1e70db",
+                          "nhash": "nhash1qqsty2h93xmky4hu40uhkm3wp02az0nklr549shdr7sv9m4xes08pkcu3w4zh"
+                        },
+                        "name": "ubuntu-24.04.1-desktop-amd64.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "fedora-41-workstation/Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba",
+                          "nhash": "nhash1qqspxpjqmfgvgm0yu6aaa3fdv45qkyyl7kxpfuwc2l3zx6v4ds7z4wsq6py4u"
+                        },
+                        "name": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "arch-2024-11/archlinux-2024.11.01-x86_64.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687",
+                          "nhash": "nhash1qqsr2p54k3xgyzcaqududnkqvdymcgkn7kygrv3setagknvf0r2zdpcaewdmx"
+                        },
+                        "name": "archlinux-2024.11.01-x86_64.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "alpine-3-20-standard/alpine-standard-3.20.3-x86_64.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "c40986c4b07de96a742d79ebd953b2ac119850040a4ed9cb1a3d8a63285ed68b",
+                          "nhash": "nhash1qqsvgzvxcjc8m6t2wskhn67e2we2cyvc2qzq5nkeevdrmznr9p0ddzc78mk6e"
+                        },
+                        "name": "alpine-standard-3.20.3-x86_64.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "nixos-24-05-gnome/nixos-gnome-24.05.5678.x86_64-linux.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "91b4057f0b636f4479edbcbd3c76851ec13e4df66f8212310e6164f15c9c8954",
+                          "nhash": "nhash1qqsfrdq90u9kxm6y08kme0fuw6z3asf7fhmxlqsjxy8xze83tjwgj4qfcj0tc"
+                        },
+                        "name": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "opensuse-tumbleweed/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27",
+                          "nhash": "nhash1qqs9wf8glu8lkr6zeysf4aukg2l25vxhf52l9wdcucktk227dxy6cfcj6at6a"
+                        },
+                        "name": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      },
+                      {
+                        "path": "linuxmint-22-cinnamon/linuxmint-22-cinnamon-64bit.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a",
+                          "nhash": "nhash1qqsy7j0csmycgryvvz4v4snhae75g4eqgk4gg8ae25pf9pzmuv8anzsl96qnl"
+                        },
+                        "name": "linuxmint-22-cinnamon-64bit.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      }
+                    ],
+                    "totalBytes": 8192,
+                    "displayName": "distros"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.importFiles",
+            "id": "2",
+            "request": {
+              "runtimeFileSetId": "fs-1",
+              "visibility": "unencrypted",
+              "pin": true,
+              "publish": {
+                "treeName": "mirror"
+              }
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.importFiles.result",
+                "id": "2",
+                "ack": {
+                  "ok": true,
+                  "jobId": "ht-1",
+                  "state": "queued"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "b",
+          "message": {
+            "type": "hashtree.importFiles",
+            "id": "3",
+            "request": {
+              "runtimeFileSetId": "fs-1",
+              "visibility": "unencrypted",
+              "pin": true,
+              "publish": {
+                "treeName": "mirror"
+              }
+            }
+          },
+          "sent": [
+            {
+              "windowId": "b",
+              "message": {
+                "type": "hashtree.importFiles.result",
+                "id": "3",
+                "ack": {
+                  "ok": false,
+                  "error": "not-found"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "b",
+          "message": {
+            "type": "hashtree.job",
+            "id": "4",
+            "jobId": "ht-1"
+          },
+          "sent": [
+            {
+              "windowId": "b",
+              "message": {
+                "type": "hashtree.job.result",
+                "id": "4",
+                "error": "job-not-found"
+              }
+            }
+          ]
+        },
+        {
+          "advance": null,
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.progress",
+                "jobId": "ht-1",
+                "status": {
+                  "ok": true,
+                  "jobId": "ht-1",
+                  "kind": "import",
+                  "state": "running",
+                  "processedBytes": 4096,
+                  "totalBytes": 8192,
+                  "progress": 0.5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "advance": "ht-1",
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.done",
+                "jobId": "ht-1",
+                "status": {
+                  "ok": true,
+                  "jobId": "ht-1",
+                  "kind": "import",
+                  "state": "complete",
+                  "processedBytes": 8192,
+                  "totalBytes": 8192,
+                  "progress": 1,
+                  "cid": {
+                    "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                    "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                  },
+                  "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/mirror"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "advance": null,
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.job",
+            "id": "8",
+            "jobId": "ht-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.job.result",
+                "id": "8",
+                "status": {
+                  "ok": true,
+                  "jobId": "ht-1",
+                  "kind": "import",
+                  "state": "complete",
+                  "processedBytes": 8192,
+                  "totalBytes": 8192,
+                  "progress": 1,
+                  "cid": {
+                    "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                    "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                  },
+                  "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/mirror"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pins",
+            "id": "9"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pins.result",
+                "id": "9",
+                "pins": [
+                  {
+                    "ref": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f",
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "bytesStored": 8192,
+                    "createdAt": 1767225600
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.resolve",
+            "id": "10",
+            "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/mirror"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.resolve.result",
+                "id": "10",
+                "result": {
+                  "ok": true,
+                  "root": {
+                    "cid": {
+                      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+                      "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+                    },
+                    "ref": {
+                      "kind": "htree",
+                      "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/mirror",
+                      "identifier": "npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9",
+                      "treePath": "mirror",
+                      "entryPath": ""
+                    },
+                    "rootResult": {
+                      "event": {
+                        "id": "d46d5e94f6da741fad07b2c711a57dbb29f8c9408734a3b94e18d077a995b33e",
+                        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                        "created_at": 1767225600,
+                        "kind": 30064,
+                        "tags": [
+                          [
+                            "d",
+                            "mirror"
+                          ],
+                          [
+                            "l",
+                            "hashtree"
+                          ],
+                          [
+                            "hash",
+                            "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b"
+                          ],
+                          [
+                            "visibility",
+                            "unencrypted"
+                          ]
+                        ],
+                        "content": "",
+                        "sig": "96a44f9be135a511086947f59159a08706ca7de2e1f4ffdb2e919b522ef35346401bd15d67fb1c265665a42eee7af8e89d21c4a91c20da9c244d9a34f380f02f"
+                      }
+                    },
+                    "eventId": "d46d5e94f6da741fad07b2c711a57dbb29f8c9408734a3b94e18d077a995b33e",
+                    "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "treeName": "mirror",
+                    "visibility": "unencrypted"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.exportFiles",
+            "id": "11",
+            "request": {
+              "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS",
+              "destination": "temporary"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.exportFiles.result",
+                "id": "11",
+                "ack": {
+                  "ok": true,
+                  "jobId": "ht-2",
+                  "state": "queued"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.cancel",
+            "id": "12",
+            "jobId": "ht-2"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.cancel.result",
+                "id": "12",
+                "status": {
+                  "ok": true,
+                  "jobId": "ht-2",
+                  "kind": "export",
+                  "state": "cancelled",
+                  "processedBytes": 0,
+                  "totalBytes": 816,
+                  "progress": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "advance": "ht-2",
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.exportFiles",
+            "id": "14",
+            "request": {
+              "ref": "malformed"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.exportFiles.result",
+                "id": "14",
+                "ack": {
+                  "ok": false,
+                  "error": "invalid-ref"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "pick": "cancel",
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pickFiles",
+            "id": "16"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pickFiles.result",
+                "id": "16",
+                "result": {
+                  "ok": false,
+                  "error": "file-pick-cancelled"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.pickFiles",
+            "id": "17"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.pickFiles.result",
+                "id": "17",
+                "result": {
+                  "ok": true,
+                  "fileSet": {
+                    "runtimeFileSetId": "fs-3",
+                    "files": [
+                      {
+                        "path": "debian-12-netinst/debian-12.7.0-amd64-netinst.iso",
+                        "type": "file",
+                        "cid": {
+                          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                          "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                        },
+                        "name": "debian-12.7.0-amd64-netinst.iso",
+                        "size": 1024,
+                        "mime": "application/x-iso9660-image"
+                      }
+                    ],
+                    "totalBytes": 1024,
+                    "displayName": "debian-12.7.0-amd64-netinst.iso"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.importFiles",
+            "id": "18",
+            "request": {
+              "runtimeFileSetId": "fs-3"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.importFiles.result",
+                "id": "18",
+                "ack": {
+                  "ok": true,
+                  "jobId": "ht-3",
+                  "state": "queued"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "fail": "ht-3",
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.error",
+                "jobId": "ht-3",
+                "error": "store-failed"
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.job",
+            "id": "20",
+            "jobId": "ht-3"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.job.result",
+                "id": "20",
+                "status": {
+                  "ok": false,
+                  "jobId": "ht-3",
+                  "kind": "import",
+                  "state": "error",
+                  "processedBytes": 0,
+                  "totalBytes": 1024,
+                  "progress": 0,
+                  "error": "store-failed"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.exportFiles",
+            "id": "21",
+            "request": {
+              "ref": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.exportFiles.result",
+                "id": "21",
+                "ack": {
+                  "ok": true,
+                  "jobId": "ht-4",
+                  "state": "queued"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "fail": "ht-4",
+          "error": "fetch-failed",
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.error",
+                "jobId": "ht-4",
+                "error": "fetch-failed"
+              }
+            }
+          ]
+        },
+        {
+          "fail": "ht-4",
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.exportFiles",
+            "id": "24",
+            "request": {
+              "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+            }
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.exportFiles.result",
+                "id": "24",
+                "ack": {
+                  "ok": true,
+                  "jobId": "ht-5",
+                  "state": "queued"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "advance": null,
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.progress",
+                "jobId": "ht-5",
+                "status": {
+                  "ok": true,
+                  "jobId": "ht-5",
+                  "kind": "export",
+                  "state": "running",
+                  "processedBytes": 512,
+                  "totalBytes": 1024,
+                  "progress": 0.5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "advance": null,
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.done",
+                "jobId": "ht-5",
+                "status": {
+                  "ok": true,
+                  "jobId": "ht-5",
+                  "kind": "export",
+                  "state": "complete",
+                  "processedBytes": 1024,
+                  "totalBytes": 1024,
+                  "progress": 1,
+                  "runtimeFileSetId": "fs-5",
+                  "cid": {
+                    "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+                    "nhash": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                  },
+                  "ref": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "destroy": "a",
+          "sent": []
+        },
+        {
+          "windowId": "a",
+          "message": {
+            "type": "hashtree.job",
+            "id": "28",
+            "jobId": "ht-1"
+          },
+          "sent": [
+            {
+              "windowId": "a",
+              "message": {
+                "type": "hashtree.job.result",
+                "id": "28",
+                "error": "job-not-found"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

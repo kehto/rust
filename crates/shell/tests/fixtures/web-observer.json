@@ -1,0 +1,42 @@
+[
+  {
+    "windowId": "view",
+    "message": {
+      "type": "shell.init",
+      "capabilities": {
+        "domains": [
+          "shell",
+          "theme"
+        ]
+      },
+      "services": []
+    }
+  },
+  {
+    "windowId": "view",
+    "message": {
+      "type": "theme.get.result",
+      "id": "style",
+      "theme": {
+        "colors": {
+          "background": "#0a0a0a",
+          "text": "#e0e0e0",
+          "primary": "#7aa2f7"
+        }
+      }
+    }
+  },
+  {
+    "windowId": "view",
+    "message": {
+      "type": "theme.changed",
+      "theme": {
+        "colors": {
+          "background": "#222",
+          "text": "#fff",
+          "primary": "#aaa"
+        }
+      }
+    }
+  }
+]

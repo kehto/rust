@@ -1,0 +1,1107 @@
+{
+  "MOCK_ACCOUNTS": [
+    {
+      "name": "alice",
+      "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+      "displayName": "Alice",
+      "about": "Shell user of the mock environment.",
+      "writeRelays": [
+        "wss://relay-a.example.org",
+        "wss://relay-b.example.net"
+      ],
+      "readRelays": [
+        "wss://relay-a.example.org",
+        "wss://relay-c.example.com"
+      ]
+    },
+    {
+      "name": "bob",
+      "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+      "displayName": "Bob",
+      "about": "Posts about kernel builds.",
+      "writeRelays": [
+        "wss://relay-b.example.net"
+      ],
+      "readRelays": [
+        "wss://relay-b.example.net",
+        "wss://relay-a.example.org"
+      ]
+    },
+    {
+      "name": "carol",
+      "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+      "displayName": "Carol",
+      "about": "Maintains a distro mirror.",
+      "writeRelays": [
+        "wss://relay-c.example.com"
+      ],
+      "readRelays": [
+        "wss://relay-c.example.com"
+      ]
+    },
+    {
+      "name": "dave",
+      "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+      "displayName": "Dave",
+      "about": "Writes release notes.",
+      "writeRelays": [
+        "wss://relay-a.example.org"
+      ],
+      "readRelays": [
+        "wss://relay-a.example.org"
+      ]
+    },
+    {
+      "name": "erin",
+      "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+      "displayName": "Erin",
+      "about": "Runs a community relay.",
+      "writeRelays": [
+        "wss://discovery.example.org"
+      ],
+      "readRelays": [
+        "wss://discovery.example.org",
+        "wss://relay-a.example.org"
+      ]
+    },
+    {
+      "name": "frank",
+      "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+      "displayName": "Frank",
+      "about": "Packages desktop environments.",
+      "writeRelays": [
+        "wss://relay-b.example.net",
+        "wss://relay-c.example.com"
+      ],
+      "readRelays": [
+        "wss://relay-b.example.net"
+      ]
+    }
+  ],
+  "MOCK_RELAYS": {
+    "primary": "wss://relay-a.example.org",
+    "secondary": "wss://relay-b.example.net",
+    "tertiary": "wss://relay-c.example.com",
+    "discovery": "wss://discovery.example.org"
+  },
+  "MOCK_RELAY_URLS": [
+    "wss://relay-a.example.org",
+    "wss://relay-b.example.net",
+    "wss://relay-c.example.com",
+    "wss://discovery.example.org"
+  ],
+  "MOCK_FALLBACK_RELAYS": [
+    "wss://relay-a.example.org",
+    "wss://discovery.example.org"
+  ],
+  "MOCK_THEMES": {
+    "light": {
+      "colors": {
+        "background": "#ffffff",
+        "text": "#333333",
+        "primary": "#0066cc"
+      },
+      "title": "Mock Light"
+    },
+    "dark": {
+      "colors": {
+        "background": "#0d1117",
+        "text": "#c9d1d9",
+        "primary": "#58a6ff"
+      },
+      "fonts": {
+        "body": {
+          "name": "Inter",
+          "url": "https://fonts.example.org/inter.woff2"
+        },
+        "title": {
+          "name": "Playfair Display",
+          "url": "https://fonts.example.org/playfair.woff2"
+        }
+      },
+      "background": {
+        "url": "https://media.example.org/bg.jpg",
+        "mode": "cover",
+        "mime": "image/jpeg"
+      },
+      "title": "Mock Dark"
+    }
+  },
+  "MOCK_LIST_SUPPORT": [
+    {
+      "kind": 10000,
+      "type": "mute-list",
+      "addressable": false,
+      "supportedItemTypes": [
+        "pubkey",
+        "event",
+        "hashtag",
+        "word"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10001,
+      "type": "pinned-notes",
+      "addressable": false,
+      "supportedItemTypes": [
+        "event"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10002,
+      "type": "relay-list-metadata",
+      "addressable": false,
+      "supportedItemTypes": [
+        "relay"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10003,
+      "type": "bookmarks",
+      "addressable": false,
+      "supportedItemTypes": [
+        "event",
+        "address",
+        "hashtag",
+        "url"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10006,
+      "type": "blocked-relays",
+      "addressable": false,
+      "supportedItemTypes": [
+        "relay"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10007,
+      "type": "search-relays",
+      "addressable": false,
+      "supportedItemTypes": [
+        "relay"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10015,
+      "type": "interests",
+      "addressable": false,
+      "supportedItemTypes": [
+        "hashtag",
+        "address"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 10050,
+      "type": "dm-relays",
+      "addressable": false,
+      "supportedItemTypes": [
+        "relay"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30000,
+      "type": "follow-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "pubkey"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30002,
+      "type": "relay-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "relay"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30003,
+      "type": "bookmark-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "event",
+        "address",
+        "hashtag",
+        "url"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30004,
+      "type": "curation-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "address",
+        "event"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30005,
+      "type": "curation-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "address"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30007,
+      "type": "kind-mute-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "pubkey"
+      ],
+      "privateItems": false
+    },
+    {
+      "kind": 30015,
+      "type": "interest-sets",
+      "addressable": true,
+      "supportedItemTypes": [
+        "hashtag"
+      ],
+      "privateItems": false
+    }
+  ],
+  "MOCK_CONFIG_SCHEMA": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$version": 1,
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "theme": {
+        "type": "string",
+        "enum": [
+          "light",
+          "dark",
+          "system"
+        ],
+        "enumDescriptions": [
+          "Always light",
+          "Always dark",
+          "Follow the shell"
+        ],
+        "default": "system",
+        "title": "Theme",
+        "x-napplet-section": "appearance",
+        "x-napplet-order": 0
+      },
+      "fontSize": {
+        "type": "integer",
+        "minimum": 10,
+        "maximum": 24,
+        "default": 14,
+        "title": "Font size",
+        "x-napplet-section": "appearance",
+        "x-napplet-order": 1
+      },
+      "showAvatars": {
+        "type": "boolean",
+        "default": true,
+        "title": "Show avatars",
+        "x-napplet-section": "appearance",
+        "x-napplet-order": 2
+      },
+      "relays": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 8,
+        "default": [
+          "wss://relay-a.example.org"
+        ],
+        "title": "Relays",
+        "x-napplet-section": "network"
+      },
+      "apiToken": {
+        "type": "string",
+        "x-napplet-secret": true,
+        "title": "API token",
+        "x-napplet-section": "network"
+      },
+      "notifications": {
+        "type": "object",
+        "title": "Notifications",
+        "x-napplet-section": "notifications",
+        "properties": {
+          "mentions": {
+            "type": "boolean",
+            "default": true
+          },
+          "digest": {
+            "type": "string",
+            "enum": [
+              "off",
+              "daily",
+              "weekly"
+            ],
+            "default": "daily"
+          }
+        }
+      }
+    }
+  },
+  "MOCK_CONFIG_VALUES": {
+    "theme": "dark",
+    "fontSize": 16,
+    "relays": [
+      "wss://relay-a.example.org",
+      "wss://relay-b.example.net"
+    ],
+    "notifications": {
+      "mentions": false
+    }
+  },
+  "MOCK_INC_TOPICS": {
+    "profileOpen": "napplet:profile/open",
+    "dmOpen": "napplet:dm/open",
+    "mediaPlay": "napplet:media/play"
+  },
+  "MOCK_SERIAL_PORTS": [
+    {
+      "usbVendorId": 9025,
+      "usbProductId": 67,
+      "displayName": "Arduino Uno"
+    },
+    {
+      "usbVendorId": 4292,
+      "usbProductId": 60000,
+      "displayName": "CP2102 USB to UART Bridge"
+    }
+  ],
+  "MOCK_BLE_UUIDS": {
+    "batteryService": "0000180f-0000-1000-8000-00805f9b34fb",
+    "batteryLevel": "00002a19-0000-1000-8000-00805f9b34fb",
+    "cccd": "00002902-0000-1000-8000-00805f9b34fb",
+    "uartService": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+    "uartTx": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+    "uartRx": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+  },
+  "MOCK_WEBRTC_LOOPBACK_PUBKEY": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7",
+  "MOCK_GAMEPADS": [
+    {
+      "index": 0,
+      "id": "Example Wireless Controller (Vendor: 0000 Product: 0001)",
+      "mapping": "standard",
+      "connected": true,
+      "timestamp": 0,
+      "axes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "buttons": [
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "id": "Example Arcade Stick (Vendor: 0000 Product: 0002)",
+      "mapping": "standard",
+      "connected": true,
+      "timestamp": 0,
+      "axes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "buttons": [
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        },
+        {
+          "value": 0,
+          "pressed": false,
+          "touched": false
+        }
+      ]
+    }
+  ],
+  "MOCK_ROUTE": [
+    [
+      52.5145,
+      13.3501
+    ],
+    [
+      52.5152,
+      13.3522
+    ],
+    [
+      52.5158,
+      13.3546
+    ],
+    [
+      52.5151,
+      13.3568
+    ],
+    [
+      52.5139,
+      13.3571
+    ],
+    [
+      52.5128,
+      13.3553
+    ],
+    [
+      52.5126,
+      13.3528
+    ],
+    [
+      52.5134,
+      13.3506
+    ]
+  ],
+  "MOCK_MEDIA_PLAYLIST": [
+    {
+      "url": "https://media.example.org/cc/morning-compile.ogg",
+      "title": "Morning Compile",
+      "artist": "The Kernel Panics",
+      "album": "Build Logs",
+      "duration": 214,
+      "mimeType": "audio/ogg",
+      "artwork": "https://media.example.org/cc/morning-compile.jpg"
+    },
+    {
+      "url": "https://media.example.org/cc/package-manager-blues.ogg",
+      "title": "Package Manager Blues",
+      "artist": "Dependency Hell",
+      "album": "Build Logs",
+      "duration": 187,
+      "mimeType": "audio/ogg",
+      "artwork": "https://media.example.org/cc/package-manager-blues.jpg"
+    },
+    {
+      "url": "https://media.example.org/cc/rolling-release.ogg",
+      "title": "Rolling Release",
+      "artist": "Tumbleweed Trio",
+      "album": "Mirror Sessions",
+      "duration": 243,
+      "mimeType": "audio/ogg",
+      "artwork": "https://media.example.org/cc/rolling-release.jpg"
+    },
+    {
+      "url": "https://media.example.org/cc/netinst.ogg",
+      "title": "Netinst",
+      "artist": "Dave and the Release Notes",
+      "album": "Mirror Sessions",
+      "duration": 198,
+      "mimeType": "audio/ogg",
+      "artwork": "https://media.example.org/cc/netinst.jpg"
+    },
+    {
+      "url": "https://media.example.org/cc/musl-lullaby.ogg",
+      "title": "musl Lullaby",
+      "artist": "Alpine Choir",
+      "album": "Edge Devices",
+      "duration": 161,
+      "mimeType": "audio/ogg",
+      "artwork": "https://media.example.org/cc/musl-lullaby.jpg"
+    }
+  ],
+  "MEDIA_SHELL_CONTROLS": [
+    "play",
+    "pause",
+    "stop",
+    "next",
+    "prev",
+    "seek",
+    "volume"
+  ],
+  "KEYS_RESERVED_COMBOS": [
+    "Tab",
+    "Shift+Tab",
+    "Escape",
+    "Ctrl+W",
+    "Ctrl+T",
+    "Ctrl+L",
+    "Ctrl+N"
+  ],
+  "LINUX_DISTROS": [
+    {
+      "id": "debian-12-netinst",
+      "distro": "Debian",
+      "version": "12.7.0",
+      "fileName": "debian-12.7.0-amd64-netinst.iso",
+      "sizeBytes": 661651456,
+      "infoHash": "739e3fecd39391a55e2445f122e9aba0c5ae163d",
+      "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+      "magnet": "magnet:?xt=urn:btih:739e3fecd39391a55e2445f122e9aba0c5ae163d&dn=debian-12.7.0-amd64-netinst.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/debian/debian-12.7.0-amd64-netinst.iso",
+        "https://mirror-b.example.net/iso/debian/debian-12.7.0-amd64-netinst.iso"
+      ],
+      "nzbId": "66fe81c76c835b6cdcceddb7@news.example.org",
+      "sharedBy": "tux-mirror"
+    },
+    {
+      "id": "ubuntu-24-04-desktop",
+      "distro": "Ubuntu",
+      "version": "24.04.1",
+      "fileName": "ubuntu-24.04.1-desktop-amd64.iso",
+      "sizeBytes": 6176112640,
+      "infoHash": "e0973a5a3cceb6d1317167298804789c71928ce7",
+      "sha256": "b22ae589b76256fcabf97b6e2e0bd5d13e76f8e952c2ed1fa0c2eea6cc1e70db",
+      "magnet": "magnet:?xt=urn:btih:e0973a5a3cceb6d1317167298804789c71928ce7&dn=ubuntu-24.04.1-desktop-amd64.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/ubuntu/ubuntu-24.04.1-desktop-amd64.iso",
+        "https://mirror-b.example.net/iso/ubuntu/ubuntu-24.04.1-desktop-amd64.iso"
+      ],
+      "nzbId": "dc3b4ca3ce1e7f52375a5ad7@news.example.org",
+      "sharedBy": "penguin-share"
+    },
+    {
+      "id": "fedora-41-workstation",
+      "distro": "Fedora",
+      "version": "41",
+      "fileName": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+      "sizeBytes": 2321547264,
+      "infoHash": "f10105277d3ab7ea0e9b2cb6c9c7579a284a7980",
+      "sha256": "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba",
+      "magnet": "magnet:?xt=urn:btih:f10105277d3ab7ea0e9b2cb6c9c7579a284a7980&dn=Fedora-Workstation-Live-x86_64-41-1.4.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/fedora/Fedora-Workstation-Live-x86_64-41-1.4.iso",
+        "https://mirror-b.example.net/iso/fedora/Fedora-Workstation-Live-x86_64-41-1.4.iso"
+      ],
+      "nzbId": "f639d941627c51b66210167a@news.example.org",
+      "sharedBy": "blue-hat"
+    },
+    {
+      "id": "arch-2024-11",
+      "distro": "Arch Linux",
+      "version": "2024.11.01",
+      "fileName": "archlinux-2024.11.01-x86_64.iso",
+      "sizeBytes": 1237319680,
+      "infoHash": "6f99c4e3283d8d2a90f659a205681e02138f18b2",
+      "sha256": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687",
+      "magnet": "magnet:?xt=urn:btih:6f99c4e3283d8d2a90f659a205681e02138f18b2&dn=archlinux-2024.11.01-x86_64.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/arch linux/archlinux-2024.11.01-x86_64.iso",
+        "https://mirror-b.example.net/iso/arch linux/archlinux-2024.11.01-x86_64.iso"
+      ],
+      "nzbId": "b838ffb523ac9f384eb3da8a@news.example.org",
+      "sharedBy": "rolling-stone"
+    },
+    {
+      "id": "alpine-3-20-standard",
+      "distro": "Alpine",
+      "version": "3.20.3",
+      "fileName": "alpine-standard-3.20.3-x86_64.iso",
+      "sizeBytes": 223346688,
+      "infoHash": "a85f15c21a20cf8d0f93493e35de8adf1d0492d4",
+      "sha256": "c40986c4b07de96a742d79ebd953b2ac119850040a4ed9cb1a3d8a63285ed68b",
+      "magnet": "magnet:?xt=urn:btih:a85f15c21a20cf8d0f93493e35de8adf1d0492d4&dn=alpine-standard-3.20.3-x86_64.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/alpine/alpine-standard-3.20.3-x86_64.iso",
+        "https://mirror-b.example.net/iso/alpine/alpine-standard-3.20.3-x86_64.iso"
+      ],
+      "nzbId": "ead67c9f8b4eb52f87ab8ad4@news.example.org",
+      "sharedBy": "tiny-musl"
+    },
+    {
+      "id": "nixos-24-05-gnome",
+      "distro": "NixOS",
+      "version": "24.05",
+      "fileName": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+      "sizeBytes": 2549088256,
+      "infoHash": "4fac7cb0df147e13bfaafb1da5204f298aa55e86",
+      "sha256": "91b4057f0b636f4479edbcbd3c76851ec13e4df66f8212310e6164f15c9c8954",
+      "magnet": "magnet:?xt=urn:btih:4fac7cb0df147e13bfaafb1da5204f298aa55e86&dn=nixos-gnome-24.05.5678.x86_64-linux.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/nixos/nixos-gnome-24.05.5678.x86_64-linux.iso",
+        "https://mirror-b.example.net/iso/nixos/nixos-gnome-24.05.5678.x86_64-linux.iso"
+      ],
+      "nzbId": "8c1d761a19e0288f4f083b4d@news.example.org",
+      "sharedBy": "lambda-cat"
+    },
+    {
+      "id": "opensuse-tumbleweed",
+      "distro": "openSUSE",
+      "version": "Tumbleweed",
+      "fileName": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+      "sizeBytes": 4697620480,
+      "infoHash": "bc1e71cd07651f927c97eb97de90038fa7d1706e",
+      "sha256": "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27",
+      "magnet": "magnet:?xt=urn:btih:bc1e71cd07651f927c97eb97de90038fa7d1706e&dn=openSUSE-Tumbleweed-DVD-x86_64-Current.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/opensuse/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+        "https://mirror-b.example.net/iso/opensuse/openSUSE-Tumbleweed-DVD-x86_64-Current.iso"
+      ],
+      "nzbId": "a3b909e4a1ec6d373036e485@news.example.org",
+      "sharedBy": "gecko-green"
+    },
+    {
+      "id": "linuxmint-22-cinnamon",
+      "distro": "Linux Mint",
+      "version": "22",
+      "fileName": "linuxmint-22-cinnamon-64bit.iso",
+      "sizeBytes": 2925527040,
+      "infoHash": "c3e987ee6939fdf036e2c4175dab19f133aff265",
+      "sha256": "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a",
+      "magnet": "magnet:?xt=urn:btih:c3e987ee6939fdf036e2c4175dab19f133aff265&dn=linuxmint-22-cinnamon-64bit.iso&tr=udp%3A%2F%2Ftracker.example.org%3A6969%2Fannounce",
+      "mirrors": [
+        "https://mirror-a.example.org/iso/linux mint/linuxmint-22-cinnamon-64bit.iso",
+        "https://mirror-b.example.net/iso/linux mint/linuxmint-22-cinnamon-64bit.iso"
+      ],
+      "nzbId": "f0d7af4cbc201be8959fa090@news.example.org",
+      "sharedBy": "fresh-leaf"
+    }
+  ],
+  "GIT_OPERATIONS": [
+    "open",
+    "close",
+    "refs",
+    "get",
+    "read",
+    "createCommit",
+    "updateRef",
+    "fetch",
+    "push",
+    "propose"
+  ],
+  "DEFAULT_GIT_IDENTITY": "Example <example@example.org> 0 +0000",
+  "ALL_FS_PERMISSIONS": [
+    "read",
+    "write",
+    "create",
+    "delete",
+    "list",
+    "watch"
+  ],
+  "DEFAULT_FS_LIMITS": {
+    "maxReadBytes": 1048576,
+    "maxWriteBytes": 1048576,
+    "maxWatchCount": 16
+  },
+  "DEFAULT_FS_ROOTS": [
+    {
+      "path": "/downloads",
+      "name": "Downloads",
+      "permissions": [
+        "read",
+        "write",
+        "create",
+        "delete",
+        "list",
+        "watch"
+      ],
+      "description": "Downloaded distribution images"
+    },
+    {
+      "path": "/media",
+      "name": "Media",
+      "permissions": [
+        "read",
+        "list",
+        "watch"
+      ]
+    }
+  ],
+  "TORRENT_CAPABILITIES": {
+    "transports": [
+      "webtorrent",
+      "bittorrent",
+      "auto"
+    ],
+    "modes": [
+      "download",
+      "seed",
+      "download-and-seed"
+    ],
+    "formats": [
+      "v1",
+      "hybrid"
+    ],
+    "createFormats": [
+      "v1"
+    ],
+    "retentions": [
+      "session",
+      "persistent"
+    ],
+    "mutableSettings": [
+      "downloadLimitBytesPerSecond",
+      "uploadLimitBytesPerSecond",
+      "seedAfterComplete",
+      "trackers",
+      "webSeeds"
+    ],
+    "maxReadBytes": 65536,
+    "maxReadWaitMs": 5000,
+    "maxPendingReads": 4,
+    "maxMetainfoBytes": 1048576,
+    "canSaveFiles": true,
+    "canOpenFiles": true,
+    "maxActiveJobs": 8,
+    "canSeedRuntimeFiles": true,
+    "canUseDht": true,
+    "canUseTrackers": true,
+    "canUseWebSeeds": true
+  },
+  "NZB_DOWNLOADERS": [
+    {
+      "downloaderId": "native",
+      "label": "Local downloads",
+      "canAdd": true,
+      "sourceKinds": [
+        "bytes",
+        "url"
+      ],
+      "addOptions": [
+        "categoryId",
+        "priority",
+        "startPaused",
+        "password"
+      ],
+      "categories": [
+        {
+          "categoryId": "default",
+          "label": "Default",
+          "description": "Configured default destination"
+        },
+        {
+          "categoryId": "iso",
+          "label": "ISO images",
+          "description": "Verified and moved to the ISO library"
+        }
+      ],
+      "actions": [
+        "pause",
+        "resume",
+        "cancel",
+        "retry",
+        "forget",
+        "delete"
+      ],
+      "canReadFiles": true,
+      "maxNZBBytes": 1048576,
+      "maxPageSize": 100,
+      "maxReadBytes": 65536,
+      "replaySeconds": 86400
+    },
+    {
+      "downloaderId": "remote",
+      "label": "Home downloader",
+      "canAdd": true,
+      "sourceKinds": [
+        "bytes"
+      ],
+      "addOptions": [],
+      "categories": [],
+      "actions": [
+        "pause",
+        "resume",
+        "forget"
+      ],
+      "canReadFiles": false,
+      "maxNZBBytes": 1048576,
+      "maxPageSize": 100,
+      "maxReadBytes": 0,
+      "replaySeconds": 86400
+    }
+  ],
+  "DEFAULT_UPLOAD_RAILS": [
+    {
+      "rail": "blossom",
+      "enabled": true,
+      "returns": [
+        "https",
+        "blossom"
+      ]
+    },
+    {
+      "rail": "nip96",
+      "enabled": true,
+      "returns": [
+        "https"
+      ]
+    }
+  ],
+  "DEFAULT_RESOURCE_SCHEMES": [
+    {
+      "scheme": "data",
+      "enabled": true
+    },
+    {
+      "scheme": "https",
+      "enabled": true
+    },
+    {
+      "scheme": "blossom",
+      "enabled": true
+    },
+    {
+      "scheme": "htree",
+      "enabled": true
+    },
+    {
+      "scheme": "hashtree",
+      "enabled": true
+    },
+    {
+      "scheme": "nostr",
+      "enabled": true
+    }
+  ],
+  "MOCK_BLURHASH": "L6PZfSi_.AyE_3t7t7R**0o#DgR4",
+  "MOCK_CVM_ANNOUNCEMENT_KINDS": [
+    11316,
+    11317,
+    11318
+  ],
+  "SYSTEM_SCOPE_NAMES": [
+    "storage",
+    "media",
+    "relay",
+    "cache",
+    "runtime"
+  ],
+  "DEFAULT_BLOSSOM_SERVERS": [
+    "https://blossom.example.org",
+    "https://cdn.example.net"
+  ],
+  "MOCK_BLE_DEVICE": {
+    "id": "ble-device-61513b01346fc917",
+    "name": "Kehto Sensor Tag",
+    "services": [
+      {
+        "uuid": "0000180f-0000-1000-8000-00805f9b34fb",
+        "characteristics": [
+          {
+            "uuid": "00002a19-0000-1000-8000-00805f9b34fb",
+            "properties": {
+              "read": true,
+              "notify": true
+            },
+            "value": [
+              87
+            ]
+          }
+        ]
+      },
+      {
+        "uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+        "characteristics": [
+          {
+            "uuid": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+            "properties": {
+              "write": true,
+              "writeWithoutResponse": true
+            },
+            "value": []
+          },
+          {
+            "uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+            "properties": {
+              "notify": true
+            },
+            "value": []
+          }
+        ]
+      }
+    ]
+  },
+  "MOCK_CAPTURE_INFO": {
+    "sources": [
+      "microphone"
+    ],
+    "mimeTypes": [
+      "audio/webm;codecs=opus",
+      "audio/ogg;codecs=opus",
+      "audio/mp4"
+    ],
+    "maxDurationMs": 600000,
+    "maxBytes": 52428800,
+    "retentionMs": 300000
+  },
+  "MOCK_DISPLAYS": [
+    {
+      "id": "badge",
+      "width": 32,
+      "height": 8,
+      "type": "led-matrix"
+    }
+  ],
+  "MOCK_SPAM_PUBKEY": "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958",
+  "MOCK_WORKER_LIMITS": {
+    "maxWorkers": 4,
+    "maxSourceBytes": 65536,
+    "maxMessageBytes": 16384,
+    "maxQueuedMessages": 32
+  }
+}

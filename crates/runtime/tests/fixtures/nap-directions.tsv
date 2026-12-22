@@ -1,0 +1,244 @@
+in	ble.open	PR #62 @ b46b869
+out	ble.open.result	PR #62 @ b46b869
+in	ble.services	PR #62 @ b46b869
+out	ble.services.result	PR #62 @ b46b869
+in	ble.read	PR #62 @ b46b869
+out	ble.read.result	PR #62 @ b46b869
+in	ble.write	PR #62 @ b46b869
+out	ble.write.result	PR #62 @ b46b869
+in	ble.subscribe	PR #62 @ b46b869
+out	ble.subscribe.result	PR #62 @ b46b869
+in	ble.unsubscribe	PR #62 @ b46b869
+out	ble.unsubscribe.result	PR #62 @ b46b869
+in	ble.close	PR #62 @ b46b869
+out	ble.close.result	PR #62 @ b46b869
+out	ble.event	PR #62 @ b46b869
+in	common.encodeNip19	PR #67 @ 8cd0eae
+out	common.encodeNip19.result	PR #67 @ 8cd0eae
+in	common.decodeNip19	PR #67 @ 8cd0eae
+out	common.decodeNip19.result	PR #67 @ 8cd0eae
+in	common.getProfile	PR #67 @ 8cd0eae
+out	common.getProfile.result	PR #67 @ 8cd0eae
+in	common.follows	PR #67 @ 8cd0eae
+out	common.follows.result	PR #67 @ 8cd0eae
+in	common.follow	PR #67 @ 8cd0eae
+out	common.follow.result	PR #67 @ 8cd0eae
+in	common.unfollow	PR #67 @ 8cd0eae
+out	common.unfollow.result	PR #67 @ 8cd0eae
+in	common.react	PR #67 @ 8cd0eae
+out	common.react.result	PR #67 @ 8cd0eae
+in	common.report	PR #67 @ 8cd0eae
+out	common.report.result	PR #67 @ 8cd0eae
+in	config.registerSchema	PR #14 @ bed9cb5
+out	config.registerSchema.result	PR #14 @ bed9cb5
+in	config.get	PR #14 @ bed9cb5
+in	config.subscribe	PR #14 @ bed9cb5
+in	config.unsubscribe	PR #14 @ bed9cb5
+in	config.openSettings	PR #14 @ bed9cb5
+out	config.values	PR #14 @ bed9cb5
+out	config.schemaError	PR #14 @ bed9cb5
+in	count.query	PR #69 @ 9353a0c
+out	count.query.result	PR #69 @ 9353a0c
+in	cvm.discover	PR #31 @ 28cf1bd
+out	cvm.discover.result	PR #31 @ 28cf1bd
+in	cvm.request	PR #31 @ 28cf1bd
+out	cvm.request.result	PR #31 @ 28cf1bd
+in	cvm.close	PR #31 @ 28cf1bd
+out	cvm.close.result	PR #31 @ 28cf1bd
+out	cvm.event	PR #31 @ 28cf1bd
+in	cvm.registry.list	PR #31 @ 28cf1bd
+out	cvm.registry.list.result	PR #31 @ 28cf1bd
+in	cvm.registry.has	PR #31 @ 28cf1bd
+out	cvm.registry.has.result	PR #31 @ 28cf1bd
+in	cvm.registry.describe	PR #31 @ 28cf1bd
+out	cvm.registry.describe.result	PR #31 @ 28cf1bd
+in	cvm.registry.call	PR #31 @ 28cf1bd
+out	cvm.registry.call.result	PR #31 @ 28cf1bd
+in	dm.status	PR #74 @ 2c4e442
+out	dm.status.result	PR #74 @ 2c4e442
+in	dm.conversations	PR #74 @ 2c4e442
+out	dm.conversations.result	PR #74 @ 2c4e442
+in	dm.messages	PR #74 @ 2c4e442
+out	dm.messages.result	PR #74 @ 2c4e442
+in	dm.send	PR #74 @ 2c4e442
+out	dm.send.result	PR #74 @ 2c4e442
+in	dm.subscribe	PR #74 @ 2c4e442
+out	dm.subscribe.result	PR #74 @ 2c4e442
+in	dm.unsubscribe	PR #74 @ 2c4e442
+out	dm.unsubscribe.result	PR #74 @ 2c4e442
+out	dm.message	PR #74 @ 2c4e442
+in	fs.info	PR #88 @ bd1b9e9
+out	fs.info.result	PR #88 @ bd1b9e9
+in	fs.pickFile	PR #88 @ bd1b9e9
+out	fs.pickFile.result	PR #88 @ bd1b9e9
+in	fs.pickFiles	PR #88 @ bd1b9e9
+out	fs.pickFiles.result	PR #88 @ bd1b9e9
+in	fs.pickDirectory	PR #88 @ bd1b9e9
+out	fs.pickDirectory.result	PR #88 @ bd1b9e9
+in	fs.pickSaveFile	PR #88 @ bd1b9e9
+out	fs.pickSaveFile.result	PR #88 @ bd1b9e9
+in	fs.stat	PR #88 @ bd1b9e9
+out	fs.stat.result	PR #88 @ bd1b9e9
+in	fs.list	PR #88 @ bd1b9e9
+out	fs.list.result	PR #88 @ bd1b9e9
+in	fs.read	PR #88 @ bd1b9e9
+out	fs.read.result	PR #88 @ bd1b9e9
+in	fs.write	PR #88 @ bd1b9e9
+out	fs.write.result	PR #88 @ bd1b9e9
+in	fs.mkdir	PR #88 @ bd1b9e9
+out	fs.mkdir.result	PR #88 @ bd1b9e9
+in	fs.remove	PR #88 @ bd1b9e9
+out	fs.remove.result	PR #88 @ bd1b9e9
+in	fs.move	PR #88 @ bd1b9e9
+out	fs.move.result	PR #88 @ bd1b9e9
+in	fs.watch	PR #88 @ bd1b9e9
+out	fs.watch.result	PR #88 @ bd1b9e9
+out	fs.changed	PR #88 @ bd1b9e9
+in	fs.unwatch	PR #88 @ bd1b9e9
+out	fs.unwatch.result	PR #88 @ bd1b9e9
+in	gamepad.subscribe	PR #130 @ 0b28f77
+in	gamepad.unsubscribe	PR #130 @ 0b28f77
+out	gamepad.state	PR #130 @ 0b28f77
+in	identity.getPublicKey	master @ 005a70f
+out	identity.getPublicKey.result	master @ 005a70f
+out	identity.changed	master @ 005a70f
+in	identity.getRelays	master @ 005a70f
+out	identity.getRelays.result	master @ 005a70f
+in	identity.getProfile	master @ 005a70f
+out	identity.getProfile.result	master @ 005a70f
+in	identity.getFollows	master @ 005a70f
+out	identity.getFollows.result	master @ 005a70f
+in	identity.getList	master @ 005a70f
+out	identity.getList.result	master @ 005a70f
+in	identity.getZaps	master @ 005a70f
+out	identity.getZaps.result	master @ 005a70f
+in	identity.getMutes	master @ 005a70f
+out	identity.getMutes.result	master @ 005a70f
+in	identity.getBlocked	master @ 005a70f
+out	identity.getBlocked.result	master @ 005a70f
+in	identity.getBadges	master @ 005a70f
+out	identity.getBadges.result	master @ 005a70f
+in	inc.emit	master @ 005a70f
+in	inc.subscribe	master @ 005a70f
+out	inc.subscribe.result	master @ 005a70f
+in	inc.unsubscribe	master @ 005a70f
+out	inc.event	master @ 005a70f
+in	inc.channel.open	master @ 005a70f
+out	inc.channel.open.result	master @ 005a70f
+out	inc.channel.opened	master @ 005a70f
+in	inc.channel.emit	master @ 005a70f
+out	inc.channel.event	master @ 005a70f
+in	inc.channel.broadcast	master @ 005a70f
+in	inc.channel.list	master @ 005a70f
+out	inc.channel.list.result	master @ 005a70f
+in	inc.channel.close	master @ 005a70f
+out	inc.channel.closed	master @ 005a70f
+in	intent.invoke	master @ 005a70f
+out	intent.invoke.result	master @ 005a70f
+in	intent.available	master @ 005a70f
+out	intent.available.result	master @ 005a70f
+in	intent.handlers	master @ 005a70f
+out	intent.handlers.result	master @ 005a70f
+out	intent.changed	master @ 005a70f
+out	intent.deliver	master @ 005a70f
+in	keys.forward	PR #9 @ f3292a1
+in	keys.registerAction	PR #9 @ f3292a1
+out	keys.registerAction.result	PR #9 @ f3292a1
+in	keys.unregisterAction	PR #9 @ f3292a1
+out	keys.bindings	PR #9 @ f3292a1
+out	keys.action	PR #9 @ f3292a1
+in	link.open	PR #53 @ 100e5c9
+out	link.open.result	PR #53 @ 100e5c9
+in	lists.supported	PR #68 @ 7cf00cd
+out	lists.supported.result	PR #68 @ 7cf00cd
+in	lists.add	PR #68 @ 7cf00cd
+out	lists.add.result	PR #68 @ 7cf00cd
+in	lists.remove	PR #68 @ 7cf00cd
+out	lists.remove.result	PR #68 @ 7cf00cd
+in	media.session.create	PR #10 @ 7806f43
+out	media.session.create.result	PR #10 @ 7806f43
+in	media.session.update	PR #10 @ 7806f43
+in	media.session.destroy	PR #10 @ 7806f43
+out	media.session.ended	PR #10 @ 7806f43
+both	media.state	PR #10 @ 7806f43
+both	media.capabilities	PR #10 @ 7806f43
+both	media.command	PR #10 @ 7806f43
+out	media.controls	PR #10 @ 7806f43
+in	notify.send	PR #11 @ 67877ef
+out	notify.send.result	PR #11 @ 67877ef
+in	notify.dismiss	PR #11 @ 67877ef
+in	notify.badge	PR #11 @ 67877ef
+in	notify.channel.register	PR #11 @ 67877ef
+in	notify.permission.request	PR #11 @ 67877ef
+out	notify.permission.result	PR #11 @ 67877ef
+out	notify.action	PR #11 @ 67877ef
+out	notify.clicked	PR #11 @ 67877ef
+out	notify.dismissed	PR #11 @ 67877ef
+out	notify.controls	PR #11 @ 67877ef
+in	outbox.getEvent	PR #32 @ 8865f73
+out	outbox.getEvent.result	PR #32 @ 8865f73
+in	outbox.query	PR #32 @ 8865f73
+out	outbox.query.result	PR #32 @ 8865f73
+in	outbox.subscribe	PR #32 @ 8865f73
+out	outbox.event	PR #32 @ 8865f73
+out	outbox.closed	PR #32 @ 8865f73
+in	outbox.close	PR #32 @ 8865f73
+in	outbox.publish	PR #32 @ 8865f73
+out	outbox.publish.result	PR #32 @ 8865f73
+in	outbox.resolveRelays	PR #32 @ 8865f73
+out	outbox.resolveRelays.result	PR #32 @ 8865f73
+in	relay.subscribe	PR #2 @ 9f30b35
+in	relay.close	PR #2 @ 9f30b35
+in	relay.publish	PR #2 @ 9f30b35
+in	relay.publishEncrypted	PR #2 @ 9f30b35
+in	relay.query	PR #2 @ 9f30b35
+out	relay.event	PR #2 @ 9f30b35
+out	relay.eose	PR #2 @ 9f30b35
+out	relay.closed	PR #2 @ 9f30b35
+out	relay.publish.result	PR #2 @ 9f30b35
+out	relay.publishEncrypted.result	PR #2 @ 9f30b35
+out	relay.query.result	PR #2 @ 9f30b35
+in	resource.info	PR #80 @ ae5b9c6
+out	resource.info.result	PR #80 @ ae5b9c6
+out	resource.info.error	PR #80 @ ae5b9c6
+in	resource.bytes	PR #80 @ ae5b9c6
+in	resource.bytesMany	PR #80 @ ae5b9c6
+in	resource.cancel	PR #80 @ ae5b9c6
+out	resource.bytes.result	PR #80 @ ae5b9c6
+out	resource.bytes.error	PR #80 @ ae5b9c6
+out	resource.bytesMany.result	PR #80 @ ae5b9c6
+out	resource.bytesMany.error	PR #80 @ ae5b9c6
+in	serial.open	PR #61 @ 0c6e88a
+out	serial.open.result	PR #61 @ 0c6e88a
+in	serial.write	PR #61 @ 0c6e88a
+out	serial.write.result	PR #61 @ 0c6e88a
+in	serial.close	PR #61 @ 0c6e88a
+out	serial.close.result	PR #61 @ 0c6e88a
+out	serial.event	PR #61 @ 0c6e88a
+in	storage.get	PR #3 @ 4f4cf0c
+in	storage.set	PR #3 @ 4f4cf0c
+in	storage.remove	PR #3 @ 4f4cf0c
+in	storage.keys	PR #3 @ 4f4cf0c
+out	storage.get.result	PR #3 @ 4f4cf0c
+out	storage.set.result	PR #3 @ 4f4cf0c
+out	storage.remove.result	PR #3 @ 4f4cf0c
+out	storage.keys.result	PR #3 @ 4f4cf0c
+in	theme.get	master @ 005a70f
+out	theme.get.result	master @ 005a70f
+out	theme.changed	master @ 005a70f
+in	upload.info	PR #33 @ f5cc981
+out	upload.info.result	PR #33 @ f5cc981
+in	upload.upload	PR #33 @ f5cc981
+out	upload.upload.result	PR #33 @ f5cc981
+in	upload.status	PR #33 @ f5cc981
+out	upload.status.result	PR #33 @ f5cc981
+out	upload.status.changed	PR #33 @ f5cc981
+in	webrtc.open	PR #59 @ fb4dd6f
+out	webrtc.open.result	PR #59 @ fb4dd6f
+in	webrtc.send	PR #59 @ fb4dd6f
+out	webrtc.send.result	PR #59 @ fb4dd6f
+in	webrtc.sendBytes	PR #59 @ fb4dd6f
+out	webrtc.sendBytes.result	PR #59 @ fb4dd6f
+in	webrtc.close	PR #59 @ fb4dd6f
+out	webrtc.close.result	PR #59 @ fb4dd6f
+out	webrtc.event	PR #59 @ fb4dd6f

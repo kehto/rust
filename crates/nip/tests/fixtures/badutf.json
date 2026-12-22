@@ -1,0 +1,14 @@
+{
+  "kind": 15129,
+  "created_at": 1,
+  "content": "Malformed UTF-8",
+  "tags": [
+    [
+      "x",
+      "a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "1884a29c2af60624e3e5a0b753f783803b450f8347b37c3678fb4d8c4c3efbe6",
+  "sig": "b5f9f950638452d0d868a3f5d5bd31254cd3251838cffc744cc8575a5f534caa715b99d16d06d6cd09b237f050cb972c88bb40ef34f938ccae0ec642ff4a1a71"
+}

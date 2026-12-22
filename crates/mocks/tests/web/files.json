@@ -1,0 +1,2543 @@
+[
+  {
+    "domain": "fs",
+    "options": {
+      "limits": {
+        "maxReadBytes": 16,
+        "maxWatchCount": 1
+      }
+    },
+    "actions": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.info",
+          "id": "1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.info.result",
+              "id": "1",
+              "info": {
+                "roots": [
+                  {
+                    "path": "/downloads",
+                    "name": "Downloads",
+                    "permissions": [
+                      "read",
+                      "write",
+                      "create",
+                      "delete",
+                      "list",
+                      "watch"
+                    ],
+                    "description": "Downloaded distribution images"
+                  },
+                  {
+                    "path": "/media",
+                    "name": "Media",
+                    "permissions": [
+                      "read",
+                      "list",
+                      "watch"
+                    ]
+                  }
+                ],
+                "limits": {
+                  "maxReadBytes": 16,
+                  "maxWriteBytes": 1048576,
+                  "maxWatchCount": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.pickFile",
+          "id": "2"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.pickFile.result",
+              "id": "2",
+              "result": {
+                "entries": [
+                  {
+                    "path": "/downloads/iso/debian-12.7.0-amd64-netinst.iso",
+                    "kind": "file",
+                    "name": "debian-12.7.0-amd64-netinst.iso",
+                    "permissions": [
+                      "read"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225600000
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.pickFiles",
+          "id": "3",
+          "options": {
+            "permissions": [
+              "write",
+              "list"
+            ]
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.pickFiles.result",
+              "id": "3",
+              "result": {
+                "entries": [
+                  {
+                    "path": "/downloads/iso/debian-12.7.0-amd64-netinst.iso",
+                    "kind": "file",
+                    "name": "debian-12.7.0-amd64-netinst.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225600000
+                  },
+                  {
+                    "path": "/downloads/iso/ubuntu-24.04.1-desktop-amd64.iso",
+                    "kind": "file",
+                    "name": "ubuntu-24.04.1-desktop-amd64.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225601000
+                  },
+                  {
+                    "path": "/downloads/iso/Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                    "kind": "file",
+                    "name": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225602000
+                  },
+                  {
+                    "path": "/downloads/iso/archlinux-2024.11.01-x86_64.iso",
+                    "kind": "file",
+                    "name": "archlinux-2024.11.01-x86_64.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225603000
+                  },
+                  {
+                    "path": "/downloads/iso/alpine-standard-3.20.3-x86_64.iso",
+                    "kind": "file",
+                    "name": "alpine-standard-3.20.3-x86_64.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225604000
+                  },
+                  {
+                    "path": "/downloads/iso/nixos-gnome-24.05.5678.x86_64-linux.iso",
+                    "kind": "file",
+                    "name": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225605000
+                  },
+                  {
+                    "path": "/downloads/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                    "kind": "file",
+                    "name": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225606000
+                  },
+                  {
+                    "path": "/downloads/iso/linuxmint-22-cinnamon-64bit.iso",
+                    "kind": "file",
+                    "name": "linuxmint-22-cinnamon-64bit.iso",
+                    "permissions": [
+                      "write",
+                      "list"
+                    ],
+                    "size": 1024,
+                    "modifiedAt": 1767225607000
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.pickDirectory",
+          "id": "4"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.pickDirectory.result",
+              "id": "4",
+              "result": {
+                "entries": [
+                  {
+                    "path": "/downloads/iso",
+                    "kind": "directory",
+                    "name": "iso",
+                    "permissions": [
+                      "read",
+                      "list"
+                    ],
+                    "modifiedAt": 1767225600000
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.pickSaveFile",
+          "id": "5",
+          "options": {
+            "suggestedName": "report.txt"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.pickSaveFile.result",
+              "id": "5",
+              "result": {
+                "entries": [
+                  {
+                    "path": "/downloads/report.txt",
+                    "kind": "file",
+                    "name": "report.txt",
+                    "permissions": [
+                      "write",
+                      "create"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.stat",
+          "id": "6",
+          "path": "/downloads/iso/debian-12.7.0-amd64-netinst.iso"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.stat.result",
+              "id": "6",
+              "metadata": {
+                "path": "/downloads/iso/debian-12.7.0-amd64-netinst.iso",
+                "kind": "file",
+                "size": 1024,
+                "revision": "r1",
+                "modifiedAt": 1767225600000,
+                "createdAt": 1767225600000,
+                "permissions": [
+                  "read",
+                  "write",
+                  "create",
+                  "delete",
+                  "list",
+                  "watch"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.list",
+          "id": "7",
+          "path": "/downloads/iso"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.list.result",
+              "id": "7",
+              "entries": [
+                {
+                  "name": "debian-12.7.0-amd64-netinst.iso",
+                  "path": "/downloads/iso/debian-12.7.0-amd64-netinst.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225600000
+                },
+                {
+                  "name": "ubuntu-24.04.1-desktop-amd64.iso",
+                  "path": "/downloads/iso/ubuntu-24.04.1-desktop-amd64.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225601000
+                },
+                {
+                  "name": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                  "path": "/downloads/iso/Fedora-Workstation-Live-x86_64-41-1.4.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225602000
+                },
+                {
+                  "name": "archlinux-2024.11.01-x86_64.iso",
+                  "path": "/downloads/iso/archlinux-2024.11.01-x86_64.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225603000
+                },
+                {
+                  "name": "alpine-standard-3.20.3-x86_64.iso",
+                  "path": "/downloads/iso/alpine-standard-3.20.3-x86_64.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225604000
+                },
+                {
+                  "name": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+                  "path": "/downloads/iso/nixos-gnome-24.05.5678.x86_64-linux.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225605000
+                },
+                {
+                  "name": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                  "path": "/downloads/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225606000
+                },
+                {
+                  "name": "linuxmint-22-cinnamon-64bit.iso",
+                  "path": "/downloads/iso/linuxmint-22-cinnamon-64bit.iso",
+                  "kind": "file",
+                  "size": 1024,
+                  "modifiedAt": 1767225607000
+                },
+                {
+                  "name": "SHA256SUMS",
+                  "path": "/downloads/iso/SHA256SUMS",
+                  "kind": "file",
+                  "size": 816,
+                  "modifiedAt": 1767225609000
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.read",
+          "id": "8",
+          "path": "/downloads/iso/debian-12.7.0-amd64-netinst.iso",
+          "options": {
+            "offset": 1018
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.read.result",
+              "id": "8",
+              "result": {
+                "data": "3aMqL+oI",
+                "offset": 1018,
+                "bytesRead": 6,
+                "eof": true,
+                "size": 1024
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.watch",
+          "id": "9",
+          "path": "/downloads",
+          "options": {
+            "recursive": true
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.watch.result",
+              "id": "9",
+              "watchId": "fs-watch-1"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.watch",
+          "id": "10",
+          "path": "/downloads"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.watch.result",
+              "id": "10",
+              "error": "quota-exceeded"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.mkdir",
+          "id": "11",
+          "path": "/downloads/notes"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.changed",
+              "change": {
+                "watchId": "fs-watch-1",
+                "path": "/downloads/notes",
+                "kind": "created"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.mkdir.result",
+              "id": "11"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "fs.write",
+          "id": "12",
+          "path": "/downloads/notes/message",
+          "data": "YWJj",
+          "options": {
+            "ifAbsent": true
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.changed",
+              "change": {
+                "watchId": "fs-watch-1",
+                "path": "/downloads/notes/message",
+                "kind": "created"
+              }
+            }
+          },
+          {
+            "windowId": "b",
+            "message": {
+              "type": "fs.write.result",
+              "id": "12",
+              "result": {
+                "bytesWritten": 3,
+                "size": 3
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.write",
+          "id": "13",
+          "path": "/downloads/notes/message",
+          "data": "ZA==",
+          "options": {
+            "mode": "append",
+            "ifRevision": "r101"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.changed",
+              "change": {
+                "watchId": "fs-watch-1",
+                "path": "/downloads/notes/message",
+                "kind": "modified"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.write.result",
+              "id": "13",
+              "result": {
+                "bytesWritten": 1,
+                "size": 4
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.write",
+          "id": "14",
+          "path": "/downloads/notes/message",
+          "data": "Wg==",
+          "options": {
+            "mode": "patch",
+            "offset": 5
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.changed",
+              "change": {
+                "watchId": "fs-watch-1",
+                "path": "/downloads/notes/message",
+                "kind": "modified"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.write.result",
+              "id": "14",
+              "result": {
+                "bytesWritten": 1,
+                "size": 6
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.stat",
+          "id": "15",
+          "path": "/downloads/notes/message"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.stat.result",
+              "id": "15",
+              "metadata": {
+                "path": "/downloads/notes/message",
+                "kind": "file",
+                "size": 6,
+                "revision": "r103",
+                "modifiedAt": 1767225600000,
+                "createdAt": 1767225600000,
+                "permissions": [
+                  "read",
+                  "write",
+                  "create",
+                  "delete",
+                  "list",
+                  "watch"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.read",
+          "id": "16",
+          "path": "/downloads/notes/message"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.read.result",
+              "id": "16",
+              "result": {
+                "data": "YWJjZABa",
+                "offset": 0,
+                "bytesRead": 6,
+                "eof": true,
+                "size": 6
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "fs.unwatch",
+          "id": "17",
+          "watchId": "fs-watch-1"
+        },
+        "sent": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "fs.unwatch.result",
+              "id": "17"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.move",
+          "id": "18",
+          "fromPath": "/downloads/notes/message",
+          "toPath": "/downloads/notes/test"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.changed",
+              "change": {
+                "watchId": "fs-watch-1",
+                "path": "/downloads/notes/test",
+                "kind": "moved",
+                "fromPath": "/downloads/notes/message"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.move.result",
+              "id": "18"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.remove",
+          "id": "19",
+          "path": "/downloads/notes",
+          "recursive": true
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.changed",
+              "change": {
+                "watchId": "fs-watch-1",
+                "path": "/downloads/notes",
+                "kind": "deleted"
+              }
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.remove.result",
+              "id": "19"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.unwatch",
+          "id": "20",
+          "watchId": "fs-watch-1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.unwatch.result",
+              "id": "20"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "fs.write",
+          "id": "21",
+          "path": "/media/no",
+          "data": ""
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "fs.write.result",
+              "id": "21",
+              "error": "permission-denied"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "resource",
+    "options": {},
+    "actions": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.info",
+          "id": "1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.info.result",
+              "id": "1",
+              "info": {
+                "schemes": [
+                  {
+                    "scheme": "data",
+                    "enabled": true
+                  },
+                  {
+                    "scheme": "https",
+                    "enabled": true
+                  },
+                  {
+                    "scheme": "blossom",
+                    "enabled": true
+                  },
+                  {
+                    "scheme": "htree",
+                    "enabled": true
+                  },
+                  {
+                    "scheme": "hashtree",
+                    "enabled": true
+                  },
+                  {
+                    "scheme": "nostr",
+                    "enabled": true
+                  }
+                ],
+                "maxBytes": 10485760,
+                "maxUrls": 100
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "2",
+          "url": "https://mirror-a.example.org/iso/debian/debian-12.7.0-amd64-netinst.iso"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "2",
+              "blob": "QctgpKXO8Jqk8na1YUvcAanm41WLQKpWsbDlObKkIfQ33CHiPmcA2KIs5apN0vcKdql3DMKyl2ovl4OAFUwiQI3pCGo3YMRu3Lxi+UkyFU13S5TlwucFEZhvGLiVbPwdIuH5nTQpJVgoQWVIEucYqubMagEzZrlLPE5ZKBb4zZh871xvFOgR0Obcxr00gQjV+YdeRLvgOdsH3Psryk+eDOeS5R99AbIXS0IEeHj8MSgzGR/4jJxUJg74QCXJ7kdGuu3pTiyMw47EIfzzprMlGJwU57bmylWNd0frJKyPHGAcih5wyAD3I8fEnb+6PTVM0oiE6o3oUgsX89qHNE3ETgy0sisEVnL5oMabGuHJxSAB3hYryL5AYmH537Jfq3jsUdCifKCSemj6hp3+L4Wcr4kKgRMbiZUeMcmp9h3mj1LAu6Bp4AoCzTypXxc/RsRatFgfjMyXivVM65V/DcnUw4hKKWEduXVdWGofKB7O1j61WI8VvKeFxiTbdQGHpsF1dXQpYUICTH4fnP4BcefVFlnYf8PjX+D1bAj6mfUR0E9wsV2SZVeTDpeS+4oj9NgIzng+2H/nWiAjec5lWOEnDLJVyYFThjlTpY/vBe1ROkCVBzf9/iNbVXtvC7XXqmEjD3XXy+yLH2H/VomV0HPoGzAgISj3dtq9z6QVUVnnMsb2WdVCjuOuBp5+tXjiH2+5On87pme3UnJcvN9G7Vcvdozle+I6m7dEywnWpNNQgCQ54V5MtjasAG1K8ACkA0UyXYkR+G+Kn+E8dc6A94A9SfB068R1JIUwyoM2lTyQMoIVMSdjBoSBVl+AcVtcjIK0KJhtRY5p8MC1bPO0C3cTvamY+sa9dpuFcDcnZD+7c+15pDKjh4btDuLJQCkoAQopkZma+u4g1poqjzZYHByb/C0ZOBpWcNxzfCyEdG5amcZMfo61fblJFH+ocdjZqK58Oy1a7rxU3HrAnsn7Pxtoz/knXUTyG/0bIQJR6mv673i168VwlP5XM8d+2cPBuh9p4xg9ZgtVbNi98EdsV7hkZp6zNQ6CaiFb57I1SPxoKWOAV8Avj/ZAWXhtxm3TyNaWHPMHSDYKYps3BOfGvnovcF3VpdQ+geNFm+fx6vXCKJoJgghJD8uRkxK68bNFaSx/lVihIhsz0Qy/BTAt6OU4xc3AZEdpqmqM+CiPRQXZIdUEhx88MwikFjBCxcSYA4FgyWZSx42u3NQFp/qQzTForFDiiEyqGayxYdcq19tcPV+7UTkZdMwJ3rRGsivUFN4zLV1hF3cgWbW4gSUIcmwmG3VXnjBoi0j2T1zx8YdojjfHsOZZI3cDiUxX6xPosODwEbD91d8BdJ1XJ92jKi/qCA==",
+              "mime": "application/x-iso9660-image"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "3",
+          "url": "https://avatars.example.org/alice.png"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "3",
+              "blob": "iVBORw0KGgp5hDuYlR1dGnWucTT8bWBfQdX1LqaIOeKTyI5IEBv3nkdKuTc4Wcb5govlMae6WchdsTKhPGc9iY83GYOjfA2bMJ/1yjbtoFQpSphMvbBk+H7+d1eH94MJ9wLKCSspxtIUWS84hMtymIue3iLzprpFyMGOWU1nX1ZCBhmh2dksES45phfSe9xq1/x/w1f7roub2/lDXnzcYI+lLNrZGDBPOQvDLBGPpXQt0DsrebvcDtPMtYrGR5SFC7hv9PpB96IkX5VoVseokbM3ZwDigpq2+fiokYTR7sDS9Nl8Bj1IjsINEEFj0VVK+djdefRfoZmUWW62qaPyxA==",
+              "mime": "image/png"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "4",
+          "url": "data:text/plain,apple%20pie"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "4",
+              "blob": "YXBwbGUgcGll",
+              "mime": "text/plain"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "5",
+          "url": "data:image/svg+xml,<svg/>"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "5",
+              "blob": "iVBORw0KGgrWOaja+pGOa5tbVbOOhrrOh3tkgjl+rNMJN03JyD/cfM+/uwTvz70c/73Mt6zu/8dx/79EXkZIu8h6x6gbveP2o78W5Um+r3IYF680r7k0DX4oUZtR/zjbvpe3y5AgfewhXM07jLvAw5ON90rdRxntURgY7krK8ohYQODX0v/FNZR/uFoWWSyG4E0WuEem0FuABJ5fnDtOd0ixTUuFHkt9tvWkEnMtP06Zv7wiFo0J5XeLqZ8bVFGQ1/2Gya0P0B3sGhzxTu4eitvnkVAUI6BvalzptJmUvhOVYR3SPHZcvFJXSS7ZytOgKVd1cStJFYRVkTyezqBSug==",
+              "mime": "image/png"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "6",
+          "url": "data:application/octet-stream;base64,AAEC/w=="
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "6",
+              "blob": "AAEC/w==",
+              "mime": "application/octet-stream"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "7",
+          "url": "blossom:8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488.iso"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "7",
+              "blob": "QctgpKXO8Jqk8na1YUvcAanm41WLQKpWsbDlObKkIfQ33CHiPmcA2KIs5apN0vcKdql3DMKyl2ovl4OAFUwiQI3pCGo3YMRu3Lxi+UkyFU13S5TlwucFEZhvGLiVbPwdIuH5nTQpJVgoQWVIEucYqubMagEzZrlLPE5ZKBb4zZh871xvFOgR0Obcxr00gQjV+YdeRLvgOdsH3Psryk+eDOeS5R99AbIXS0IEeHj8MSgzGR/4jJxUJg74QCXJ7kdGuu3pTiyMw47EIfzzprMlGJwU57bmylWNd0frJKyPHGAcih5wyAD3I8fEnb+6PTVM0oiE6o3oUgsX89qHNE3ETgy0sisEVnL5oMabGuHJxSAB3hYryL5AYmH537Jfq3jsUdCifKCSemj6hp3+L4Wcr4kKgRMbiZUeMcmp9h3mj1LAu6Bp4AoCzTypXxc/RsRatFgfjMyXivVM65V/DcnUw4hKKWEduXVdWGofKB7O1j61WI8VvKeFxiTbdQGHpsF1dXQpYUICTH4fnP4BcefVFlnYf8PjX+D1bAj6mfUR0E9wsV2SZVeTDpeS+4oj9NgIzng+2H/nWiAjec5lWOEnDLJVyYFThjlTpY/vBe1ROkCVBzf9/iNbVXtvC7XXqmEjD3XXy+yLH2H/VomV0HPoGzAgISj3dtq9z6QVUVnnMsb2WdVCjuOuBp5+tXjiH2+5On87pme3UnJcvN9G7Vcvdozle+I6m7dEywnWpNNQgCQ54V5MtjasAG1K8ACkA0UyXYkR+G+Kn+E8dc6A94A9SfB068R1JIUwyoM2lTyQMoIVMSdjBoSBVl+AcVtcjIK0KJhtRY5p8MC1bPO0C3cTvamY+sa9dpuFcDcnZD+7c+15pDKjh4btDuLJQCkoAQopkZma+u4g1poqjzZYHByb/C0ZOBpWcNxzfCyEdG5amcZMfo61fblJFH+ocdjZqK58Oy1a7rxU3HrAnsn7Pxtoz/knXUTyG/0bIQJR6mv673i168VwlP5XM8d+2cPBuh9p4xg9ZgtVbNi98EdsV7hkZp6zNQ6CaiFb57I1SPxoKWOAV8Avj/ZAWXhtxm3TyNaWHPMHSDYKYps3BOfGvnovcF3VpdQ+geNFm+fx6vXCKJoJgghJD8uRkxK68bNFaSx/lVihIhsz0Qy/BTAt6OU4xc3AZEdpqmqM+CiPRQXZIdUEhx88MwikFjBCxcSYA4FgyWZSx42u3NQFp/qQzTForFDiiEyqGayxYdcq19tcPV+7UTkZdMwJ3rRGsivUFN4zLV1hF3cgWbW4gSUIcmwmG3VXnjBoi0j2T1zx8YdojjfHsOZZI3cDiUxX6xPosODwEbD91d8BdJ1XJ92jKi/qCA==",
+              "mime": "application/x-iso9660-image"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "8",
+          "url": "nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "8",
+              "blob": "QctgpKXO8Jqk8na1YUvcAanm41WLQKpWsbDlObKkIfQ33CHiPmcA2KIs5apN0vcKdql3DMKyl2ovl4OAFUwiQI3pCGo3YMRu3Lxi+UkyFU13S5TlwucFEZhvGLiVbPwdIuH5nTQpJVgoQWVIEucYqubMagEzZrlLPE5ZKBb4zZh871xvFOgR0Obcxr00gQjV+YdeRLvgOdsH3Psryk+eDOeS5R99AbIXS0IEeHj8MSgzGR/4jJxUJg74QCXJ7kdGuu3pTiyMw47EIfzzprMlGJwU57bmylWNd0frJKyPHGAcih5wyAD3I8fEnb+6PTVM0oiE6o3oUgsX89qHNE3ETgy0sisEVnL5oMabGuHJxSAB3hYryL5AYmH537Jfq3jsUdCifKCSemj6hp3+L4Wcr4kKgRMbiZUeMcmp9h3mj1LAu6Bp4AoCzTypXxc/RsRatFgfjMyXivVM65V/DcnUw4hKKWEduXVdWGofKB7O1j61WI8VvKeFxiTbdQGHpsF1dXQpYUICTH4fnP4BcefVFlnYf8PjX+D1bAj6mfUR0E9wsV2SZVeTDpeS+4oj9NgIzng+2H/nWiAjec5lWOEnDLJVyYFThjlTpY/vBe1ROkCVBzf9/iNbVXtvC7XXqmEjD3XXy+yLH2H/VomV0HPoGzAgISj3dtq9z6QVUVnnMsb2WdVCjuOuBp5+tXjiH2+5On87pme3UnJcvN9G7Vcvdozle+I6m7dEywnWpNNQgCQ54V5MtjasAG1K8ACkA0UyXYkR+G+Kn+E8dc6A94A9SfB068R1JIUwyoM2lTyQMoIVMSdjBoSBVl+AcVtcjIK0KJhtRY5p8MC1bPO0C3cTvamY+sa9dpuFcDcnZD+7c+15pDKjh4btDuLJQCkoAQopkZma+u4g1poqjzZYHByb/C0ZOBpWcNxzfCyEdG5amcZMfo61fblJFH+ocdjZqK58Oy1a7rxU3HrAnsn7Pxtoz/knXUTyG/0bIQJR6mv673i168VwlP5XM8d+2cPBuh9p4xg9ZgtVbNi98EdsV7hkZp6zNQ6CaiFb57I1SPxoKWOAV8Avj/ZAWXhtxm3TyNaWHPMHSDYKYps3BOfGvnovcF3VpdQ+geNFm+fx6vXCKJoJgghJD8uRkxK68bNFaSx/lVihIhsz0Qy/BTAt6OU4xc3AZEdpqmqM+CiPRQXZIdUEhx88MwikFjBCxcSYA4FgyWZSx42u3NQFp/qQzTForFDiiEyqGayxYdcq19tcPV+7UTkZdMwJ3rRGsivUFN4zLV1hF3cgWbW4gSUIcmwmG3VXnjBoi0j2T1zx8YdojjfHsOZZI3cDiUxX6xPosODwEbD91d8BdJ1XJ92jKi/qCA==",
+              "mime": "application/x-iso9660-image"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "9",
+          "url": "hashtree:nhash1qqsg2v0tj2d2qw0patrz2ccr3plkvfqy8yy8md8cytgt96mggzrrfzqz3mtu0"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "9",
+              "blob": "QctgpKXO8Jqk8na1YUvcAanm41WLQKpWsbDlObKkIfQ33CHiPmcA2KIs5apN0vcKdql3DMKyl2ovl4OAFUwiQI3pCGo3YMRu3Lxi+UkyFU13S5TlwucFEZhvGLiVbPwdIuH5nTQpJVgoQWVIEucYqubMagEzZrlLPE5ZKBb4zZh871xvFOgR0Obcxr00gQjV+YdeRLvgOdsH3Psryk+eDOeS5R99AbIXS0IEeHj8MSgzGR/4jJxUJg74QCXJ7kdGuu3pTiyMw47EIfzzprMlGJwU57bmylWNd0frJKyPHGAcih5wyAD3I8fEnb+6PTVM0oiE6o3oUgsX89qHNE3ETgy0sisEVnL5oMabGuHJxSAB3hYryL5AYmH537Jfq3jsUdCifKCSemj6hp3+L4Wcr4kKgRMbiZUeMcmp9h3mj1LAu6Bp4AoCzTypXxc/RsRatFgfjMyXivVM65V/DcnUw4hKKWEduXVdWGofKB7O1j61WI8VvKeFxiTbdQGHpsF1dXQpYUICTH4fnP4BcefVFlnYf8PjX+D1bAj6mfUR0E9wsV2SZVeTDpeS+4oj9NgIzng+2H/nWiAjec5lWOEnDLJVyYFThjlTpY/vBe1ROkCVBzf9/iNbVXtvC7XXqmEjD3XXy+yLH2H/VomV0HPoGzAgISj3dtq9z6QVUVnnMsb2WdVCjuOuBp5+tXjiH2+5On87pme3UnJcvN9G7Vcvdozle+I6m7dEywnWpNNQgCQ54V5MtjasAG1K8ACkA0UyXYkR+G+Kn+E8dc6A94A9SfB068R1JIUwyoM2lTyQMoIVMSdjBoSBVl+AcVtcjIK0KJhtRY5p8MC1bPO0C3cTvamY+sa9dpuFcDcnZD+7c+15pDKjh4btDuLJQCkoAQopkZma+u4g1poqjzZYHByb/C0ZOBpWcNxzfCyEdG5amcZMfo61fblJFH+ocdjZqK58Oy1a7rxU3HrAnsn7Pxtoz/knXUTyG/0bIQJR6mv673i168VwlP5XM8d+2cPBuh9p4xg9ZgtVbNi98EdsV7hkZp6zNQ6CaiFb57I1SPxoKWOAV8Avj/ZAWXhtxm3TyNaWHPMHSDYKYps3BOfGvnovcF3VpdQ+geNFm+fx6vXCKJoJgghJD8uRkxK68bNFaSx/lVihIhsz0Qy/BTAt6OU4xc3AZEdpqmqM+CiPRQXZIdUEhx88MwikFjBCxcSYA4FgyWZSx42u3NQFp/qQzTForFDiiEyqGayxYdcq19tcPV+7UTkZdMwJ3rRGsivUFN4zLV1hF3cgWbW4gSUIcmwmG3VXnjBoi0j2T1zx8YdojjfHsOZZI3cDiUxX6xPosODwEbD91d8BdJ1XJ92jKi/qCA==",
+              "mime": "application/x-iso9660-image"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "10",
+          "url": "htree://npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9/distros/SHA256SUMS"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "10",
+              "blob": "ODUzMWViOTI5YWEwMzllMWVhYzYyNTYzMDM4ODdmNjYyNDA0MzkwODdkYjRmODIyZDBiMmViNjg0MDg2MzQ4OCAgZGViaWFuLTEyLjcuMC1hbWQ2NC1uZXRpbnN0LmlzbwpiMjJhZTU4OWI3NjI1NmZjYWJmOTdiNmUyZTBiZDVkMTNlNzZmOGU5NTJjMmVkMWZhMGMyZWVhNmNjMWU3MGRiICB1YnVudHUtMjQuMDQuMS1kZXNrdG9wLWFtZDY0LmlzbwoxMzA2NDBkYTUwYzQ2ZGU0ZTZiYmRlYzUyZDY1NjgwYjEwOWZmNThjMTRmMWQ4NTdlMjIzNjk5NTZjM2MyYWJhICBGZWRvcmEtV29ya3N0YXRpb24tTGl2ZS14ODZfNjQtNDEtMS40LmlzbwozNTA2OTViNDRjODIwYjFkMDcxYmM2Y2VjMDYzNDliYzIyZDNmNTg4ODFiMjMwY2FmYThiNGQ4OTc4ZDQyNjg3ICBhcmNobGludXgtMjAyNC4xMS4wMS14ODZfNjQuaXNvCmM0MDk4NmM0YjA3ZGU5NmE3NDJkNzllYmQ5NTNiMmFjMTE5ODUwMDQwYTRlZDljYjFhM2Q4YTYzMjg1ZWQ2OGIgIGFscGluZS1zdGFuZGFyZC0zLjIwLjMteDg2XzY0Lmlzbwo5MWI0MDU3ZjBiNjM2ZjQ0NzllZGJjYmQzYzc2ODUxZWMxM2U0ZGY2NmY4MjEyMzEwZTYxNjRmMTVjOWM4OTU0ICBuaXhvcy1nbm9tZS0yNC4wNS41Njc4Lng4Nl82NC1saW51eC5pc28KNTcyNGU4ZmYwZmZiMGY0MmM5MjA5YWY3OTY0MmJlYWEzMGQ3NGQxNWYyYjliOGU2MmNiYjI5NWU2OTg5YWMyNyAgb3BlblNVU0UtVHVtYmxld2VlZC1EVkQteDg2XzY0LUN1cnJlbnQuaXNvCjRmNDlmODg2Yzk4NDBjOGM2MGFhY2FjMjc3ZWU3ZDQ0NTcyMDQ1YWE4NDFmYjk1NTAyOTI4NDViZTMwZmQ5OGEgIGxpbnV4bWludC0yMi1jaW5uYW1vbi02NGJpdC5pc28K",
+              "mime": "text/plain"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "11",
+          "url": "nostr:note1rfkmxsdck4zyadn4qz8fqzwpcnna6hetkwdgrlzkh78f9ltjl6jq3r2u3v"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "11",
+              "blob": "eyJpZCI6IjFhNmRiMzQxYjhiNTQ0NGViNjc1MDA4ZTkwMDljMWM0ZTdkZDVmMmJiMzlhODFmYzU2YmY4ZTkyZmQ3MmZlYTQiLCJwdWJrZXkiOiJlZGJjZTMxMzA5NGI2MzRhZjRmZjkyMWZmNTRiNjk1Zjg2MzI1NjkxMjE4OTI5YmY2Nzk3NTQ3MGFhZDhhMGZlIiwiY3JlYXRlZF9hdCI6MTc2NzIyNjYwMCwia2luZCI6MSwidGFncyI6W1sidCIsImxpbnV4Il1dLCJjb250ZW50IjoiRnJlc2ggRGViaWFuIG5ldGluc3QgaW1hZ2UgbWlycm9yZWQgdG9uaWdodC4gKCMxKSIsInNpZyI6IjQxMDYwODAxZTMxYzI5ZjYxYmYzZjhkY2QwMWJhNmU2MDNlOTAwOTE0NmQ2OWFiZGYzNzIxMzdmZTg4MTZiOWYyMzY1NTI1ZmVlNzRjY2JlNTdhZjdjNmYxZGRiYzhhNjU1M2YxZGE2YTVjOTU4ZmE3ZWU3YWY5ZGFjZjYwZTAwIn0=",
+              "mime": "application/json"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "12",
+          "url": "nostr:npub1ak7wxycffd354a8ljg0l2jmft7rry453yxyjn0m8ja28p2kc5rlqxhapp9"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "12",
+              "blob": "eyJpZCI6ImIzODJjMjJmM2MzZWY3MzgzMzc5YjUyOWM1NTM5OTYxNmVmMjJiOThhNDhkODc3M2M1OTUyZWU1NGVjZDM1Y2EiLCJwdWJrZXkiOiJlZGJjZTMxMzA5NGI2MzRhZjRmZjkyMWZmNTRiNjk1Zjg2MzI1NjkxMjE4OTI5YmY2Nzk3NTQ3MGFhZDhhMGZlIiwiY3JlYXRlZF9hdCI6MTc2NzIyNTYwMCwia2luZCI6MCwidGFncyI6W10sImNvbnRlbnQiOiJ7XCJuYW1lXCI6XCJhbGljZVwiLFwiZGlzcGxheV9uYW1lXCI6XCJBbGljZVwiLFwiYWJvdXRcIjpcIlNoZWxsIHVzZXIgb2YgdGhlIG1vY2sgZW52aXJvbm1lbnQuXCIsXCJwaWN0dXJlXCI6XCJodHRwczovL2F2YXRhcnMuZXhhbXBsZS5vcmcvYWxpY2UucG5nXCJ9Iiwic2lnIjoiODgyNDFhNzVhNjBkNjgzYWU1Y2U4ZjcwMWY4MjAzYWI2Yjg0MWYxYzNjMzcxNTk5YmQ3YzNmNjM0ZmFjYTJiOTMxNDE5MDA2N2YwMjA0NTc1ZGUwYzcxYzk4ZmI5MzY0YjE4MTM4OWJiZjA3MzA2ZjVjNzFmMWZhZTJkN2RjZWMifQ==",
+              "mime": "application/json"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "13",
+          "url": "nostr:nprofile1qqswm08rzvy5kc627nley8l4fd54lp3j26gjrzffhanew4rs4tv2plshqnatc"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "13",
+              "blob": "eyJpZCI6ImIzODJjMjJmM2MzZWY3MzgzMzc5YjUyOWM1NTM5OTYxNmVmMjJiOThhNDhkODc3M2M1OTUyZWU1NGVjZDM1Y2EiLCJwdWJrZXkiOiJlZGJjZTMxMzA5NGI2MzRhZjRmZjkyMWZmNTRiNjk1Zjg2MzI1NjkxMjE4OTI5YmY2Nzk3NTQ3MGFhZDhhMGZlIiwiY3JlYXRlZF9hdCI6MTc2NzIyNTYwMCwia2luZCI6MCwidGFncyI6W10sImNvbnRlbnQiOiJ7XCJuYW1lXCI6XCJhbGljZVwiLFwiZGlzcGxheV9uYW1lXCI6XCJBbGljZVwiLFwiYWJvdXRcIjpcIlNoZWxsIHVzZXIgb2YgdGhlIG1vY2sgZW52aXJvbm1lbnQuXCIsXCJwaWN0dXJlXCI6XCJodHRwczovL2F2YXRhcnMuZXhhbXBsZS5vcmcvYWxpY2UucG5nXCJ9Iiwic2lnIjoiODgyNDFhNzVhNjBkNjgzYWU1Y2U4ZjcwMWY4MjAzYWI2Yjg0MWYxYzNjMzcxNTk5YmQ3YzNmNjM0ZmFjYTJiOTMxNDE5MDA2N2YwMjA0NTc1ZGUwYzcxYzk4ZmI5MzY0YjE4MTM4OWJiZjA3MzA2ZjVjNzFmMWZhZTJkN2RjZWMifQ==",
+              "mime": "application/json"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "14",
+          "url": "nostr:nevent1qqsp5mdngxut23zwke6spr5sp8qufe7atu4m8x5pl3ttlr5jl4e0afqmtsqg3"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.result",
+              "id": "14",
+              "blob": "eyJpZCI6IjFhNmRiMzQxYjhiNTQ0NGViNjc1MDA4ZTkwMDljMWM0ZTdkZDVmMmJiMzlhODFmYzU2YmY4ZTkyZmQ3MmZlYTQiLCJwdWJrZXkiOiJlZGJjZTMxMzA5NGI2MzRhZjRmZjkyMWZmNTRiNjk1Zjg2MzI1NjkxMjE4OTI5YmY2Nzk3NTQ3MGFhZDhhMGZlIiwiY3JlYXRlZF9hdCI6MTc2NzIyNjYwMCwia2luZCI6MSwidGFncyI6W1sidCIsImxpbnV4Il1dLCJjb250ZW50IjoiRnJlc2ggRGViaWFuIG5ldGluc3QgaW1hZ2UgbWlycm9yZWQgdG9uaWdodC4gKCMxKSIsInNpZyI6IjQxMDYwODAxZTMxYzI5ZjYxYmYzZjhkY2QwMWJhNmU2MDNlOTAwOTE0NmQ2OWFiZGYzNzIxMzdmZTg4MTZiOWYyMzY1NTI1ZmVlNzRjY2JlNTdhZjdjNmYxZGRiYzhhNjU1M2YxZGE2YTVjOTU4ZmE3ZWU3YWY5ZGFjZjYwZTAwIn0=",
+              "mime": "application/json"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "15",
+          "url": "https://localhost/a"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.error",
+              "id": "15",
+              "error": "blocked-by-policy",
+              "message": "private host localhost is blocked"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "16",
+          "url": "data:,bad%zz"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.error",
+              "id": "16",
+              "error": "decode-failed",
+              "message": "data URL payload is not canonical"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "17",
+          "url": "ftp://example.net"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.error",
+              "id": "17",
+              "error": "unsupported-scheme",
+              "message": "scheme ftp is not supported"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "18",
+          "url": "blossom:bad"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.error",
+              "id": "18",
+              "error": "invalid-request",
+              "message": "blossom URI must be blossom:<sha256>.<ext>"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytes",
+          "id": "19",
+          "url": "nostr:oops"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytes.error",
+              "id": "19",
+              "error": "invalid-request",
+              "message": "nostr URI is not valid bech32"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytesMany",
+          "id": "20",
+          "urls": [
+            "data:,A",
+            "https://example.net/missing",
+            "data:,A"
+          ]
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytesMany.result",
+              "id": "20",
+              "items": [
+                {
+                  "url": "data:,A",
+                  "ok": true,
+                  "blob": "QQ==",
+                  "mime": "text/plain"
+                },
+                {
+                  "url": "https://example.net/missing",
+                  "ok": false,
+                  "error": "not-found",
+                  "message": "no mock resource at https://example.net/missing"
+                },
+                {
+                  "url": "data:,A",
+                  "ok": true,
+                  "blob": "QQ==",
+                  "mime": "text/plain"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.bytesMany",
+          "id": "21",
+          "urls": []
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "resource.bytesMany.error",
+              "id": "21",
+              "error": "invalid-request",
+              "message": "urls must be a non-empty list"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "resource.cancel",
+          "id": "2"
+        },
+        "sent": []
+      }
+    ]
+  },
+  {
+    "domain": "upload",
+    "options": {
+      "maxBytes": 4,
+      "mimeTypes": [
+        "image/png",
+        "text/plain"
+      ]
+    },
+    "actions": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.info",
+          "id": "1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.info.result",
+              "id": "1",
+              "info": {
+                "rails": [
+                  {
+                    "rail": "blossom",
+                    "enabled": true,
+                    "returns": [
+                      "https",
+                      "blossom"
+                    ]
+                  },
+                  {
+                    "rail": "nip96",
+                    "enabled": true,
+                    "returns": [
+                      "https"
+                    ]
+                  }
+                ],
+                "maxBytes": 4,
+                "mimeTypes": [
+                  "image/png",
+                  "text/plain"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.upload",
+          "id": "2",
+          "request": {
+            "data": [
+              0,
+              1,
+              2,
+              255
+            ],
+            "filename": "abc.png"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.upload.result",
+              "id": "2",
+              "result": {
+                "ok": true,
+                "uploadId": "upload-1",
+                "status": "complete",
+                "rail": "blossom",
+                "url": "https://blossom.example.org/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.png",
+                "fallbackUrls": [
+                  "https://cdn.example.net/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.png"
+                ],
+                "sha256": "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900",
+                "originalSha256": "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900",
+                "size": 4,
+                "mimeType": "image/png",
+                "dimensions": {
+                  "width": 1280,
+                  "height": 720
+                },
+                "blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4",
+                "nip94": [
+                  [
+                    "url",
+                    "https://blossom.example.org/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.png"
+                  ],
+                  [
+                    "m",
+                    "image/png"
+                  ],
+                  [
+                    "x",
+                    "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900"
+                  ],
+                  [
+                    "ox",
+                    "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900"
+                  ],
+                  [
+                    "size",
+                    "4"
+                  ],
+                  [
+                    "dim",
+                    "1280x720"
+                  ]
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.status",
+          "id": "3",
+          "uploadId": "upload-1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.status.result",
+              "id": "3",
+              "status": {
+                "ok": true,
+                "uploadId": "upload-1",
+                "status": "complete",
+                "rail": "blossom",
+                "url": "https://blossom.example.org/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.png",
+                "fallbackUrls": [
+                  "https://cdn.example.net/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.png"
+                ],
+                "sha256": "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900",
+                "originalSha256": "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900",
+                "size": 4,
+                "mimeType": "image/png",
+                "dimensions": {
+                  "width": 1280,
+                  "height": 720
+                },
+                "blurhash": "L6PZfSi_.AyE_3t7t7R**0o#DgR4",
+                "nip94": [
+                  [
+                    "url",
+                    "https://blossom.example.org/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.png"
+                  ],
+                  [
+                    "m",
+                    "image/png"
+                  ],
+                  [
+                    "x",
+                    "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900"
+                  ],
+                  [
+                    "ox",
+                    "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900"
+                  ],
+                  [
+                    "size",
+                    "4"
+                  ],
+                  [
+                    "dim",
+                    "1280x720"
+                  ]
+                ],
+                "bytesSent": 4,
+                "bytesTotal": 4,
+                "updatedAt": 1767225600000
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "b",
+        "message": {
+          "type": "upload.status",
+          "id": "4",
+          "uploadId": "upload-1"
+        },
+        "sent": [
+          {
+            "windowId": "b",
+            "message": {
+              "type": "upload.status.result",
+              "id": "4",
+              "error": "unknown upload"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.upload",
+          "id": "5",
+          "request": {
+            "data": [
+              0,
+              1,
+              2,
+              255
+            ],
+            "rail": "nip96",
+            "mimeType": "text/plain"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.upload.result",
+              "id": "5",
+              "result": {
+                "ok": true,
+                "uploadId": "upload-2",
+                "status": "complete",
+                "rail": "nip96",
+                "url": "https://files.example.org/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.txt",
+                "sha256": "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900",
+                "originalSha256": "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900",
+                "size": 4,
+                "mimeType": "text/plain",
+                "nip94": [
+                  [
+                    "url",
+                    "https://files.example.org/84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900.txt"
+                  ],
+                  [
+                    "m",
+                    "text/plain"
+                  ],
+                  [
+                    "x",
+                    "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900"
+                  ],
+                  [
+                    "ox",
+                    "84b6e931f6aadab3ae4a2c0d71fec822577fd66ce9ef94b97bce239c7e763900"
+                  ],
+                  [
+                    "size",
+                    "4"
+                  ]
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.upload",
+          "id": "6",
+          "request": {
+            "data": [
+              0,
+              1,
+              2,
+              255
+            ],
+            "filename": "abc.bin"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.upload.result",
+              "id": "6",
+              "error": "unsupported media type"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.upload",
+          "id": "7",
+          "request": {
+            "data": [
+              0,
+              1,
+              2,
+              255
+            ],
+            "rail": "unknown"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.upload.result",
+              "id": "7",
+              "error": "unsupported rail"
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.upload",
+          "id": "8",
+          "request": {
+            "data": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.upload.result",
+              "id": "8",
+              "error": "file too large"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "upload",
+    "options": {
+      "staged": true
+    },
+    "actions": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.upload",
+          "id": "1",
+          "request": {
+            "data": [
+              65
+            ]
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.upload.result",
+              "id": "1",
+              "result": {
+                "ok": true,
+                "uploadId": "upload-1",
+                "status": "uploading",
+                "rail": "blossom"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "upload.status",
+          "id": "2",
+          "uploadId": "upload-1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "upload.status.result",
+              "id": "2",
+              "status": {
+                "ok": true,
+                "uploadId": "upload-1",
+                "status": "uploading",
+                "rail": "blossom",
+                "bytesSent": 0,
+                "bytesTotal": 1,
+                "updatedAt": 1767225600000
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "blossom",
+    "options": {},
+    "actions": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.servers",
+          "id": "1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.servers.result",
+              "id": "1",
+              "result": {
+                "ok": true,
+                "servers": [
+                  "https://blossom.example.org",
+                  "https://cdn.example.net"
+                ],
+                "eventId": "3496f99728812656752db9c6da37235234d9bda29f349edc40413e9c0fd2e9c0",
+                "result": {
+                  "event": {
+                    "id": "3496f99728812656752db9c6da37235234d9bda29f349edc40413e9c0fd2e9c0",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 10063,
+                    "tags": [
+                      [
+                        "server",
+                        "https://blossom.example.org"
+                      ],
+                      [
+                        "server",
+                        "https://cdn.example.net"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "0066ad3a09fe3872aae10836f63c7403c1d870643f8a384863cca1f0b621ed0b0f782e23e313d8d681e89ec9fb54bb6c26b01ca852833ae56e84a7350d87ec16"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.addServer",
+          "id": "2",
+          "request": {
+            "server": "https://files.example.org",
+            "position": 0
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.addServer.result",
+              "id": "2",
+              "result": {
+                "ok": true,
+                "servers": [
+                  "https://files.example.org",
+                  "https://blossom.example.org",
+                  "https://cdn.example.net"
+                ],
+                "eventId": "8271c6bf87ef2617081e8cce7f001d4f00b4ce13ce890f79ee30c438d3c9ade0",
+                "result": {
+                  "event": {
+                    "id": "8271c6bf87ef2617081e8cce7f001d4f00b4ce13ce890f79ee30c438d3c9ade0",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 10063,
+                    "tags": [
+                      [
+                        "server",
+                        "https://files.example.org"
+                      ],
+                      [
+                        "server",
+                        "https://blossom.example.org"
+                      ],
+                      [
+                        "server",
+                        "https://cdn.example.net"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "26264bb6f61a5ca81a942905044a6fef2f87ecb948e96f49c6e8e88a906a9f6af8a28bca2eca927d6a65dc0a695e017926055237f576986449b66f15591a13d2"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.reorderServers",
+          "id": "3",
+          "servers": [
+            "https://blossom.example.org",
+            "https://cdn.example.net",
+            "https://files.example.org"
+          ]
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.reorderServers.result",
+              "id": "3",
+              "result": {
+                "ok": true,
+                "servers": [
+                  "https://blossom.example.org",
+                  "https://cdn.example.net",
+                  "https://files.example.org"
+                ],
+                "eventId": "6310b93c8519f94d3612ee8bb5a322aa953b770f4f0f07066f071d8da0c7f5bc",
+                "result": {
+                  "event": {
+                    "id": "6310b93c8519f94d3612ee8bb5a322aa953b770f4f0f07066f071d8da0c7f5bc",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 10063,
+                    "tags": [
+                      [
+                        "server",
+                        "https://blossom.example.org"
+                      ],
+                      [
+                        "server",
+                        "https://cdn.example.net"
+                      ],
+                      [
+                        "server",
+                        "https://files.example.org"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "7fb61a78d68e2742021d96cc89e07f5f32adbced5ba5d591736f3db8a598ec7fb53a8759054c56d40c634234d09cfbf91a463dd3e88aa7b9d6fa099ba0e59c86"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.removeServer",
+          "id": "4",
+          "server": "https://files.example.org"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.removeServer.result",
+              "id": "4",
+              "result": {
+                "ok": true,
+                "servers": [
+                  "https://blossom.example.org",
+                  "https://cdn.example.net"
+                ],
+                "eventId": "526118791769e3e359d651c391910ac78e85758e5e6a4f3f8c2f7bf8e46a357f",
+                "result": {
+                  "event": {
+                    "id": "526118791769e3e359d651c391910ac78e85758e5e6a4f3f8c2f7bf8e46a357f",
+                    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                    "created_at": 1767225600,
+                    "kind": 10063,
+                    "tags": [
+                      [
+                        "server",
+                        "https://blossom.example.org"
+                      ],
+                      [
+                        "server",
+                        "https://cdn.example.net"
+                      ]
+                    ],
+                    "content": "",
+                    "sig": "0eb761991a6608d66a917ce1a06d9f10b52c76c27463b8e22ba2dd131f31fc8c978f7db62c8ec0b3d262cdeba8c824cb5a8030a003e01030d5cb4085127d4e23"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.check",
+          "id": "5",
+          "request": {
+            "server": "https://blossom.example.org",
+            "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.check.result",
+              "id": "5",
+              "result": {
+                "ok": true,
+                "status": 200,
+                "headers": {
+                  "contentType": "application/x-iso9660-image",
+                  "contentLength": 1024,
+                  "acceptRanges": "bytes"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.get",
+          "id": "6",
+          "request": {
+            "server": "https://blossom.example.org",
+            "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+            "range": "bytes=100-105"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.get.result",
+              "id": "6",
+              "result": {
+                "ok": true,
+                "status": 206,
+                "blob": [
+                  52,
+                  41,
+                  37,
+                  88,
+                  40,
+                  65
+                ],
+                "headers": {
+                  "contentType": "application/x-iso9660-image",
+                  "contentLength": 6,
+                  "acceptRanges": "bytes"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.get",
+          "id": "7",
+          "request": {
+            "server": "https://blossom.example.org",
+            "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+            "range": "bytes=-5"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.get.result",
+              "id": "7",
+              "result": {
+                "ok": true,
+                "status": 206,
+                "blob": [
+                  163,
+                  42,
+                  47,
+                  234,
+                  8
+                ],
+                "headers": {
+                  "contentType": "application/x-iso9660-image",
+                  "contentLength": 5,
+                  "acceptRanges": "bytes"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.get",
+          "id": "8",
+          "request": {
+            "server": "https://blossom.example.org",
+            "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+            "range": "bytes=1024-"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.get.result",
+              "id": "8",
+              "result": {
+                "ok": false,
+                "status": 416,
+                "headers": {
+                  "contentType": "application/x-iso9660-image"
+                },
+                "error": "invalid-request"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.checkUpload",
+          "id": "9",
+          "request": {
+            "server": "https://blossom.example.org",
+            "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+            "size": 12,
+            "type": "image/png"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.checkUpload.result",
+              "id": "9",
+              "result": {
+                "ok": true,
+                "status": 200,
+                "headers": {}
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.checkMedia",
+          "id": "10",
+          "request": {
+            "server": "https://blossom.example.org",
+            "sha256": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+            "size": 12,
+            "type": "text/plain"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.checkMedia.result",
+              "id": "10",
+              "result": {
+                "ok": false,
+                "status": 415,
+                "error": "unsupported-media-type"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.media",
+          "id": "11",
+          "request": {
+            "server": "https://blossom.example.org",
+            "data": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "type": "image/png"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.media.result",
+              "id": "11",
+              "result": {
+                "ok": true,
+                "status": 201,
+                "descriptor": {
+                  "url": "https://blossom.example.org/5f7b15712d48df81643283e291cf8d83fbdc058ba65424eaf2e950c492942e30.webp",
+                  "sha256": "5f7b15712d48df81643283e291cf8d83fbdc058ba65424eaf2e950c492942e30",
+                  "size": 2,
+                  "type": "image/webp",
+                  "uploaded": 1767225600,
+                  "nip94": [
+                    [
+                      "url",
+                      "https://blossom.example.org/5f7b15712d48df81643283e291cf8d83fbdc058ba65424eaf2e950c492942e30.webp"
+                    ],
+                    [
+                      "m",
+                      "image/webp"
+                    ],
+                    [
+                      "x",
+                      "5f7b15712d48df81643283e291cf8d83fbdc058ba65424eaf2e950c492942e30"
+                    ],
+                    [
+                      "size",
+                      "2"
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.upload",
+          "id": "12",
+          "request": {
+            "server": "https://blossom.example.org",
+            "data": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "type": "image/png"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.upload.result",
+              "id": "12",
+              "result": {
+                "ok": true,
+                "status": 201,
+                "descriptor": {
+                  "url": "https://blossom.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png",
+                  "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a",
+                  "size": 4,
+                  "type": "image/png",
+                  "uploaded": 1767225600,
+                  "nip94": [
+                    [
+                      "url",
+                      "https://blossom.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png"
+                    ],
+                    [
+                      "m",
+                      "image/png"
+                    ],
+                    [
+                      "x",
+                      "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+                    ],
+                    [
+                      "size",
+                      "4"
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.upload",
+          "id": "13",
+          "request": {
+            "server": "https://blossom.example.org",
+            "data": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "type": "image/png",
+            "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.upload.result",
+              "id": "13",
+              "result": {
+                "ok": true,
+                "status": 200,
+                "descriptor": {
+                  "url": "https://blossom.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png",
+                  "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a",
+                  "size": 4,
+                  "type": "image/png",
+                  "uploaded": 1767225600,
+                  "nip94": [
+                    [
+                      "url",
+                      "https://blossom.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png"
+                    ],
+                    [
+                      "m",
+                      "image/png"
+                    ],
+                    [
+                      "x",
+                      "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+                    ],
+                    [
+                      "size",
+                      "4"
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.mirror",
+          "id": "14",
+          "request": {
+            "server": "https://files.example.org",
+            "url": "https://blossom.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.mirror.result",
+              "id": "14",
+              "result": {
+                "ok": true,
+                "status": 201,
+                "descriptor": {
+                  "url": "https://files.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png",
+                  "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a",
+                  "size": 4,
+                  "type": "image/png",
+                  "uploaded": 1767225600,
+                  "nip94": [
+                    [
+                      "url",
+                      "https://files.example.org/6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a.png"
+                    ],
+                    [
+                      "m",
+                      "image/png"
+                    ],
+                    [
+                      "x",
+                      "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+                    ],
+                    [
+                      "size",
+                      "4"
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.get",
+          "id": "15",
+          "request": {
+            "server": "https://files.example.org",
+            "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.get.result",
+              "id": "15",
+              "result": {
+                "ok": true,
+                "status": 200,
+                "blob": [
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "headers": {
+                  "contentType": "image/png",
+                  "contentLength": 4,
+                  "acceptRanges": "bytes"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.delete",
+          "id": "16",
+          "request": {
+            "server": "https://files.example.org",
+            "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.delete.result",
+              "id": "16",
+              "result": {
+                "ok": true,
+                "status": 200
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.check",
+          "id": "17",
+          "request": {
+            "server": "https://files.example.org",
+            "sha256": "6ea871e2f35739201fcdbbf409b8524a83e6fb5f4213058a1f708f4a3f2e6f9a"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.check.result",
+              "id": "17",
+              "result": {
+                "ok": false,
+                "status": 404,
+                "headers": {},
+                "error": "not-found"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.list",
+          "id": "18",
+          "request": {
+            "server": "https://blossom.example.org",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "limit": 2
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.list.result",
+              "id": "18",
+              "result": {
+                "ok": true,
+                "status": 200,
+                "blobs": [
+                  {
+                    "url": "https://blossom.example.org/130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba.iso",
+                    "sha256": "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba",
+                    "size": 1024,
+                    "type": "application/x-iso9660-image",
+                    "uploaded": 1767225602,
+                    "nip94": [
+                      [
+                        "url",
+                        "https://blossom.example.org/130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba.iso"
+                      ],
+                      [
+                        "m",
+                        "application/x-iso9660-image"
+                      ],
+                      [
+                        "x",
+                        "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba"
+                      ],
+                      [
+                        "size",
+                        "1024"
+                      ]
+                    ]
+                  },
+                  {
+                    "url": "https://blossom.example.org/350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687.iso",
+                    "sha256": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687",
+                    "size": 1024,
+                    "type": "application/x-iso9660-image",
+                    "uploaded": 1767225603,
+                    "nip94": [
+                      [
+                        "url",
+                        "https://blossom.example.org/350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687.iso"
+                      ],
+                      [
+                        "m",
+                        "application/x-iso9660-image"
+                      ],
+                      [
+                        "x",
+                        "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687"
+                      ],
+                      [
+                        "size",
+                        "1024"
+                      ]
+                    ]
+                  }
+                ],
+                "cursor": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.list",
+          "id": "19",
+          "request": {
+            "server": "https://blossom.example.org",
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "limit": 2,
+            "cursor": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.list.result",
+              "id": "19",
+              "result": {
+                "ok": true,
+                "status": 200,
+                "blobs": [
+                  {
+                    "url": "https://blossom.example.org/4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a.iso",
+                    "sha256": "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a",
+                    "size": 1024,
+                    "type": "application/x-iso9660-image",
+                    "uploaded": 1767225607,
+                    "nip94": [
+                      [
+                        "url",
+                        "https://blossom.example.org/4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a.iso"
+                      ],
+                      [
+                        "m",
+                        "application/x-iso9660-image"
+                      ],
+                      [
+                        "x",
+                        "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a"
+                      ],
+                      [
+                        "size",
+                        "1024"
+                      ]
+                    ]
+                  },
+                  {
+                    "url": "https://blossom.example.org/5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27.iso",
+                    "sha256": "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27",
+                    "size": 1024,
+                    "type": "application/x-iso9660-image",
+                    "uploaded": 1767225606,
+                    "nip94": [
+                      [
+                        "url",
+                        "https://blossom.example.org/5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27.iso"
+                      ],
+                      [
+                        "m",
+                        "application/x-iso9660-image"
+                      ],
+                      [
+                        "x",
+                        "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27"
+                      ],
+                      [
+                        "size",
+                        "1024"
+                      ]
+                    ]
+                  }
+                ],
+                "cursor": "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "domain": "blossom",
+    "options": {
+      "signedIn": false,
+      "servers": []
+    },
+    "actions": [
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.servers",
+          "id": "1"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.servers.result",
+              "id": "1",
+              "result": {
+                "ok": true,
+                "servers": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.addServer",
+          "id": "2",
+          "request": {
+            "server": "https://files.example.org"
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.addServer.result",
+              "id": "2",
+              "result": {
+                "ok": false,
+                "servers": [],
+                "error": "not-signed-in"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "windowId": "a",
+        "message": {
+          "type": "blossom.upload",
+          "id": "3",
+          "request": {
+            "server": "https://files.example.org",
+            "data": []
+          }
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "blossom.upload.result",
+              "id": "3",
+              "result": {
+                "ok": false,
+                "status": 0,
+                "error": "not-signed-in"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

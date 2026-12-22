@@ -1,0 +1,69 @@
+{
+  "store": {
+    "objects": {
+      "64f3b0fdd35286a0a45bf038d017782c5ae97752": {
+        "kind": "blob",
+        "body": "IyBkaXN0cm8tbm90ZXMKCk5vdGVzIG9uIExpbnV4IGRpc3RyaWJ1dGlvbiBpbWFnZXMuCg=="
+      },
+      "fa4715d615b26cb90de64d67e3cd82024b46003b": {
+        "kind": "blob",
+        "body": "IyBEZWJpYW4gMTIuNy4wCgpGaWxlOiBkZWJpYW4tMTIuNy4wLWFtZDY0LW5ldGluc3QuaXNvCg=="
+      },
+      "2f2b61801ca685f97b3ca9379e51e4c46b64f359": {
+        "kind": "tree",
+        "body": "MTAwNjQ0IGRlYmlhbi5tZAD6RxXWFbJsuQ3mTWfjzYICS0YAOw=="
+      },
+      "258c4fda333c4940e7e46d891c39f4ded9dc599f": {
+        "kind": "tree",
+        "body": "MTAwNjQ0IFJFQURNRS5tZABk87D901KGoKRb8DjQF3gsWul3UjQwMDAwIG5vdGVzAC8rYYAcpoX5ezypN55R5MRrZPNZ"
+      },
+      "06502b95ecc3bafcddf5ae6bced91ded3382f688": {
+        "kind": "commit",
+        "body": "dHJlZSAyNThjNGZkYTMzM2M0OTQwZTdlNDZkODkxYzM5ZjRkZWQ5ZGM1OTlmCmF1dGhvciBFeGFtcGxlIDxleGFtcGxlQGV4YW1wbGUub3JnPiAwICswMDAwCmNvbW1pdHRlciBFeGFtcGxlIDxleGFtcGxlQGV4YW1wbGUub3JnPiAwICswMDAwCgpBZGQgZGlzdHJvIG5vdGVzCg=="
+      },
+      "22d1cadbfaffc4ae08c487b84bef671f9062e5a3": {
+        "kind": "blob",
+        "body": "IyBBcmNoIExpbnV4IDIwMjQuMTEuMDEKCkZpbGU6IGFyY2hsaW51eC0yMDI0LjExLjAxLXg4Nl82NC5pc28K"
+      },
+      "b1a6641eadf51998b9424a03b3162a0a692a470d": {
+        "kind": "blob",
+        "body": "ODUzMWViOTI5YWEwMzllMWVhYzYyNTYzMDM4ODdmNjYyNDA0MzkwODdkYjRmODIyZDBiMmViNjg0MDg2MzQ4OCAgZGViaWFuLTEyLjcuMC1hbWQ2NC1uZXRpbnN0LmlzbwpiMjJhZTU4OWI3NjI1NmZjYWJmOTdiNmUyZTBiZDVkMTNlNzZmOGU5NTJjMmVkMWZhMGMyZWVhNmNjMWU3MGRiICB1YnVudHUtMjQuMDQuMS1kZXNrdG9wLWFtZDY0LmlzbwoxMzA2NDBkYTUwYzQ2ZGU0ZTZiYmRlYzUyZDY1NjgwYjEwOWZmNThjMTRmMWQ4NTdlMjIzNjk5NTZjM2MyYWJhICBGZWRvcmEtV29ya3N0YXRpb24tTGl2ZS14ODZfNjQtNDEtMS40LmlzbwozNTA2OTViNDRjODIwYjFkMDcxYmM2Y2VjMDYzNDliYzIyZDNmNTg4ODFiMjMwY2FmYThiNGQ4OTc4ZDQyNjg3ICBhcmNobGludXgtMjAyNC4xMS4wMS14ODZfNjQuaXNvCmM0MDk4NmM0YjA3ZGU5NmE3NDJkNzllYmQ5NTNiMmFjMTE5ODUwMDQwYTRlZDljYjFhM2Q4YTYzMjg1ZWQ2OGIgIGFscGluZS1zdGFuZGFyZC0zLjIwLjMteDg2XzY0Lmlzbwo5MWI0MDU3ZjBiNjM2ZjQ0NzllZGJjYmQzYzc2ODUxZWMxM2U0ZGY2NmY4MjEyMzEwZTYxNjRmMTVjOWM4OTU0ICBuaXhvcy1nbm9tZS0yNC4wNS41Njc4Lng4Nl82NC1saW51eC5pc28KNTcyNGU4ZmYwZmZiMGY0MmM5MjA5YWY3OTY0MmJlYWEzMGQ3NGQxNWYyYjliOGU2MmNiYjI5NWU2OTg5YWMyNyAgb3BlblNVU0UtVHVtYmxld2VlZC1EVkQteDg2XzY0LUN1cnJlbnQuaXNvCjRmNDlmODg2Yzk4NDBjOGM2MGFhY2FjMjc3ZWU3ZDQ0NTcyMDQ1YWE4NDFmYjk1NTAyOTI4NDViZTMwZmQ5OGEgIGxpbnV4bWludC0yMi1jaW5uYW1vbi02NGJpdC5pc28K"
+      },
+      "8ee82f677de0506bfb8b64dd95f2a532f79eb70f": {
+        "kind": "tree",
+        "body": "MTAwNjQ0IGFyY2gubWQAItHK2/r/xK4IxIe4S+9nH5Bi5aMxMDA2NDQgZGViaWFuLm1kAPpHFdYVsmy5DeZNZ+PNggJLRgA7"
+      },
+      "91af3926b6f1313502ae19b9a9046282c7266017": {
+        "kind": "tree",
+        "body": "MTAwNjQ0IFJFQURNRS5tZABk87D901KGoKRb8DjQF3gsWul3UjEwMDY0NCBTSEEyNTZTVU1TALGmZB6t9RmYuUJKA7MWKgppKkcNNDAwMDAgbm90ZXMAjugvZ33gUGv7i2TdlfKlMveetw8="
+      },
+      "8b49ab8efd36736021fd6eddb68dd81b898e550f": {
+        "kind": "commit",
+        "body": "dHJlZSA5MWFmMzkyNmI2ZjEzMTM1MDJhZTE5YjlhOTA0NjI4MmM3MjY2MDE3CnBhcmVudCAwNjUwMmI5NWVjYzNiYWZjZGRmNWFlNmJjZWQ5MWRlZDMzODJmNjg4CmF1dGhvciBFeGFtcGxlIDxleGFtcGxlQGV4YW1wbGUub3JnPiAwICswMDAwCmNvbW1pdHRlciBFeGFtcGxlIDxleGFtcGxlQGV4YW1wbGUub3JnPiAwICswMDAwCgpBZGQgU0hBMjU2U1VNUwo="
+      },
+      "7bc29d1370f022dbc39f99f67bda6be5e7d94814": {
+        "kind": "tag",
+        "body": "b2JqZWN0IDA2NTAyYjk1ZWNjM2JhZmNkZGY1YWU2YmNlZDkxZGVkMzM4MmY2ODgKdHlwZSBjb21taXQKdGFnIHYwLjEKdGFnZ2VyIEV4YW1wbGUgPGV4YW1wbGVAZXhhbXBsZS5vcmc+IDAgKzAwMDAKCkZpcnN0IG5vdGVzCg=="
+      }
+    }
+  },
+  "refs": {
+    "refs/heads/main": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+    "refs/tags/v0.1": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+  },
+  "remotes": {
+    "remote-1": {
+      "refs": {
+        "refs/heads/main": "8b49ab8efd36736021fd6eddb68dd81b898e550f",
+        "refs/tags/v0.1": "7bc29d1370f022dbc39f99f67bda6be5e7d94814"
+      },
+      "proposals": []
+    }
+  },
+  "handles": {},
+  "counters": {
+    "handle": 0,
+    "cursor": 0,
+    "proposal": 0
+  }
+}

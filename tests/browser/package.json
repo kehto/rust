@@ -1,0 +1,23 @@
+{
+  "name": "kehto-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "test:all": "playwright test",
+    "test:docs": "playwright test --config manual/playwright.config.mjs",
+    "coverage": "node coverage.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@scure/base": "2.0.0",
+    "acorn": "8.19.2",
+    "ast-v8-to-istanbul": "1.1.1",
+    "istanbul-lib-coverage": "3.2.2",
+    "nostr-tools": "2.26.1"
+  },
+  "description": "Playwright checks for signed applets, Kehto's browser projection and the example Rust shell",
+  "engines": {
+    "node": ">=22"
+  }
+}

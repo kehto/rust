@@ -1,0 +1,718 @@
+{
+  "operations": {
+    "capacity": 60,
+    "windowMs": 60000,
+    "action": "flag",
+    "unfocusedMultiplier": 0.25,
+    "burst": {
+      "windowMs": 3000,
+      "maxOperations": 20,
+      "action": "block"
+    }
+  },
+  "prompts": {
+    "capacity": 12,
+    "windowMs": 60000,
+    "action": "block",
+    "unfocusedMultiplier": 1,
+    "burst": {
+      "windowMs": 3000,
+      "maxOperations": 8,
+      "action": "block"
+    }
+  },
+  "config": {
+    "capacity": 1,
+    "windowMs": 1000,
+    "action": "block",
+    "unfocusedMultiplier": 0.25,
+    "burst": {
+      "windowMs": 3000,
+      "maxOperations": 2,
+      "action": "block"
+    }
+  },
+  "steps": [
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4000
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 4000
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4500
+      },
+      "mode": "observe",
+      "result": {
+        "allowed": true,
+        "action": "flag",
+        "reason": "rate-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "relay.query",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4550
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": false,
+        "action": "block",
+        "reason": "burst-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 3,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 4600
+      },
+      "mode": "observe",
+      "result": {
+        "allowed": true,
+        "action": "flag",
+        "reason": "burst-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 4,
+              "startedAt": 4000
+            }
+          }
+        }
+      }
+    },
+    {
+      "retired": [
+        "35129:publisher:app",
+        "frame:1"
+      ]
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 3000
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": false,
+        "action": "block",
+        "reason": "rate-exceeded",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0.5,
+              "updatedAt": 4500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 3000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 5000
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5000
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            }
+          }
+        }
+      }
+    },
+    {
+      "config": {
+        "capacity": 4,
+        "windowMs": 1000,
+        "action": "block",
+        "unfocusedMultiplier": 0.5,
+        "burst": {
+          "windowMs": 3000,
+          "maxOperations": 2,
+          "action": "block"
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "35129:publisher:app",
+        "operation": "link.open",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 3000,
+        "focused": false,
+        "now": 5500
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "α:β",
+        "operation": "quoted:\"\\",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 6500
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5500
+            },
+            "[\"α:β\",\"quoted:\\\"\\\\\"]": {
+              "tokens": 3,
+              "updatedAt": 6500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            },
+            "[\"α:β\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 6500
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "subject": "α",
+        "operation": "β:quoted:\"\\",
+        "lifecycle": "frame:1",
+        "elapsedSinceStartMs": 0,
+        "focused": true,
+        "now": 6500
+      },
+      "mode": "enforce",
+      "result": {
+        "allowed": true,
+        "action": "ignore",
+        "reason": "within-budget",
+        "state": {
+          "buckets": {
+            "[\"35129:publisher:app\",\"link.open\"]": {
+              "tokens": 0,
+              "updatedAt": 5500
+            },
+            "[\"α:β\",\"quoted:\\\"\\\\\"]": {
+              "tokens": 3,
+              "updatedAt": 6500
+            },
+            "[\"α\",\"β:quoted:\\\"\\\\\"]": {
+              "tokens": 3,
+              "updatedAt": 6500
+            }
+          },
+          "bursts": {
+            "[\"35129:publisher:app\",\"frame:1\"]": {
+              "count": 2,
+              "startedAt": 3000
+            },
+            "[\"α:β\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 6500
+            },
+            "[\"α\",\"frame:1\"]": {
+              "count": 1,
+              "startedAt": 6500
+            }
+          }
+        }
+      }
+    }
+  ],
+  "legacy": {
+    "persisted": "{\"napplets\":{\"denied\":{\"rateLimits\":{},\"policy\":\"deny\"},\"ask\":{\"rateLimits\":{},\"policy\":\"ask\"},\"allowed\":{\"rateLimits\":{\"relay:write\":{\"capacity\":1,\"windowMs\":5000,\"action\":\"block\"}},\"policy\":\"allow\"},\"chat\":{\"rateLimits\":{\"relay:write\":{\"capacity\":1,\"windowMs\":5000,\"action\":\"block\"}},\"globalRate\":{\"capacity\":0,\"windowMs\":5000,\"action\":\"flag\"}}},\"matchers\":[{\"id\":\"delete-spam\",\"opClass\":\"relay:write\",\"kinds\":[5],\"minSize\":600,\"focused\":true,\"maxMsSinceFocusGain\":500,\"action\":\"block\"}],\"burstGuard\":{\"windowMs\":3000,\"maxOps\":2,\"action\":\"block\"},\"defaultRate\":{\"capacity\":60,\"windowMs\":60000,\"action\":\"flag\"},\"unfocusedMultiplier\":0.5}",
+    "steps": [
+      {
+        "input": {
+          "napplet": "denied",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:denied",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "reject",
+          "action": "block",
+          "ruleId": "policy:deny",
+          "reason": "napplet denied has deny policy — always rejected",
+          "newState": {
+            "buckets": {},
+            "bursts": {}
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "ask",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:ask",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "prompt",
+          "action": "block",
+          "ruleId": "policy:ask",
+          "reason": "napplet ask has ask policy — prompting for consent",
+          "newState": {
+            "buckets": {},
+            "bursts": {}
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "chat",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:chat",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "reject",
+          "action": "block",
+          "ruleId": "matcher:delete-spam",
+          "reason": "content matcher 'delete-spam' fired",
+          "newState": {
+            "buckets": {},
+            "bursts": {
+              "frame:chat": {
+                "count": 1,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "chat",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:chat",
+          "kind": 1,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "pass",
+          "action": "ignore",
+          "ruleId": "rate:opclass",
+          "reason": "within budget (rate:opclass)",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 2,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "chat",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:chat",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "reject",
+          "action": "block",
+          "ruleId": "burst",
+          "reason": "init-burst limit exceeded",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 3,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "chat",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 3000,
+          "initKey": "frame:chat",
+          "kind": 1,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "reject",
+          "action": "block",
+          "ruleId": "rate:opclass",
+          "reason": "rate limit exceeded",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 3,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "chat",
+          "opClass": "relay:read",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 3000,
+          "initKey": "frame:chat",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "pass",
+          "action": "flag",
+          "ruleId": "rate:global",
+          "reason": "rate limit exceeded",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "chat:relay:read": {
+                "tokens": 0,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 3,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "allowed",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:allowed",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "pass",
+          "action": "ignore",
+          "ruleId": "rate:opclass",
+          "reason": "within budget (rate:opclass)",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "chat:relay:read": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "allowed:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 3,
+                "windowStart": 1000
+              },
+              "frame:allowed": {
+                "count": 1,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "allowed",
+          "opClass": "relay:write",
+          "focused": true,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:allowed",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "reject",
+          "action": "block",
+          "ruleId": "rate:opclass",
+          "reason": "rate limit exceeded",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "chat:relay:read": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "allowed:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 3,
+                "windowStart": 1000
+              },
+              "frame:allowed": {
+                "count": 2,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "napplet": "feed",
+          "opClass": "relay:write",
+          "focused": false,
+          "now": 1000,
+          "initElapsedMs": 0,
+          "initKey": "frame:feed",
+          "kind": 5,
+          "size": 600,
+          "msSinceFocusGain": 500
+        },
+        "result": {
+          "decision": "pass",
+          "action": "ignore",
+          "ruleId": "rate:default",
+          "reason": "within budget (rate:default)",
+          "newState": {
+            "buckets": {
+              "chat:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "chat:relay:read": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "allowed:relay:write": {
+                "tokens": 0,
+                "lastRefill": 1000
+              },
+              "feed:relay:write": {
+                "tokens": 29,
+                "lastRefill": 1000
+              }
+            },
+            "bursts": {
+              "frame:chat": {
+                "count": 3,
+                "windowStart": 1000
+              },
+              "frame:allowed": {
+                "count": 2,
+                "windowStart": 1000
+              },
+              "frame:feed": {
+                "count": 1,
+                "windowStart": 1000
+              }
+            }
+          }
+        }
+      }
+    ],
+    "ranges": [
+      {
+        "maxOps": 1.5,
+        "error": "Rate limits require finite budgets in range and valid actions"
+      },
+      {
+        "maxOps": -1,
+        "error": "Rate limits require finite budgets in range and valid actions"
+      }
+    ]
+  }
+}

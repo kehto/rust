@@ -1,0 +1,34 @@
+{
+  "kind": 35129,
+  "created_at": 1797952607,
+  "content": "A packing checklist for a day hike.",
+  "tags": [
+    [
+      "d",
+      "trail-kit"
+    ],
+    [
+      "title",
+      "Trail kit"
+    ],
+    [
+      "x",
+      "35307891e38097cb13dde64f9555d006d4051d22bbcf79f9d4a6071c5141fc74"
+    ],
+    [
+      "O",
+      "shell"
+    ],
+    [
+      "O",
+      "theme"
+    ],
+    [
+      "O",
+      "storage"
+    ]
+  ],
+  "pubkey": "1e273b1f20dfe6e4b46cd389f475dc2de17fcb19f041b93d4b7085159f0393bf",
+  "id": "1bfd02529f62a5c7b3ffff625a0bdddeaa252c9ebe87e5c51122a6924c122977",
+  "sig": "4bd3fcf45177310eb40ece1aa6e4f089ceb1e19fe2e6a50c9d41c5e708b59edb3f130ad9f912042ac7bc9d4b9cc0006d22b7eefb387d602a747a8e2098184f1b"
+}

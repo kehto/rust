@@ -1,0 +1,3048 @@
+{
+  "revision": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "verified": {
+    "named": {
+      "dTag": "verified",
+      "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "catalogId": "nip5d:35129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa:verified"
+    },
+    "root": {
+      "dTag": "",
+      "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "catalogId": "nip5d:15129:4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa"
+    },
+    "snapshot": {
+      "dTag": "",
+      "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955",
+      "catalogId": "nip5d:5129:18554c46656e586260a61f40950db2433a4e7c1b121848582dbcd6261f213df7"
+    }
+  },
+  "policies": [
+    {
+      "policy": "permissive",
+      "identities": [
+        {
+          "dTag": "verified",
+          "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        },
+        {
+          "dTag": "",
+          "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        }
+      ],
+      "masks": [
+        1,
+        2,
+        3,
+        512
+      ],
+      "steps": [
+        {
+          "operation": "initial",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 0,
+          "argument": 1,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 0,
+          "argument": 2,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "setQuota",
+          "index": 0,
+          "argument": 0,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "block",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "revoke",
+          "index": 0,
+          "argument": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 1,
+          "argument": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "setQuota",
+          "index": 1,
+          "argument": 8192,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "reload",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "unblock",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                true,
+                true,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "revoke",
+          "index": 0,
+          "argument": 2,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "block",
+          "index": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 1,
+          "argument": 2,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "unblock",
+          "index": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "reload",
+          "index": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                true
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                true
+              ],
+              "quota": 8192
+            }
+          ]
+        }
+      ],
+      "persisted": {
+        "defaultPolicy": "permissive",
+        "entries": {
+          "verified:5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+            "caps": 1020,
+            "blocked": false,
+            "quota": 0
+          },
+          ":5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+            "caps": 1023,
+            "blocked": false,
+            "quota": 8192
+          }
+        }
+      }
+    },
+    {
+      "policy": "restrictive",
+      "identities": [
+        {
+          "dTag": "verified",
+          "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        },
+        {
+          "dTag": "",
+          "hash": "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+        }
+      ],
+      "masks": [
+        1,
+        2,
+        3,
+        512
+      ],
+      "steps": [
+        {
+          "operation": "initial",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 0,
+          "argument": 1,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "quota": 524288
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 0,
+          "argument": 2,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "quota": 524288
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "setQuota",
+          "index": 0,
+          "argument": 0,
+          "checks": [
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "block",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "revoke",
+          "index": 0,
+          "argument": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 1,
+          "argument": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "quota": 524288
+            }
+          ]
+        },
+        {
+          "operation": "setQuota",
+          "index": 1,
+          "argument": 8192,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "reload",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "unblock",
+          "index": 0,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                true,
+                true,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "revoke",
+          "index": 0,
+          "argument": 2,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                false,
+                true,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "block",
+          "index": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "grant",
+          "index": 1,
+          "argument": 2,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "unblock",
+          "index": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        },
+        {
+          "operation": "reload",
+          "index": 1,
+          "checks": [
+            {
+              "allowed": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "quota": 0
+            },
+            {
+              "allowed": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "quota": 8192
+            }
+          ]
+        }
+      ],
+      "persisted": {
+        "defaultPolicy": "restrictive",
+        "entries": {
+          "verified:5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+            "caps": 0,
+            "blocked": false,
+            "quota": 0
+          },
+          ":5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955": {
+            "caps": 3,
+            "blocked": false,
+            "quota": 8192
+          }
+        }
+      }
+    }
+  ],
+  "replay": [
+    {
+      "operation": "reserve",
+      "now": 1,
+      "result": null
+    },
+    {
+      "operation": "reserve",
+      "now": 1,
+      "result": "duplicate: already processed"
+    },
+    {
+      "operation": "check",
+      "now": 2,
+      "result": "duplicate: already processed"
+    },
+    {
+      "operation": "release",
+      "now": 2,
+      "result": null
+    },
+    {
+      "operation": "reserve",
+      "now": 2,
+      "result": null
+    },
+    {
+      "operation": "commit",
+      "now": 3,
+      "result": null
+    },
+    {
+      "operation": "release",
+      "now": 3,
+      "result": null
+    },
+    {
+      "operation": "check",
+      "now": 3,
+      "result": "duplicate: already processed"
+    },
+    {
+      "operation": "clear",
+      "now": 4,
+      "result": null
+    },
+    {
+      "operation": "check",
+      "now": 31,
+      "result": null
+    },
+    {
+      "operation": "check",
+      "now": 32,
+      "result": "invalid: event created_at too old"
+    },
+    {
+      "operation": "clear",
+      "now": 32,
+      "result": null
+    },
+    {
+      "operation": "reserve",
+      "now": 31,
+      "result": null
+    },
+    {
+      "operation": "reserve",
+      "now": 32,
+      "result": "invalid: event created_at too old"
+    },
+    {
+      "operation": "release",
+      "now": 33,
+      "result": null
+    },
+    {
+      "operation": "check",
+      "now": 33,
+      "result": "invalid: event created_at too old"
+    }
+  ],
+  "relay": {
+    "filters": [
+      [
+        {},
+        true
+      ],
+      [
+        {
+          "kinds": []
+        },
+        false
+      ],
+      [
+        {
+          "kinds": [
+            35129
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "kinds": [
+            1,
+            7
+          ]
+        },
+        false
+      ],
+      [
+        {
+          "authors": [
+            "4f355bd"
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "authors": []
+        },
+        false
+      ],
+      [
+        {
+          "ids": [
+            "9be67a26abecc9c7102cbed84e5ac0818fabd30bbf5057e3ab24de0d3a7a91b5"
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "ids": [
+            "f",
+            "9be67a26"
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "since": 1
+        },
+        true
+      ],
+      [
+        {
+          "since": 2
+        },
+        false
+      ],
+      [
+        {
+          "until": 1
+        },
+        true
+      ],
+      [
+        {
+          "until": 0
+        },
+        false
+      ],
+      [
+        {
+          "#d": [
+            "verified"
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "#d": []
+        },
+        false
+      ],
+      [
+        {
+          "#R": [
+            "relay"
+          ],
+          "#O": [
+            "theme"
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "#z": [
+            "feed"
+          ],
+          "#R": [
+            "theme"
+          ]
+        },
+        false
+      ],
+      [
+        {
+          "#d": [
+            "unknown",
+            "verified"
+          ],
+          "limit": 1
+        },
+        true
+      ],
+      [
+        {
+          "#i": [
+            "napplet:feed/open"
+          ],
+          "authors": [
+            "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa"
+          ],
+          "kinds": [
+            35129
+          ]
+        },
+        true
+      ]
+    ],
+    "groups": [
+      [
+        [],
+        true
+      ],
+      [
+        [
+          1,
+          2
+        ],
+        true
+      ],
+      [
+        [
+          6,
+          8,
+          12
+        ],
+        true
+      ],
+      [
+        [
+          1,
+          3,
+          5
+        ],
+        false
+      ],
+      [
+        [
+          9,
+          11
+        ],
+        false
+      ],
+      [
+        [
+          14,
+          15,
+          16
+        ],
+        true
+      ]
+    ],
+    "sidecars": [
+      [
+        null,
+        null
+      ],
+      [
+        {},
+        null
+      ],
+      [
+        {
+          "relayHints": []
+        },
+        null
+      ],
+      [
+        {
+          "resources": []
+        },
+        null
+      ],
+      [
+        {
+          "relayHints": [
+            "wss://a.example",
+            "wss://a.example",
+            "",
+            "wss://b.example",
+            "wss://a.example"
+          ]
+        },
+        {
+          "relayHints": [
+            "wss://a.example",
+            "wss://b.example"
+          ]
+        }
+      ],
+      [
+        {
+          "relayHints": [
+            "",
+            "",
+            ""
+          ]
+        },
+        null
+      ]
+    ],
+    "hints": [
+      [
+        [],
+        null
+      ],
+      [
+        [
+          "wss://a.example"
+        ],
+        {
+          "relayHints": [
+            "wss://a.example"
+          ]
+        }
+      ],
+      [
+        [
+          "wss://b.example",
+          "wss://a.example",
+          "wss://b.example"
+        ],
+        {
+          "relayHints": [
+            "wss://b.example",
+            "wss://a.example"
+          ]
+        }
+      ],
+      [
+        [
+          "",
+          "wss://a.example",
+          ""
+        ],
+        {
+          "relayHints": [
+            "wss://a.example"
+          ]
+        }
+      ]
+    ],
+    "carriers": [
+      [
+        {},
+        null
+      ],
+      [
+        {
+          "result": {}
+        },
+        null
+      ],
+      [
+        {
+          "result": {
+            "event": {
+              "kind": 35129,
+              "created_at": 1,
+              "content": "<b>Plain text description</b>",
+              "tags": [
+                [
+                  "d",
+                  "verified"
+                ],
+                [
+                  "x",
+                  "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+                ],
+                [
+                  "R",
+                  "relay"
+                ],
+                [
+                  "O",
+                  "theme"
+                ],
+                [
+                  "i",
+                  "napplet:feed/open",
+                  "filters"
+                ],
+                [
+                  "z",
+                  "feed"
+                ],
+                [
+                  "server",
+                  "https://blossom.example.com"
+                ]
+              ],
+              "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+              "id": "9be67a26abecc9c7102cbed84e5ac0818fabd30bbf5057e3ab24de0d3a7a91b5",
+              "sig": "6f000c2098a9b643f876dbb91813f80dc8188f84ba405b04a4d918e7ce1c8fdd57b15773ff98b018a092b0626f90d3ad2cf4931d5bcc544ebc6b9d12db4c5e9f"
+            },
+            "sidecar": {
+              "relayHints": [
+                "wss://a.example",
+                "wss://a.example",
+                "wss://b.example"
+              ]
+            }
+          }
+        },
+        {
+          "event": {
+            "kind": 35129,
+            "created_at": 1,
+            "content": "<b>Plain text description</b>",
+            "tags": [
+              [
+                "d",
+                "verified"
+              ],
+              [
+                "x",
+                "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+              ],
+              [
+                "R",
+                "relay"
+              ],
+              [
+                "O",
+                "theme"
+              ],
+              [
+                "i",
+                "napplet:feed/open",
+                "filters"
+              ],
+              [
+                "z",
+                "feed"
+              ],
+              [
+                "server",
+                "https://blossom.example.com"
+              ]
+            ],
+            "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+            "id": "9be67a26abecc9c7102cbed84e5ac0818fabd30bbf5057e3ab24de0d3a7a91b5",
+            "sig": "6f000c2098a9b643f876dbb91813f80dc8188f84ba405b04a4d918e7ce1c8fdd57b15773ff98b018a092b0626f90d3ad2cf4931d5bcc544ebc6b9d12db4c5e9f"
+          },
+          "sidecar": {
+            "relayHints": [
+              "wss://a.example",
+              "wss://b.example"
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "result": {
+            "event": {
+              "kind": 35129,
+              "created_at": 1,
+              "content": "<b>Plain text description</b>",
+              "tags": [
+                [
+                  "d",
+                  "verified"
+                ],
+                [
+                  "x",
+                  "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+                ],
+                [
+                  "R",
+                  "relay"
+                ],
+                [
+                  "O",
+                  "theme"
+                ],
+                [
+                  "i",
+                  "napplet:feed/open",
+                  "filters"
+                ],
+                [
+                  "z",
+                  "feed"
+                ],
+                [
+                  "server",
+                  "https://blossom.example.com"
+                ]
+              ],
+              "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+              "id": "9be67a26abecc9c7102cbed84e5ac0818fabd30bbf5057e3ab24de0d3a7a91b5",
+              "sig": "6f000c2098a9b643f876dbb91813f80dc8188f84ba405b04a4d918e7ce1c8fdd57b15773ff98b018a092b0626f90d3ad2cf4931d5bcc544ebc6b9d12db4c5e9f"
+            }
+          },
+          "relay": "wss://b.example"
+        },
+        {
+          "event": {
+            "kind": 35129,
+            "created_at": 1,
+            "content": "<b>Plain text description</b>",
+            "tags": [
+              [
+                "d",
+                "verified"
+              ],
+              [
+                "x",
+                "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+              ],
+              [
+                "R",
+                "relay"
+              ],
+              [
+                "O",
+                "theme"
+              ],
+              [
+                "i",
+                "napplet:feed/open",
+                "filters"
+              ],
+              [
+                "z",
+                "feed"
+              ],
+              [
+                "server",
+                "https://blossom.example.com"
+              ]
+            ],
+            "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+            "id": "9be67a26abecc9c7102cbed84e5ac0818fabd30bbf5057e3ab24de0d3a7a91b5",
+            "sig": "6f000c2098a9b643f876dbb91813f80dc8188f84ba405b04a4d918e7ce1c8fdd57b15773ff98b018a092b0626f90d3ad2cf4931d5bcc544ebc6b9d12db4c5e9f"
+          }
+        }
+      ]
+    ],
+    "failures": [
+      [
+        "too many relays",
+        "too many relays"
+      ],
+      [
+        "invalid relay destination",
+        "invalid relay destination"
+      ],
+      [
+        "relay gone",
+        "relay service unavailable"
+      ],
+      [
+        "",
+        "relay service unavailable"
+      ],
+      [
+        "approval busy",
+        "relay service unavailable"
+      ]
+    ]
+  },
+  "registry": [
+    {
+      "register": "first",
+      "artifact": "named",
+      "named": "first",
+      "root": null,
+      "latest": "first",
+      "entries": [
+        {
+          "windowId": "first",
+          "pubkey": "",
+          "instance": "guid-first",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "register": "copy",
+      "artifact": "named",
+      "named": null,
+      "root": null,
+      "latest": "copy",
+      "entries": [
+        {
+          "windowId": "first",
+          "pubkey": "",
+          "instance": "guid-first",
+          "instanceByKey": null
+        },
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "unregister": "first",
+      "named": "copy",
+      "root": null,
+      "latest": "copy",
+      "entries": [
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "register": "root",
+      "artifact": "root",
+      "named": "copy",
+      "root": "root",
+      "latest": "root",
+      "entries": [
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        },
+        {
+          "windowId": "root",
+          "pubkey": "",
+          "instance": "guid-root",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "unregister": "missing",
+      "named": "copy",
+      "root": "root",
+      "latest": "root",
+      "entries": [
+        {
+          "windowId": "copy",
+          "pubkey": "",
+          "instance": "guid-copy",
+          "instanceByKey": null
+        },
+        {
+          "windowId": "root",
+          "pubkey": "",
+          "instance": "guid-root",
+          "instanceByKey": null
+        }
+      ]
+    },
+    {
+      "clear": true,
+      "named": null,
+      "root": null,
+      "latest": null,
+      "entries": []
+    }
+  ],
+  "planners": {
+    "message": {
+      "type": "relay.subscribe",
+      "id": "open",
+      "subId": "live",
+      "filters": [
+        {
+          "kinds": [
+            1
+          ]
+        }
+      ],
+      "relay": "wss://relay.example.org"
+    },
+    "relay": {
+      "planning": true,
+      "plan": {
+        "operation": "subscribe",
+        "relayUrls": [],
+        "localOnly": true
+      }
+    },
+    "theme": {
+      "planning": false,
+      "plan": null
+    }
+  },
+  "realm": {
+    "defaults": {
+      "nestedContextLock": true,
+      "resourceHintLock": true
+    },
+    "documents": [
+      {
+        "html": "<article>Notes</article>",
+        "frame": false,
+        "hint": false
+      },
+      {
+        "html": "<iframe srcdoc=\"nested\"></iframe>",
+        "frame": true,
+        "hint": false
+      },
+      {
+        "html": "<link rel=\"preconnect\" href=\"https://example.org/\">",
+        "frame": false,
+        "hint": true
+      },
+      {
+        "html": "<link rel=\"dns-prefetch\" href=\"//example.org\"><object></object>",
+        "frame": true,
+        "hint": true
+      }
+    ]
+  },
+  "host": [
+    {
+      "register": "main",
+      "artifact": "named",
+      "domains": [
+        "relay",
+        "theme",
+        "storage",
+        "identity",
+        "config",
+        "notify"
+      ]
+    },
+    {
+      "register": "view",
+      "artifact": "named",
+      "domains": [
+        "relay",
+        "storage"
+      ]
+    },
+    {
+      "register": "root",
+      "artifact": "root",
+      "domains": [
+        "relay",
+        "storage"
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "theme.get",
+        "id": "early"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "theme.get.result",
+            "id": "early",
+            "theme": {
+              "colors": {
+                "background": "#0a0a0a",
+                "text": "#e0e0e0",
+                "primary": "#7aa2f7"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "view",
+      "message": {
+        "type": "theme.get",
+        "id": "hidden"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "absent",
+      "message": {
+        "type": "theme.get",
+        "id": "absent"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "theme.changed",
+        "theme": {}
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "theme.unknown",
+        "id": "unknown"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get.result",
+        "id": "forged",
+        "value": "ignored"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get",
+        "id": "first",
+        "key": "name"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.get.result",
+            "id": "first",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.set",
+        "id": "shared",
+        "key": "name",
+        "value": "Kehto 🦀"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.set.result",
+            "id": "shared",
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "view",
+      "message": {
+        "type": "storage.get",
+        "id": "also-shared",
+        "key": "name",
+        "scope": "shared"
+      },
+      "sent": [
+        {
+          "windowId": "view",
+          "message": {
+            "type": "storage.get.result",
+            "id": "also-shared",
+            "value": "Kehto 🦀"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "root",
+      "message": {
+        "type": "storage.get",
+        "id": "different",
+        "key": "name"
+      },
+      "sent": [
+        {
+          "windowId": "root",
+          "message": {
+            "type": "storage.get.result",
+            "id": "different",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.set",
+        "id": "private",
+        "key": "name",
+        "value": "local",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.set.result",
+            "id": "private",
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get",
+        "id": "own",
+        "key": "name",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.get.result",
+            "id": "own",
+            "value": "local"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "view",
+      "message": {
+        "type": "storage.get",
+        "id": "isolated",
+        "key": "name",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "view",
+          "message": {
+            "type": "storage.get.result",
+            "id": "isolated",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.keys",
+        "id": "keys"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.keys.result",
+            "id": "keys",
+            "keys": [
+              "name"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.keys",
+        "id": "instance-keys",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.keys.result",
+            "id": "instance-keys",
+            "keys": [
+              "name"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.keys",
+        "id": "bad",
+        "scope": "account"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.keys.result",
+            "id": "bad",
+            "error": "invalid scope: account (expected \"shared\" or \"instance\")"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.remove",
+        "id": "remove",
+        "key": "name"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.remove.result",
+            "id": "remove",
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "view",
+      "message": {
+        "type": "storage.get",
+        "id": "gone",
+        "key": "name"
+      },
+      "sent": [
+        {
+          "windowId": "view",
+          "message": {
+            "type": "storage.get.result",
+            "id": "gone",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get",
+        "id": "still-local",
+        "key": "name",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.get.result",
+            "id": "still-local",
+            "value": "local"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "config.registerSchema",
+        "id": "schema",
+        "version": 1,
+        "schema": {
+          "type": "object",
+          "properties": {
+            "compact": {
+              "type": "boolean",
+              "default": false
+            },
+            "title": {
+              "type": "string",
+              "default": "Paper"
+            }
+          }
+        }
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "config.registerSchema.result",
+            "id": "schema",
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "config.get",
+        "id": "get"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "config.values",
+            "id": "get",
+            "values": {
+              "compact": false,
+              "title": "Paper"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "config.subscribe"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "config.values",
+            "values": {
+              "compact": false,
+              "title": "Paper"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "config.unsubscribe"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "config.get",
+        "id": "after-unsubscribe"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "config.values",
+            "id": "after-unsubscribe",
+            "values": {
+              "compact": false,
+              "title": "Paper"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "notify.permission.request",
+        "id": "ask"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "notify.permission.result",
+            "id": "ask",
+            "granted": false
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "notify.badge",
+        "count": 2
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "notify.dismiss",
+        "notificationId": "none"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.changed",
+        "pubkey": ""
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getList",
+        "id": "list",
+        "listType": "people"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getList.result",
+            "id": "list",
+            "entries": []
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getPublicKey",
+        "id": "getPublicKey"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getPublicKey.result",
+            "id": "getPublicKey",
+            "pubkey": ""
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getRelays",
+        "id": "getRelays"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getRelays.result",
+            "id": "getRelays",
+            "relays": {}
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getProfile",
+        "id": "getProfile"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getProfile.result",
+            "id": "getProfile",
+            "profile": null
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getFollows",
+        "id": "getFollows"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getFollows.result",
+            "id": "getFollows",
+            "pubkeys": []
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getZaps",
+        "id": "getZaps"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getZaps.result",
+            "id": "getZaps",
+            "zaps": []
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getMutes",
+        "id": "getMutes"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getMutes.result",
+            "id": "getMutes",
+            "pubkeys": []
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getBlocked",
+        "id": "getBlocked"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getBlocked.result",
+            "id": "getBlocked",
+            "pubkeys": []
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "identity.getBadges",
+        "id": "getBadges"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "identity.getBadges.result",
+            "id": "getBadges",
+            "badges": []
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": [
+        "REQ",
+        "not-an-envelope"
+      ],
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {},
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": null,
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": 42
+      },
+      "sent": []
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage"
+      },
+      "sent": []
+    },
+    {
+      "operation": "revoke",
+      "capability": "state:read"
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get",
+        "id": "revoke",
+        "key": "name",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.get.result",
+            "id": "revoke",
+            "error": "denied: state:read"
+          }
+        }
+      ]
+    },
+    {
+      "operation": "grant",
+      "capability": "state:read"
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get",
+        "id": "grant",
+        "key": "name",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.get.result",
+            "id": "grant",
+            "value": "local"
+          }
+        }
+      ]
+    },
+    {
+      "unregister": "main"
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.keys",
+        "id": "retired"
+      },
+      "sent": []
+    },
+    {
+      "register": "main",
+      "artifact": "named",
+      "domains": [
+        "relay",
+        "theme",
+        "storage",
+        "identity",
+        "config",
+        "notify"
+      ]
+    },
+    {
+      "windowId": "main",
+      "message": {
+        "type": "storage.get",
+        "id": "reopened",
+        "key": "name",
+        "scope": "instance"
+      },
+      "sent": [
+        {
+          "windowId": "main",
+          "message": {
+            "type": "storage.get.result",
+            "id": "reopened",
+            "value": "local"
+          }
+        }
+      ]
+    }
+  ],
+  "storageScope": [
+    {
+      "register": "snapshot",
+      "artifact": "snapshot",
+      "domains": [
+        "relay",
+        "storage"
+      ]
+    },
+    {
+      "windowId": "root",
+      "message": {
+        "type": "storage.set",
+        "id": "root-set",
+        "key": "mode",
+        "value": "root"
+      },
+      "sent": [
+        {
+          "windowId": "root",
+          "message": {
+            "type": "storage.set.result",
+            "id": "root-set",
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "snapshot",
+      "message": {
+        "type": "storage.get",
+        "id": "snapshot-read",
+        "key": "mode"
+      },
+      "sent": [
+        {
+          "windowId": "snapshot",
+          "message": {
+            "type": "storage.get.result",
+            "id": "snapshot-read",
+            "value": "root"
+          }
+        }
+      ]
+    }
+  ],
+  "shortcuts": [
+    {
+      "register": "editor",
+      "artifact": "named",
+      "domains": [
+        "keys"
+      ]
+    },
+    {
+      "register": "reader",
+      "artifact": "root",
+      "domains": [
+        "keys"
+      ]
+    },
+    {
+      "windowId": "editor",
+      "message": {
+        "type": "keys.registerAction",
+        "id": "first",
+        "action": {
+          "id": "editor.save",
+          "label": "Save",
+          "defaultKey": "Ctrl+S"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "editor",
+          "message": {
+            "type": "keys.registerAction.result",
+            "id": "first",
+            "actionId": "editor.save",
+            "binding": "Ctrl+S"
+          }
+        },
+        {
+          "windowId": "editor",
+          "message": {
+            "type": "keys.bindings",
+            "bindings": [
+              {
+                "actionId": "editor.save",
+                "key": "Ctrl+S"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "keys.registerAction",
+        "id": "collision",
+        "action": {
+          "id": "reader.save",
+          "label": "Save",
+          "defaultKey": "control+s"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.registerAction.result",
+            "id": "collision",
+            "actionId": "reader.save",
+            "binding": "Ctrl+S"
+          }
+        },
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.bindings",
+            "bindings": [
+              {
+                "actionId": "reader.save",
+                "key": "Ctrl+S"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "unregister": "editor"
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "keys.registerAction",
+        "id": "released",
+        "action": {
+          "id": "reader.save",
+          "label": "Save",
+          "defaultKey": "Ctrl+S"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.registerAction.result",
+            "id": "released",
+            "actionId": "reader.save",
+            "binding": "Ctrl+S"
+          }
+        },
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "keys.bindings",
+            "bindings": [
+              {
+                "actionId": "reader.save",
+                "key": "Ctrl+S"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "social": [
+    {
+      "register": "writer",
+      "artifact": "named",
+      "domains": [
+        "common",
+        "count",
+        "dm",
+        "identity",
+        "lists",
+        "relay"
+      ]
+    },
+    {
+      "register": "reader",
+      "artifact": "root",
+      "domains": [
+        "common",
+        "count",
+        "dm",
+        "identity",
+        "lists",
+        "relay"
+      ]
+    },
+    {
+      "register": "hidden",
+      "artifact": "snapshot",
+      "domains": [
+        "identity"
+      ]
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "common.encodeNip19",
+        "id": "encode",
+        "input": {
+          "type": "npub",
+          "hex": "096aa828e4fa80d037bd0760e7c52b347faadec362ce04a0d6dd5957a324b067"
+        }
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "common.encodeNip19.result",
+            "id": "encode",
+            "ok": true,
+            "value": "npub1p942s28yl2qdqdaaqasw03ftx3l64hkrvt8qfgxkm4v40geykpnsfp8e06",
+            "nip19Type": "npub"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "common.follow",
+        "id": "follow",
+        "pubkeys": [
+          "npub1p942s28yl2qdqdaaqasw03ftx3l64hkrvt8qfgxkm4v40geykpnsfp8e06"
+        ]
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "common.follow.result",
+            "id": "follow",
+            "ok": true,
+            "eventId": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+            "event": {
+              "id": "68f476fc06481a39684341d6cc05a7190aa564266f1d9dd788d87331d20e225a",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "created_at": 1767225600,
+              "kind": 3,
+              "tags": [
+                [
+                  "p",
+                  "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                  "wss://relay-b.example.net",
+                  "bob"
+                ],
+                [
+                  "p",
+                  "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                  "wss://relay-c.example.com",
+                  "carol"
+                ],
+                [
+                  "p",
+                  "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+                  "wss://relay-a.example.org",
+                  "dave"
+                ],
+                [
+                  "p",
+                  "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+                  "wss://discovery.example.org",
+                  "erin"
+                ],
+                [
+                  "p",
+                  "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+                  "wss://relay-b.example.net",
+                  "frank"
+                ],
+                [
+                  "p",
+                  "096aa828e4fa80d037bd0760e7c52b347faadec362ce04a0d6dd5957a324b067"
+                ]
+              ],
+              "content": "",
+              "sig": "00fc93f0d1f0336894c362572f74d1fe0f7b597c717dbab587eac9cd65cf4fe7a3b51eef6f66d7046ccff0b453ad50bb45f4a7d824f3833ddd71d3d99defc270"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "identity.getFollows",
+        "id": "follows"
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "identity.getFollows.result",
+            "id": "follows",
+            "pubkeys": [
+              "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+              "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+              "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+              "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+              "096aa828e4fa80d037bd0760e7c52b347faadec362ce04a0d6dd5957a324b067"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "lists.add",
+        "id": "mute",
+        "list": {
+          "kind": 10000
+        },
+        "items": [
+          {
+            "itemType": "pubkey",
+            "value": "096aa828e4fa80d037bd0760e7c52b347faadec362ce04a0d6dd5957a324b067"
+          }
+        ]
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "lists.add.result",
+            "id": "mute",
+            "ok": true,
+            "eventId": "0519c9407cc781a2d4dba484cfe6b49b439ad1f01636e4fb7180f96d9903bc59",
+            "event": {
+              "id": "0519c9407cc781a2d4dba484cfe6b49b439ad1f01636e4fb7180f96d9903bc59",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "created_at": 1767225600,
+              "kind": 10000,
+              "tags": [
+                [
+                  "p",
+                  "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958"
+                ],
+                [
+                  "t",
+                  "airdrop"
+                ],
+                [
+                  "word",
+                  "giveaway"
+                ],
+                [
+                  "p",
+                  "096aa828e4fa80d037bd0760e7c52b347faadec362ce04a0d6dd5957a324b067"
+                ]
+              ],
+              "content": "",
+              "sig": "49b0d84c8070a5b0fd33c08ba218893db313f9f63f8a7d60e8980b2b4a97d1efb084eae81d5f830555cc93a549450fe77fdc0a78f2cb0455b232a988e0f697dd"
+            },
+            "added": 1,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "identity.getMutes",
+        "id": "mutes"
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "identity.getMutes.result",
+            "id": "mutes",
+            "pubkeys": [
+              "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958",
+              "096aa828e4fa80d037bd0760e7c52b347faadec362ce04a0d6dd5957a324b067"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "count.query",
+        "id": "before",
+        "filters": [
+          {
+            "kinds": [
+              7
+            ]
+          }
+        ]
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "count.query.result",
+            "id": "before",
+            "ok": true,
+            "count": 0,
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://relay-b.example.net"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "common.react",
+        "id": "react",
+        "targetEventId": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+        "reaction": "+"
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "common.react.result",
+            "id": "react",
+            "ok": true,
+            "eventId": "5cdcff29ca7c5c46de273af86912cae1d8fcd955e0b44b0351500de99318b850",
+            "event": {
+              "id": "5cdcff29ca7c5c46de273af86912cae1d8fcd955e0b44b0351500de99318b850",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "created_at": 1767225600,
+              "kind": 7,
+              "tags": [
+                [
+                  "e",
+                  "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+                  "wss://relay-a.example.org"
+                ],
+                [
+                  "p",
+                  "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+                ],
+                [
+                  "k",
+                  "1"
+                ]
+              ],
+              "content": "+",
+              "sig": "20749fbcce6d9882e0d51a431dcd30936692dbe09ead30e3470adc4a232ae34bdf5c8a2b8191bce50b1392e8f18eb512a816337625979453f746b6c637b2141c"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "count.query",
+        "id": "after",
+        "filters": [
+          {
+            "kinds": [
+              7
+            ]
+          }
+        ]
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "count.query.result",
+            "id": "after",
+            "ok": true,
+            "count": 1,
+            "relays": [
+              "wss://relay-a.example.org",
+              "wss://relay-b.example.net"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "dm.subscribe",
+        "id": "writer"
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "dm.subscribe.result",
+            "id": "writer",
+            "subscriptionId": "live-a08ff49b"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "reader",
+      "message": {
+        "type": "dm.subscribe",
+        "id": "reader"
+      },
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "dm.subscribe.result",
+            "id": "reader",
+            "subscriptionId": "live-6f772632"
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "hidden",
+      "message": {
+        "type": "dm.subscribe",
+        "id": "hidden"
+      },
+      "sent": []
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "dm.send",
+        "id": "send",
+        "recipients": [
+          "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        ],
+        "content": "hello"
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "dm.send.result",
+            "id": "send",
+            "ok": true,
+            "message": {
+              "id": "msg-716c43069c43a8c3",
+              "conversationId": "conv-bob",
+              "senderPubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "createdAt": 1767225600,
+              "content": "hello",
+              "status": "sent"
+            }
+          }
+        },
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-a08ff49b",
+            "message": {
+              "id": "msg-716c43069c43a8c3",
+              "conversationId": "conv-bob",
+              "senderPubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "createdAt": 1767225600,
+              "content": "hello",
+              "status": "sent"
+            }
+          }
+        },
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-6f772632",
+            "message": {
+              "id": "msg-716c43069c43a8c3",
+              "conversationId": "conv-bob",
+              "senderPubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+              "createdAt": 1767225600,
+              "content": "hello",
+              "status": "sent"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "receive": "bob",
+      "content": "both",
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-a08ff49b",
+            "message": {
+              "id": "309216a49d6a20bcb201f520d42c389f",
+              "conversationId": "conv-bob",
+              "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "createdAt": 1767225600,
+              "content": "both",
+              "status": "received"
+            }
+          }
+        },
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-6f772632",
+            "message": {
+              "id": "309216a49d6a20bcb201f520d42c389f",
+              "conversationId": "conv-bob",
+              "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "createdAt": 1767225600,
+              "content": "both",
+              "status": "received"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "operation": "revoke",
+      "capability": "dm:read"
+    },
+    {
+      "receive": "bob",
+      "content": "one",
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-6f772632",
+            "message": {
+              "id": "99f5a43eb4bb0064db0c2a9c83f2449f",
+              "conversationId": "conv-bob",
+              "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "createdAt": 1767225600,
+              "content": "one",
+              "status": "received"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "operation": "grant",
+      "capability": "dm:read"
+    },
+    {
+      "receive": "bob",
+      "content": "still one",
+      "sent": [
+        {
+          "windowId": "reader",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-6f772632",
+            "message": {
+              "id": "13f71ac5f069730954944f1c32339e51",
+              "conversationId": "conv-bob",
+              "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "createdAt": 1767225600,
+              "content": "still one",
+              "status": "received"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "windowId": "writer",
+      "message": {
+        "type": "dm.subscribe",
+        "id": "again"
+      },
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "dm.subscribe.result",
+            "id": "again",
+            "subscriptionId": "live-b7cf3c25"
+          }
+        }
+      ]
+    },
+    {
+      "unregister": "reader"
+    },
+    {
+      "register": "reader",
+      "artifact": "root",
+      "domains": [
+        "common",
+        "count",
+        "dm",
+        "identity",
+        "lists",
+        "relay"
+      ]
+    },
+    {
+      "receive": "bob",
+      "content": "only the new subscription",
+      "sent": [
+        {
+          "windowId": "writer",
+          "message": {
+            "type": "dm.message",
+            "subscriptionId": "live-b7cf3c25",
+            "message": {
+              "id": "ceb6a93443e6445b05e20302970d6618",
+              "conversationId": "conv-bob",
+              "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+              "createdAt": 1767225600,
+              "content": "only the new subscription",
+              "status": "received"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5387 @@
+[
+  {
+    "domain": "serial",
+    "options": {},
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {},
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m0",
+              "error": "open failed"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            },
+            "filters": [
+              {
+                "bluetoothServiceClassId": 3
+              }
+            ]
+          },
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m1",
+              "error": "port unavailable"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            },
+            "filters": [
+              {
+                "usbVendorId": 9025,
+                "usbProductId": 1
+              }
+            ]
+          },
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m2",
+              "error": "port unavailable"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            },
+            "label": "controller",
+            "filters": [
+              {
+                "usbVendorId": 4292
+              }
+            ]
+          },
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m3",
+              "session": {
+                "id": "serial-1",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 4292,
+                  "usbProductId": 60000,
+                  "displayName": "CP2102 USB to UART Bridge"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [
+            256
+          ],
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m4",
+              "error": "invalid data"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [
+            -1
+          ],
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m5",
+              "error": "invalid data"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [
+            1.5
+          ],
+          "id": "m6"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m6",
+              "error": "invalid data"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": "text",
+          "id": "m7"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m7",
+              "error": "invalid data"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [],
+          "id": "m8"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m8"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [
+            0,
+            97,
+            122,
+            255
+          ],
+          "id": "m9"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m9"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "data",
+                "sessionId": "serial-1",
+                "data": [
+                  0,
+                  65,
+                  90,
+                  255
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "receive",
+        "args": [
+          "serial-1",
+          [
+            79,
+            75
+          ]
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "data",
+                "sessionId": "serial-1",
+                "data": [
+                  79,
+                  75
+                ]
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.close",
+          "sessionId": "serial-1",
+          "reason": "done",
+          "id": "m11"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.close.result",
+              "id": "m11"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-1",
+                "reason": "done"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.close",
+          "sessionId": "serial-1",
+          "id": "m12"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.close.result",
+              "id": "m12"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [
+            1
+          ],
+          "id": "m13"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m13",
+              "error": "session not found"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m14"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m14",
+              "session": {
+                "id": "serial-2",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "disconnect",
+        "args": [
+          "serial-2"
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-2",
+                "reason": "device disconnected"
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "disconnect",
+        "args": [
+          "serial-2"
+        ],
+        "sent": [],
+        "result": false
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m17"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m17",
+              "session": {
+                "id": "serial-3",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onCapabilityRevoked",
+        "args": [
+          "w1",
+          null
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-3",
+                "reason": "permission denied"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "w1"
+        ],
+        "sent": []
+      }
+    ],
+    "state": {
+      "ports": [
+        {
+          "usbVendorId": 9025,
+          "usbProductId": 67,
+          "displayName": "Arduino Uno"
+        },
+        {
+          "usbVendorId": 4292,
+          "usbProductId": 60000,
+          "displayName": "CP2102 USB to UART Bridge"
+        }
+      ],
+      "sessions": {},
+      "nextSession": 4
+    }
+  },
+  {
+    "domain": "serial",
+    "options": {},
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m0",
+              "session": {
+                "id": "serial-1",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m1",
+              "session": {
+                "id": "serial-2",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m2",
+              "session": {
+                "id": "serial-3",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m3",
+              "session": {
+                "id": "serial-4",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m4",
+              "session": {
+                "id": "serial-5",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m5",
+              "session": {
+                "id": "serial-6",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m6"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m6",
+              "session": {
+                "id": "serial-7",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m7"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m7",
+              "session": {
+                "id": "serial-8",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m8"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m8",
+              "session": {
+                "id": "serial-9",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m9"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m9",
+              "session": {
+                "id": "serial-10",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onCapabilityRevoked",
+        "args": [
+          "w1",
+          null
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-1",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-2",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-3",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-4",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-5",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-6",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-7",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-8",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-9",
+                "reason": "permission denied"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-10",
+                "reason": "permission denied"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "state": {
+      "ports": [
+        {
+          "usbVendorId": 9025,
+          "usbProductId": 67,
+          "displayName": "Arduino Uno"
+        },
+        {
+          "usbVendorId": 4292,
+          "usbProductId": 60000,
+          "displayName": "CP2102 USB to UART Bridge"
+        }
+      ],
+      "sessions": {
+        "serial-1": {
+          "id": "serial-1",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-2": {
+          "id": "serial-2",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-3": {
+          "id": "serial-3",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-4": {
+          "id": "serial-4",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-5": {
+          "id": "serial-5",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-6": {
+          "id": "serial-6",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-7": {
+          "id": "serial-7",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-8": {
+          "id": "serial-8",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-9": {
+          "id": "serial-9",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        },
+        "serial-10": {
+          "id": "serial-10",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": []
+        }
+      },
+      "nextSession": 11
+    }
+  },
+  {
+    "domain": "serial",
+    "options": {
+      "echo": false
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.open",
+          "request": {
+            "options": {
+              "baudRate": 115200
+            }
+          },
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.open.result",
+              "id": "m0",
+              "session": {
+                "id": "serial-1",
+                "state": "open",
+                "info": {
+                  "usbVendorId": 9025,
+                  "usbProductId": 67,
+                  "displayName": "Arduino Uno"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.write",
+          "sessionId": "serial-1",
+          "data": [
+            97
+          ],
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.write.result",
+              "id": "m1"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "serial.close",
+          "sessionId": "serial-1",
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.close.result",
+              "id": "m2"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "serial.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "serial-1"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "state": {
+      "ports": [
+        {
+          "usbVendorId": 9025,
+          "usbProductId": 67,
+          "displayName": "Arduino Uno"
+        },
+        {
+          "usbVendorId": 4292,
+          "usbProductId": 60000,
+          "displayName": "CP2102 USB to UART Bridge"
+        }
+      ],
+      "sessions": {
+        "serial-1": {
+          "id": "serial-1",
+          "windowId": "w1",
+          "state": "closed",
+          "port": {
+            "usbVendorId": 9025,
+            "usbProductId": 67,
+            "displayName": "Arduino Uno"
+          },
+          "options": {
+            "baudRate": 115200
+          },
+          "writes": [
+            [
+              97
+            ]
+          ]
+        }
+      },
+      "nextSession": 2
+    }
+  },
+  {
+    "domain": "ble",
+    "options": {},
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {},
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m0",
+              "error": "open failed"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {
+            "filters": [
+              {
+                "services": [
+                  6159
+                ],
+                "namePrefix": "Kehto"
+              }
+            ],
+            "acceptAllDevices": true
+          },
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m1",
+              "error": "open failed"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {
+            "filters": [
+              {
+                "namePrefix": "Other"
+              }
+            ]
+          },
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m2",
+              "error": "device unavailable"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {
+            "filters": [
+              {
+                "services": [
+                  6159
+                ],
+                "namePrefix": "Kehto"
+              }
+            ],
+            "exclusionFilters": [
+              {
+                "name": "Kehto Sensor Tag"
+              }
+            ]
+          },
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m3",
+              "error": "device unavailable"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {
+            "filters": [
+              {
+                "manufacturerData": [
+                  {}
+                ]
+              }
+            ]
+          },
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m4",
+              "error": "device unavailable"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {
+            "filters": [
+              {
+                "services": [
+                  6159
+                ],
+                "namePrefix": "Kehto"
+              }
+            ],
+            "label": "sensor"
+          },
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m5",
+              "session": {
+                "id": "ble-1",
+                "state": "open",
+                "device": {
+                  "id": "ble-device-61513b01346fc917",
+                  "name": "Kehto Sensor Tag",
+                  "services": [
+                    "0000180f-0000-1000-8000-00805f9b34fb",
+                    "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.services",
+          "sessionId": "ble-1",
+          "id": "m6"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.services.result",
+              "id": "m6",
+              "services": [
+                {
+                  "uuid": "0000180f-0000-1000-8000-00805f9b34fb",
+                  "characteristics": [
+                    {
+                      "uuid": "00002a19-0000-1000-8000-00805f9b34fb",
+                      "properties": {
+                        "read": true,
+                        "notify": true
+                      }
+                    }
+                  ]
+                },
+                {
+                  "uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+                  "characteristics": [
+                    {
+                      "uuid": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+                      "properties": {
+                        "write": true,
+                        "writeWithoutResponse": true
+                      }
+                    },
+                    {
+                      "uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+                      "properties": {
+                        "notify": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "battery_service",
+            "characteristic": 10777
+          },
+          "id": "m7"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m7",
+              "data": [
+                87
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+            "descriptor": "client_characteristic_configuration"
+          },
+          "id": "m8"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m8",
+              "data": [
+                0,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "id": "m9"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m9",
+              "error": "operation not supported"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "heart_rate",
+            "characteristic": 10777
+          },
+          "id": "m10"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m10",
+              "error": "service not found"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "battery_service",
+            "characteristic": 10807
+          },
+          "id": "m11"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m11",
+              "error": "characteristic not found"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "battery_service",
+            "characteristic": 10777,
+            "descriptor": 10497
+          },
+          "id": "m12"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m12",
+              "error": "descriptor not found"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.subscribe",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "id": "m13"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.subscribe.result",
+              "id": "m13",
+              "error": "operation not supported"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.subscribe",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+            "descriptor": "client_characteristic_configuration"
+          },
+          "id": "m14"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.subscribe.result",
+              "id": "m14",
+              "error": "operation not supported"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.subscribe",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "id": "m15"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.subscribe.result",
+              "id": "m15"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.subscribe",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "id": "m16"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.subscribe.result",
+              "id": "m16"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.read",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+            "descriptor": "client_characteristic_configuration"
+          },
+          "id": "m17"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.read.result",
+              "id": "m17",
+              "data": [
+                1,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.write",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "data": [
+            256
+          ],
+          "id": "m18"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.write.result",
+              "id": "m18",
+              "error": "invalid data"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.write",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+            "descriptor": "client_characteristic_configuration"
+          },
+          "data": [
+            1,
+            2
+          ],
+          "id": "m19"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.write.result",
+              "id": "m19",
+              "error": "operation not supported"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.write",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "battery_service",
+            "characteristic": 10777
+          },
+          "data": [
+            1,
+            2
+          ],
+          "id": "m20"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.write.result",
+              "id": "m20",
+              "error": "operation not supported"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.write",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "data": [
+            1,
+            2
+          ],
+          "id": "m21"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.write.result",
+              "id": "m21"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "notification",
+                "sessionId": "ble-1",
+                "target": {
+                  "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+                  "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+                },
+                "data": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.write",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "data": [
+            104,
+            105
+          ],
+          "options": {
+            "response": "with-response"
+          },
+          "id": "m22"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.write.result",
+              "id": "m22"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "notification",
+                "sessionId": "ble-1",
+                "target": {
+                  "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+                  "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+                },
+                "data": [
+                  104,
+                  105
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.write",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "data": [
+            104,
+            105
+          ],
+          "options": {
+            "response": "without-response"
+          },
+          "id": "m23"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.write.result",
+              "id": "m23"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "notification",
+                "sessionId": "ble-1",
+                "target": {
+                  "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+                  "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+                },
+                "data": [
+                  104,
+                  105
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "notify",
+        "args": [
+          "ble-1",
+          {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          [
+            10
+          ]
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "notification",
+                "sessionId": "ble-1",
+                "target": {
+                  "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+                  "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+                },
+                "data": [
+                  10
+                ]
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "notify",
+        "args": [
+          "ble-1",
+          "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+          [
+            9
+          ]
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "notification",
+                "sessionId": "ble-1",
+                "target": {
+                  "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+                  "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+                },
+                "data": [
+                  9
+                ]
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "notify",
+        "args": [
+          "ble-1",
+          "absent",
+          [
+            9
+          ]
+        ],
+        "sent": [],
+        "result": false
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.unsubscribe",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "id": "m27"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.unsubscribe.result",
+              "id": "m27"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.unsubscribe",
+          "sessionId": "ble-1",
+          "target": {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          "id": "m28"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.unsubscribe.result",
+              "id": "m28"
+            }
+          }
+        ]
+      },
+      {
+        "method": "notify",
+        "args": [
+          "ble-1",
+          {
+            "service": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristic": "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+          },
+          [
+            10
+          ]
+        ],
+        "sent": [],
+        "result": false
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.close",
+          "sessionId": "ble-1",
+          "reason": "done",
+          "id": "m30"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.close.result",
+              "id": "m30"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "ble-1",
+                "reason": "done"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.close",
+          "sessionId": "ble-1",
+          "id": "m31"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.close.result",
+              "id": "m31"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "ble.open",
+          "request": {
+            "acceptAllDevices": true
+          },
+          "id": "m32"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.open.result",
+              "id": "m32",
+              "session": {
+                "id": "ble-2",
+                "state": "open",
+                "device": {
+                  "id": "ble-device-61513b01346fc917",
+                  "name": "Kehto Sensor Tag",
+                  "services": [
+                    "0000180f-0000-1000-8000-00805f9b34fb",
+                    "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "disconnect",
+        "args": [
+          "ble-2",
+          "device left"
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "ble.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "ble-2",
+                "reason": "device left"
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "disconnect",
+        "args": [
+          "ble-2"
+        ],
+        "sent": [],
+        "result": false
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "w1"
+        ],
+        "sent": []
+      }
+    ],
+    "state": {
+      "device": {
+        "id": "ble-device-61513b01346fc917",
+        "name": "Kehto Sensor Tag",
+        "services": [
+          {
+            "uuid": "0000180f-0000-1000-8000-00805f9b34fb",
+            "characteristics": [
+              {
+                "uuid": "00002a19-0000-1000-8000-00805f9b34fb",
+                "properties": {
+                  "read": true,
+                  "notify": true
+                },
+                "value": [
+                  87
+                ]
+              }
+            ]
+          },
+          {
+            "uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+            "characteristics": [
+              {
+                "uuid": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+                "properties": {
+                  "write": true,
+                  "writeWithoutResponse": true
+                },
+                "value": []
+              },
+              {
+                "uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+                "properties": {
+                  "notify": true
+                },
+                "value": []
+              }
+            ]
+          }
+        ]
+      },
+      "sessions": {},
+      "nextSession": 3
+    }
+  },
+  {
+    "domain": "display",
+    "options": {
+      "maxBatchPixels": 2,
+      "denied": [
+        "b"
+      ],
+      "unavailable": [
+        "c"
+      ],
+      "displays": [
+        {
+          "id": "a",
+          "width": 2,
+          "height": 2,
+          "type": "lcd"
+        },
+        {
+          "id": "b",
+          "width": 2,
+          "height": 2,
+          "type": "lcd"
+        },
+        {
+          "id": "c",
+          "width": 2,
+          "height": 2,
+          "type": "lcd"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.list",
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.list.result",
+              "id": "m0",
+              "displays": [
+                {
+                  "id": "a",
+                  "width": 2,
+                  "height": 2,
+                  "type": "lcd"
+                },
+                {
+                  "id": "b",
+                  "width": 2,
+                  "height": 2,
+                  "type": "lcd"
+                },
+                {
+                  "id": "c",
+                  "width": 2,
+                  "height": 2,
+                  "type": "lcd"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m1"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "b",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m2",
+              "error": "denied"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "c",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m3",
+              "error": "unavailable"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "missing",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m4",
+              "error": "not-found"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [],
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m5",
+              "error": "invalid-pixel"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m6"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m6",
+              "error": "too-large"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m7"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m7",
+              "error": "invalid-pixel"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": -1,
+              "y": 1,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m8"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m8",
+              "error": "invalid-pixel"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 2,
+              "bytes": [
+                12,
+                34,
+                56
+              ]
+            }
+          ],
+          "id": "m9"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m9",
+              "error": "invalid-pixel"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                1,
+                2
+              ]
+            }
+          ],
+          "id": "m10"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m10",
+              "error": "invalid-pixel"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "display.push",
+          "displayId": "a",
+          "pixels": [
+            {
+              "x": 1,
+              "y": 1,
+              "bytes": [
+                1,
+                256,
+                2
+              ]
+            }
+          ],
+          "id": "m11"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "display.push.result",
+              "id": "m11",
+              "error": "invalid-pixel"
+            }
+          }
+        ]
+      },
+      {
+        "method": "pixelAt",
+        "args": [
+          "a",
+          1,
+          1
+        ],
+        "sent": [],
+        "result": [
+          12,
+          34,
+          56
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "w1"
+        ],
+        "sent": []
+      }
+    ],
+    "state": {
+      "displays": [
+        {
+          "id": "a",
+          "width": 2,
+          "height": 2,
+          "type": "lcd"
+        },
+        {
+          "id": "b",
+          "width": 2,
+          "height": 2,
+          "type": "lcd"
+        },
+        {
+          "id": "c",
+          "width": 2,
+          "height": 2,
+          "type": "lcd"
+        }
+      ],
+      "framebuffers": {
+        "a": "AAAAAAAAAAAADCI4",
+        "b": "AAAAAAAAAAAAAAAA",
+        "c": "AAAAAAAAAAAAAAAA"
+      },
+      "batches": {
+        "a": 1
+      }
+    }
+  },
+  {
+    "domain": "gamepad",
+    "options": {
+      "pads": [
+        {
+          "index": 0,
+          "id": "stick",
+          "mapping": "standard",
+          "connected": true,
+          "timestamp": 0,
+          "axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "buttons": [
+            {
+              "value": 0,
+              "touched": false,
+              "pressed": false
+            }
+          ]
+        },
+        null
+      ],
+      "autoplay": true,
+      "tickMs": 16
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "gamepad.subscribe",
+          "id": "ignored"
+        },
+        "sent": []
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 0,
+                  "axes": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "touched": false,
+                      "pressed": false
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w2",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 0,
+                  "axes": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "pressed": false,
+                      "touched": false
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "press",
+        "args": [
+          "w1",
+          0,
+          0
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600000,
+                  "axes": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 1,
+                      "touched": true,
+                      "pressed": true
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "press",
+        "args": [
+          "w1",
+          0,
+          0
+        ],
+        "sent": []
+      },
+      {
+        "method": "setAxes",
+        "args": [
+          "w1",
+          0,
+          [
+            0.5,
+            -2,
+            0,
+            0
+          ]
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600000,
+                  "axes": [
+                    0.5,
+                    -1,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 1,
+                      "touched": true,
+                      "pressed": true
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "release",
+        "args": [
+          "w1",
+          0,
+          0
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600000,
+                  "axes": [
+                    0.5,
+                    -1,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "touched": false,
+                      "pressed": false
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          "w2"
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 0,
+                  "axes": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "pressed": false,
+                      "touched": false
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600000,
+                  "axes": [
+                    0.5,
+                    -1,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "touched": false,
+                      "pressed": false
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "press",
+        "args": [
+          "w2",
+          0,
+          0,
+          0.4
+        ],
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600000,
+                  "axes": [
+                    0.5,
+                    -1,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0.4,
+                      "touched": true,
+                      "pressed": true
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "ms": 32,
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600016,
+                  "axes": [
+                    0,
+                    0.05,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0.4,
+                      "touched": true,
+                      "pressed": true
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                {
+                  "index": 0,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600032,
+                  "axes": [
+                    0,
+                    0.05,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0.4,
+                      "touched": true,
+                      "pressed": true
+                    }
+                  ]
+                },
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "disconnect",
+        "args": [
+          0
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": [
+                null,
+                null
+              ]
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                null,
+                null
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "method": "connect",
+        "args": [
+          {
+            "index": 2,
+            "id": "stick",
+            "mapping": "standard",
+            "connected": true,
+            "timestamp": 0,
+            "axes": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "buttons": [
+              {
+                "value": 0,
+                "touched": false,
+                "pressed": false
+              }
+            ]
+          }
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": [
+                null,
+                null,
+                {
+                  "index": 2,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 0,
+                  "axes": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "pressed": false,
+                      "touched": false
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": [
+                null,
+                null,
+                {
+                  "index": 2,
+                  "id": "stick",
+                  "mapping": "standard",
+                  "connected": true,
+                  "timestamp": 1767225600032,
+                  "axes": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "buttons": [
+                    {
+                      "value": 0,
+                      "touched": false,
+                      "pressed": false
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "gamepad.unsubscribe"
+        },
+        "sent": []
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "w2"
+        ],
+        "sent": []
+      },
+      {
+        "ms": 16,
+        "sent": []
+      }
+    ],
+    "state": {
+      "pads": [
+        null,
+        null,
+        {
+          "index": 2,
+          "id": "stick",
+          "mapping": "standard",
+          "connected": true,
+          "timestamp": 1767225600032,
+          "axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "buttons": [
+            {
+              "value": 0,
+              "touched": false,
+              "pressed": false
+            }
+          ]
+        }
+      ],
+      "available": true,
+      "focusedWindow": null,
+      "subscribers": {},
+      "ticks": 2
+    }
+  },
+  {
+    "domain": "gamepad",
+    "options": {
+      "pads": []
+    },
+    "steps": [
+      {
+        "win": "z",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "z",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": []
+            }
+          }
+        ]
+      },
+      {
+        "win": "a",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": []
+            }
+          }
+        ]
+      },
+      {
+        "win": "z",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "z",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": []
+            }
+          }
+        ]
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          "a"
+        ],
+        "sent": [
+          {
+            "windowId": "z",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": []
+            }
+          },
+          {
+            "windowId": "a",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": []
+            }
+          }
+        ]
+      },
+      {
+        "win": "z",
+        "message": {
+          "type": "gamepad.unsubscribe"
+        },
+        "sent": []
+      },
+      {
+        "win": "z",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "z",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": []
+            }
+          }
+        ]
+      },
+      {
+        "method": "setFocus",
+        "args": [
+          "z"
+        ],
+        "sent": [
+          {
+            "windowId": "a",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": false,
+              "pads": []
+            }
+          },
+          {
+            "windowId": "z",
+            "message": {
+              "type": "gamepad.state",
+              "available": true,
+              "focused": true,
+              "pads": []
+            }
+          }
+        ]
+      }
+    ],
+    "state": {
+      "pads": [],
+      "available": true,
+      "focusedWindow": "z",
+      "subscribers": {
+        "a": {
+          "type": "gamepad.state",
+          "available": true,
+          "focused": false,
+          "pads": []
+        },
+        "z": {
+          "type": "gamepad.state",
+          "available": true,
+          "focused": true,
+          "pads": []
+        }
+      },
+      "ticks": 0
+    }
+  },
+  {
+    "domain": "gamepad",
+    "options": {
+      "unavailable": "blocked"
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "gamepad.subscribe"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "gamepad.state",
+              "available": false,
+              "reason": "blocked",
+              "focused": false,
+              "pads": []
+            }
+          }
+        ]
+      }
+    ],
+    "state": {
+      "pads": [
+        {
+          "index": 0,
+          "id": "Example Wireless Controller (Vendor: 0000 Product: 0001)",
+          "mapping": "standard",
+          "connected": true,
+          "timestamp": 0,
+          "axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "buttons": [
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "id": "Example Arcade Stick (Vendor: 0000 Product: 0002)",
+          "mapping": "standard",
+          "connected": true,
+          "timestamp": 0,
+          "axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "buttons": [
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            },
+            {
+              "value": 0,
+              "pressed": false,
+              "touched": false
+            }
+          ]
+        }
+      ],
+      "available": false,
+      "reason": "blocked",
+      "focusedWindow": "w1",
+      "subscribers": {
+        "w1": {
+          "type": "gamepad.state",
+          "available": false,
+          "reason": "blocked",
+          "focused": false,
+          "pads": []
+        }
+      },
+      "ticks": 0
+    }
+  },
+  {
+    "domain": "webrtc",
+    "options": {
+      "maxPayloadBytes": 10
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": null,
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m0",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "other"
+            }
+          },
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m1",
+              "error": "unsupported scope"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "channel": 4
+          },
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m2",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "ordered": 0
+          },
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m3",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "maxRetransmits": -1
+          },
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m4",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab",
+              "peers": [
+                4
+              ]
+            }
+          },
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m5",
+              "error": "unsupported scope"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            }
+          },
+          "id": "m6"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m6",
+              "session": {
+                "id": "sess-a08ff49b",
+                "scope": {
+                  "type": "room",
+                  "room": "lab"
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 10
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "payload": 1,
+          "id": "m7"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m7",
+              "error": "session not open"
+            }
+          }
+        ]
+      },
+      {
+        "ms": 5,
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-a08ff49b",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7",
+                "state": "joined"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "payload": "ééééé",
+          "id": "m9"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m9",
+              "error": "payload too large"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "id": "m10"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m10",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "payload": null,
+          "id": "m11"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m11"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.sendBytes",
+          "sessionId": "sess-a08ff49b",
+          "bytes": "AAEC/x==",
+          "id": "m12"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.sendBytes.result",
+              "id": "m12",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.sendBytes",
+          "sessionId": "sess-a08ff49b",
+          "bytes": "AAEC/w==",
+          "id": "m13"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.sendBytes.result",
+              "id": "m13"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.sendBytes",
+          "sessionId": "sess-a08ff49b",
+          "bytes": "AAECAwQFBgcICQo=",
+          "id": "m14"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.sendBytes.result",
+              "id": "m14",
+              "error": "payload too large"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.sendBytes",
+          "sessionId": "sess-a08ff49b",
+          "bytes": "",
+          "id": "m15"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.sendBytes.result",
+              "id": "m15"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.sendBytes",
+          "sessionId": "sess-a08ff49b",
+          "bytes": 2,
+          "id": "m16"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.sendBytes.result",
+              "id": "m16",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "ms": 5,
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "message",
+                "sessionId": "sess-a08ff49b",
+                "from": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7",
+                "payload": null
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "bytes",
+                "sessionId": "sess-a08ff49b",
+                "from": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7",
+                "bytes": "AAEC/w=="
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "bytes",
+                "sessionId": "sess-a08ff49b",
+                "from": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7",
+                "bytes": ""
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w2",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "payload": 3,
+          "id": "m18"
+        },
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m18",
+              "error": "session not found"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "payload": 3,
+          "id": "m19"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m19"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.close",
+          "sessionId": "sess-a08ff49b",
+          "reason": false,
+          "id": "m20"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.close.result",
+              "id": "m20",
+              "error": "invalid request"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.close",
+          "sessionId": "sess-a08ff49b",
+          "id": "m21"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.close.result",
+              "id": "m21"
+            }
+          }
+        ]
+      },
+      {
+        "ms": 5,
+        "sent": []
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.close",
+          "sessionId": "sess-a08ff49b",
+          "id": "m23"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.close.result",
+              "id": "m23",
+              "error": "session not found"
+            }
+          }
+        ]
+      }
+    ],
+    "state": {
+      "identities": {
+        "w1": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+      },
+      "sessions": {
+        "sess-a08ff49b": {
+          "session": {
+            "id": "sess-a08ff49b",
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "channel": "data",
+            "state": "closed",
+            "ordered": true,
+            "maxPayloadBytes": 10
+          },
+          "windowId": "w1",
+          "identity": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "peers": [
+            "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7"
+          ],
+          "partners": [],
+          "loopback": true
+        }
+      },
+      "signals": [
+        {
+          "kind": "offer",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-a08ff49b",
+          "from": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "0ffe46d52ac3fee3520b63d007db79bdf2536d85ce11ce2d9c40b11f4ec154c7"
+        }
+      ]
+    }
+  },
+  {
+    "domain": "webrtc",
+    "options": {
+      "autoAnswer": false
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "direct",
+              "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+            },
+            "channel": "chat",
+            "protocol": "chat:live"
+          },
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m0",
+              "session": {
+                "id": "sess-a08ff49b",
+                "scope": {
+                  "type": "direct",
+                  "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+                },
+                "channel": "chat",
+                "protocol": "chat:live",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "peerAnswer",
+        "args": [
+          "sess-a08ff49b"
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-a08ff49b",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "joined"
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "peerAnswer",
+        "args": [
+          "sess-a08ff49b"
+        ],
+        "sent": [],
+        "result": false
+      },
+      {
+        "method": "peerMessage",
+        "args": [
+          "sess-a08ff49b",
+          {
+            "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+          }
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "message",
+                "sessionId": "sess-a08ff49b",
+                "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "payload": {
+                  "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+                }
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "peerBytes",
+        "args": [
+          "sess-a08ff49b",
+          "AQ=="
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "bytes",
+                "sessionId": "sess-a08ff49b",
+                "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "bytes": "AQ=="
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "peerLeave",
+        "args": [
+          "sess-a08ff49b"
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "left"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "sess-a08ff49b",
+                "reason": "peer disconnected"
+              }
+            }
+          }
+        ],
+        "result": true
+      },
+      {
+        "method": "peerLeave",
+        "args": [
+          "sess-a08ff49b"
+        ],
+        "sent": [],
+        "result": false
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            }
+          },
+          "id": "m7"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m7",
+              "session": {
+                "id": "sess-6f772632",
+                "scope": {
+                  "type": "room",
+                  "room": "lab"
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onCapabilityRevoked",
+        "args": [
+          "w1",
+          "webrtc"
+        ],
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "sess-6f772632",
+                "reason": "policy denied"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "peerAnswer",
+        "args": [
+          "sess-6f772632"
+        ],
+        "sent": [],
+        "result": false
+      }
+    ],
+    "state": {
+      "identities": {
+        "w1": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+      },
+      "sessions": {
+        "sess-a08ff49b": {
+          "session": {
+            "id": "sess-a08ff49b",
+            "scope": {
+              "type": "direct",
+              "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+            },
+            "channel": "chat",
+            "protocol": "chat:live",
+            "state": "closed",
+            "ordered": true,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w1",
+          "identity": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "peers": [],
+          "partners": [],
+          "loopback": true
+        },
+        "sess-6f772632": {
+          "session": {
+            "id": "sess-6f772632",
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "channel": "data",
+            "state": "closed",
+            "ordered": true,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w1",
+          "identity": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "peers": [],
+          "partners": [],
+          "loopback": false
+        }
+      },
+      "signals": [
+        {
+          "kind": "offer",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-a08ff49b",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        }
+      ]
+    }
+  },
+  {
+    "domain": "webrtc",
+    "options": {},
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "direct",
+              "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+            },
+            "channel": "chat",
+            "protocol": "chat:live"
+          },
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m0",
+              "session": {
+                "id": "sess-a08ff49b",
+                "scope": {
+                  "type": "direct",
+                  "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+                },
+                "channel": "chat",
+                "protocol": "chat:live",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w2",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "direct",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+            },
+            "channel": "chat",
+            "protocol": "chat:live"
+          },
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m1",
+              "session": {
+                "id": "sess-6f772632",
+                "scope": {
+                  "type": "direct",
+                  "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+                },
+                "channel": "chat",
+                "protocol": "chat:live",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-a08ff49b",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "joined"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-6f772632",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-6f772632",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "joined"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "ms": 5,
+        "sent": []
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-a08ff49b",
+          "payload": {
+            "from": "spoof"
+          },
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m3"
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "message",
+                "sessionId": "sess-6f772632",
+                "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "payload": {
+                  "from": "spoof"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.sendBytes",
+          "sessionId": "sess-a08ff49b",
+          "bytes": "AAEC/w==",
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.sendBytes.result",
+              "id": "m4"
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "bytes",
+                "sessionId": "sess-6f772632",
+                "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "bytes": "AAEC/w=="
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.close",
+          "sessionId": "sess-a08ff49b",
+          "reason": "done",
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-6f772632",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "left"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "closed",
+                "sessionId": "sess-6f772632",
+                "reason": "peer disconnected"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.close.result",
+              "id": "m5"
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "w1"
+        ],
+        "sent": []
+      }
+    ],
+    "state": {
+      "identities": {
+        "w2": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+      },
+      "sessions": {
+        "sess-6f772632": {
+          "session": {
+            "id": "sess-6f772632",
+            "scope": {
+              "type": "direct",
+              "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+            },
+            "channel": "chat",
+            "protocol": "chat:live",
+            "state": "closed",
+            "ordered": true,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w2",
+          "identity": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "peers": [],
+          "partners": [],
+          "loopback": false
+        }
+      },
+      "signals": [
+        {
+          "kind": "offer",
+          "sessionId": "sess-6f772632",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-6f772632",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        }
+      ]
+    }
+  },
+  {
+    "domain": "webrtc",
+    "options": {
+      "autoAnswer": false
+    },
+    "steps": [
+      {
+        "win": "w1",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            }
+          },
+          "id": "m0"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m0",
+              "session": {
+                "id": "sess-a08ff49b",
+                "scope": {
+                  "type": "room",
+                  "room": "lab"
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w2",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "ordered": false,
+            "maxRetransmits": 0
+          },
+          "id": "m1"
+        },
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m1",
+              "session": {
+                "id": "sess-6f772632",
+                "scope": {
+                  "type": "room",
+                  "room": "lab"
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": false,
+                "maxRetransmits": 0,
+                "maxPayloadBytes": 65536
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w2",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            }
+          },
+          "id": "m2"
+        },
+        "sent": [
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m2",
+              "session": {
+                "id": "sess-716c4306",
+                "scope": {
+                  "type": "room",
+                  "room": "lab"
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-a08ff49b",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "joined"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-716c4306",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-716c4306",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "joined"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w3",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            }
+          },
+          "id": "m3"
+        },
+        "sent": [
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m3",
+              "session": {
+                "id": "sess-9c43a8c3",
+                "scope": {
+                  "type": "room",
+                  "room": "lab"
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                "state": "joined"
+              }
+            }
+          },
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-9c43a8c3",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-9c43a8c3",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "joined"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-716c4306",
+                "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                "state": "joined"
+              }
+            }
+          },
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-9c43a8c3",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "joined"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w3",
+        "message": {
+          "type": "webrtc.send",
+          "sessionId": "sess-9c43a8c3",
+          "payload": "all",
+          "id": "m4"
+        },
+        "sent": [
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.send.result",
+              "id": "m4"
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "message",
+                "sessionId": "sess-a08ff49b",
+                "from": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                "payload": "all"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "message",
+                "sessionId": "sess-716c4306",
+                "from": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+                "payload": "all"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "win": "w2",
+        "message": {
+          "type": "webrtc.close",
+          "sessionId": "sess-716c4306",
+          "id": "m5"
+        },
+        "sent": [
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "left"
+              }
+            }
+          },
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-9c43a8c3",
+                "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+                "state": "left"
+              }
+            }
+          },
+          {
+            "windowId": "w2",
+            "message": {
+              "type": "webrtc.close.result",
+              "id": "m5"
+            }
+          }
+        ]
+      },
+      {
+        "win": "w4",
+        "message": {
+          "type": "webrtc.open",
+          "request": {
+            "scope": {
+              "type": "room",
+              "room": "lab",
+              "peers": [
+                "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+              ]
+            }
+          },
+          "id": "m6"
+        },
+        "sent": [
+          {
+            "windowId": "w4",
+            "message": {
+              "type": "webrtc.open.result",
+              "id": "m6",
+              "session": {
+                "id": "sess-b7cf3c25",
+                "scope": {
+                  "type": "room",
+                  "room": "lab",
+                  "peers": [
+                    "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+                  ]
+                },
+                "channel": "data",
+                "state": "connecting",
+                "ordered": true,
+                "maxPayloadBytes": 65536
+              }
+            }
+          },
+          {
+            "windowId": "w1",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-a08ff49b",
+                "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+                "state": "joined"
+              }
+            }
+          },
+          {
+            "windowId": "w4",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "state",
+                "sessionId": "sess-b7cf3c25",
+                "state": "open"
+              }
+            }
+          },
+          {
+            "windowId": "w4",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-b7cf3c25",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "joined"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "method": "onWindowDestroyed",
+        "args": [
+          "w1"
+        ],
+        "sent": [
+          {
+            "windowId": "w3",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-9c43a8c3",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "left"
+              }
+            }
+          },
+          {
+            "windowId": "w4",
+            "message": {
+              "type": "webrtc.event",
+              "event": {
+                "type": "peer",
+                "sessionId": "sess-b7cf3c25",
+                "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+                "state": "left"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "state": {
+      "identities": {
+        "w2": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "w3": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "w4": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9"
+      },
+      "sessions": {
+        "sess-6f772632": {
+          "session": {
+            "id": "sess-6f772632",
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "channel": "data",
+            "state": "connecting",
+            "ordered": false,
+            "maxRetransmits": 0,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w2",
+          "identity": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "peers": [],
+          "partners": [],
+          "loopback": false
+        },
+        "sess-716c4306": {
+          "session": {
+            "id": "sess-716c4306",
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "channel": "data",
+            "state": "closed",
+            "ordered": true,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w2",
+          "identity": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "peers": [
+            "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2"
+          ],
+          "partners": [],
+          "loopback": false
+        },
+        "sess-9c43a8c3": {
+          "session": {
+            "id": "sess-9c43a8c3",
+            "scope": {
+              "type": "room",
+              "room": "lab"
+            },
+            "channel": "data",
+            "state": "open",
+            "ordered": true,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w3",
+          "identity": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+          "peers": [],
+          "partners": [],
+          "loopback": false
+        },
+        "sess-b7cf3c25": {
+          "session": {
+            "id": "sess-b7cf3c25",
+            "scope": {
+              "type": "room",
+              "room": "lab",
+              "peers": [
+                "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+              ]
+            },
+            "channel": "data",
+            "state": "open",
+            "ordered": true,
+            "maxPayloadBytes": 65536
+          },
+          "windowId": "w4",
+          "identity": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+          "peers": [],
+          "partners": [],
+          "loopback": false
+        }
+      },
+      "signals": [
+        {
+          "kind": "offer",
+          "sessionId": "sess-716c4306",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-716c4306",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        },
+        {
+          "kind": "offer",
+          "sessionId": "sess-9c43a8c3",
+          "from": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-9c43a8c3",
+          "from": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2"
+        },
+        {
+          "kind": "offer",
+          "sessionId": "sess-9c43a8c3",
+          "from": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-716c4306",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-9c43a8c3",
+          "from": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+          "to": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-716c4306",
+          "from": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "to": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2"
+        },
+        {
+          "kind": "offer",
+          "sessionId": "sess-b7cf3c25",
+          "from": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "answer",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-b7cf3c25",
+          "from": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+          "to": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe"
+        },
+        {
+          "kind": "ice",
+          "sessionId": "sess-a08ff49b",
+          "from": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "to": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9"
+        }
+      ]
+    }
+  }
+]

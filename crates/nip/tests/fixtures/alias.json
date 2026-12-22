@@ -1,0 +1,24 @@
+{
+  "kind": 35129,
+  "created_at": 1,
+  "content": "",
+  "tags": [
+    [
+      "d",
+      "alias"
+    ],
+    [
+      "path",
+      "/",
+      "5034d6ae05afeb2b0055e4dceb69de76c5a96af7b5b82c0d3017e5b14a459955"
+    ],
+    [
+      "x",
+      "76d1efeaccc7d6598926a869efd8e3cccc8c1fef9e7f1f33aed49eb259fd2784",
+      "aggregate"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "d71f150ac8daf4cd442191ee3d473bc5c9f885fa06500ce4ca6d6e3c8fe935a7",
+  "sig": "7cc22dad6610d28d37ea70b70ba78cde248dee17e5e3fb4a3666de0b18933db67331625a7f196a9a9f01bd2e7fd2be774a9a38731654acd4cb4f9a2535a28958"
+}

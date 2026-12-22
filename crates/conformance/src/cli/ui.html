@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kehto conformance</title>
+<style nonce="__TOKEN__">
+:root { color-scheme:light; --ink:#142c2b; --paper:#f8f8f3; --sub:#506461; --line:#d5dfd9; --active:#11564c; --fault:#9e271f }
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+header { background:#113e38; color:#f8f8f3; padding:2.2rem max(5%,(100vw - 1200px)/2) 2.8rem }
+h1 { margin:.6rem 0 1.6rem; font-size:clamp(2rem,4vw,3.8rem); line-height:1.04; letter-spacing:-.05em; font-weight:650 }
+main { width:min(90%,1200px); margin:1.75rem auto 4rem }
+form, nav, .brand, .actions, .summary { display:flex; align-items:center; flex-wrap:wrap; gap:.9rem }
+form { align-items:flex-end }
+.brand { justify-content:space-between; color:#cff2d8; font:600 1rem ui-monospace,monospace }
+.brand span { display:flex; align-items:center; gap:.6rem }
+.brand svg { width:1.5rem; height:1.5rem }
+label { display:grid; gap:.3rem; font-size:.88rem }
+label.domains { flex:1; min-width:min(100%,14rem) }
+button, input, select { font:inherit; border:1px solid var(--line); padding:.58rem .85rem; border-radius:.35rem; background:white; color:var(--ink); min-height:2.8rem }
+button { cursor:pointer; font-weight:600 }
+button:hover, button[aria-pressed=true] { border-color:var(--active); color:var(--active); background:#e2f5e6 }
+button:disabled { opacity:.65; cursor:progress }
+#launch { color:#133d34; background:#b9f1a2; border-color:#b9f1a2; min-width:8rem }
+#status { font-size:1.2rem; max-width:76ch; margin:.4rem 0 1.5rem }
+.summary { gap:1.4rem; margin-bottom:1.7rem }
+.summary span { display:grid; font-size:.8rem; color:var(--sub) }
+.summary b { color:var(--ink); font-size:1.8rem; font-variant-numeric:tabular-nums }
+.summary button { margin-left:auto }
+nav { padding:1rem 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line) }
+.actions { margin:1rem 0; justify-content:space-between }
+.actions input { flex:1; min-width:12rem }
+details { border-bottom:1px solid var(--line) }
+summary { display:grid; cursor:pointer; align-items:baseline; gap:.8rem; grid-template-columns:6rem minmax(0, .8fr) minmax(0,1.3fr); padding:1rem 0 }
+summary:hover { background:#eff2ed }
+summary::marker { content:"" }
+summary b { font-size:.78rem; text-transform:uppercase; letter-spacing:.03em }
+summary code { overflow-wrap:anywhere; font-size:.9rem }
+summary span { color:var(--sub); font-size:.93rem }
+.pass { color:#126144 }
+.fail, .fail b { color:var(--fault) }
+.skip { color:var(--sub) }
+.spec-gap { color:#88511d }
+pre { background:#e9f0ea; padding:1rem; border-radius:.3rem; white-space:pre-wrap; overflow-wrap:anywhere; font: .88rem/1.6 ui-monospace,monospace }
+p.note { font-size:.92rem; color:var(--sub) }
+[hidden] { display:none !important }
+@media (max-width:680px) { summary { grid-template-columns:5.5rem 1fr } summary span { grid-column:1 / -1 } .summary button { margin:0 } nav { gap:.45rem } button { font-size:.91rem } }
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4v24M26 4 9 16l17 12" stroke="currentColor" fill="none" stroke-width="5"/></svg>kehto</span><span>__TARGET__</span></div>
+<h1>Conformance</h1>
+<form id="options">
+<label>Profile<select id="profile"><option value="full">Full</option><option value="minimal">Minimal</option></select></label>
+<label class="domains">Domains<input id="domains" placeholder="All advertised domains" autocomplete="off"></label>
+<button id="launch">Run checks</button>
+</form>
+</header>
+<main>
+<p id="status" role="status">Starting both shell variants…</p>
+<section id="report" hidden>
+<div class="summary" id="totals"></div>
+<nav aria-label="Report views">
+<button data-view="checks" aria-pressed="true">Checks</button>
+<button data-view="coverage" aria-pressed="false">Operations</button>
+<button data-view="transcript" aria-pressed="false">Transcript</button>
+</nav>
+<div class="actions">
+<input id="search" type="search" aria-label="Filter results" placeholder="Filter results">
+<select id="variant" aria-label="Shell variant"><option value="">Both variants</option><option>shell-present</option><option>shell-absent</option></select>
+<select id="outcome" aria-label="Check status"><option value="">All statuses</option><option>fail</option><option>spec-gap</option><option>pass</option><option>skip</option></select>
+</div>
+<p class="note" id="count"></p>
+<div id="items"></div>
+</section>
+</main>
+<script type="module" nonce="__TOKEN__">
+const element = id => document.getElementById(id)
+const node = (tag, text) => {
+  const part = document.createElement(tag)
+  part.textContent = text
+  return part
+}
+const query = new URLSearchParams(location.search)
+element('profile').value = query.get('profile') === 'minimal' ? 'minimal' : 'full'
+element('domains').value = query.getAll('domain').join(', ')
+let run
+let view = 'checks'
+let pending = false
+
+function rows() {
+  if (view === 'coverage') return run.variants.flatMap(variant => variant.coverage.flatMap(domain =>
+    domain.operations.map(op => ({
+      variant: variant.id, status: op.status, title: op.type,
+      description: op.coverage + ' · ' + op.cases.length + ' cases', raw: op
+    }))))
+  if (view === 'transcript') return run.transcript.map(entry => ({
+    variant: entry.variant, status: '#' + entry.seq,
+    title: entry.envelope?.type ?? 'Malformed input', description: entry.direction + ' · ' + entry.endpoint, raw: entry
+  }))
+  return run.checks.map(check => ({
+    variant: check.variant, status: check.status, title: check.id,
+    description: check.detail, raw: check
+  }))
+}
+
+function render() {
+  if (!run) return
+  const filter = element('search').value.toLowerCase()
+  const variant = element('variant').value
+  const outcome = view === 'transcript' ? '' : element('outcome').value
+  element('outcome').hidden = view === 'transcript'
+  const all = rows()
+  const items = all.filter(item => (!outcome || item.status === outcome)
+    && item.variant.endsWith(variant)
+    && (!filter || JSON.stringify(item).toLowerCase().includes(filter)))
+  const list = document.createDocumentFragment()
+  for (const item of items) {
+    const details = document.createElement('details')
+    const summary = document.createElement('summary')
+    const badge = node('b', item.status)
+    badge.className = item.status
+    summary.append(badge, node('code', item.title), node('span', item.description))
+    details.append(summary, node('p', item.variant))
+    details.addEventListener('toggle', () => {
+      if (details.open && !details.querySelector('pre')) details.append(node('pre', JSON.stringify(item.raw, null, 2)))
+    })
+    list.append(details)
+  }
+  element('items').replaceChildren(list)
+  element('count').textContent = items.length + ' of ' + all.length + ' results. Expand a row for its evidence.'
+}
+
+function download() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(run, null, 2)], { type: 'application/json' }))
+  const anchor = node('a', 'Download')
+  anchor.href = url
+  anchor.download = 'kehto-' + run.profile + '.json'
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function summary() {
+  element('status').textContent = run.statement
+  const data = run.summary
+  const totals = element('totals')
+  totals.replaceChildren()
+  for (const [label, value] of [['Passed', data.pass], ['Failed', data.fail], ['Skipped', data.skip], ['Spec gaps', data.specGap], ['Duration', run.durationMs + ' ms']]) {
+    const part = node('span', label)
+    part.prepend(node('b', value))
+    totals.append(part)
+  }
+  const save = node('button', 'Download JSON')
+  save.onclick = download
+  totals.append(save)
+  element('report').hidden = false
+  render()
+}
+
+async function start() {
+  if (element('launch').disabled) { pending = true; return }
+  const selection = new URLSearchParams({ profile: element('profile').value })
+  for (const domain of element('domains').value.trim().split(/[,\s]+/).filter(Boolean)) selection.append('domain', domain)
+  history.replaceState(null, '', '?' + selection)
+  element('launch').disabled = true
+  element('status').className = ''
+  element('status').textContent = 'Running both shell variants…'
+  element('report').hidden = true
+  try {
+    const response = await fetch('/run?' + selection, { method: 'POST', headers: { 'X-Kehto-Token': '__TOKEN__' } })
+    if (!response.ok) throw new Error(await response.text())
+    run = await response.json()
+    summary()
+  } catch (error) {
+    element('status').textContent = error.message
+    element('status').className = 'fail'
+  } finally {
+    element('launch').disabled = false
+    if (pending) { pending = false; start() }
+  }
+}
+
+for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
+  view = tab.dataset.view
+  for (const button of document.querySelectorAll('nav button')) button.setAttribute('aria-pressed', String(button === tab))
+  render()
+}
+for (const id of ['search', 'variant', 'outcome']) element(id).oninput = render
+element('options').onsubmit = event => { event.preventDefault(); start() }
+const updates = new EventSource('/changes')
+updates.onmessage = start
+start()
+</script>
+</body>
+</html>

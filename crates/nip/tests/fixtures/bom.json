@@ -1,0 +1,39 @@
+{
+  "kind": 35129,
+  "created_at": 1,
+  "content": "<b>Plain text description</b>",
+  "tags": [
+    [
+      "d",
+      "bom"
+    ],
+    [
+      "x",
+      "d9a628e5b309df3f6aa2aaeb973e7235c1771404d2fd7fe51220d63fcac7bc41"
+    ],
+    [
+      "R",
+      "relay"
+    ],
+    [
+      "O",
+      "theme"
+    ],
+    [
+      "i",
+      "napplet:feed/open",
+      "filters"
+    ],
+    [
+      "z",
+      "feed"
+    ],
+    [
+      "server",
+      "https://blossom.example.com"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "f32d7c7c9ddd833eca034723234e57eb5e0eba0745e1f4f9b6984efb81575b21",
+  "sig": "15914a735c56b22ca1f4f650394a58170d9a14b644cfe4c4ca8f31529c9728df020fd47b5c31e5c0d5be3f599ae972c61117dc391ab3b08730455e24c4e3fc10"
+}

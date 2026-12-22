@@ -1,0 +1,1189 @@
+[
+  {
+    "name": "no implicit shell",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "admitted",
+        "domains": [],
+        "deniedRequired": []
+      },
+      "current": true,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": true
+    }
+  },
+  {
+    "name": "mixed optional declarations",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "link",
+        "link"
+      ],
+      "optional": [
+        "theme",
+        "theme",
+        "resource",
+        "link",
+        "missing"
+      ],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      },
+      {
+        "effect": "deny",
+        "lifetime": "once"
+      },
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "admitted",
+        "domains": [
+          "link",
+          "resource"
+        ],
+        "deniedRequired": []
+      },
+      "current": true,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "session"
+        },
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "resource",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "resource"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "session"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        },
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        },
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "resource",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "resource"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "missing required",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "link",
+        "missing"
+      ],
+      "optional": [
+        "theme"
+      ],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "denied",
+        "domains": [],
+        "deniedRequired": [
+          "missing"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "malformed domain",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [
+        "Theme"
+      ],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "denied",
+        "domains": [],
+        "deniedRequired": []
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "invalid launch interface",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": [
+        {
+          "category": "interface",
+          "domain": "theme",
+          "operation": "access",
+          "scope": {
+            "kind": "exact",
+            "value": "theme"
+          }
+        }
+      ]
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "denied",
+        "domains": [],
+        "deniedRequired": []
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "invalid origin",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": [
+        {
+          "category": "network",
+          "domain": "network",
+          "operation": "network.connect",
+          "scope": {
+            "kind": "origin",
+            "value": "https://example.test/one"
+          }
+        }
+      ]
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "denied",
+        "domains": [],
+        "deniedRequired": []
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "verified launch",
+    "principal": {
+      "kind": "verified",
+      "manifestKey": "nip5d:15129:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": [
+        {
+          "category": "network",
+          "domain": "network",
+          "operation": "network.connect",
+          "scope": {
+            "kind": "origin",
+            "value": "https://EXAMPLE.test:443"
+          }
+        }
+      ]
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "persistent"
+      }
+    ],
+    "durable": true,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "admitted",
+        "domains": [
+          "theme"
+        ],
+        "deniedRequired": []
+      },
+      "current": true,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "theme",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "theme"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "persistent"
+        },
+        {
+          "permission": {
+            "category": "network",
+            "domain": "network",
+            "operation": "network.connect",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.test"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "persistent"
+        },
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "network",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "network"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "persistent"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            },
+            {
+              "category": "network",
+              "domain": "network",
+              "operation": "network.connect",
+              "scope": {
+                "kind": "origin",
+                "value": "https://example.test"
+              }
+            },
+            {
+              "category": "interface",
+              "domain": "network",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "network"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session",
+            "persistent"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "development with storage",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": true,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "admitted",
+        "domains": [
+          "theme"
+        ],
+        "deniedRequired": []
+      },
+      "current": true,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "theme",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "theme"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "session"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "standing rule",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "link",
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": true,
+    "expected": {
+      "admission": {
+        "status": "admitted",
+        "domains": [
+          "link",
+          "theme"
+        ],
+        "deniedRequired": []
+      },
+      "current": true,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "session"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "approval unavailable",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "unavailable",
+        "domains": [],
+        "deniedRequired": [
+          "theme"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "session denial",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [
+        "link"
+      ],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "deny",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "denied",
+        "domains": [],
+        "deniedRequired": [
+          "theme"
+        ]
+      },
+      "current": false,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "theme",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "theme"
+            }
+          },
+          "effect": "deny",
+          "lifetime": "session"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "optional cancellation",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [
+        "link"
+      ],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      },
+      {
+        "effect": "cancel"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "cancelled",
+        "domains": [],
+        "deniedRequired": []
+      },
+      "current": false,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "theme",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "theme"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "session"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        },
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "once is insufficient",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "once"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "unavailable",
+        "domains": [],
+        "deniedRequired": [
+          "theme"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "prompt throttled",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": true,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "busy",
+        "domains": [],
+        "deniedRequired": [
+          "theme"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "grant capacity",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme",
+        "link"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "maxGrants": 1,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "capacity",
+        "domains": [],
+        "deniedRequired": [
+          "theme",
+          "link"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            },
+            {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "startup grant evicted",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [
+        "link"
+      ],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      },
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "maxGrants": 1,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "expected": {
+      "admission": {
+        "status": "cancelled",
+        "domains": [],
+        "deniedRequired": []
+      },
+      "current": false,
+      "grants": [
+        {
+          "permission": {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          },
+          "effect": "allow",
+          "lifetime": "session"
+        }
+      ],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        },
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ]
+        }
+      ],
+      "afterRevoke": false
+    }
+  },
+  {
+    "name": "rule change during pending approval",
+    "principal": {
+      "kind": "development",
+      "target": "http://localhost:5173",
+      "artifactHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "request": {
+      "available": [
+        "theme",
+        "link",
+        "shell",
+        "resource"
+      ],
+      "required": [
+        "theme"
+      ],
+      "optional": [],
+      "launchRequirements": []
+    },
+    "answers": [
+      {
+        "effect": "allow",
+        "lifetime": "session"
+      }
+    ],
+    "durable": false,
+    "blockPrompt": false,
+    "autoTheme": false,
+    "changeRules": true,
+    "expected": {
+      "admission": {
+        "status": "cancelled",
+        "domains": [],
+        "deniedRequired": [
+          "theme"
+        ]
+      },
+      "current": false,
+      "grants": [],
+      "prompts": [
+        {
+          "missing": [
+            {
+              "category": "interface",
+              "domain": "theme",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "theme"
+              }
+            }
+          ],
+          "allowLifetimes": [
+            "session"
+          ],
+          "notified": [
+            "first",
+            "second"
+          ],
+          "aborted": true
+        }
+      ],
+      "afterRevoke": false
+    }
+  }
+]

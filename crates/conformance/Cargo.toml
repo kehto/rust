@@ -1,0 +1,30 @@
+[package]
+name = "kehto-conformance"
+description = "Runtime probes and conformance reports for Kehto hosts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[features]
+default = ["kehto"]
+kehto = ["dep:nostr", "dep:kehto-runtime", "dep:kehto-shell", "dep:kehto-nip", "dep:kehto-mocks", "dep:kehto-rate-limit"]
+
+[dependencies]
+kehto-runtime = { workspace = true, optional = true }
+kehto-shell = { workspace = true, optional = true }
+kehto-nip = { workspace = true, optional = true }
+kehto-mocks = { workspace = true, optional = true }
+kehto-rate-limit = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+sha2.workspace = true
+base64 = "0.22"
+nostr = { version = "0.45", features = ["nip44", "os-rng"], optional = true }

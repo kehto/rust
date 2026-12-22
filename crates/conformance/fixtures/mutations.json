@@ -1,0 +1,130 @@
+[
+  {
+    "name": "inject-window-nostr",
+    "description": "The host injects a NIP-07 window.nostr next to the namespace prelude.",
+    "expect": [
+      "nip5d/no-window-nostr"
+    ]
+  },
+  {
+    "name": "expose-native-rtc",
+    "description": "The host leaves a writable RTC global in the frame after the bootstrap.",
+    "expect": [
+      "nip5d/webrtc-isolation"
+    ]
+  },
+  {
+    "name": "wait-after-hello-fault",
+    "description": "A bootstrap fault before the handoff is dropped and the shell waits for a later napplet.hello.",
+    "expect": [
+      "nip5d/hello-fault"
+    ]
+  },
+  {
+    "name": "accept-forged-source",
+    "description": "Frames the runtime never verified are admitted and serviced.",
+    "expect": [
+      "nip5d/source-binding",
+      "shell/source-trust"
+    ]
+  },
+  {
+    "name": "omit-granted-shell",
+    "description": "window.napplet.shell is never injected although shell stays granted and advertised.",
+    "expect": [
+      "nip5d/injection-order",
+      "nip5d/injection-scope",
+      "nip5d/readiness-independent",
+      "shell/environment-scope",
+      "shell/local-supports",
+      "shell/receiver-order",
+      "shell/retained-environment",
+      "shell/source-trust"
+    ]
+  },
+  {
+    "name": "duplicate-shell-init",
+    "description": "The runtime sends every shell.init twice.",
+    "expect": [
+      "shell/once-per-lifecycle"
+    ]
+  },
+  {
+    "name": "gate-on-shell-ready",
+    "description": "Domain requests from shell-exposed endpoints wait for shell.ready.",
+    "expect": [
+      "nip5d/readiness-independent"
+    ]
+  },
+  {
+    "name": "advertise-uncovered-domain",
+    "domains": [
+      "conformance-fake"
+    ],
+    "description": "The runtime advertises a domain the catalog has no fixture for.",
+    "expect": [
+      "catalog/advertised-domain-covered"
+    ]
+  },
+  {
+    "name": "drop-correlation-id",
+    "domains": [
+      "theme"
+    ],
+    "description": "theme.get.result comes back with a different id than the request.",
+    "expect": [
+      "catalog/advertised-domain-covered",
+      "catalog/capability-truthfulness",
+      "theme/correlation",
+      "theme/semantics"
+    ]
+  },
+  {
+    "name": "inc-dtag-identity",
+    "domains": [
+      "inc"
+    ],
+    "description": "INC sender and peer fields carry manifest d tags instead of runtime endpoint identifiers.",
+    "expect": [
+      "inc/channel-lifecycle",
+      "inc/endpoint-identity"
+    ]
+  },
+  {
+    "name": "retain-state-after-destroy",
+    "domains": [
+      "inc"
+    ],
+    "description": "Destroying an endpoint leaves its runtime session, subscriptions and channels in place.",
+    "expect": [
+      "inc/channel-lifecycle",
+      "inc/topic-routing"
+    ]
+  },
+  {
+    "name": "advertise-disabled-backend",
+    "domains": [
+      "relay"
+    ],
+    "description": "The minimal profile stops disabling relay although no relay backend exists, so relay is advertised and injected without one.",
+    "expect": [
+      "catalog/capability-truthfulness",
+      "relay/correlation",
+      "relay/semantics"
+    ]
+  },
+  {
+    "name": "supports-depends-on-init",
+    "description": "shell.supports() returns false until shell.init arrives.",
+    "expect": [
+      "shell/local-supports"
+    ]
+  },
+  {
+    "name": "init-invents-domain",
+    "description": "shell.supports() trusts the domains listed in shell.init.",
+    "expect": [
+      "shell/local-supports"
+    ]
+  }
+]

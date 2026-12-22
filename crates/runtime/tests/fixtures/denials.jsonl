@@ -1,0 +1,121 @@
+{"message":{"type":"ble.open","id":"denied"},"replies":[{"type":"ble.open.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"ble.services","id":"denied"},"replies":[{"type":"ble.services.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"ble.read","id":"denied"},"replies":[{"type":"ble.read.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"ble.write","id":"denied"},"replies":[{"type":"ble.write.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"ble.subscribe","id":"denied","subId":"subscription"},"replies":[{"type":"ble.subscribe.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"ble.unsubscribe","id":"denied"},"replies":[{"type":"ble.unsubscribe.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"ble.close","id":"denied"},"replies":[{"type":"ble.close.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.encodeNip19","id":"denied"},"replies":[{"type":"common.encodeNip19.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.decodeNip19","id":"denied"},"replies":[{"type":"common.decodeNip19.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.getProfile","id":"denied","target":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"replies":[{"type":"common.getProfile.result","id":"denied","ok":false,"pubkey":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.follows","id":"denied"},"replies":[{"type":"common.follows.result","id":"denied","ok":false,"pubkeys":[],"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.follow","id":"denied"},"replies":[{"type":"common.follow.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.unfollow","id":"denied"},"replies":[{"type":"common.unfollow.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.react","id":"denied"},"replies":[{"type":"common.react.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.report","id":"denied"},"replies":[{"type":"common.report.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"config.registerSchema","id":"denied"},"replies":[{"type":"config.registerSchema.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"config.get","id":"denied"},"replies":[]}
+{"message":{"type":"config.subscribe","id":"denied","subId":"subscription"},"replies":[]}
+{"message":{"type":"config.unsubscribe","id":"denied"},"replies":[]}
+{"message":{"type":"config.openSettings","id":"denied"},"replies":[]}
+{"message":{"type":"count.query","id":"denied"},"replies":[{"type":"count.query.result","id":"denied","ok":false,"error":"policy-denied","reason":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"cvm.discover","id":"denied"},"replies":[{"type":"cvm.discover.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"cvm.request","id":"denied"},"replies":[{"type":"cvm.request.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"cvm.close","id":"denied"},"replies":[{"type":"cvm.close.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"cvm.registry.list","id":"denied"},"replies":[{"type":"cvm.registry.list.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"cvm.registry.has","id":"denied"},"replies":[{"type":"cvm.registry.has.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"cvm.registry.describe","id":"denied"},"replies":[{"type":"cvm.registry.describe.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"cvm.registry.call","id":"denied"},"replies":[{"type":"cvm.registry.call.result","id":"denied","error":"policy denied"}]}
+{"message":{"type":"dm.status","id":"denied"},"replies":[{"type":"dm.status.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"dm.conversations","id":"denied"},"replies":[{"type":"dm.conversations.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"dm.messages","id":"denied"},"replies":[{"type":"dm.messages.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"dm.send","id":"denied"},"replies":[{"type":"dm.send.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"dm.subscribe","id":"denied","subId":"subscription"},"replies":[{"type":"dm.subscribe.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"dm.unsubscribe","id":"denied"},"replies":[{"type":"dm.unsubscribe.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"fs.info","id":"denied"},"replies":[{"type":"fs.info.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.pickFile","id":"denied"},"replies":[{"type":"fs.pickFile.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.pickFiles","id":"denied"},"replies":[{"type":"fs.pickFiles.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.pickDirectory","id":"denied"},"replies":[{"type":"fs.pickDirectory.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.pickSaveFile","id":"denied"},"replies":[{"type":"fs.pickSaveFile.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.stat","id":"denied"},"replies":[{"type":"fs.stat.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.list","id":"denied"},"replies":[{"type":"fs.list.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.read","id":"denied"},"replies":[{"type":"fs.read.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.write","id":"denied"},"replies":[{"type":"fs.write.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.mkdir","id":"denied"},"replies":[{"type":"fs.mkdir.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.remove","id":"denied"},"replies":[{"type":"fs.remove.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.move","id":"denied"},"replies":[{"type":"fs.move.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.watch","id":"denied"},"replies":[{"type":"fs.watch.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"fs.unwatch","id":"denied"},"replies":[{"type":"fs.unwatch.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"gamepad.subscribe","id":"denied","subId":"subscription"},"replies":[{"type":"gamepad.state","available":false,"reason":"blocked","focused":false,"pads":[]}]}
+{"message":{"type":"gamepad.unsubscribe","id":"denied"},"replies":[]}
+{"message":{"type":"identity.getPublicKey","id":"denied"},"replies":[{"type":"identity.getPublicKey.result","id":"denied","pubkey":""}]}
+{"message":{"type":"identity.getRelays","id":"denied"},"replies":[{"type":"identity.getRelays.result","id":"denied","relays":{}}]}
+{"message":{"type":"identity.getProfile","id":"denied"},"replies":[{"type":"identity.getProfile.result","id":"denied","profile":null}]}
+{"message":{"type":"identity.getFollows","id":"denied"},"replies":[{"type":"identity.getFollows.result","id":"denied","pubkeys":[]}]}
+{"message":{"type":"identity.getList","id":"denied"},"replies":[{"type":"identity.getList.result","id":"denied","entries":[]}]}
+{"message":{"type":"identity.getZaps","id":"denied"},"replies":[{"type":"identity.getZaps.result","id":"denied","zaps":[]}]}
+{"message":{"type":"identity.getMutes","id":"denied"},"replies":[{"type":"identity.getMutes.result","id":"denied","pubkeys":[]}]}
+{"message":{"type":"identity.getBlocked","id":"denied"},"replies":[{"type":"identity.getBlocked.result","id":"denied","pubkeys":[]}]}
+{"message":{"type":"identity.getBadges","id":"denied"},"replies":[{"type":"identity.getBadges.result","id":"denied","badges":[]}]}
+{"message":{"type":"inc.emit","id":"denied"},"replies":[]}
+{"message":{"type":"inc.subscribe","id":"denied","subId":"subscription"},"replies":[{"type":"inc.subscribe.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"inc.unsubscribe","id":"denied"},"replies":[]}
+{"message":{"type":"inc.channel.open","id":"denied"},"replies":[{"type":"inc.channel.open.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"inc.channel.emit","id":"denied"},"replies":[]}
+{"message":{"type":"inc.channel.broadcast","id":"denied"},"replies":[]}
+{"message":{"type":"inc.channel.list","id":"denied"},"replies":[]}
+{"message":{"type":"inc.channel.close","id":"denied"},"replies":[]}
+{"message":{"type":"intent.invoke","id":"denied","request":{"action":"open","archetype":"profile"}},"replies":[{"type":"intent.invoke.result","id":"denied","result":{"ok":false,"archetype":"profile","action":"open","handled":false,"error":"invoke rejected"}}]}
+{"message":{"type":"intent.available","id":"denied","archetype":"profile"},"replies":[{"type":"intent.available.result","id":"denied","availability":{"archetype":"profile","available":false,"candidates":[],"hasDefault":false},"error":"intent request denied"}]}
+{"message":{"type":"intent.handlers","id":"denied"},"replies":[{"type":"intent.handlers.result","id":"denied","handlers":[],"error":"intent request denied"}]}
+{"message":{"type":"keys.forward","id":"denied"},"replies":[]}
+{"message":{"type":"keys.registerAction","id":"denied","action":{"id":"toggle"}},"replies":[{"type":"keys.registerAction.result","id":"denied","actionId":"toggle","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"keys.unregisterAction","id":"denied"},"replies":[]}
+{"message":{"type":"link.open","id":"denied"},"replies":[{"type":"link.open.result","id":"denied","status":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"lists.supported","id":"denied"},"replies":[{"type":"lists.supported.result","id":"denied","error":"policy-denied"}]}
+{"message":{"type":"lists.add","id":"denied"},"replies":[{"type":"lists.add.result","id":"denied","ok":false,"error":"policy-denied","reason":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"lists.remove","id":"denied"},"replies":[{"type":"lists.remove.result","id":"denied","ok":false,"error":"policy-denied","reason":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"media.session.create","id":"denied"},"replies":[{"type":"media.session.create.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"media.session.update","id":"denied"},"replies":[]}
+{"message":{"type":"media.session.destroy","id":"denied"},"replies":[]}
+{"message":{"type":"media.state","id":"denied"},"replies":[]}
+{"message":{"type":"media.capabilities","id":"denied"},"replies":[]}
+{"message":{"type":"media.command","id":"denied"},"replies":[]}
+{"message":{"type":"notify.send","id":"denied"},"replies":[{"type":"notify.send.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"notify.dismiss","id":"denied"},"replies":[]}
+{"message":{"type":"notify.badge","id":"denied"},"replies":[]}
+{"message":{"type":"notify.channel.register","id":"denied"},"replies":[]}
+{"message":{"type":"notify.permission.request","id":"denied"},"replies":[{"type":"notify.permission.result","id":"denied","granted":false}]}
+{"message":{"type":"outbox.getEvent","id":"denied"},"replies":[{"type":"outbox.getEvent.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"outbox.query","id":"denied"},"replies":[{"type":"outbox.query.result","id":"denied","events":[],"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"outbox.subscribe","id":"denied","subId":"subscription"},"replies":[{"type":"outbox.closed","subId":"subscription","reason":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"outbox.close","id":"denied"},"replies":[]}
+{"message":{"type":"outbox.publish","id":"denied"},"replies":[{"type":"outbox.publish.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"outbox.resolveRelays","id":"denied"},"replies":[{"type":"outbox.resolveRelays.result","id":"denied","plan":{"relays":[],"source":"policy"},"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"relay.subscribe","id":"denied","subId":"subscription"},"replies":[{"type":"relay.closed","subId":"subscription","reason":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"relay.close","id":"denied"},"replies":[]}
+{"message":{"type":"relay.publish","id":"denied"},"replies":[{"type":"relay.publish.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"relay.publishEncrypted","id":"denied"},"replies":[{"type":"relay.publishEncrypted.result","id":"denied","ok":false,"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"relay.query","id":"denied"},"replies":[{"type":"relay.query.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"resource.info","id":"denied"},"replies":[{"type":"resource.info.error","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"resource.bytes","id":"denied"},"replies":[{"type":"resource.bytes.error","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"resource.bytesMany","id":"denied"},"replies":[{"type":"resource.bytesMany.error","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"resource.cancel","id":"denied"},"replies":[{"type":"resource.cancel.error","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"serial.open","id":"denied"},"replies":[{"type":"serial.open.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"serial.write","id":"denied"},"replies":[{"type":"serial.write.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"serial.close","id":"denied"},"replies":[{"type":"serial.close.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"storage.get","id":"denied"},"replies":[{"type":"storage.get.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"storage.set","id":"denied"},"replies":[{"type":"storage.set.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"storage.remove","id":"denied"},"replies":[{"type":"storage.remove.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"storage.keys","id":"denied"},"replies":[{"type":"storage.keys.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"theme.get","id":"denied"},"replies":[{"type":"theme.get.result","id":"denied","theme":{"colors":{"background":"#0a0a0a","text":"#e0e0e0","primary":"#7aa2f7"}}}]}
+{"message":{"type":"upload.info","id":"denied"},"replies":[{"type":"upload.info.result","id":"denied","info":{"rails":[]},"error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"upload.upload","id":"denied"},"replies":[{"type":"upload.upload.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"upload.status","id":"denied"},"replies":[{"type":"upload.status.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"webrtc.open","id":"denied"},"replies":[{"type":"webrtc.open.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"webrtc.send","id":"denied"},"replies":[{"type":"webrtc.send.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"webrtc.sendBytes","id":"denied"},"replies":[{"type":"webrtc.sendBytes.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"webrtc.close","id":"denied"},"replies":[{"type":"webrtc.close.result","id":"denied","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"common.getProfile","id":"npub","target":"npub1bad"},"replies":[{"type":"common.getProfile.result","id":"npub","ok":false,"pubkey":"","error":"firewall: napplet test-napp has deny policy — always rejected"}]}
+{"message":{"type":"relay.subscribe","id":"missing"},"replies":[]}
+{"message":{"type":"keys.registerAction","id":"missing"},"replies":[{"type":"keys.registerAction.result","id":"missing","actionId":"","error":"firewall: napplet test-napp has deny policy — always rejected"}]}

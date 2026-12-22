@@ -1,0 +1,2240 @@
+{
+  "admission": {
+    "policy": {
+      "maxGrants": 6,
+      "maxGrantsPerPrincipal": 4
+    },
+    "traces": [
+      {
+        "incoming": [
+          {
+            "id": "a0",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "a1",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "a2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "a3",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a0",
+          "a1",
+          "a2",
+          "a3"
+        ],
+        "evicted": []
+      },
+      {
+        "incoming": [
+          {
+            "id": "b0",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "b1",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a0",
+          "a1",
+          "a2",
+          "a3",
+          "b0",
+          "b1"
+        ],
+        "evicted": []
+      },
+      {
+        "incoming": [
+          {
+            "id": "a4",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [
+          "a0"
+        ],
+        "retained": [
+          "a0",
+          "a2",
+          "a3",
+          "b0",
+          "b1",
+          "a4"
+        ],
+        "evicted": [
+          "a1"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "a2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a0",
+          "a3",
+          "b0",
+          "b1",
+          "a4",
+          "a2"
+        ],
+        "evicted": []
+      },
+      {
+        "incoming": [
+          {
+            "id": "b2",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a3",
+          "b0",
+          "b1",
+          "a4",
+          "a2",
+          "b2"
+        ],
+        "evicted": [
+          "a0"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "c0",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "c1",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "b1",
+          "a4",
+          "a2",
+          "b2",
+          "c0",
+          "c1"
+        ],
+        "evicted": [
+          "a3",
+          "b0"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "b3",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "b4",
+            "principal": {
+              "kind": "development",
+              "target": "http://localhost:5173",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [
+          "b0",
+          "b1"
+        ],
+        "retained": [
+          "b1",
+          "a2",
+          "c0",
+          "c1",
+          "b3",
+          "b4"
+        ],
+        "evicted": [
+          "a4",
+          "b2"
+        ]
+      },
+      {
+        "incoming": [
+          {
+            "id": "c2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          },
+          {
+            "id": "c2",
+            "principal": {
+              "kind": "verified",
+              "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+            },
+            "permission": {
+              "category": "interface",
+              "domain": "link",
+              "operation": "access",
+              "scope": {
+                "kind": "exact",
+                "value": "link"
+              }
+            },
+            "effect": "allow",
+            "lifetime": "session",
+            "sessionId": "frame:1"
+          }
+        ],
+        "keep": [],
+        "retained": [
+          "a2",
+          "c1",
+          "b3",
+          "b4",
+          "c2"
+        ],
+        "evicted": [
+          "b1",
+          "c0"
+        ]
+      }
+    ]
+  },
+  "rules": [
+    {
+      "target": {},
+      "action": "allow",
+      "actions": [
+        "allow",
+        "allow",
+        "allow",
+        "allow",
+        "allow",
+        "allow"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{},\"operations\":{},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "domain": "link"
+      },
+      "action": "deny",
+      "actions": [
+        "deny",
+        "deny",
+        "allow",
+        "deny",
+        "deny",
+        "allow"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "operation": "link.open"
+      },
+      "action": "ask",
+      "actions": [
+        "deny",
+        "ask",
+        "allow",
+        "deny",
+        "ask",
+        "allow"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "operation": "fs.read"
+      },
+      "action": "deny",
+      "actions": [
+        "deny",
+        "ask",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "operation": "link.open"
+      },
+      "action": "allow",
+      "actions": [
+        "deny",
+        "allow",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{},\"operations\":{\"link.open\":\"allow\"}}}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "domain": "link"
+      },
+      "action": "ask",
+      "actions": [
+        "ask",
+        "allow",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{\"link\":\"ask\"},\"operations\":{\"link.open\":\"allow\"}}}}"
+    },
+    {
+      "target": {
+        "napplet": "development:http://localhost:5173"
+      },
+      "action": "deny",
+      "actions": [
+        "ask",
+        "allow",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{\"link\":\"ask\"},\"operations\":{\"link.open\":\"allow\"}},\"development:http://localhost:5173\":{\"default\":\"deny\",\"domains\":{},\"operations\":{}}}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "operation": "link.open"
+      },
+      "action": null,
+      "actions": [
+        "ask",
+        "ask",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\":{\"domains\":{\"link\":\"ask\"},\"operations\":{}},\"development:http://localhost:5173\":{\"default\":\"deny\",\"domains\":{},\"operations\":{}}}}"
+    },
+    {
+      "target": {
+        "napplet": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "domain": "link"
+      },
+      "action": null,
+      "actions": [
+        "deny",
+        "ask",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{\"development:http://localhost:5173\":{\"default\":\"deny\",\"domains\":{},\"operations\":{}}}}"
+    },
+    {
+      "target": {
+        "napplet": "development:http://localhost:5173"
+      },
+      "action": null,
+      "actions": [
+        "deny",
+        "ask",
+        "deny",
+        "deny",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"link.open\":\"ask\",\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "operation": "link.open"
+      },
+      "action": null,
+      "actions": [
+        "deny",
+        "deny",
+        "deny",
+        "deny",
+        "deny",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{\"link\":\"deny\"},\"operations\":{\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {
+        "domain": "link"
+      },
+      "action": null,
+      "actions": [
+        "allow",
+        "allow",
+        "deny",
+        "allow",
+        "allow",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"allow\",\"domains\":{},\"operations\":{\"fs.read\":\"deny\"},\"napplets\":{}}"
+    },
+    {
+      "target": {},
+      "action": null,
+      "actions": [
+        "ask",
+        "ask",
+        "deny",
+        "ask",
+        "ask",
+        "deny"
+      ],
+      "serialized": "{\"version\":1,\"default\":\"ask\",\"domains\":{},\"operations\":{\"fs.read\":\"deny\"},\"napplets\":{}}"
+    }
+  ],
+  "malformed": [
+    {
+      "raw": "null",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "[]",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{}",
+      "reason": "unsupported-version"
+    },
+    {
+      "raw": "{\"version\":2,\"grants\":[]}",
+      "reason": "unsupported-version"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":{}}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"once\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"once\",\"sessionId\":\"frame:1\",\"requestId\":\"request:1\"}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\",\"sessionId\":null}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"network\",\"principal\":{\"kind\":\"development\",\"target\":\"http://localhost:5173\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+      "reason": "invalid-state"
+    },
+    {
+      "raw": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+      "reason": "invalid-state"
+    }
+  ],
+  "serialized": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"network\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"network\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"origin\",\"value\":\"https://example.com\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"extension\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"extension:payment\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"exact\",\"value\":\"invoice:123\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+  "revoked": "{\"version\":1,\"grants\":[{\"id\":\"interface\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"interface\",\"domain\":\"link\",\"operation\":\"access\",\"scope\":{\"kind\":\"exact\",\"value\":\"link\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"},{\"id\":\"extension\",\"principal\":{\"kind\":\"verified\",\"manifestKey\":\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"artifactHash\":\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"},\"permission\":{\"category\":\"extension:payment\",\"domain\":\"link\",\"operation\":\"link.open\",\"scope\":{\"kind\":\"exact\",\"value\":\"invoice:123\"}},\"effect\":\"allow\",\"lifetime\":\"persistent\"}]}",
+  "roundTrip": [
+    {
+      "id": "interface",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "interface",
+        "domain": "link",
+        "operation": "access",
+        "scope": {
+          "kind": "exact",
+          "value": "link"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    {
+      "id": "network",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    {
+      "id": "extension",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "extension:payment",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "exact",
+          "value": "invoice:123"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    }
+  ],
+  "other": {
+    "kind": "development",
+    "target": "http://localhost:5173",
+    "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+  },
+  "options": {
+    "extensions": [
+      "extension:payment"
+    ]
+  },
+  "grants": {
+    "access": {
+      "id": "interface",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "interface",
+        "domain": "link",
+        "operation": "access",
+        "scope": {
+          "kind": "exact",
+          "value": "link"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "network": {
+      "id": "network",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "resource": {
+      "id": "resource",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "resource",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "exact",
+          "value": "https://example.com/post/123"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "denial": {
+      "id": "deny-destination",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "deny",
+      "lifetime": "persistent"
+    },
+    "extension": {
+      "id": "extension",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "extension:payment",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "exact",
+          "value": "invoice:123"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "session": {
+      "id": "session",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "session",
+      "sessionId": "frame:1"
+    },
+    "once": {
+      "id": "once",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "once",
+      "sessionId": "frame:1",
+      "requestId": "request:1"
+    },
+    "fs": {
+      "id": "fs",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "interface",
+        "domain": "fs",
+        "operation": "access",
+        "scope": {
+          "kind": "exact",
+          "value": "fs"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "directory": {
+      "id": "shared",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "resource",
+        "domain": "fs",
+        "operation": "fs.read",
+        "scope": {
+          "kind": "directory",
+          "value": "/shared"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "high": {
+      "id": "😀",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    },
+    "low": {
+      "id": "",
+      "principal": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "permission": {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      "effect": "allow",
+      "lifetime": "persistent"
+    }
+  },
+  "permissions": {
+    "link": {
+      "category": "interface",
+      "domain": "link",
+      "operation": "access",
+      "scope": {
+        "kind": "exact",
+        "value": "link"
+      }
+    },
+    "network": {
+      "category": "network",
+      "domain": "link",
+      "operation": "link.open",
+      "scope": {
+        "kind": "origin",
+        "value": "https://example.com"
+      }
+    },
+    "resource": {
+      "category": "resource",
+      "domain": "link",
+      "operation": "link.open",
+      "scope": {
+        "kind": "exact",
+        "value": "https://example.com/post/123"
+      }
+    },
+    "extension": {
+      "category": "extension:payment",
+      "domain": "link",
+      "operation": "link.open",
+      "scope": {
+        "kind": "exact",
+        "value": "invoice:123"
+      }
+    },
+    "fs": {
+      "category": "interface",
+      "domain": "fs",
+      "operation": "access",
+      "scope": {
+        "kind": "exact",
+        "value": "fs"
+      }
+    },
+    "shared": {
+      "category": "resource",
+      "domain": "fs",
+      "operation": "fs.read",
+      "scope": {
+        "kind": "directory",
+        "value": "/shared"
+      }
+    },
+    "file": {
+      "category": "resource",
+      "domain": "fs",
+      "operation": "fs.read",
+      "scope": {
+        "kind": "exact",
+        "value": "/shared/report.md"
+      }
+    },
+    "private": {
+      "category": "resource",
+      "domain": "fs",
+      "operation": "fs.read",
+      "scope": {
+        "kind": "exact",
+        "value": "/shared-private/report.md"
+      }
+    }
+  },
+  "request": {
+    "principal": {
+      "kind": "verified",
+      "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+      "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+    },
+    "sessionId": "frame:1",
+    "requestId": "request:1",
+    "requirements": [
+      {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      }
+    ]
+  },
+  "normalization": [
+    {
+      "input": {
+        "kind": "origin",
+        "value": "HTTPS://EXAMPLE.COM:443"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "https://example.com"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://café.example.com"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "https://xn--caf-dma.example.com"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "wss://EXAMPLE.org:443"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "wss://example.org"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "ws://example.org:80"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "ws://example.org"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "http://[2001:DB8::1]:80"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "http://[2001:db8::1]"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://example.org:8443"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "https://example.org:8443"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://example.org/?#"
+      },
+      "output": {
+        "kind": "origin",
+        "value": "https://example.org"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://example.org/foo/.."
+      },
+      "output": {
+        "kind": "origin",
+        "value": "https://example.org"
+      }
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://user:secret@example.com"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://*.example.com"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "javascript:alert(1)"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://example.com/path"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://example.com?query=1"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://example.com/#fragment"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "https://:pwd@example.com"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "origin",
+        "value": "invalid"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/"
+      },
+      "output": {
+        "kind": "directory",
+        "value": "/"
+      }
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/shared"
+      },
+      "output": {
+        "kind": "directory",
+        "value": "/shared"
+      }
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/shared/item"
+      },
+      "output": {
+        "kind": "directory",
+        "value": "/shared/item"
+      }
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/shared/../secret"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/shared/%2e%2e/secret"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/shared//file"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/shared\\secret"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "relative/path"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/dir/"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/."
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/#"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": "/?"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "directory",
+        "value": ""
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "STUN:RELAY.EXAMPLE"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "stun:relay.example:3478"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "stun:127.1"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "stun:127.0.0.1:3478"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turns:HOST?transport=tcp"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "turns:host:5349?transport=tcp"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "StUnS:[2001:DB8::1]"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "stuns:[2001:db8::1]:5349"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turns:host:00003?TRANSPORT=TCP"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "turns:host:3?transport=tcp"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:relay.example:3478?transport=udp"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "turn:relay.example:3478?transport=udp"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:user:password@host"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host/path"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host#fragment"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host:65536"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "stun:host?transport=udp"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "https://host"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host:0"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host:000001"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "stun:"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:K.ſ"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "turn:k.s:3478"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host:xx"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "stun"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "stun:[::1]:3478"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "stun:[::1]:3478"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:[::1"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "turn:host"
+      },
+      "output": {
+        "kind": "ice",
+        "value": "turn:host:3478"
+      }
+    },
+    {
+      "input": {
+        "kind": "ice",
+        "value": "stun:[0.0.0.1]"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "exact",
+        "value": "opaque:value"
+      },
+      "output": {
+        "kind": "exact",
+        "value": "opaque:value"
+      }
+    },
+    {
+      "input": {
+        "kind": "exact",
+        "value": "/shared/a"
+      },
+      "output": {
+        "kind": "exact",
+        "value": "/shared/a"
+      }
+    },
+    {
+      "input": {
+        "kind": "exact",
+        "value": "/../"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "exact",
+        "value": ""
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "kind": "exact",
+        "value": "badkey"
+      },
+      "output": null
+    }
+  ],
+  "cases": [
+    {
+      "names": [],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [],
+        "missing": [
+          {
+            "category": "network",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.com"
+            }
+          },
+          {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          }
+        ]
+      },
+      "retained": []
+    },
+    {
+      "names": [
+        "access"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "interface"
+        ],
+        "missing": [
+          {
+            "category": "network",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.com"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "interface"
+      ]
+    },
+    {
+      "names": [
+        "network"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "network"
+        ],
+        "missing": [
+          {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "network"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "network"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "network",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "network"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "network",
+        "denial"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "deny",
+        "reason": "explicit-denial",
+        "grantIds": [
+          "deny-destination"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "network",
+        "deny-destination"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "network"
+      ],
+      "needs": [
+        "network",
+        "resource"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "network",
+          "interface"
+        ],
+        "missing": [
+          {
+            "category": "resource",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "exact",
+              "value": "https://example.com/post/123"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "interface",
+        "network"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "network",
+        "resource"
+      ],
+      "needs": [
+        "resource",
+        "network",
+        "network",
+        "link"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "resource",
+          "network",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "network",
+        "resource"
+      ]
+    },
+    {
+      "names": [
+        "once"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "once"
+        ],
+        "missing": [
+          {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "once"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "once"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "once",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "once"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {
+        "requestId": "request:2"
+      },
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "interface"
+        ],
+        "missing": [
+          {
+            "category": "network",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.com"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "interface",
+        "once"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "once",
+        "denial"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "deny",
+        "reason": "explicit-denial",
+        "grantIds": [
+          "deny-destination"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "once",
+        "deny-destination"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "once",
+        "session"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "session",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "once",
+        "session"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "once",
+        "session",
+        "network"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "network",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "once",
+        "session",
+        "network"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "session"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {
+        "sessionId": "frame:2"
+      },
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "interface"
+        ],
+        "missing": [
+          {
+            "category": "network",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.com"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "interface",
+        "session"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "session"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {
+        "principal": {
+          "kind": "development",
+          "target": "http://localhost:5173",
+          "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+        }
+      },
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [],
+        "missing": [
+          {
+            "category": "network",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.com"
+            }
+          },
+          {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "interface",
+        "session"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "extension"
+      ],
+      "needs": [
+        "extension"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "extension",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "extension"
+      ]
+    },
+    {
+      "names": [
+        "fs",
+        "directory"
+      ],
+      "needs": [
+        "file",
+        "shared"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "shared",
+          "fs"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "fs",
+        "shared"
+      ]
+    },
+    {
+      "names": [
+        "fs",
+        "directory"
+      ],
+      "needs": [
+        "private"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [
+          "fs"
+        ],
+        "missing": [
+          {
+            "category": "resource",
+            "domain": "fs",
+            "operation": "fs.read",
+            "scope": {
+              "kind": "exact",
+              "value": "/shared-private/report.md"
+            }
+          }
+        ]
+      },
+      "retained": [
+        "fs",
+        "shared"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "low",
+        "high"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "😀",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "",
+        "😀"
+      ]
+    },
+    {
+      "names": [
+        "access",
+        "network",
+        "session",
+        "once"
+      ],
+      "needs": [
+        "network"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "allow",
+        "reason": "granted",
+        "grantIds": [
+          "network",
+          "interface"
+        ],
+        "missing": []
+      },
+      "retained": [
+        "interface",
+        "network",
+        "session",
+        "once"
+      ]
+    },
+    {
+      "names": [],
+      "needs": [
+        "network",
+        "file",
+        "resource"
+      ],
+      "overrides": {},
+      "decision": {
+        "decision": "ask",
+        "reason": "approval-required",
+        "grantIds": [],
+        "missing": [
+          {
+            "category": "network",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "origin",
+              "value": "https://example.com"
+            }
+          },
+          {
+            "category": "resource",
+            "domain": "fs",
+            "operation": "fs.read",
+            "scope": {
+              "kind": "exact",
+              "value": "/shared/report.md"
+            }
+          },
+          {
+            "category": "resource",
+            "domain": "link",
+            "operation": "link.open",
+            "scope": {
+              "kind": "exact",
+              "value": "https://example.com/post/123"
+            }
+          },
+          {
+            "category": "interface",
+            "domain": "link",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "link"
+            }
+          },
+          {
+            "category": "interface",
+            "domain": "fs",
+            "operation": "access",
+            "scope": {
+              "kind": "exact",
+              "value": "fs"
+            }
+          }
+        ]
+      },
+      "retained": []
+    }
+  ],
+  "subjects": [
+    {
+      "input": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "key": "[\"verified\",\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"]",
+      "subject": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet"
+    },
+    {
+      "input": {
+        "kind": "development",
+        "target": "http://localhost:5173",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "key": "[\"development\",\"http://localhost:5173\",\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"]",
+      "subject": "development:http://localhost:5173"
+    },
+    {
+      "input": {
+        "kind": "verified",
+        "manifestKey": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "key": "[\"verified\",\"nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\",\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"]",
+      "subject": "nip5d:15129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+    },
+    {
+      "input": {
+        "kind": "verified",
+        "manifestKey": "nip5d:5129:186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "key": "[\"verified\",\"nip5d:5129:186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\",\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"]",
+      "subject": "nip5d:5129:186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+    },
+    {
+      "input": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:a:b",
+        "artifactHash": "186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99"
+      },
+      "key": "[\"verified\",\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:a:b\",\"186ea5fd14e88fd1ac49351759e7ab906fa94892002b60bf7f5a428f28ca1c99\"]",
+      "subject": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:a:b"
+    },
+    {
+      "input": {
+        "kind": "verified",
+        "manifestKey": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet",
+        "artifactHash": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+      },
+      "key": "[\"verified\",\"nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet\",\"79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\"]",
+      "subject": "nip5d:35129:79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798:my-napplet"
+    }
+  ],
+  "bounds": {
+    "maxRequirements": 128,
+    "maxGrants": 2048,
+    "maxGrantsPerPrincipal": 512
+  },
+  "implicit": {
+    "decision": "ask",
+    "reason": "approval-required",
+    "grantIds": [],
+    "missing": [
+      {
+        "category": "network",
+        "domain": "link",
+        "operation": "link.open",
+        "scope": {
+          "kind": "origin",
+          "value": "https://example.com"
+        }
+      },
+      {
+        "category": "interface",
+        "domain": "link",
+        "operation": "access",
+        "scope": {
+          "kind": "exact",
+          "value": "link"
+        }
+      }
+    ]
+  }
+}

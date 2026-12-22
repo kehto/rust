@@ -1,0 +1,108 @@
+[
+  {
+    "id": "c68fc9ee5ce60815647c1f209fbe2dabc187c2d0b10411fa3b78bd3eee627448",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225900,
+    "kind": 10000,
+    "tags": [
+      [
+        "p",
+        "df6c37527fb30c88c99c97cf8c7483f9e548ef04b032348ca6e165880a965958"
+      ],
+      [
+        "t",
+        "airdrop"
+      ],
+      [
+        "word",
+        "giveaway"
+      ]
+    ],
+    "content": "",
+    "sig": "cb2813f90aace379ec7cead79c58766e735c9aff689755dbd3e220a3e29e3772cb2ffc1c5936fa7fa4559f72100ff9f21b44e8f30c039f6484cff40a78d20b2c"
+  },
+  {
+    "id": "4db171f9bddaccf65773143e9abd69ab462af6a217b126978caac656445e0015",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225901,
+    "kind": 10001,
+    "tags": [
+      [
+        "e",
+        "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4"
+      ]
+    ],
+    "content": "",
+    "sig": "72409f997c3152edb7e0b72ee2760cc9bf8db2c49bd825d39500090d909fa97d8c1bb5a9035a2c33a3efc69af51d92f8d5b579a0d443d8887b882375316ca078"
+  },
+  {
+    "id": "7865480e0cf266bc85eee20a81f8c7af00e639bebcea9fe682eee4f58ef4208c",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225902,
+    "kind": 10003,
+    "tags": [
+      [
+        "e",
+        "af1c1f5c8db39c5e6dc137c439e979914041cb18781c4b0eabd5deef1ea98cfb",
+        "wss://relay-b.example.net"
+      ],
+      [
+        "e",
+        "fe9aef470c38e83ba09ee467d0b8d02e4f06814ddf68d04fb6cb8ee1940dc1c6",
+        "wss://relay-c.example.com"
+      ],
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "",
+    "sig": "cb657f4452254eed2e811e84dc19468c959e03787d96015872c033e14a330c48d89f4e9d61dc6972e1e791654a24fe0ff306e81c3607a2481c598d779e848d43"
+  },
+  {
+    "id": "50a0ed27582ff02b22f444327c655be7869a0466ec720047f4c5d60b31d45109",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225903,
+    "kind": 10015,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ],
+      [
+        "t",
+        "nixos"
+      ]
+    ],
+    "content": "",
+    "sig": "5ed5fc236f24af10e709155d4174abfa04bd73c9d335a51bb47454e137e2cd7b559b73673f0618b635c1e4ef260439fed032e0def6cd07b1c8d9b72157e22834"
+  },
+  {
+    "id": "be3bbb42dd202acd0d5a270241f7f7407d78ca3f1230b1bcab6525e40805ece3",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225904,
+    "kind": 30000,
+    "tags": [
+      [
+        "d",
+        "distro-maintainers"
+      ],
+      [
+        "title",
+        "Distro maintainers"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net"
+      ]
+    ],
+    "content": "",
+    "sig": "4859e2931f1455ed6a3fd6394a202236bb08d6e26b97253b5ac58141c0a5c93cffcbe10922107a53fdb5e200766277c1e2e24f9772c79d7cbb481edda6328672"
+  }
+]

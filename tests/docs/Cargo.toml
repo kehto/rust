@@ -1,0 +1,28 @@
+[package]
+name = "kehto-doc-tests"
+description = "Executable examples in the Kehto Rust manual"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doc = false
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+kehto-acl.workspace = true
+kehto-cli.workspace = true
+kehto-conformance.workspace = true
+kehto-firewall.workspace = true
+kehto-mocks.workspace = true
+kehto-nip.workspace = true
+kehto-rate-limit.workspace = true
+kehto-runtime.workspace = true
+kehto-services.workspace = true
+kehto-shell.workspace = true
+kehto-wm.workspace = true
+serde_json.workspace = true

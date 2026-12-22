@@ -1,0 +1,23 @@
+[package]
+name = "kehto-runtime"
+description = "Transport-independent Nostr applet runtime and service dispatch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+kehto-acl.workspace = true
+kehto-firewall.workspace = true
+kehto-rate-limit.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+getrandom = "0.3"
+indexmap = "2"

@@ -1,0 +1,30 @@
+{
+  "kind": 35129,
+  "created_at": 1700000001,
+  "content": "Shell test",
+  "tags": [
+    [
+      "x",
+      "afcf0d905046c8407910f885ded5f18467d497ba268616df230109dee20f8696"
+    ],
+    [
+      "d",
+      "theme"
+    ],
+    [
+      "R",
+      "theme"
+    ],
+    [
+      "O",
+      "shell"
+    ],
+    [
+      "O",
+      "storage"
+    ]
+  ],
+  "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "id": "017ada2e4e71d8d681ec36e20afdde06bda9b26ef641f98f35a87e39ef7b1f3a",
+  "sig": "e0c57f1b1df380600f9c8589ac2affbfb68c1f3cf5296805e9047421240b5d76bd37c0fc59576fbfb025750b3af61050e7b883be6b496b4285fdd9472d9564e6"
+}

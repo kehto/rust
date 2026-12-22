@@ -1,0 +1,228 @@
+{
+  "web": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "nip5d": "c56ab13d448b9995db58885813e9901569a96218",
+  "nip5a": "79e6c6c145eb666566160e966e159c902ea1bba1",
+  "naps": "005a70fd3e3f80f8221219c298c3a74170735b82",
+  "domains": {
+    "ble": {
+      "path": "naps/NAP-BLE.md",
+      "commit": "b46b86913c23cd509d2ace14f1de55b0c451e0f9",
+      "pr": 62
+    },
+    "blossom": {
+      "path": "naps/NAP-BLOSSOM.md",
+      "commit": "5e74daa4808290a3efb8de117502d52ba2e0d2a5",
+      "pr": 71
+    },
+    "capture": {
+      "path": "naps/NAP-CAPTURE.md",
+      "commit": "438b37612cd3c54763d791ef85164059a689723e",
+      "pr": 94
+    },
+    "catalog": {
+      "path": "naps/NAP-CATALOG.md",
+      "commit": "1020ae53884a177b7ffc58a679126bc8800d0c6d",
+      "pr": 95
+    },
+    "common": {
+      "path": "naps/NAP-COMMON.md",
+      "commit": "8cd0eae8550575771bb616a384e2dfbcade31673",
+      "pr": 67
+    },
+    "config": {
+      "path": "naps/NAP-CONFIG.md",
+      "commit": "bed9cb5b1e7c9b5babee8870aa18b12949af1d62",
+      "pr": 14
+    },
+    "count": {
+      "path": "naps/NAP-COUNT.md",
+      "commit": "9353a0c6c02c595f7e65ebd6df3802a7a45fc6bf",
+      "pr": 69
+    },
+    "cvm": {
+      "path": "naps/NAP-CVM.md",
+      "commit": "28cf1bdb5c6412bfbfcecb79a5a5121e18376f2f",
+      "pr": 31
+    },
+    "display": {
+      "path": "naps/NAP-DISPLAY.md",
+      "commit": "2c2e1b5ca3849dbab8c3a721704e30646a641079",
+      "pr": 97
+    },
+    "dm": {
+      "path": "naps/NAP-DM.md",
+      "commit": "2c4e4423f40e72675822225acacea2ee5889ade2",
+      "pr": 74
+    },
+    "email": {
+      "path": "naps/NAP-EMAIL.md",
+      "commit": "a63c592c78eb74ce59a6c7d315603c748cc1c61a",
+      "pr": 139
+    },
+    "fs": {
+      "path": "naps/NAP-FS.md",
+      "commit": "bd1b9e912f05203bf38f7a1b04f920744fe6d625",
+      "pr": 88
+    },
+    "gamepad": {
+      "path": "naps/NAP-GAMEPAD.md",
+      "commit": "0b28f77e3dfa0f07dd7c0f9d61a7090ee99f3a5e",
+      "pr": 130
+    },
+    "git": {
+      "path": "naps/NAP-GIT.md",
+      "commit": "a73bf8de19db9061a9f40503c3c12c8ff4c261a1",
+      "pr": 137
+    },
+    "hashtree": {
+      "path": "naps/NAP-HASHTREE.md",
+      "commit": "67997706ac6208761dfd1b1d02fe8f13713d7f32",
+      "pr": 73
+    },
+    "identity": {
+      "path": "naps/NAP-IDENTITY.md",
+      "commit": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "pr": null
+    },
+    "inc": {
+      "path": "naps/NAP-INC.md",
+      "commit": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "pr": null
+    },
+    "intent": {
+      "path": "naps/NAP-INTENT.md",
+      "commit": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "pr": null
+    },
+    "keys": {
+      "path": "naps/NAP-KEYS.md",
+      "commit": "f3292a15479a5a99520e89176abba51d6d9a9cef",
+      "pr": 9
+    },
+    "link": {
+      "path": "naps/NAP-LINK.md",
+      "commit": "100e5c939ae6b1ea82cc58587c6da45a1cf8a760",
+      "pr": 53
+    },
+    "lists": {
+      "path": "naps/NAP-LISTS.md",
+      "commit": "7cf00cdb7bca6bb59dc5ef082e9fe8ac9278fa46",
+      "pr": 68
+    },
+    "location": {
+      "path": "naps/NAP-LOCATION.md",
+      "commit": "24d2039cf2d1609e588a17e63a1f8829759504cc",
+      "pr": 125
+    },
+    "media": {
+      "path": "naps/NAP-MEDIA.md",
+      "commit": "7806f438530251fce5129f8e6239d6b642278759",
+      "pr": 10
+    },
+    "motion": {
+      "path": "naps/NAP-MOTION.md",
+      "commit": "3069a945271f6ff20ff9aadb2ec00ee5b62fe683",
+      "pr": 124
+    },
+    "navigation": {
+      "path": "naps/NAP-NAVIGATION.md",
+      "commit": "9a4b179ea5fe76e90ae986b2fbf77a3f8b84672d",
+      "pr": 126
+    },
+    "neighbor": {
+      "path": "naps/NAP-NEIGHBOR.md",
+      "commit": "e17ceb62a74f6bbbc29b80cce014ddaee9fb9b6b",
+      "pr": 146
+    },
+    "notify": {
+      "path": "naps/NAP-NOTIFY.md",
+      "commit": "67877ef6c31ec8acee3125c1d8b4c781010e37dc",
+      "pr": 11
+    },
+    "nzb": {
+      "path": "naps/NAP-NZB.md",
+      "commit": "3a426fe433d4caad8a7a0a86cd848793b0700365",
+      "pr": 136
+    },
+    "outbox": {
+      "path": "naps/NAP-OUTBOX.md",
+      "commit": "8865f73d52a4864afee145f28d26520476273927",
+      "pr": 32
+    },
+    "pow": {
+      "path": "naps/NAP-POW.md",
+      "commit": "d85b4252f26fccd6c61bba18429ca9a6c0559210",
+      "pr": 39
+    },
+    "relay": {
+      "path": "naps/NAP-RELAY.md",
+      "commit": "9f30b3505335a52c574ff570576687d6467021ff",
+      "pr": 2
+    },
+    "resource": {
+      "path": "naps/NAP-RESOURCE.md",
+      "commit": "ae5b9c64ab8a4d8909f288829a01e99d6bd713bc",
+      "pr": 80
+    },
+    "serial": {
+      "path": "naps/NAP-SERIAL.md",
+      "commit": "0c6e88ab8003f5bf88c8ddee5b5e3cd382ab7e1c",
+      "pr": 61
+    },
+    "shell": {
+      "path": "naps/NAP-SHELL.md",
+      "commit": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "pr": null
+    },
+    "soulseek": {
+      "path": "naps/NAP-SOULSEEK.md",
+      "commit": "892ed8d4909c28ab5c1a469ef8984721b75d6c8f",
+      "pr": 135
+    },
+    "storage": {
+      "path": "naps/NAP-STORAGE.md",
+      "commit": "4f4cf0ca7ecbd24c284a5d63bcd85e3de6af37ca",
+      "pr": 3
+    },
+    "system": {
+      "path": "naps/NAP-SYSTEM.md",
+      "commit": "43a112db9d1c22aaa644939a673d126d31fca8a6",
+      "pr": 64
+    },
+    "theme": {
+      "path": "naps/NAP-THEME.md",
+      "commit": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "pr": null
+    },
+    "torrent": {
+      "path": "naps/NAP-TORRENT.md",
+      "commit": "bc99787e3cf049229da5e6bde55362a040724096",
+      "pr": 72
+    },
+    "upload": {
+      "path": "naps/NAP-UPLOAD.md",
+      "commit": "f5cc981e527e2cc1572793a7a6e5082e5271ac49",
+      "pr": 33
+    },
+    "value": {
+      "path": "naps/NAP-VALUE.md",
+      "commit": "e468764d9f8a4f40107244cebed921bbebc0a0bf",
+      "pr": 30
+    },
+    "webmcp": {
+      "path": "naps/NAP-WEBMCP.md",
+      "commit": "93cab21beea9892d493bc4ce51e14cece86e79dd",
+      "pr": 150
+    },
+    "webrtc": {
+      "path": "naps/NAP-WEBRTC.md",
+      "commit": "fb4dd6f0e6294e1837733d2af61931e3e114bd97",
+      "pr": 59
+    },
+    "worker": {
+      "path": "naps/NAP-WORKER.md",
+      "commit": "597ce9932f3627d216ff43d1dfc716e1164094c5",
+      "pr": 107
+    }
+  }
+}

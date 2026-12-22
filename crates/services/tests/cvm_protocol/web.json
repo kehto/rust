@@ -1,0 +1,425 @@
+{
+  "hashes": [
+    {
+      "tool": {
+        "name": "get_weather",
+        "inputSchema": {
+          "properties": {
+            "location": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "location"
+          ]
+        },
+        "outputSchema": {
+          "properties": {
+            "temperature": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "temperature"
+          ]
+        }
+      },
+      "hash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+    },
+    {
+      "tool": {
+        "name": "i18n",
+        "inputSchema": {
+          "😀": true,
+          "": 1e+30,
+          "minimum": 1e-8,
+          "maximum": 10000000000000000000,
+          "x-test": false,
+          "default": null
+        }
+      },
+      "hash": "952332b2acf2123d35b224e37be0d63ce37e33adc30e40aaef088222f51ee6fd"
+    },
+    {
+      "tool": {
+        "name": "simple",
+        "inputSchema": {
+          "$defs": {
+            "test": {
+              "type": "string"
+            }
+          },
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/test"
+            }
+          }
+        }
+      },
+      "hash": "f115b71eee6f4d1b8fcf2731acf26b44e618e6822b183360e1bed5d73489ad1f"
+    }
+  ],
+  "registry": [
+    {
+      "family": "weather",
+      "server": {
+        "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+        "relays": [
+          "wss://relay.example"
+        ]
+      },
+      "tools": [
+        {
+          "name": "get_weather",
+          "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+        }
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "message": {
+        "type": "cvm.registry.has",
+        "id": "check",
+        "selector": {
+          "family": "another-host-name",
+          "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+        }
+      },
+      "reply": {
+        "type": "cvm.registry.has.result",
+        "id": "check",
+        "has": true
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.registry.describe",
+        "id": "describe",
+        "selector": {
+          "family": "another-host-name",
+          "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+        }
+      },
+      "reply": {
+        "type": "cvm.registry.describe.result",
+        "id": "describe",
+        "entry": {
+          "family": "weather",
+          "schemaHashes": [
+            "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+          ],
+          "selected": {
+            "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+            "relays": [
+              "wss://relay.example"
+            ]
+          },
+          "providers": [
+            {
+              "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+              "relays": [
+                "wss://relay.example"
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "name": "get_weather",
+              "inputSchema": {
+                "properties": {
+                  "location": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "location"
+                ]
+              },
+              "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e",
+              "outputSchema": {
+                "properties": {
+                  "temperature": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "temperature"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.registry.list",
+        "id": "list",
+        "query": {
+          "family": "another-host-name",
+          "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+        }
+      },
+      "reply": {
+        "type": "cvm.registry.list.result",
+        "id": "list",
+        "entries": [
+          {
+            "family": "weather",
+            "schemaHashes": [
+              "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+            ],
+            "selected": {
+              "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+              "relays": [
+                "wss://relay.example"
+              ]
+            },
+            "providers": [
+              {
+                "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+                "relays": [
+                  "wss://relay.example"
+                ]
+              }
+            ],
+            "tools": [
+              {
+                "name": "get_weather",
+                "inputSchema": {
+                  "properties": {
+                    "location": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "location"
+                  ]
+                },
+                "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e",
+                "outputSchema": {
+                  "properties": {
+                    "temperature": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "temperature"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.registry.call",
+        "id": "call",
+        "selector": {
+          "family": "another-host-name",
+          "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+        },
+        "tool": "get_weather",
+        "args": {
+          "location": "Budapest"
+        }
+      },
+      "reply": {
+        "type": "cvm.registry.call.result",
+        "id": "call",
+        "result": {
+          "content": []
+        }
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.registry.call",
+        "id": "mismatch",
+        "selector": {
+          "family": "another-host-name",
+          "schemaHash": "c042f92e9ab085590656cea78e2628d44ffed49ea8da90aa32e208155fedd84e"
+        },
+        "tool": "wrong"
+      },
+      "reply": {
+        "type": "cvm.registry.call.result",
+        "id": "mismatch",
+        "error": "schema mismatch"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "message": {
+        "type": "cvm.request",
+        "id": "r7",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        },
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "method": "tools/call"
+        }
+      },
+      "reply": {
+        "type": "cvm.request.result",
+        "id": "r7",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "content": []
+          }
+        }
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.request",
+        "id": "r7",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        },
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "method": "tools/call"
+        }
+      },
+      "reply": {
+        "type": "cvm.request.result",
+        "id": "r7",
+        "error": "invalid message"
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.request",
+        "id": "r8",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        },
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "method": "failed"
+        }
+      },
+      "reply": {
+        "type": "cvm.request.result",
+        "id": "r8",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "error": {
+            "code": -32602,
+            "message": "bad params"
+          }
+        }
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.request",
+        "id": "r9",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        },
+        "message": {
+          "jsonrpc": "2.0",
+          "method": "notifications/initialized"
+        }
+      },
+      "reply": {
+        "type": "cvm.request.result",
+        "id": "r9"
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.request",
+        "id": "r10",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        },
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "method": "ping"
+        },
+        "options": {
+          "timeoutMs": 0
+        }
+      },
+      "reply": {
+        "type": "cvm.request.result",
+        "id": "r10",
+        "error": "invalid timeout"
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.close",
+        "id": "close",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        }
+      },
+      "reply": {
+        "type": "cvm.close.result",
+        "id": "close"
+      }
+    },
+    {
+      "message": {
+        "type": "cvm.request",
+        "id": "r7",
+        "server": {
+          "pubkey": "60517f64548279854ee9a122531e4d1a413e3dc956e2d0a450217420623ca688",
+          "relays": [
+            "wss://relay.example"
+          ]
+        },
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "method": "tools/call"
+        }
+      },
+      "reply": {
+        "type": "cvm.request.result",
+        "id": "r7",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "content": []
+          }
+        }
+      }
+    }
+  ]
+}

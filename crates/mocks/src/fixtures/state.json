@@ -1,0 +1,1200 @@
+{
+  "ble": {
+    "device": {
+      "id": "ble-device-61513b01346fc917",
+      "name": "Kehto Sensor Tag",
+      "services": [
+        {
+          "uuid": "0000180f-0000-1000-8000-00805f9b34fb",
+          "characteristics": [
+            {
+              "uuid": "00002a19-0000-1000-8000-00805f9b34fb",
+              "properties": {
+                "read": true,
+                "notify": true
+              },
+              "value": [
+                87
+              ]
+            }
+          ]
+        },
+        {
+          "uuid": "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+          "characteristics": [
+            {
+              "uuid": "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+              "properties": {
+                "write": true,
+                "writeWithoutResponse": true
+              },
+              "value": []
+            },
+            {
+              "uuid": "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+              "properties": {
+                "notify": true
+              },
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    "sessions": {},
+    "nextSession": 1
+  },
+  "capture": {
+    "info": {
+      "sources": [
+        "microphone"
+      ],
+      "mimeTypes": [
+        "audio/webm;codecs=opus",
+        "audio/ogg;codecs=opus",
+        "audio/mp4"
+      ],
+      "maxDurationMs": 600000,
+      "maxBytes": 52428800,
+      "retentionMs": 300000
+    },
+    "captures": {},
+    "counter": 0
+  },
+  "catalog": {
+    "napplets": [
+      {
+        "id": "catalog-profile-viewer",
+        "kind": 35129,
+        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "eventId": "7b227c4fb8050c4e9168d8d55d5c08e04fee93851e750a31849a22388063bace",
+        "dTag": "profile-viewer",
+        "artifactHash": "2ba02de91971423101265291aca772110dd7fdca57c3fa79d34600c9f6c8d1ac",
+        "title": "Profile Viewer",
+        "description": "Displays a Nostr profile.",
+        "requires": [
+          "relay"
+        ],
+        "optional": [
+          "theme"
+        ],
+        "roles": [
+          "profile"
+        ],
+        "intents": [
+          {
+            "convention": "napplet:profile/open",
+            "params": [
+              "pubkey"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "catalog-note-viewer",
+        "kind": 35129,
+        "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "eventId": "60da3e93b018cf9f9c239ca2831cff53ff49fa8b1b0f31cf983560e38a53eec7",
+        "dTag": "note-viewer",
+        "artifactHash": "c20abfb6a8836c068d26805a767f80b3f28ec2387367d76aa3b509ce281ee2c3",
+        "title": "Note Viewer",
+        "description": "Displays a Nostr note or a filtered feed.",
+        "requires": [
+          "relay",
+          "storage"
+        ],
+        "optional": [
+          "theme",
+          "intent"
+        ],
+        "roles": [
+          "note",
+          "feed"
+        ],
+        "intents": [
+          {
+            "convention": "napplet:note/open",
+            "params": [
+              "id"
+            ]
+          },
+          {
+            "convention": "napplet:feed/open",
+            "params": []
+          },
+          {
+            "convention": "napplet:feed/edit",
+            "params": [
+              "filters",
+              "relays"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "catalog-distro-tracker",
+        "kind": 15129,
+        "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "eventId": "cc45241491daf926b58d2a6793c216d1f48612a2dc33d8e6b03428175bba25d9",
+        "artifactHash": "edc32d69047f6a84d29a61f85447a400826aa1b4f1b9f25fc0452897b6fd90e5",
+        "title": "Distro Tracker",
+        "description": "Tracks Linux distribution releases.",
+        "requires": [
+          "storage"
+        ],
+        "optional": [
+          "notify"
+        ],
+        "roles": [],
+        "intents": []
+      }
+    ],
+    "defaults": {},
+    "requests": 0
+  },
+  "common": {
+    "user": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "published": []
+  },
+  "config": {
+    "schemas": {},
+    "stores": {},
+    "subscribers": [],
+    "settingsOpened": []
+  },
+  "count": {
+    "relays": [
+      "wss://relay-a.example.org",
+      "wss://relay-b.example.net"
+    ],
+    "queries": 0
+  },
+  "cvm": {
+    "servers": [
+      {
+        "server": {
+          "pubkey": "f2262402c0235c5dfb2d2bad4321105d2219767320e4a63ca21be39c83657ae4",
+          "relays": [
+            "wss://relay-a.example.org"
+          ],
+          "name": "EchoVM",
+          "description": "Echoes tool arguments back as text",
+          "capabilities": [
+            "tools"
+          ],
+          "paymentRequired": false
+        },
+        "family": "echo",
+        "familyDescription": "Round-trip text through a ContextVM server",
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Return the supplied text unchanged",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            },
+            "schemaHash": "8ae5031797c34aeca72da0c286ceaa013a1ad18197be82ef98bdbab706a45101"
+          }
+        ],
+        "resources": []
+      },
+      {
+        "server": {
+          "pubkey": "a7395ac17cf6ead5d0c222aba61bc522ada8a1bce90eaf5aebcb720fbcd45a80",
+          "relays": [
+            "wss://relay-b.example.net",
+            "wss://discovery.example.org"
+          ],
+          "name": "DistroVM",
+          "description": "Linux distribution catalog exposed through MCP over Nostr",
+          "capabilities": [
+            "tools",
+            "resources"
+          ],
+          "paymentRequired": false
+        },
+        "family": "distro",
+        "familyDescription": "Look up Linux distribution images and their checksums",
+        "tools": [
+          {
+            "name": "distro.lookup",
+            "description": "Search the image catalog by distro, version or file name",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "schemaHash": "4ec295c4a08b106605b7ee5553b27286b15a8220dfeb3ae03f6b23de0103d1cf"
+          },
+          {
+            "name": "distro.checksum",
+            "description": "Return the SHA-256 of one catalog image",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "schemaHash": "a01f1cff56c121cd0388121a861d7814f21e2452eb6f4c43d952e926b59b2b22"
+          }
+        ],
+        "resources": [
+          {
+            "uri": "mock://distros/debian-12-netinst",
+            "name": "debian-12-netinst",
+            "title": "Debian 12.7.0",
+            "description": "debian-12.7.0-amd64-netinst.iso",
+            "mimeType": "application/json",
+            "size": 366
+          },
+          {
+            "uri": "mock://distros/ubuntu-24-04-desktop",
+            "name": "ubuntu-24-04-desktop",
+            "title": "Ubuntu 24.04.1",
+            "description": "ubuntu-24.04.1-desktop-amd64.iso",
+            "mimeType": "application/json",
+            "size": 374
+          },
+          {
+            "uri": "mock://distros/fedora-41-workstation",
+            "name": "fedora-41-workstation",
+            "title": "Fedora 41",
+            "description": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+            "mimeType": "application/json",
+            "size": 397
+          },
+          {
+            "uri": "mock://distros/arch-2024-11",
+            "name": "arch-2024-11",
+            "title": "Arch Linux 2024.11.01",
+            "description": "archlinux-2024.11.01-x86_64.iso",
+            "mimeType": "application/json",
+            "size": 378
+          },
+          {
+            "uri": "mock://distros/alpine-3-20-standard",
+            "name": "alpine-3-20-standard",
+            "title": "Alpine 3.20.3",
+            "description": "alpine-standard-3.20.3-x86_64.iso",
+            "mimeType": "application/json",
+            "size": 375
+          },
+          {
+            "uri": "mock://distros/nixos-24-05-gnome",
+            "name": "nixos-24-05-gnome",
+            "title": "NixOS 24.05",
+            "description": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+            "mimeType": "application/json",
+            "size": 387
+          },
+          {
+            "uri": "mock://distros/opensuse-tumbleweed",
+            "name": "opensuse-tumbleweed",
+            "title": "openSUSE Tumbleweed",
+            "description": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+            "mimeType": "application/json",
+            "size": 412
+          },
+          {
+            "uri": "mock://distros/linuxmint-22-cinnamon",
+            "name": "linuxmint-22-cinnamon",
+            "title": "Linux Mint 22",
+            "description": "linuxmint-22-cinnamon-64bit.iso",
+            "mimeType": "application/json",
+            "size": 379
+          }
+        ]
+      }
+    ],
+    "sessions": {},
+    "serverRequests": 0
+  },
+  "display": {
+    "displays": [
+      {
+        "id": "badge",
+        "width": 32,
+        "height": 8,
+        "type": "led-matrix"
+      }
+    ],
+    "framebuffers": {
+      "badge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "batches": {}
+  },
+  "dm": {
+    "owner": {
+      "name": "alice",
+      "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+      "displayName": "Alice",
+      "about": "Shell user of the mock environment.",
+      "writeRelays": [
+        "wss://relay-a.example.org",
+        "wss://relay-b.example.net"
+      ],
+      "readRelays": [
+        "wss://relay-a.example.org",
+        "wss://relay-c.example.com"
+      ]
+    },
+    "available": true,
+    "conversations": [
+      {
+        "id": "conv-bob",
+        "kind": "direct",
+        "participants": [
+          {
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "label": "Alice",
+            "avatar": "https://avatars.example.org/alice.png"
+          },
+          {
+            "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+            "label": "Bob",
+            "avatar": "https://avatars.example.org/bob.png"
+          }
+        ],
+        "unread": 1,
+        "updatedAt": 1767312240
+      },
+      {
+        "id": "conv-carol",
+        "kind": "direct",
+        "participants": [
+          {
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "label": "Alice",
+            "avatar": "https://avatars.example.org/alice.png"
+          },
+          {
+            "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+            "label": "Carol",
+            "avatar": "https://avatars.example.org/carol.png"
+          }
+        ],
+        "unread": 0,
+        "updatedAt": 1767315720
+      },
+      {
+        "id": "conv-dave",
+        "kind": "direct",
+        "participants": [
+          {
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "label": "Alice",
+            "avatar": "https://avatars.example.org/alice.png"
+          },
+          {
+            "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+            "label": "Dave",
+            "avatar": "https://avatars.example.org/dave.png"
+          }
+        ],
+        "unread": 1,
+        "updatedAt": 1767319200
+      },
+      {
+        "id": "conv-mirror-ops",
+        "kind": "group",
+        "participants": [
+          {
+            "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+            "label": "Alice",
+            "avatar": "https://avatars.example.org/alice.png"
+          },
+          {
+            "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+            "label": "Erin",
+            "avatar": "https://avatars.example.org/erin.png"
+          },
+          {
+            "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+            "label": "Frank",
+            "avatar": "https://avatars.example.org/frank.png"
+          }
+        ],
+        "subject": "Mirror ops",
+        "unread": 2,
+        "updatedAt": 1767322920
+      }
+    ],
+    "messages": {
+      "conv-bob": [
+        {
+          "id": "eef1e5a4927ba53892de629f41ec80ee",
+          "conversationId": "conv-bob",
+          "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "createdAt": 1767312000,
+          "content": "Did the Debian netinst mirror finish syncing?",
+          "status": "received"
+        },
+        {
+          "id": "5f57ab1780076e8dcbdd8b6a4cc902bd",
+          "conversationId": "conv-bob",
+          "senderPubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "createdAt": 1767312120,
+          "content": "Yes, checksums verified an hour ago.",
+          "status": "sent"
+        },
+        {
+          "id": "5a962204b152612ec67af76915a28b75",
+          "conversationId": "conv-bob",
+          "senderPubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+          "createdAt": 1767312240,
+          "content": "Great, I will announce it tonight.",
+          "status": "received"
+        }
+      ],
+      "conv-carol": [
+        {
+          "id": "92481f30d69a51241424ec2eadc7f678",
+          "conversationId": "conv-carol",
+          "senderPubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+          "createdAt": 1767315600,
+          "content": "Arch 2024.11.01 ISO is up on mirror-b.",
+          "status": "received"
+        },
+        {
+          "id": "67d0e6a69cd4bcca5314611dc9a4ee50",
+          "conversationId": "conv-carol",
+          "senderPubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+          "createdAt": 1767315720,
+          "content": "Pulling it now.",
+          "status": "sent"
+        }
+      ],
+      "conv-dave": [
+        {
+          "id": "51ead21a72ed7d5576d203e7829c7b26",
+          "conversationId": "conv-dave",
+          "senderPubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+          "createdAt": 1767319200,
+          "content": "Release notes for Fedora 41 are drafted, want to review?",
+          "status": "received"
+        }
+      ],
+      "conv-mirror-ops": [
+        {
+          "id": "c8c6da4f563b2e46d4f48bce4870cd6e",
+          "conversationId": "conv-mirror-ops",
+          "senderPubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+          "createdAt": 1767322800,
+          "content": "Community relay is back after the reboot.",
+          "status": "received"
+        },
+        {
+          "id": "1bb18d8ec86514d18810ea55fb9815bf",
+          "conversationId": "conv-mirror-ops",
+          "senderPubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+          "createdAt": 1767322920,
+          "content": "Packaging the Mint 22 Cinnamon image today.",
+          "status": "received"
+        }
+      ]
+    },
+    "subscriptions": {}
+  },
+  "gamepad": {
+    "pads": [
+      {
+        "index": 0,
+        "id": "Example Wireless Controller (Vendor: 0000 Product: 0001)",
+        "mapping": "standard",
+        "connected": true,
+        "timestamp": 0,
+        "axes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "buttons": [
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "id": "Example Arcade Stick (Vendor: 0000 Product: 0002)",
+        "mapping": "standard",
+        "connected": true,
+        "timestamp": 0,
+        "axes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "buttons": [
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          },
+          {
+            "value": 0,
+            "pressed": false,
+            "touched": false
+          }
+        ]
+      }
+    ],
+    "available": true,
+    "focusedWindow": null,
+    "subscribers": {},
+    "ticks": 0
+  },
+  "identity": {
+    "user": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "zaps": [
+      {
+        "eventId": "71d47131294ad1cc3b98ac1e183a042aa3ed2b10e85bd0ea21d92299476f01c9",
+        "sender": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "amount": 21000,
+        "content": "Great post!"
+      },
+      {
+        "eventId": "9d53f5f36f8165c23456b15699187c067ee173d240d0e638f5573e5e94d5c07a",
+        "sender": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "amount": 5000
+      }
+    ],
+    "badges": [
+      {
+        "id": "30009:ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7:early-adopter",
+        "name": "Early Adopter",
+        "description": "Joined the mock relay before launch.",
+        "image": "https://badges.example.org/early-adopter.png",
+        "thumbs": [
+          "https://badges.example.org/early-adopter-64.png"
+        ],
+        "awardedBy": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7"
+      }
+    ],
+    "windows": []
+  },
+  "intent": {
+    "napplets": [
+      {
+        "id": "catalog-profile-viewer",
+        "kind": 35129,
+        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "eventId": "7b227c4fb8050c4e9168d8d55d5c08e04fee93851e750a31849a22388063bace",
+        "dTag": "profile-viewer",
+        "artifactHash": "2ba02de91971423101265291aca772110dd7fdca57c3fa79d34600c9f6c8d1ac",
+        "title": "Profile Viewer",
+        "description": "Displays a Nostr profile.",
+        "requires": [
+          "relay"
+        ],
+        "optional": [
+          "theme"
+        ],
+        "roles": [
+          "profile"
+        ],
+        "intents": [
+          {
+            "convention": "napplet:profile/open",
+            "params": [
+              "pubkey"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "catalog-note-viewer",
+        "kind": 35129,
+        "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "eventId": "60da3e93b018cf9f9c239ca2831cff53ff49fa8b1b0f31cf983560e38a53eec7",
+        "dTag": "note-viewer",
+        "artifactHash": "c20abfb6a8836c068d26805a767f80b3f28ec2387367d76aa3b509ce281ee2c3",
+        "title": "Note Viewer",
+        "description": "Displays a Nostr note or a filtered feed.",
+        "requires": [
+          "relay",
+          "storage"
+        ],
+        "optional": [
+          "theme",
+          "intent"
+        ],
+        "roles": [
+          "note",
+          "feed"
+        ],
+        "intents": [
+          {
+            "convention": "napplet:note/open",
+            "params": [
+              "id"
+            ]
+          },
+          {
+            "convention": "napplet:feed/open",
+            "params": []
+          },
+          {
+            "convention": "napplet:feed/edit",
+            "params": [
+              "filters",
+              "relays"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "catalog-distro-tracker",
+        "kind": 15129,
+        "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "eventId": "cc45241491daf926b58d2a6793c216d1f48612a2dc33d8e6b03428175bba25d9",
+        "artifactHash": "edc32d69047f6a84d29a61f85447a400826aa1b4f1b9f25fc0452897b6fd90e5",
+        "title": "Distro Tracker",
+        "description": "Tracks Linux distribution releases.",
+        "requires": [
+          "storage"
+        ],
+        "optional": [
+          "notify"
+        ],
+        "roles": [],
+        "intents": []
+      }
+    ],
+    "defaults": {},
+    "windows": {},
+    "deliveries": [],
+    "seen": []
+  },
+  "keys": {
+    "actions": {},
+    "forwarded": []
+  },
+  "link": {
+    "records": []
+  },
+  "lists": {
+    "user": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "published": []
+  },
+  "location": {
+    "available": true,
+    "windows": {},
+    "routeIndex": 0
+  },
+  "media": {
+    "sessions": {},
+    "usedIds": {},
+    "torrentJobs": {
+      "debian-12-netinst": {
+        "jobId": "debian-12-netinst",
+        "fileName": "debian-12.7.0-amd64-netinst.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 631
+      },
+      "ubuntu-24-04-desktop": {
+        "jobId": "ubuntu-24-04-desktop",
+        "fileName": "ubuntu-24.04.1-desktop-amd64.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 5890
+      },
+      "fedora-41-workstation": {
+        "jobId": "fedora-41-workstation",
+        "fileName": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 2214
+      },
+      "arch-2024-11": {
+        "jobId": "arch-2024-11",
+        "fileName": "archlinux-2024.11.01-x86_64.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 1180
+      },
+      "alpine-3-20-standard": {
+        "jobId": "alpine-3-20-standard",
+        "fileName": "alpine-standard-3.20.3-x86_64.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 213
+      },
+      "nixos-24-05-gnome": {
+        "jobId": "nixos-24-05-gnome",
+        "fileName": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 2431
+      },
+      "opensuse-tumbleweed": {
+        "jobId": "opensuse-tumbleweed",
+        "fileName": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 4480
+      },
+      "linuxmint-22-cinnamon": {
+        "jobId": "linuxmint-22-cinnamon",
+        "fileName": "linuxmint-22-cinnamon-64bit.iso",
+        "ready": true,
+        "selected": true,
+        "duration": 2790
+      }
+    },
+    "counter": 0
+  },
+  "motion": {
+    "available": true,
+    "focusedWindow": null,
+    "windows": {},
+    "sampleIndex": 0
+  },
+  "navigation": {
+    "conventions": [
+      {
+        "convention": "napplet:home",
+        "parameters": []
+      },
+      {
+        "convention": "napplet:profile/open",
+        "parameters": [
+          "pubkey"
+        ]
+      },
+      {
+        "convention": "napplet:note/open",
+        "parameters": [
+          "eventId",
+          "relays"
+        ]
+      },
+      {
+        "convention": "napplet:search",
+        "parameters": [
+          "query",
+          "kinds"
+        ]
+      }
+    ],
+    "instances": {}
+  },
+  "notify": {
+    "notifications": {},
+    "badges": {},
+    "channels": {},
+    "controlsSent": [],
+    "counter": 0
+  },
+  "nzb": {
+    "jobs": {},
+    "replay": {},
+    "nextJob": 1
+  },
+  "outbox": {
+    "user": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "subscriptions": {},
+    "published": []
+  },
+  "pow": {
+    "jobs": {},
+    "order": [],
+    "minerPaused": false
+  },
+  "relay": {
+    "user": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "subscriptions": {},
+    "plaintext": {},
+    "published": []
+  },
+  "resource": {
+    "inFlight": {},
+    "log": []
+  },
+  "serial": {
+    "ports": [
+      {
+        "usbVendorId": 9025,
+        "usbProductId": 67,
+        "displayName": "Arduino Uno"
+      },
+      {
+        "usbVendorId": 4292,
+        "usbProductId": 60000,
+        "displayName": "CP2102 USB to UART Bridge"
+      }
+    ],
+    "sessions": {},
+    "nextSession": 1
+  },
+  "soulseek": {
+    "accountState": "online",
+    "readsAuthorized": true,
+    "queries": {},
+    "transfers": {},
+    "handles": {},
+    "nextQuery": 1,
+    "nextTransfer": 1,
+    "nextFile": 1
+  },
+  "system": {
+    "startedAt": 1767225600000,
+    "version": "0.1.0-mock",
+    "naps": [
+      {
+        "domain": "shell",
+        "supported": true,
+        "required": true,
+        "health": "ok"
+      },
+      {
+        "domain": "relay",
+        "supported": true,
+        "health": "ok"
+      },
+      {
+        "domain": "storage",
+        "supported": true,
+        "health": "ok"
+      },
+      {
+        "domain": "identity",
+        "supported": true,
+        "health": "ok"
+      },
+      {
+        "domain": "inc",
+        "supported": true,
+        "protocols": [
+          "NAP-4"
+        ],
+        "health": "ok"
+      },
+      {
+        "domain": "media",
+        "supported": true,
+        "health": "degraded"
+      },
+      {
+        "domain": "llm",
+        "supported": false
+      }
+    ],
+    "services": [
+      {
+        "name": "relay-pool",
+        "available": true,
+        "health": "ok"
+      },
+      {
+        "name": "event-cache",
+        "available": true,
+        "health": "ok"
+      },
+      {
+        "name": "audio",
+        "available": true,
+        "health": "degraded",
+        "message": "No output device selected"
+      },
+      {
+        "name": "notifications",
+        "available": false,
+        "health": "unavailable",
+        "message": "Permission not granted"
+      }
+    ],
+    "relays": [
+      {
+        "url": "wss://relay-a.example.org",
+        "read": true,
+        "write": true,
+        "connected": true,
+        "health": "ok",
+        "latencyMs": 115
+      },
+      {
+        "url": "wss://relay-b.example.net",
+        "read": true,
+        "write": true,
+        "connected": true,
+        "health": "ok",
+        "latencyMs": 47
+      },
+      {
+        "url": "wss://relay-c.example.com",
+        "read": true,
+        "write": false,
+        "connected": true,
+        "health": "ok",
+        "latencyMs": 146
+      },
+      {
+        "url": "wss://discovery.example.org",
+        "read": true,
+        "write": false,
+        "connected": false,
+        "health": "degraded"
+      }
+    ],
+    "eventCache": {
+      "available": true,
+      "health": "ok",
+      "bytesUsed": 7340032,
+      "bytesQuota": 67108864,
+      "itemCount": 18204,
+      "persistent": true
+    },
+    "media": {
+      "available": true,
+      "health": "degraded",
+      "audioOutput": "degraded",
+      "audioInput": "unavailable",
+      "videoInput": "unavailable",
+      "playback": "ok",
+      "activeSessions": 0
+    },
+    "storageByWindow": {},
+    "errors": {}
+  },
+  "theme": {
+    "current": {
+      "colors": {
+        "background": "#0d1117",
+        "text": "#c9d1d9",
+        "primary": "#58a6ff"
+      },
+      "fonts": {
+        "body": {
+          "name": "Inter",
+          "url": "https://fonts.example.org/inter.woff2"
+        },
+        "title": {
+          "name": "Playfair Display",
+          "url": "https://fonts.example.org/playfair.woff2"
+        }
+      },
+      "background": {
+        "url": "https://media.example.org/bg.jpg",
+        "mode": "cover",
+        "mime": "image/jpeg"
+      },
+      "title": "Mock Dark"
+    },
+    "windows": [],
+    "changes": 0
+  },
+  "torrent": {
+    "jobs": {},
+    "fileSets": {},
+    "pendingReads": {},
+    "nextJob": 1,
+    "nextFileSet": 1,
+    "nextPick": 0
+  },
+  "upload": {
+    "uploads": {},
+    "nextId": 1,
+    "timers": {}
+  },
+  "value": {
+    "balanceMsat": 100000000,
+    "transfers": {},
+    "consentQueue": [],
+    "nextSeq": 1,
+    "timers": {}
+  },
+  "webrtc": {
+    "identities": {},
+    "sessions": {},
+    "signals": []
+  },
+  "worker": {
+    "limits": {
+      "maxWorkers": 4,
+      "maxSourceBytes": 65536,
+      "maxMessageBytes": 16384,
+      "maxQueuedMessages": 32
+    },
+    "workers": {}
+  }
+}

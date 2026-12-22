@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <script>
+      // Run before any test-driver interaction, even when admission is held.
+      function snapshot() {
+        const rtc = Object.getOwnPropertyNames(window)
+          .filter(name => /^(?:RTC|(?:webkit|moz)RTC)/.test(name))
+          .filter(name => {
+            const property = Object.getOwnPropertyDescriptor(window, name);
+            return window[name] !== undefined || property.writable || property.configurable;
+          });
+        return {
+          domains: Object.keys(window.napplet ?? {}).sort(),
+          origin: window.origin,
+          referrer: document.referrer,
+          nostr: typeof window.nostr,
+          rtc,
+        };
+      }
+      window.classic = snapshot();
+      window.readyEvents = [];
+      const shell = window.napplet?.shell;
+      if (shell) {
+        window.discovery = {
+          services: [...shell.services],
+          storage: shell.supports('storage'),
+          unknown: shell.supports('unknown'),
+        };
+        shell.onReady(env => window.readyEvents.push(env));
+        window.ready = shell.ready();
+      }
+    </script>
+    <script type="module">window.moduleStart = snapshot();</script>
+  </head>
+  <body>Kehto · käynnistys</body>
+</html>

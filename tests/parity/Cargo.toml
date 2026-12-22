@@ -1,0 +1,21 @@
+[package]
+name = "kehto-parity"
+description = "Replay kehto/web behavior against the Rust workspace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+kehto-acl.workspace = true
+kehto-mocks.workspace = true
+kehto-nip.workspace = true
+kehto-runtime.workspace = true
+kehto-services.workspace = true
+kehto-shell.workspace = true
+serde.workspace = true
+serde_json.workspace = true

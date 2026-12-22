@@ -1,0 +1,690 @@
+{
+  "reference": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "fs": [
+    {
+      "request": {
+        "type": "fs.info",
+        "id": "i1"
+      },
+      "replies": [
+        {
+          "type": "fs.info.result",
+          "id": "i1",
+          "info": {
+            "roots": [],
+            "limits": {
+              "maxReadBytes": 8,
+              "maxWriteBytes": 8,
+              "maxWatchCount": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.pickFile",
+        "id": "p1"
+      },
+      "replies": [
+        {
+          "type": "fs.pickFile.result",
+          "id": "p1",
+          "result": {
+            "entries": [
+              {
+                "path": "/shared/hello",
+                "kind": "file",
+                "name": "hello",
+                "permissions": [
+                  "read"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.stat",
+        "id": "s1",
+        "path": "/shared/hello"
+      },
+      "replies": [
+        {
+          "type": "fs.stat.result",
+          "id": "s1",
+          "metadata": {
+            "path": "/shared/hello",
+            "kind": "file",
+            "size": 5
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.list",
+        "id": "l1",
+        "path": "/shared"
+      },
+      "replies": [
+        {
+          "type": "fs.list.result",
+          "id": "l1",
+          "entries": [
+            {
+              "path": "/shared/hello",
+              "name": "hello",
+              "kind": "file",
+              "size": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.read",
+        "id": "r1",
+        "path": "/shared/hello"
+      },
+      "replies": [
+        {
+          "type": "fs.read.result",
+          "id": "r1",
+          "result": {
+            "data": "SGVsbG8=",
+            "offset": 0,
+            "bytesRead": 5,
+            "eof": true,
+            "size": 5
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.read",
+        "id": "r2",
+        "path": "/shared/../secret"
+      },
+      "replies": [
+        {
+          "type": "fs.read.result",
+          "id": "r2",
+          "error": "invalid-path"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.write",
+        "id": "w1",
+        "path": "/shared/hello",
+        "data": "SGVsbG8="
+      },
+      "replies": [
+        {
+          "type": "fs.write.result",
+          "id": "w1",
+          "result": {
+            "bytesWritten": 5,
+            "size": 5
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.mkdir",
+        "id": "m1",
+        "path": "/shared/docs",
+        "options": {
+          "recursive": true
+        }
+      },
+      "replies": [
+        {
+          "type": "fs.mkdir.result",
+          "id": "m1"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.remove",
+        "id": "d1",
+        "path": "/shared/docs",
+        "recursive": true
+      },
+      "replies": [
+        {
+          "type": "fs.remove.result",
+          "id": "d1"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.move",
+        "id": "m2",
+        "fromPath": "/shared/a",
+        "toPath": "/shared/b"
+      },
+      "replies": [
+        {
+          "type": "fs.move.result",
+          "id": "m2"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.watch",
+        "id": "x1",
+        "path": "/shared"
+      },
+      "replies": [
+        {
+          "type": "fs.watch.result",
+          "id": "x1",
+          "watchId": "fs-watch-1"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.unwatch",
+        "id": "x2",
+        "watchId": "fs-watch-1"
+      },
+      "replies": [
+        {
+          "type": "fs.unwatch.result",
+          "id": "x2"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "fs.changed",
+        "id": "inbound-push"
+      },
+      "replies": []
+    }
+  ],
+  "resource": [
+    {
+      "request": {
+        "type": "resource.info",
+        "id": "q1"
+      },
+      "replies": [
+        {
+          "type": "resource.info.result",
+          "id": "q1",
+          "info": {
+            "schemes": [
+              {
+                "scheme": "https",
+                "enabled": true
+              }
+            ],
+            "maxBytes": 4,
+            "maxUrls": 3
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.bytes",
+        "id": "q2",
+        "url": "https://example.com/image.png"
+      },
+      "replies": [
+        {
+          "type": "resource.bytes.result",
+          "id": "q2",
+          "blob": "AAEC/w==",
+          "mime": "application/octet-stream"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.bytes",
+        "id": "q2",
+        "url": "https://example.com/image.png"
+      },
+      "replies": []
+    },
+    {
+      "request": {
+        "type": "resource.bytes",
+        "id": "q3",
+        "url": "https://example.com/image.png?large"
+      },
+      "replies": [
+        {
+          "type": "resource.bytes.error",
+          "id": "q3",
+          "error": "too-large",
+          "message": "resource exceeds 4 bytes"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.bytes",
+        "id": "q4"
+      },
+      "replies": [
+        {
+          "type": "resource.bytes.error",
+          "id": "q4",
+          "error": "invalid-request",
+          "message": "resource.bytes requires a URL"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.bytesMany",
+        "id": "q5",
+        "urls": [
+          "https://example.com/image.png",
+          "invalid",
+          "https://example.com/image.png?missing"
+        ]
+      },
+      "replies": [
+        {
+          "type": "resource.bytesMany.result",
+          "id": "q5",
+          "items": [
+            {
+              "url": "https://example.com/image.png",
+              "ok": true,
+              "blob": "AAEC/w==",
+              "mime": "application/octet-stream"
+            },
+            {
+              "url": "invalid",
+              "ok": false,
+              "error": "invalid-request",
+              "message": "invalid URL: invalid"
+            },
+            {
+              "url": "https://example.com/image.png?missing",
+              "ok": false,
+              "error": "not-found",
+              "message": "absent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.bytesMany",
+        "id": "q6",
+        "urls": []
+      },
+      "replies": [
+        {
+          "type": "resource.bytesMany.error",
+          "id": "q6",
+          "error": "invalid-request",
+          "message": "resource.bytesMany requires a non-empty urls array"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.bytesMany",
+        "id": "q7",
+        "urls": [
+          "https://example.com/image.png",
+          "https://example.com/image.png",
+          "https://example.com/image.png",
+          "https://example.com/image.png"
+        ]
+      },
+      "replies": [
+        {
+          "type": "resource.bytesMany.error",
+          "id": "q7",
+          "error": "too-large",
+          "message": "resource.bytesMany exceeds 3 URLs"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "resource.cancel",
+        "id": "q8"
+      },
+      "replies": []
+    },
+    {
+      "request": {
+        "type": "resource.bytes.result",
+        "id": "inbound-reply"
+      },
+      "replies": []
+    }
+  ],
+  "upload": [
+    {
+      "request": {
+        "type": "upload.info",
+        "id": "i1"
+      },
+      "replies": [
+        {
+          "type": "upload.info.result",
+          "id": "i1",
+          "info": {
+            "rails": [
+              {
+                "rail": "blossom",
+                "enabled": true
+              },
+              {
+                "rail": "nip96",
+                "enabled": true
+              }
+            ],
+            "maxBytes": 20
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.upload",
+        "id": "u1",
+        "request": {
+          "rail": "blossom",
+          "data": [
+            0,
+            1,
+            2,
+            255
+          ],
+          "filename": "履歴.bin"
+        }
+      },
+      "replies": [
+        {
+          "type": "upload.status.changed",
+          "status": {
+            "ok": true,
+            "uploadId": "upload-1",
+            "status": "uploading",
+            "rail": "blossom",
+            "bytesTotal": 4,
+            "updatedAt": 1640995200000
+          }
+        },
+        {
+          "type": "upload.upload.result",
+          "id": "u1",
+          "result": {
+            "ok": true,
+            "uploadId": "upload-1",
+            "status": "complete",
+            "rail": "blossom",
+            "url": "https://blob.example/3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "sha256": "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "size": 4,
+            "nip94": [
+              [
+                "url",
+                "https://blob.example/3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "x",
+                "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "size",
+                "4"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.status",
+        "id": "s1",
+        "uploadId": "upload-1"
+      },
+      "replies": [
+        {
+          "type": "upload.status.result",
+          "id": "s1",
+          "status": {
+            "ok": true,
+            "uploadId": "upload-1",
+            "status": "complete",
+            "rail": "blossom",
+            "url": "https://blob.example/3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "sha256": "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "size": 4,
+            "nip94": [
+              [
+                "url",
+                "https://blob.example/3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "x",
+                "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "size",
+                "4"
+              ]
+            ],
+            "updatedAt": 1640995200000
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.upload",
+        "id": "u1",
+        "request": {
+          "data": [
+            0,
+            1,
+            2,
+            255
+          ]
+        }
+      },
+      "replies": [
+        {
+          "type": "upload.upload.result",
+          "id": "u1",
+          "error": "duplicate request id"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.upload",
+        "id": "u2",
+        "request": {
+          "rail": "nip96",
+          "data": [
+            0,
+            1,
+            2,
+            255
+          ],
+          "mimeType": "image/png"
+        }
+      },
+      "replies": [
+        {
+          "type": "upload.status.changed",
+          "status": {
+            "ok": true,
+            "uploadId": "upload-2",
+            "status": "uploading",
+            "rail": "nip96",
+            "bytesTotal": 4,
+            "updatedAt": 1640995200000
+          }
+        },
+        {
+          "type": "upload.upload.result",
+          "id": "u2",
+          "result": {
+            "ok": true,
+            "uploadId": "upload-2",
+            "status": "complete",
+            "rail": "nip96",
+            "sha256": "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "nip94": [
+              [
+                "url",
+                "https://nip.example/3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "m",
+                "image/png"
+              ],
+              [
+                "x",
+                "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "ox",
+                "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+              ],
+              [
+                "dim",
+                "1x2"
+              ],
+              [
+                "size",
+                "4"
+              ],
+              [
+                "blurhash",
+                "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+              ]
+            ],
+            "url": "https://nip.example/3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "originalSha256": "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56",
+            "size": 4,
+            "mimeType": "image/png",
+            "dimensions": {
+              "width": 1,
+              "height": 2
+            },
+            "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+          }
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.upload",
+        "id": "u3",
+        "request": {
+          "data": "AAEC/w=="
+        }
+      },
+      "replies": [
+        {
+          "type": "upload.upload.result",
+          "id": "u3",
+          "error": "invalid request"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.status",
+        "id": "s2"
+      },
+      "replies": [
+        {
+          "type": "upload.status.result",
+          "id": "s2",
+          "error": "invalid uploadId"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.status",
+        "id": "s3",
+        "uploadId": "unowned"
+      },
+      "replies": [
+        {
+          "type": "upload.status.result",
+          "id": "s3",
+          "error": "unknown upload"
+        }
+      ]
+    },
+    {
+      "request": {
+        "type": "upload.status.changed",
+        "id": "inbound-push"
+      },
+      "replies": []
+    }
+  ],
+  "signed": [
+    {
+      "kind": 24242,
+      "created_at": 1640995200,
+      "content": "Upload 履歴.bin",
+      "tags": [
+        [
+          "t",
+          "upload"
+        ],
+        [
+          "x",
+          "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+        ],
+        [
+          "expiration",
+          "1640998800"
+        ]
+      ]
+    },
+    {
+      "kind": 27235,
+      "created_at": 1640995200,
+      "content": "",
+      "tags": [
+        [
+          "u",
+          "https://nip.example/upload"
+        ],
+        [
+          "method",
+          "POST"
+        ],
+        [
+          "payload",
+          "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+        ]
+      ]
+    }
+  ]
+}

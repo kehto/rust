@@ -1,0 +1,33 @@
+[package]
+name = "kehto-shell"
+description = "Verified applet iframe and web projection for Kehto hosts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+kehto-runtime.workspace = true
+kehto-nip.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+kehto-firewall.workspace = true
+hex.workspace = true
+thiserror.workspace = true
+url.workspace = true
+html5ever = "0.40"
+bech32 = "0.11"
+percent-encoding = "2"
+uuid = { version = "1", features = ["v4"] }
+indexmap = { version = "2", features = ["serde"] }
+tempfile = "3"
+
+[dev-dependencies]
+kehto-rate-limit.workspace = true
+kehto-services.workspace = true

@@ -1,0 +1,37 @@
+:root {
+  --vp-c-brand-1: #106451;
+  --vp-c-brand-2: #13745c;
+  --vp-c-brand-3: #116851;
+  --vp-c-brand-soft: rgba(18, 123, 92, 0.11);
+  --vp-c-bg-soft: #f3f6f3;
+  --vp-c-text-1: #172923;
+  --vp-c-text-2: #435b53;
+  --vp-code-color: #9c3d21;
+  --vp-c-border: #b7c8bf;
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+}
+
+.dark {
+  --vp-c-brand-1: #79deb8;
+  --vp-c-brand-2: #6ecea7;
+  --vp-c-brand-3: #146c52;
+  --vp-c-brand-soft: rgba(118, 228, 185, 0.10);
+  --vp-c-bg: #131b19;
+  --vp-c-bg-soft: #1c2824;
+  --vp-c-bg-alt: #111815;
+  --vp-c-text-1: #e6f4eb;
+  --vp-c-text-2: #b0c9bd;
+  --vp-code-color: #ffc399;
+  --vp-c-border: #41504a;
+}
+
+.vp-doc :is(h1, h2), .VPNavBarTitle .title {
+  letter-spacing: -0.035em;
+}
+
+.vp-doc :is(td, th) { vertical-align: top; }
+.vp-doc th { white-space: nowrap; }
+.vp-doc td code { overflow-wrap: anywhere; }
+.vp-doc a { text-underline-offset: 0.18em; }
+.vp-doc :is(h1, h2, h3) { text-wrap: balance; }
+.vp-doc :is(p, li) { text-wrap: pretty; }

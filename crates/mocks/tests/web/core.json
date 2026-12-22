@@ -1,0 +1,30 @@
+{
+  "mediaTorrentSpec": {
+    "nap": "NAP-MEDIA",
+    "status": "draft",
+    "source": "pr",
+    "pr": 133,
+    "sha": "8ea49c337cf3",
+    "path": "naps/NAP-MEDIA.md"
+  },
+  "int": 0,
+  "fraction": 0.06195825757458806,
+  "hex": "fb86738b42c8354",
+  "uuid": "84f3e322-48c1-4e89-af9e-d025601c567f",
+  "pick": "three",
+  "hash": 2053923591,
+  "sha256": "2716d0524b4814fd6f583c553116ce4752c2b71ba25d166132fb67e98817e2c8",
+  "byteLength": 7,
+  "catalog": [
+    "debian-12-netinst"
+  ],
+  "mock": {
+    "id": "4d53dcabd51fa423a8618ad8eac624f050eec8b6604006569d352a9e88ae67bc",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225600,
+    "kind": 1,
+    "tags": [],
+    "content": "",
+    "sig": "f5e4ae121072d46415ac8d8a3dec12333d5cadd58e19e15c98ed249e5f652a446b373b5ba52570a74f2ab49090f09db90f5a65e1b533bf6b21e3cd96389c9d8f"
+  }
+}

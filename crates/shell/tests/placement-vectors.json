@@ -1,0 +1,190 @@
+{
+  "callbacks": {
+    "persisted": [
+      {
+        "key": "napplet:acl",
+        "op": "set",
+        "error": "storage full"
+      },
+      {
+        "key": "napplet:manifest-cache",
+        "op": "remove",
+        "error": "storage full"
+      }
+    ],
+    "stopped": [
+      {
+        "name": "theme",
+        "detail": "KEHTO_SERVICE_WORKER_FAILED: service unavailable"
+      }
+    ]
+  },
+  "defaults": {
+    "rpcTimeoutMs": 60000,
+    "revokeDeadlineMs": 2000,
+    "activityIntervalMs": 16,
+    "serviceStartTimeoutMs": 10000,
+    "servicePlanTimeoutMs": 10000,
+    "maxPendingServiceRequests": 4096
+  },
+  "ceilings": {
+    "rpcTimeoutMs": 600000,
+    "revokeDeadlineMs": 30000,
+    "activityIntervalMs": 1000,
+    "serviceStartTimeoutMs": 60000,
+    "servicePlanTimeoutMs": 120000,
+    "maxPendingServiceRequests": 65536
+  },
+  "policies": [
+    {
+      "input": {},
+      "output": {
+        "rpcTimeoutMs": 60000,
+        "revokeDeadlineMs": 2000,
+        "activityIntervalMs": 16,
+        "serviceStartTimeoutMs": 10000,
+        "servicePlanTimeoutMs": 10000,
+        "maxPendingServiceRequests": 4096
+      }
+    },
+    {
+      "input": {
+        "rpcTimeoutMs": 1000000000,
+        "revokeDeadlineMs": -5,
+        "serviceStartTimeoutMs": 1000000000,
+        "servicePlanTimeoutMs": 1000000000,
+        "maxPendingServiceRequests": 1000000000
+      },
+      "output": {
+        "rpcTimeoutMs": 600000,
+        "revokeDeadlineMs": 0,
+        "activityIntervalMs": 16,
+        "serviceStartTimeoutMs": 60000,
+        "servicePlanTimeoutMs": 120000,
+        "maxPendingServiceRequests": 65536
+      }
+    },
+    {
+      "input": {
+        "rpcTimeoutMs": 1.75,
+        "maxPendingServiceRequests": 0
+      },
+      "output": {
+        "rpcTimeoutMs": 1.75,
+        "revokeDeadlineMs": 2000,
+        "activityIntervalMs": 16,
+        "serviceStartTimeoutMs": 10000,
+        "servicePlanTimeoutMs": 10000,
+        "maxPendingServiceRequests": 1
+      }
+    },
+    {
+      "input": {
+        "rpcTimeoutMs": 0,
+        "maxPendingServiceRequests": 3.99
+      },
+      "output": {
+        "rpcTimeoutMs": 0,
+        "revokeDeadlineMs": 2000,
+        "activityIntervalMs": 16,
+        "serviceStartTimeoutMs": 10000,
+        "servicePlanTimeoutMs": 10000,
+        "maxPendingServiceRequests": 3
+      }
+    },
+    {
+      "input": {
+        "revokeDeadlineMs": 1000000000,
+        "activityIntervalMs": 1000000000,
+        "serviceStartTimeoutMs": -1,
+        "servicePlanTimeoutMs": -2,
+        "maxPendingServiceRequests": -10
+      },
+      "output": {
+        "rpcTimeoutMs": 60000,
+        "revokeDeadlineMs": 30000,
+        "activityIntervalMs": 1000,
+        "serviceStartTimeoutMs": 0,
+        "servicePlanTimeoutMs": 0,
+        "maxPendingServiceRequests": 1
+      }
+    }
+  ],
+  "failures": [
+    {
+      "input": {
+        "type": "relay.subscribe",
+        "subId": "s1"
+      },
+      "reason": "relay service unavailable",
+      "output": {
+        "type": "relay.closed",
+        "subId": "s1",
+        "reason": "relay service unavailable"
+      }
+    },
+    {
+      "input": {
+        "type": "relay.subscribe",
+        "subId": 2
+      },
+      "reason": "relay service unavailable",
+      "output": null
+    },
+    {
+      "input": {
+        "type": "relay.subscribe"
+      },
+      "reason": "relay service unavailable",
+      "output": null
+    },
+    {
+      "input": {
+        "type": 42
+      },
+      "reason": "relay service unavailable",
+      "output": null
+    },
+    {
+      "input": {
+        "type": "relay.publish",
+        "id": "p1"
+      },
+      "reason": "relay service unavailable",
+      "output": {
+        "type": "relay.publish.result",
+        "id": "p1",
+        "ok": false,
+        "error": "relay service unavailable"
+      }
+    },
+    {
+      "input": {
+        "type": "relay.publishEncrypted",
+        "id": 33
+      },
+      "reason": "relay service unavailable",
+      "output": {
+        "type": "relay.publishEncrypted.result",
+        "id": "",
+        "ok": false,
+        "error": "relay service unavailable"
+      }
+    },
+    {
+      "input": {
+        "type": "relay.query",
+        "id": "q"
+      },
+      "reason": "relay service unavailable",
+      "output": null
+    },
+    {
+      "input": {},
+      "reason": "relay service unavailable",
+      "output": null
+    }
+  ],
+  "routesEvicted": "KEHTO_SERVICE_WORKER_ROUTES_EVICTED",
+  "workerFailed": "KEHTO_SERVICE_WORKER_FAILED"
+}

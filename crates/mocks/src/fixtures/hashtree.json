@@ -1,0 +1,244 @@
+{
+  "nodes": {
+    "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488": {
+      "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488",
+      "type": "file",
+      "name": "debian-12.7.0-amd64-netinst.iso",
+      "bytes": "QctgpKXO8Jqk8na1YUvcAanm41WLQKpWsbDlObKkIfQ33CHiPmcA2KIs5apN0vcKdql3DMKyl2ovl4OAFUwiQI3pCGo3YMRu3Lxi+UkyFU13S5TlwucFEZhvGLiVbPwdIuH5nTQpJVgoQWVIEucYqubMagEzZrlLPE5ZKBb4zZh871xvFOgR0Obcxr00gQjV+YdeRLvgOdsH3Psryk+eDOeS5R99AbIXS0IEeHj8MSgzGR/4jJxUJg74QCXJ7kdGuu3pTiyMw47EIfzzprMlGJwU57bmylWNd0frJKyPHGAcih5wyAD3I8fEnb+6PTVM0oiE6o3oUgsX89qHNE3ETgy0sisEVnL5oMabGuHJxSAB3hYryL5AYmH537Jfq3jsUdCifKCSemj6hp3+L4Wcr4kKgRMbiZUeMcmp9h3mj1LAu6Bp4AoCzTypXxc/RsRatFgfjMyXivVM65V/DcnUw4hKKWEduXVdWGofKB7O1j61WI8VvKeFxiTbdQGHpsF1dXQpYUICTH4fnP4BcefVFlnYf8PjX+D1bAj6mfUR0E9wsV2SZVeTDpeS+4oj9NgIzng+2H/nWiAjec5lWOEnDLJVyYFThjlTpY/vBe1ROkCVBzf9/iNbVXtvC7XXqmEjD3XXy+yLH2H/VomV0HPoGzAgISj3dtq9z6QVUVnnMsb2WdVCjuOuBp5+tXjiH2+5On87pme3UnJcvN9G7Vcvdozle+I6m7dEywnWpNNQgCQ54V5MtjasAG1K8ACkA0UyXYkR+G+Kn+E8dc6A94A9SfB068R1JIUwyoM2lTyQMoIVMSdjBoSBVl+AcVtcjIK0KJhtRY5p8MC1bPO0C3cTvamY+sa9dpuFcDcnZD+7c+15pDKjh4btDuLJQCkoAQopkZma+u4g1poqjzZYHByb/C0ZOBpWcNxzfCyEdG5amcZMfo61fblJFH+ocdjZqK58Oy1a7rxU3HrAnsn7Pxtoz/knXUTyG/0bIQJR6mv673i168VwlP5XM8d+2cPBuh9p4xg9ZgtVbNi98EdsV7hkZp6zNQ6CaiFb57I1SPxoKWOAV8Avj/ZAWXhtxm3TyNaWHPMHSDYKYps3BOfGvnovcF3VpdQ+geNFm+fx6vXCKJoJgghJD8uRkxK68bNFaSx/lVihIhsz0Qy/BTAt6OU4xc3AZEdpqmqM+CiPRQXZIdUEhx88MwikFjBCxcSYA4FgyWZSx42u3NQFp/qQzTForFDiiEyqGayxYdcq19tcPV+7UTkZdMwJ3rRGsivUFN4zLV1hF3cgWbW4gSUIcmwmG3VXnjBoi0j2T1zx8YdojjfHsOZZI3cDiUxX6xPosODwEbD91d8BdJ1XJ92jKi/qCA==",
+      "mime": "application/x-iso9660-image"
+    },
+    "bc9425b4f462ca9fd4cf4b60ebd0d72f21429b417999f655643fd6247bf9fb4c": {
+      "hash": "bc9425b4f462ca9fd4cf4b60ebd0d72f21429b417999f655643fd6247bf9fb4c",
+      "type": "dir",
+      "name": "debian-12-netinst",
+      "entries": [
+        {
+          "name": "debian-12.7.0-amd64-netinst.iso",
+          "hash": "8531eb929aa039e1eac6256303887f66240439087db4f822d0b2eb6840863488"
+        }
+      ]
+    },
+    "b22ae589b76256fcabf97b6e2e0bd5d13e76f8e952c2ed1fa0c2eea6cc1e70db": {
+      "hash": "b22ae589b76256fcabf97b6e2e0bd5d13e76f8e952c2ed1fa0c2eea6cc1e70db",
+      "type": "file",
+      "name": "ubuntu-24.04.1-desktop-amd64.iso",
+      "bytes": "iY692bVvQwp1w6FBHfVuLSfE/K/wVbBBylKoQYrQHUqjIGLoOfDxMHfGqa7FOZUIWIoYDdOqPizsCuhPbVVwGsecgS/hviLUpQwbnBQvagtk9UBkMRmmGNULHjS7IDGu4UmIdD7khrkzh8DkwWInJZU5l+T3vyin8UF/PmKOkWCv9r05yUlT2MKvXPwJBb0UXhV0rlwNIE5cqA7NdO0FwLCZ8UuDaPLTYrQ3OvoKRdR8PxPhITfqEHzal1KFiQjiiyOzkhljG9kKfGFRe1OWCypAZSubjE19dl2av4ImyX8MJHtZzelpBY1wQsjNK4ySON1bCg1l+XW3+zmeKcvn/jG1cb1NuwIyBiWh/mknskESiX2iAign/yWlBes90Imt6Q5SREprqJkVYv+PNAS6H08dR/4VZh8nqSHTHGp/yWRvcGXBOHR6bPVh/hP8GC495qIBhw9oxpqxBBX8uNU4eGRb1rRVAev2JZtKRjQbtoBZuhmqg5Zxr6yqT2KCS1HYI6bOoXvfTYqcGEwyI7pY1hEPYNEFUakr9R7fiWV2K8HOvBvYVdOWGLNAx8fuY4GARKTkfqHYmntp+5Trnj+4pQkQ/neENcmkSRkHRTwScFAL43H7nDmd8TO1gEPQBalaN9SVTRqjg/G8iTlTpfKUCkMc9Gq7pPJMcSuLMYa3wGBf9/71Bdm5pLHGW/iUULEoeGefCd3nD8rSmLOYleTYE3rIm8Z6vXPrb11Fq26WCaQU4hzt6ZEbHzHB9ADkzdRiyc9jmCz8L2O71RV/bLANgkVfJ3i2tY1xSIV4Ps3mGYMNNeJ1c6p82H/HY4dptDrPzlaV6Yb2EhzXoOBxs2vZYEoTCzBKbuWBY30rFg2V64SsRWzdFvjHkj0kK/ZIvm5alcquyqaikA5ieWR/4ItI00IPkrYXLj0Xny89birI0ycl8YoaL+ESIrb+hVtonIQW+FkBex7KhipzB5AcSJ+WoCwnBTVnopy5YJCL+CL7oGO/0gREMe7II9Ka+DZnSSVBqYyckl+NTSZH/rha/t8GLlZr2xLNXG9kuk/FNMEK5Yo1/PRntAIgSNLvk0tlboF4GKnOrxo2KsOAiZAoukN1C7+Ouj+19jtVqD4cctkTiNwLlgDmVIOyN1GYgjG1XoT/W07C/v/7UZB4yE2bDl3Abhc5CLcYnDJ3LMcUxBwjTKSoib3eS6jsUjHRT1BxvaL7UEymrimLmtmA+JKVl2tyFw9xYWJ1BeU37TVPWVhU8IPnsHatF//Mj3uy8zj6HOke7Ffhz4e72kEd8igcOlMyyEDV6mbLsKc+EXCCgab2lSOjJ3Sy2PeoQrTgwqAFfhXLNae6KPOVqkuxBDShIrDiWg==",
+      "mime": "application/x-iso9660-image"
+    },
+    "38c9cd2d5f8befbd0c6a0ebd906a47875cce96a0b4d2d96e6d7a1cddabc0869a": {
+      "hash": "38c9cd2d5f8befbd0c6a0ebd906a47875cce96a0b4d2d96e6d7a1cddabc0869a",
+      "type": "dir",
+      "name": "ubuntu-24-04-desktop",
+      "entries": [
+        {
+          "name": "ubuntu-24.04.1-desktop-amd64.iso",
+          "hash": "b22ae589b76256fcabf97b6e2e0bd5d13e76f8e952c2ed1fa0c2eea6cc1e70db"
+        }
+      ]
+    },
+    "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba": {
+      "hash": "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba",
+      "type": "file",
+      "name": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+      "bytes": "1pYXOMdRBZxaS/dPbUcqSE0Zx43DzSS/00QdnbkaiX+/0KF9S+i/Lft7B0KyMacw6td/ho9zjRB2iDRP7fkOr5r4VSP26oQbiDpl3c5ITwNQPtWEvAirsKMPy89E/MQOighET18Fm3AGKxSnFpO8nmiTtd17ULbvYYlRpvrlA5XRr0l0FZXv9O7/spCSC8drsOPvwtISHjdzh77i2tITYhgbADURRcgknCkBzcTM+t/pZK6ep21746ZfJ4xNf6wQFw+zWKTsaqyoJ6cpIqPovrgwhusjZAvGVh8rE9QiEBfWa2FsGN2P1OiIU+tL50s1FLK/9MJ4Pwy/dJMtke9uhGqARNfoXKk380m8CIbUiHEsY5Uyu3G5Qt659GD371VGYThwo5iAxHw8T6A9Nd+cubJi8pMSXaLCY/VCzj/d/Z6suX1Fm/B7SCOgqLFEsjxGahqmwv/szGOH51Xn6mVH/vd6rpQDMam8jmAsenlWxZewmKqn7k46Lvdm23nedpdjkwJhKFX2JEE41r0rPzGHJJMMswNFBo+a1PKpmX7eLkeZGhwKmOM+rF95K5toX8HIqXxf1oSFejGByHtaPE6nrrjCFFvMJyx2MV0uT/LofAgG9BMgS/mYSZlt5OZ8tZKHVY5DpZXWGnT+KmG+tqwr/xwUOS6z5IO6NbGjtMut2uITAOTJs+e8N/HkKoXXtBeXCaNNZAfKerSDauBJDTmwW5V/Sbah+sQMFwgUIsK5saTn660VoeumXpKgVbVwclPIKhDr+JsnaqFSwQ5uzNvlab30fF9ZGyvlrn/xxcByf4hrXxM+SASnn2nbZ1Om4cDOC3mGLbM2HsufSvwTBtiUj2O2JARfgGbeL7FfRSFnLRgJqBT+/PhC51UdXhOCRURIUFdycTN7WiFi6bmWGF5GOCGKu7jgnTvV7JcWkoFlrsNocGBT2n4U6a/wun4Ehxl1FHacC5OsKBMJkrWj657GzRJu9CALOfnVwFmHuLEyGIDhZi8wavLYycxmLGkn1jujUsAkksG8ULRP+vIYFaMWE7Hacw/5BkqKKk7/wjWH7EK/DnQsAXrrSoUluT/OiGkN4WhYxvpyi6hBwmJT39kBGm7iyPkPgQdC6cdb0bIgI99e/rLPgnW8jdt1mMvlHznq+Dd5QRmKxWcx3X+H4gspDZ7N9/UyrqcbMJFiKQSweengcUkOXVGa/VhNEa6MSpp7nON3KAT74CmMSQfslrDNotAdkJBMv7sqYXlZ6mi/NAptqCZBojPnhpSJ2e3rw/iJwfmd6w8ZgRUHSZ/3Yb7wxlDrkaYmrFgl2LpE3eGk/z7ruVDTXGg9hjRyCSPX6lYl+5M8lJb/VKQ+ups/UXX8Pw==",
+      "mime": "application/x-iso9660-image"
+    },
+    "493423c8582e796a8b6a603ceee058747af192917817cb016f7005dfccf7ed05": {
+      "hash": "493423c8582e796a8b6a603ceee058747af192917817cb016f7005dfccf7ed05",
+      "type": "dir",
+      "name": "fedora-41-workstation",
+      "entries": [
+        {
+          "name": "Fedora-Workstation-Live-x86_64-41-1.4.iso",
+          "hash": "130640da50c46de4e6bbdec52d65680b109ff58c14f1d857e22369956c3c2aba"
+        }
+      ]
+    },
+    "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687": {
+      "hash": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687",
+      "type": "file",
+      "name": "archlinux-2024.11.01-x86_64.iso",
+      "bytes": "e7TNd5cp5YE+38gLcEJOydSgkYhr0YR8YsBH5ecOEuKmTl2OLFn9xxg8e1tpl4RqCFNj1yM9PvA7F2/B2+2SuLGZqq9atsABxOffq/paOhDP7FVHystdBCBsr1Hc0r6Du8rKXCeDiovic0AnScCFQoNrDEA/9q2LtZB7EOLbZlX+ng1htyobdEboExe5cXS2agK/WZVGSB72rFmWZmx6Oc8fx5eC8QgobHDUVhNS4prWKs9jCUs72MfgnflGdGkY1eG0pqhvExPH1vdJFk+bzVqMg3QmT0dlLAnzMhzucsk3CYIA6jdkr4ArL6GjvfnsqAbmJVT3VHbvd5DFYeBvGIlCvOhWgtAgq8vDuXthIf08ZiIizlIt8v3Q8MZLFg7nfush1woPeUny4j+JWE69f8BDR1zxMK4f0KHNLKWr6ovmZ+qwyt1PUmGPXt6keNqytnMEaa+ZIEwXexCVxyOmg/LhLlHHJQNt6iETw5owYGAQGAnnN+s05vcenDP2JF+pXhX24/570ojjgMl3dtCggsUs2QnTWvlGiyn1tfCk9VUGL48Z1tKluYwvH9kuTs9b9t/vV1Anu+1kfTo++uOyivbFvF7QDmnXHgkR2SfK+/8sAOyYxvY2kRbAK5+SjisbWs1xPrHZGGKlDSG8YSIoIDpwnBTzAVKSmIMxYgVggvWvEZge9iqVfKHS/fNHMyCGw7mHnKfbEtNT8lGMdy+jlwbD8gaWN4mjFHI6fIENBKeEINKFAqb+YY0HUMwRNyzAKi/k7IbdaDUtiLeKfT2sLrMlAuq6Hlcjmoul5DuSpqnlbfP3jVkFxvRn1lVl4MtUuXh3CBD1SfJkpy40+pO2DYBuJUXaq2y4uMpbgl5XqjVULbcBmxTLMkfnuu3XKNh4tyn+AtRdNKwHp0eMYSiUhN3Wkf+YL9P3rrulkZA4nq1ocCF80QST3th4RKgTHAquyDAltFrny/5FQ1zPweav9SNUjJLgtPZPyN4+sUTxkHtQMWvzZ9s2XeRnS/rDvJqsPIoQgpaJUZZrr4q1YeSCUInn9bGJ+M96m1XGcTxNNJhGRPee/qebV+cNFvUD4YXDMqXbYB1rhRURSjXKCjaoz39Hlm3TjTtlu8mePOjgPSPUi9lYVIwzGErZhosND3k/NVFaNnf7AGKa7MPkNIhK90Wl2jC2txP0CFcxONhp8DkleGJ9+d2rA2PjUYAdh/fhVnIsieGNpsbdyGMt5toAE9vrQG9JYl6aqEWJlkPCZ0VHeiHIniIu7/B5gdoObSZ7aBEcoBc64QatrBRtrO12z0q+ypsi8O+I1bHw4pT2f2TFjffhJKTI1KxRcly8BoGqklLxff9rnzoOeZfH5lmltw==",
+      "mime": "application/x-iso9660-image"
+    },
+    "6df65d47d9c8f7f793fd6a1789230a2b52ffd07c3925fe17c7a077c6fc1d7262": {
+      "hash": "6df65d47d9c8f7f793fd6a1789230a2b52ffd07c3925fe17c7a077c6fc1d7262",
+      "type": "dir",
+      "name": "arch-2024-11",
+      "entries": [
+        {
+          "name": "archlinux-2024.11.01-x86_64.iso",
+          "hash": "350695b44c820b1d071bc6cec06349bc22d3f58881b230cafa8b4d8978d42687"
+        }
+      ]
+    },
+    "c40986c4b07de96a742d79ebd953b2ac119850040a4ed9cb1a3d8a63285ed68b": {
+      "hash": "c40986c4b07de96a742d79ebd953b2ac119850040a4ed9cb1a3d8a63285ed68b",
+      "type": "file",
+      "name": "alpine-standard-3.20.3-x86_64.iso",
+      "bytes": "/0wr2SZiRrcPJZzfuvFu1Npa54MsZpjqiQp2CRIrqq6m4aDDh5oxWAGWL9Y2slV8LA+3XqLF2BBliCB+sWQS2n7V4gfUil9NuE347/LIuMtkiZf1Hb5d6HJXXcNB7rfSvnqEXwvk+ptChiYyCc87Rc2077rZ3RkV8AYKR1HnuWNr2cD22EYR9w8Z1DFe7qjM/VQHTVDOWQb814L3Q5VFXVDgpqwTrgBxswlUDHts5JGQQ8pgJDmV2NRHKaHPE1+F9Qz1Mjgxqjc4Q8mj3yGCulN2fUQ+Kts6XYfCNijaDp3nZARpxGCMwpqNt7HdPtY2nZ+UZq9Fmk5J3DCnksh3TzlQMIwBFhPh/bBhc1gQYk9/eHps4FsDDV7BMqgT3z1MS6pJvAa2gBN0nghxL6ZhwPS57UNVLYX7070kBwdSt3ij409btf+bYTPPR0/JRQT4smgWKNY9S35J2+hFxxIeH7XF3iTqCFCXST9Dm9GGx5Q007dz/gbgFWnwro/ikZ1TMv+5+GGu1X1DgJYsOfhnur4nToKtEy2R5I5bJ+JNi4cdOIFuLB1e24KDHO3S4VQ9eSwWV7Hzvtbn3CtC87RadqAFhx/c09eJN3Yo0V4nmmwsU2XJtEiA0R8kXHjABEyhWPgO/jA/VPHjIGSRcg1VZkwvSq3prXX37NkwmBNVh/WvJUqQax+1ivYmhc+Q6VxAyWwq+jSkzpSRl+iBP4/d5/gdwwO9FxuHmsn2oxVRdePUf3Li+TByrllo8ghoy1bUc4AfkevblYVBcCYglKr5hgvkEe+vwEfX3FUOYDGLFAlLVHN+MD8rgA1I06mGlGFsLKuYz+QRlH7DXpnznjPTJhzjABy86ddiEyz0gw2PPq8GVX0sSEFzwtsrENIbBjtcSZCUgPhC6G2qpJkjjdS3czxPX+X6HzxaQHOCihZCN+4ZEj0z0ThiVktzgAQ8VRePAzUf1ow4E2rayV5Y9rlHlYOEeroYxcxNIvqcvB3ql5sf8b8AAU3m7trwIbKk+vnnXL164KTTbcd5Gsw8sVqp+QvXxEVFFJbjYQVFm+oAd1xBVtuU1zh9y9X/FN7LU9H4B0i2cY2UfF7PQ+i3qPjjo3+HkWCF8Pbg3NG3yyqFPtTN4DsTY0PrOzJt/WhcXLzJLvH+V5K2G545t7ZkDtuZM32kvWWZ1LXLLI3Mkcxb8nGGR941d5H7yoL39VyNlQUd3vvjGS5tWbemuY3BcLfuw2yNv7bKQqyBnjUc/zols+s7deEpwho2eH2sO8yc/SauG+qPw2k8EjHDGymSG8jWigdHF+Dg1TfrQwKyQryNXRfbru7s9f5hzDV5/Fsc9VUNv+LRY0Fqm0PFxCupWnLPsA==",
+      "mime": "application/x-iso9660-image"
+    },
+    "fe01c27aeb7b45157611b9340cc14895df367343d3f390d6fe15b9515976be96": {
+      "hash": "fe01c27aeb7b45157611b9340cc14895df367343d3f390d6fe15b9515976be96",
+      "type": "dir",
+      "name": "alpine-3-20-standard",
+      "entries": [
+        {
+          "name": "alpine-standard-3.20.3-x86_64.iso",
+          "hash": "c40986c4b07de96a742d79ebd953b2ac119850040a4ed9cb1a3d8a63285ed68b"
+        }
+      ]
+    },
+    "91b4057f0b636f4479edbcbd3c76851ec13e4df66f8212310e6164f15c9c8954": {
+      "hash": "91b4057f0b636f4479edbcbd3c76851ec13e4df66f8212310e6164f15c9c8954",
+      "type": "file",
+      "name": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+      "bytes": "UGUQJd/fZ4He0nROgGJiT6jyhGjMwFkDV8m9tElgMH2Q2OuTZYGjwbC+r/Q1UuMM6g0yFkNg16aTk848fkPQbxFz36E0/ET/iQtzPa0x/d3Ww5Q0n3lHTjgsse2V0owSNa+BUUNqYf/8/Bt1utHsVDWkJnM2v4M6NaP52zMZ24kAjOO99+vQMyvxjB27rxdb2kywKD9z1wEW5wAmBWY5t87z/BbKQYIgHCtL+0UNM+kIazCZbf2YMfMztmGniDw/oj4oXMUAu1vO8+kaQcul/0sRtjUhRkg+povRMfUadSCyiHY/Ox+ULwWewWIfy6sv20lBTrFvkeFz2lCm2lveVE0IyD+OaqlC9baYDORtYM0hvQ89NVSi0sM47k8kH9bhvkzGEtxDLMmuJfvyv3SGdOY1/Yh2OkBBBn9Lgdrxijv+F4KKevZ6O7jff5Voq1jScdnzchvrwYpfkn8Z+pffvW8BSASsDUkivUUTpZD4gI7qPtlOe7DuCAyfGuZD2dY5DsTVwo+sUFAHNB1ZuY1Jt6PkYG0RJZlCCYrg/R4yeHhgwh3rXWetVivvEn/DjodVQhd6L6Aui2OdmfV87Svt69JD0reK5EBnEOGAovBR7qHLsGe0vdJqQZ2NgIZ6NaUZ+rBjykny44ZjBWdv8Ze/9p6fxvLt/DaVVSWIifdXXPtmzqV8A4SHlM1T3AuTNhogFWn6wwIG3lpqjvPX9qrAbSPA8t2N2xt6vR+Ycgn26ZUoX6SbffxG3UilBh+4lyKt3z8lrYvg+SfMnV8Vt8zcmoDCMk910UH2DAKllKzfGYQfn5Nhy1keuglK5hXDcOj1oMFuzts/51uLeJUUDLHohBPn9tCIiPu9twOjuRA+zUtLDrIgdwxDvnaMmv8DgqZkFCVQun+Qjj9AY+oYW54l47+H+Wl66suoE9fenjb/CWiTLT0OMZCjQ8b20JVk3V9DS+09q5p92x89Av9abgZ6WBQtqFC93PZW7DQ1WRpf/fg4yaCcn9uL50eAwIjNwLf9Scz5XfxhIyC2lSayCpOxNFvv39qUnoxu/BN1SHUQRdWxO78PXt0KMVrWRyy22rmG/9xP5pQgLocVgKLbSMWXz18JtN2e0sxYn5v399apSR0DcIhlpoGWH15AOcLBj9iDf6tSDmSyZ+CDKXbFu876hNmXMeW/Pps6NEUDNaLCsyeaCKxYoLxxznjs56TBcueUgq20s+nl1eS9hUV7EW3AYV5FqUePC/QW2tOf5bqjD44U3GvZcobirdNyBiTMHR6TOhh98HQ4cY8R9zFrAvA2gt2g/FQMaKyHBcUEiTx3X3zbaL7Bme4ufd6ZJr7k/r6HWC15evydroMwQqIUXEUBew==",
+      "mime": "application/x-iso9660-image"
+    },
+    "439ce97ba907c61f1b07551f6d78a5c9efbc2f044ce13d703f6ef2395bb26acf": {
+      "hash": "439ce97ba907c61f1b07551f6d78a5c9efbc2f044ce13d703f6ef2395bb26acf",
+      "type": "dir",
+      "name": "nixos-24-05-gnome",
+      "entries": [
+        {
+          "name": "nixos-gnome-24.05.5678.x86_64-linux.iso",
+          "hash": "91b4057f0b636f4479edbcbd3c76851ec13e4df66f8212310e6164f15c9c8954"
+        }
+      ]
+    },
+    "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27": {
+      "hash": "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27",
+      "type": "file",
+      "name": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+      "bytes": "LII3+SuMVVhE3sjBnWXsk4TU2rWi6+wXE6Aas9JVYwWiI6r+DbdVAkqENu01zsXTlPpKinRAnv1lNO+vEplSedyayhJfijYxrCNwHgoc9b413q/TYYNP7pEHT2ZWPBBkLn+i4605bJ1WlGwve1EYZBzOVuPOeLFkJWkps36AIlIYnknADhBR1nrFAytgXtP77V7/MS7j4gtFhewKXO04JeHHmlmKN/U7nvCWpqMlXm2h6R4iHMxInhKWiyFg6LBWMwU9WHXr/39zqgsk6/gAF6KB7IntpA3ze7RDf9sUmQJaBrPsAYqWbvcHfPQNzHXSckUfWXtqTV0gHe1+vzEG9hWAJIeydYDEHhm5kjoxNGztb/oBN44FDcXHW3Auk4V7b0AvOVR05l/fGH5a7Y54YHHWJsgGP4a9cmxuUmNCMDR6pPnzRmZ3YQ2o8sIwhV2BONahvTK0nl7XSyXvzXurX1FFAa3p+DhpC1jx5yC2ZYv2ZxGx+6+AaRdC1rWuV8QhQgJ6x8qoNKVVBjg2ryqfOD6mVa96fFRI1pAW//WGw33GMNnkD2vWygsA3swRYC5gcwRhUSc7r90wqrSHncUr6kT5nDzqRKivQM9GdL9d4GPpaXh7t7l6ZICTeyJODeSpRjNQjTQQvr9ciO7yU9WUvWvIOBIhOhN6OHSJ140OlGmAZX8UPJ/cKAvSpOcE+fLs6ZzcMKRzV9ZcwTx4vSVxEYAsHzB4OBkK6MdjmLe3h1mefB/79o7Oe7YU0lJwnnRsd0zDDQtvMOM5n3rfMDSga+gchx1QaDBzCKgtGbNvB3pbRastvxBUL/kBVg4NJf+eF1QBKNUDV9r8F/NADChEsXTflq/J1P/CFVgWHEQXd4VDH0XEbnO3s8yGtBdWw83/cSLvz1nM/H1Ma1VypXENzCUXV50vBjxqg737vZlo6sG4i5KVDOEeIWbD/5IMpNiqSsmg/dikMNCw2zqZebOvZAR3E6D9uj8nyOVfc3YMEAz399Kk3B2gV3k2adcI1vdliR8EVLhd09hxJCp48xaPEODWkhvYLrTXiurslo2ehf//mJkQmRELXOCuzjvrZqMUe1IobCdQo9h3bSs/2L5v79TqWP3u5qEeTny1H10Y8oTWZM7FS6EP4g5pHTw6ueqnTBJil/AKQ5845U4XNecWMlr2GR27ikWGZubhzJ5kQsseNfdgYPk2Z3iK/K9A/3SWa/uqH8Ul4Fq7VRqQoiGonBPFBRpD5p2BsqBUUiApn0H9g+1Mo/yiBr4oF4M613xAGX/PvbHf6hY/VuIvKEHF8+qyKrzq199YRFapW+2MQCqb3L72SPeEdwDQFh/xlhiClkEsq/Do93me9EpWghEttw==",
+      "mime": "application/x-iso9660-image"
+    },
+    "fa3d2a75af6101e1a82674d2a1ccfdb041d9e3557d2d2ff6ee5511baf01614ce": {
+      "hash": "fa3d2a75af6101e1a82674d2a1ccfdb041d9e3557d2d2ff6ee5511baf01614ce",
+      "type": "dir",
+      "name": "opensuse-tumbleweed",
+      "entries": [
+        {
+          "name": "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+          "hash": "5724e8ff0ffb0f42c9209af79642beaa30d74d15f2b9b8e62cbb295e6989ac27"
+        }
+      ]
+    },
+    "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a": {
+      "hash": "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a",
+      "type": "file",
+      "name": "linuxmint-22-cinnamon-64bit.iso",
+      "bytes": "p8fbv8mW+IGdBeO4dSo3+iSUOxpCHISqleCuBDCmHWOF6KwRZVozQYTW/z+/aFq0+p8yDa1TYFPM4ZBbJZQXha/h39hexdBnIgvQ7Ch8Oce+c9KF5dqVSprkiEnolYitV5D+hQPrdD9AwoWV01J3Kto1zCE5fNc1s9lpcHFqmQMS0/xoYRRhYZl8gPhT+DE4mfCdbx3ZFQq1AwWLC3QwLJnXrU/c30uVoDtLmjZsnMKMMbpSDZYjv/PStNQ54na//e8ZZFwnRDfNg39Wtn68YCv4nPCgc5JYXcTwWZZ79ykevU73hRezU4eUd4RDZy7Qc5hpPUpbY8nzOu+mT0v5Okvv10q9cFRGd+RSrMt7yK5QmA/gG9I+qxDESmd5qZjqh/CnVo5J/AqWLY5Gl4BwE2wMYiX6kPqKZK634MRXZKpWz6gxjcYVgQJsdIgCYylmPdN630MqFOgV4vdvFZl8sRW9gHOdwcIQxlqHs6+5MpGaCKKl2D9IbejBhtAWZhmuirplj/doFN9s0SvVWm/iH/S0kCwS9fFIoyTDggOlIX63rX71JiYh7nggi5ar62cDBXQVlTX5tzVvecYxJyWFZWAHAZKQclEYgK+P7OOkZ5j7EYJb94OtSX+lFxpfVcBytnnhOXReqVwIi7EbrTYe9szmA65wfIOwxiosiF8VyW5kUO04elfIVS8KcO3s11+/ATK81CLRfsfQHgU83IkKwuZOox8A6fGFUX2j+1zQ4d3mdcqdLTkwFiRUWE1yfoY7DkLXoJMxYsjtEzKHygg0AlF5oBWkYCkV3n0uV8PBLg9GUdweE6aXsaTJvij/kuguFR2u40XUzZEtGSuqZmiizfB/eP9qQ8zR27duwnMbFe12Boe1/tfC3ZTHQxGnIgh0UZ2wMuqwkDL8o1z7DArSzhcN9CuHG/FnKScVxMTVgKAazU5Xg4ANnzrceak7j6ff+7rFVbSwEHkqKUmsHIlfoFXCFKOUwlLV4ORR6SDXpR3CHLuSLlczBp8HkUokXn+TeG5Qi0ZldyT7gfC+mOSymaqZd4oX0eCxXZ/CWM5TuJSulo9Ukgjkd8Xf2WXe6W/DG+opno+7q85yuwok7hnUUmMS+rynhzsFyBCmr2tJLBYXQv+W6zWbQjdCAsUaocwjOVtcZlO4+v3p/rsSdNWk9AY07vaIXfkZgy2zP2sq0VjD2d8P9Vr3kg/EJ9tpUVLyPBMqHu0gYJsKCHOUF7xz/WaA5h7ppeQq4NYHcvS4AunVr6EU+Zb9+oSKS5ZUN0gi5sfW4X5IlpODHjFKhDThN1fx1XX2Qxauo1ceiVQtFkxXh+atz41hjjCWHC3VA76EUpxbqWcOeLclnahFZ07cZA==",
+      "mime": "application/x-iso9660-image"
+    },
+    "4463587a415652c5a3603c0cadfbeb80a04c3fafa7067ff93ae9974d2cf1bece": {
+      "hash": "4463587a415652c5a3603c0cadfbeb80a04c3fafa7067ff93ae9974d2cf1bece",
+      "type": "dir",
+      "name": "linuxmint-22-cinnamon",
+      "entries": [
+        {
+          "name": "linuxmint-22-cinnamon-64bit.iso",
+          "hash": "4f49f886c9840c8c60aacac277ee7d44572045aa841fb9550292845be30fd98a"
+        }
+      ]
+    },
+    "881290f106424732e52060ede05ba15b09186699feb6f88803161c2c07946f1f": {
+      "hash": "881290f106424732e52060ede05ba15b09186699feb6f88803161c2c07946f1f",
+      "type": "file",
+      "name": "SHA256SUMS",
+      "bytes": "ODUzMWViOTI5YWEwMzllMWVhYzYyNTYzMDM4ODdmNjYyNDA0MzkwODdkYjRmODIyZDBiMmViNjg0MDg2MzQ4OCAgZGViaWFuLTEyLjcuMC1hbWQ2NC1uZXRpbnN0LmlzbwpiMjJhZTU4OWI3NjI1NmZjYWJmOTdiNmUyZTBiZDVkMTNlNzZmOGU5NTJjMmVkMWZhMGMyZWVhNmNjMWU3MGRiICB1YnVudHUtMjQuMDQuMS1kZXNrdG9wLWFtZDY0LmlzbwoxMzA2NDBkYTUwYzQ2ZGU0ZTZiYmRlYzUyZDY1NjgwYjEwOWZmNThjMTRmMWQ4NTdlMjIzNjk5NTZjM2MyYWJhICBGZWRvcmEtV29ya3N0YXRpb24tTGl2ZS14ODZfNjQtNDEtMS40LmlzbwozNTA2OTViNDRjODIwYjFkMDcxYmM2Y2VjMDYzNDliYzIyZDNmNTg4ODFiMjMwY2FmYThiNGQ4OTc4ZDQyNjg3ICBhcmNobGludXgtMjAyNC4xMS4wMS14ODZfNjQuaXNvCmM0MDk4NmM0YjA3ZGU5NmE3NDJkNzllYmQ5NTNiMmFjMTE5ODUwMDQwYTRlZDljYjFhM2Q4YTYzMjg1ZWQ2OGIgIGFscGluZS1zdGFuZGFyZC0zLjIwLjMteDg2XzY0Lmlzbwo5MWI0MDU3ZjBiNjM2ZjQ0NzllZGJjYmQzYzc2ODUxZWMxM2U0ZGY2NmY4MjEyMzEwZTYxNjRmMTVjOWM4OTU0ICBuaXhvcy1nbm9tZS0yNC4wNS41Njc4Lng4Nl82NC1saW51eC5pc28KNTcyNGU4ZmYwZmZiMGY0MmM5MjA5YWY3OTY0MmJlYWEzMGQ3NGQxNWYyYjliOGU2MmNiYjI5NWU2OTg5YWMyNyAgb3BlblNVU0UtVHVtYmxld2VlZC1EVkQteDg2XzY0LUN1cnJlbnQuaXNvCjRmNDlmODg2Yzk4NDBjOGM2MGFhY2FjMjc3ZWU3ZDQ0NTcyMDQ1YWE4NDFmYjk1NTAyOTI4NDViZTMwZmQ5OGEgIGxpbnV4bWludC0yMi1jaW5uYW1vbi02NGJpdC5pc28K",
+      "mime": "text/plain"
+    },
+    "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b": {
+      "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+      "type": "dir",
+      "name": "distros",
+      "entries": [
+        {
+          "name": "SHA256SUMS",
+          "hash": "881290f106424732e52060ede05ba15b09186699feb6f88803161c2c07946f1f"
+        },
+        {
+          "name": "alpine-3-20-standard",
+          "hash": "fe01c27aeb7b45157611b9340cc14895df367343d3f390d6fe15b9515976be96"
+        },
+        {
+          "name": "arch-2024-11",
+          "hash": "6df65d47d9c8f7f793fd6a1789230a2b52ffd07c3925fe17c7a077c6fc1d7262"
+        },
+        {
+          "name": "debian-12-netinst",
+          "hash": "bc9425b4f462ca9fd4cf4b60ebd0d72f21429b417999f655643fd6247bf9fb4c"
+        },
+        {
+          "name": "fedora-41-workstation",
+          "hash": "493423c8582e796a8b6a603ceee058747af192917817cb016f7005dfccf7ed05"
+        },
+        {
+          "name": "linuxmint-22-cinnamon",
+          "hash": "4463587a415652c5a3603c0cadfbeb80a04c3fafa7067ff93ae9974d2cf1bece"
+        },
+        {
+          "name": "nixos-24-05-gnome",
+          "hash": "439ce97ba907c61f1b07551f6d78a5c9efbc2f044ce13d703f6ef2395bb26acf"
+        },
+        {
+          "name": "opensuse-tumbleweed",
+          "hash": "fa3d2a75af6101e1a82674d2a1ccfdb041d9e3557d2d2ff6ee5511baf01614ce"
+        },
+        {
+          "name": "ubuntu-24-04-desktop",
+          "hash": "38c9cd2d5f8befbd0c6a0ebd906a47875cce96a0b4d2d96e6d7a1cddabc0869a"
+        }
+      ]
+    }
+  },
+  "roots": {
+    "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe/distros": {
+      "cid": {
+        "hash": "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b",
+        "nhash": "nhash1qqs2settl7xt6yhg4gee4l0xguqn0nvl7jv7vk4awurnpu90x8zxsjcru4x3f"
+      },
+      "author": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+      "treeName": "distros",
+      "visibility": "unencrypted",
+      "event": {
+        "id": "549b616b180588f740139f1256cd555d6e08b7fbf51fa2e072394b96607d6d5c",
+        "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "created_at": 1767230600,
+        "kind": 30064,
+        "tags": [
+          [
+            "d",
+            "distros"
+          ],
+          [
+            "l",
+            "hashtree"
+          ],
+          [
+            "hash",
+            "a8656bff8cbd12e8aa339afde6470137cd9ff499e65abd770730f0af31c4684b"
+          ],
+          [
+            "visibility",
+            "unencrypted"
+          ]
+        ],
+        "content": "",
+        "sig": "f9807aff5b87385a2cb2a2f2ea5ee3135d235ff45d2273e11faa8939e790a0f43ee30e49ac862ef4c6519bbcab0fb37f35a0f86801033c0f8bd5252095354e50"
+      }
+    }
+  },
+  "pins": {},
+  "jobs": {},
+  "fileSets": {},
+  "timers": {},
+  "counters": {
+    "job": 0,
+    "fileSet": 0,
+    "root": 0
+  }
+}

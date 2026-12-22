@@ -1,0 +1,158 @@
+{
+  "notifications": [
+    [
+      "create",
+      "1",
+      {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    ],
+    [
+      "create",
+      "2",
+      {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    ],
+    [
+      "move",
+      "2",
+      {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    ],
+    [
+      "close",
+      "2"
+    ],
+    [
+      "close",
+      "2"
+    ],
+    [
+      "close",
+      "1"
+    ],
+    [
+      "create",
+      "3",
+      {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    ],
+    [
+      "create",
+      "4",
+      {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      }
+    ]
+  ],
+  "snapshots": [
+    [
+      {
+        "focusedWindowId": null,
+        "activeWorkspace": 0
+      },
+      [
+        {
+          "id": 0,
+          "windowCount": 0
+        }
+      ]
+    ],
+    [
+      {
+        "focusedWindowId": "1",
+        "activeWorkspace": 0
+      },
+      [
+        {
+          "id": 0,
+          "windowCount": 2
+        }
+      ]
+    ],
+    [
+      {
+        "focusedWindowId": "1",
+        "activeWorkspace": "mail"
+      },
+      [
+        {
+          "id": "mail",
+          "windowCount": 1
+        }
+      ]
+    ],
+    [
+      {
+        "focusedWindowId": null,
+        "activeWorkspace": "mail"
+      },
+      [
+        {
+          "id": "mail",
+          "windowCount": 0
+        }
+      ]
+    ],
+    [
+      {
+        "focusedWindowId": "external",
+        "activeWorkspace": 3.5
+      },
+      [
+        {
+          "id": 3.5,
+          "windowCount": 1
+        }
+      ]
+    ],
+    [
+      {
+        "focusedWindowId": "external",
+        "activeWorkspace": 3.5
+      },
+      [
+        {
+          "id": 3.5,
+          "windowCount": 0
+        }
+      ]
+    ],
+    [
+      {
+        "focusedWindowId": "external",
+        "activeWorkspace": 3.5
+      },
+      [
+        {
+          "id": 3.5,
+          "windowCount": 1
+        }
+      ]
+    ]
+  ]
+}

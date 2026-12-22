@@ -1,0 +1,22 @@
+@kehto/conformance@0.3.2 against fake (profile minimal)
+
+minimal/shell-present: advertised theme
+  PASS x/pass [nip5d-core] fine
+  FAIL x/fail [nap-spec] broken <here> & "there"
+  FAIL x/warn [kehto-policy] (warning) soft
+  SKIP x/skip [wire-contract] n/a
+  GAP  x/gap [nap-spec] NAP-THEME does not decide Z; policy W
+
+minimal/shell-absent: advertised theme
+  PASS x/pass [nip5d-core] fine
+  FAIL x/fail [nap-spec] broken <here> & "there"
+  FAIL x/warn [kehto-policy] (warning) soft
+  SKIP x/skip [wire-contract] n/a
+  GAP  x/gap [nap-spec] NAP-THEME does not decide Z; policy W
+
+Authority for failures and gaps:
+  nap-theme: merged https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/naps/NAP-THEME.md
+  nip5d: draft https://github.com/dskvr/nips/blob/c56ab13d448b9995db58885813e9901569a96218/5D.md
+
+10 checks: 2 pass, 4 fail (2 error), 2 skip, 2 spec-gap
+NOT conformant: 2 error-severity checks failed (4 failed, 2 passed, 2 skipped). 0 operations exercised against a pinned NAP revision; 0 operations have wire-contract coverage only; 2 semantic spec-gap results (0 operations) remain.

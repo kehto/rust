@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "engine": {
+    "name": "@kehto/conformance",
+    "version": "0.3.2"
+  },
+  "target": {
+    "name": "fake",
+    "packages": {}
+  },
+  "authority": {
+    "nap-package": {
+      "id": "nap-package",
+      "title": "@napplet/nap@0.45.1 types",
+      "repo": "napplet/web",
+      "ref": "@napplet/nap@0.45.1",
+      "path": "packages/nap",
+      "status": "merged"
+    },
+    "nap-theme": {
+      "id": "nap-theme",
+      "title": "NAP-THEME",
+      "repo": "napplet/naps",
+      "ref": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "path": "naps/NAP-THEME.md",
+      "status": "merged"
+    },
+    "nip5d": {
+      "id": "nip5d",
+      "title": "NIP-5D",
+      "repo": "dskvr/nips",
+      "ref": "c56ab13d448b9995db58885813e9901569a96218",
+      "path": "5D.md",
+      "status": "draft",
+      "pr": 2303
+    }
+  },
+  "profile": "minimal",
+  "domains": [],
+  "startedAt": "2025-10-09T08:53:20.000Z",
+  "durationMs": 0,
+  "variants": [
+    {
+      "id": "minimal/shell-present",
+      "profile": "minimal",
+      "shell": "shell-present",
+      "advertisedDomains": [
+        "theme"
+      ],
+      "advertisedServices": [],
+      "coverage": []
+    },
+    {
+      "id": "minimal/shell-absent",
+      "profile": "minimal",
+      "shell": "shell-absent",
+      "advertisedDomains": [
+        "theme"
+      ],
+      "advertisedServices": [],
+      "coverage": []
+    }
+  ],
+  "checks": [
+    {
+      "id": "x/pass",
+      "title": "p",
+      "scope": "nip5d-core",
+      "authority": [
+        "nip5d"
+      ],
+      "severity": "error",
+      "status": "pass",
+      "detail": "fine",
+      "variant": "minimal/shell-present"
+    },
+    {
+      "id": "x/fail",
+      "title": "f",
+      "scope": "nap-spec",
+      "authority": [
+        "nap-theme"
+      ],
+      "severity": "error",
+      "status": "fail",
+      "detail": "broken <here> & \"there\"",
+      "diagnostics": {
+        "got": 1
+      },
+      "variant": "minimal/shell-present"
+    },
+    {
+      "id": "x/warn",
+      "title": "w",
+      "scope": "kehto-policy",
+      "authority": [
+        "nip5d"
+      ],
+      "severity": "warning",
+      "status": "fail",
+      "detail": "soft",
+      "variant": "minimal/shell-present"
+    },
+    {
+      "id": "x/skip",
+      "title": "s",
+      "scope": "wire-contract",
+      "authority": [
+        "nap-package"
+      ],
+      "severity": "error",
+      "status": "skip",
+      "detail": "n/a",
+      "variant": "minimal/shell-present"
+    },
+    {
+      "id": "x/gap",
+      "title": "g",
+      "scope": "nap-spec",
+      "authority": [
+        "nap-theme"
+      ],
+      "severity": "error",
+      "status": "spec-gap",
+      "detail": "NAP-THEME does not decide Z; policy W",
+      "variant": "minimal/shell-present"
+    },
+    {
+      "id": "x/pass",
+      "title": "p",
+      "scope": "nip5d-core",
+      "authority": [
+        "nip5d"
+      ],
+      "severity": "error",
+      "status": "pass",
+      "detail": "fine",
+      "variant": "minimal/shell-absent"
+    },
+    {
+      "id": "x/fail",
+      "title": "f",
+      "scope": "nap-spec",
+      "authority": [
+        "nap-theme"
+      ],
+      "severity": "error",
+      "status": "fail",
+      "detail": "broken <here> & \"there\"",
+      "diagnostics": {
+        "got": 1
+      },
+      "variant": "minimal/shell-absent"
+    },
+    {
+      "id": "x/warn",
+      "title": "w",
+      "scope": "kehto-policy",
+      "authority": [
+        "nip5d"
+      ],
+      "severity": "warning",
+      "status": "fail",
+      "detail": "soft",
+      "variant": "minimal/shell-absent"
+    },
+    {
+      "id": "x/skip",
+      "title": "s",
+      "scope": "wire-contract",
+      "authority": [
+        "nap-package"
+      ],
+      "severity": "error",
+      "status": "skip",
+      "detail": "n/a",
+      "variant": "minimal/shell-absent"
+    },
+    {
+      "id": "x/gap",
+      "title": "g",
+      "scope": "nap-spec",
+      "authority": [
+        "nap-theme"
+      ],
+      "severity": "error",
+      "status": "spec-gap",
+      "detail": "NAP-THEME does not decide Z; policy W",
+      "variant": "minimal/shell-absent"
+    }
+  ],
+  "transcript": [],
+  "summary": {
+    "total": 10,
+    "pass": 2,
+    "fail": 4,
+    "skip": 2,
+    "specGap": 2,
+    "errorFailures": 2,
+    "wireOnlyOperations": 0,
+    "specOperations": 0,
+    "gapOperations": 0
+  },
+  "ok": false,
+  "statement": "NOT conformant: 2 error-severity checks failed (4 failed, 2 passed, 2 skipped). 0 operations exercised against a pinned NAP revision; 0 operations have wire-contract coverage only; 2 semantic spec-gap results (0 operations) remain."
+}

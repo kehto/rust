@@ -1,0 +1,898 @@
+{
+  "revision": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "documents": [
+    {
+      "html": "<!doctype html><html><head><title>napplet</title></head><body></body></html>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "de4715d1bcf4cc10a80f9a5db03ffe2d0af4e70f4dd9c689abda7048f9d6cb19"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "a644abe4afad47c1b65a5af84ba55b786ad218ef59a791ad938741152efa64f0",
+        "sig": "a6ffa9f891a168204690513bbaef0f89d600b511c11a189cbc111f8687fcfdcc433885497b81fd032d55f780fcdf461b186854a8292772964765f3d40648b959"
+      },
+      "cspOnly": "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"><title>napplet</title></head><body></body></html>",
+      "expected": "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"><title>napplet</title></head><body></body></html>"
+    },
+    {
+      "html": " \n<!DOCTYPE\tHTML > <HTML>\t<HEAD><meta charset=utf-8></HEAD></HTML>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "c3cf5fa60afa6a0e642e3752598a7999d9dd09a5e8383c084ead4a6cddcba947"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "df42d5ae5f2218094cda08898d1c5f68c46b98c9e7c48fc623d867250eec3673",
+        "sig": "9c7dd4791a51ca543e1835cb4c215d734b198f60cfa3ebf226b7fee337fd53df54d8ce747824d1a4d5f8e94de8119730a3f300e640d15fb6d2594c1661edce73"
+      },
+      "cspOnly": " \n<!DOCTYPE\tHTML > <HTML>\t<HEAD><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"><meta charset=utf-8></HEAD></HTML>",
+      "expected": " \n<!DOCTYPE\tHTML > <HTML>\t<HEAD><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"><meta charset=utf-8></HEAD></HTML>"
+    },
+    {
+      "html": "<html><body>napplet</body></html>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "8f0ad67185b76ffe049acac103d71f571301390175d8fa2b0ad201ec482e0c6f"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "f6620b5500c66d242fc755482b39c39455d9aed2dc98c2c90d1da80310374e16",
+        "sig": "faf1fbb611d11bb76d70b7e91bcfadbe9b23bf002413e82754cf636e85bed7d2add423718133c6077ab130cc53c716881d371cd108fa211cb7b5e2de462dd0d4"
+      },
+      "cspOnly": "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><body>napplet</body></html>",
+      "expected": "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><body>napplet</body></html>"
+    },
+    {
+      "html": "<script>window.authored = true</script><head></head>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "827ea9fe4827c4d6720b346872428c9fd1ec354d8692c353f9e9b46149777660"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "4ddb2165823e16f6544019d78be0436a9bbdbb17cb24dfeb1d07b0afcbc89bf2",
+        "sig": "6cd88623b6b7753563b992ffb951f98e95846039183ef9411f4f13df7e6d12666d1080db058f312f9fff4cf166f042ba8c63cece35297abfd3aafc8932fe8bf4"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><script>window.authored = true</script><head></head>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><script>window.authored = true</script><head></head>"
+    },
+    {
+      "html": "<!-- <head> decoy --><script>window.authored = true</script>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "b265919f33aa264c5bb08510aba0f34ef2e27e29a4025c439049655af6f420d6"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "d3eb6d2cb0301bfafbd5e8d02bc2d0cdf045c890ccdc97deb97377287038b58c",
+        "sig": "1ebadbae10f9ca6cd292a32c740fa6ab8aaefc4ee3aa6460c47178d811514512f382abd2d37542b43c7692562e1a90428a2e98e1e4a9a72e4d8a02af78a62d0d"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!-- <head> decoy --><script>window.authored = true</script>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!-- <head> decoy --><script>window.authored = true</script>"
+    },
+    {
+      "html": "<!--><script>window.authored = true</script><!-- <head> -->",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "37ac60ab159c5b0ffb6325e651590dbb346cd73bd5aec16acc9623125fde5388"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "c77d164d7bce309e2faf3c997d6d752827e44671cea3614ccd2ebbd237941219",
+        "sig": "98c647ecc7d629df8ece554116aeedab3a5cdba23c3f59fb9d12106c8756a0ca0ca9d4ef1d74e4275f4b33b7745bf94f08fb84637f032ff0777be0cce6a2a2a7"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!--><script>window.authored = true</script><!-- <head> -->",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!--><script>window.authored = true</script><!-- <head> -->"
+    },
+    {
+      "html": "<html lang=\"en\"><head data-name=\">fake\"><title>napplet</title></head>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "1f74486d6f45ddf924bde18201eb76a738c9f49a9441d70ecd3c24cda22efa27"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "f73555d77bab1cefc81c797d298a9a9aa0ea1a18c8b8c894dadfe53173450aae",
+        "sig": "877c375b6fcedf13a2d9c437a0d47074b762d5d5633c132d4b5e3e3749b6ad66932270e782ec98641c9f49bd612fbc1851ea6b1140749505c3136d3cb091c468"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><html lang=\"en\"><head data-name=\">fake\"><title>napplet</title></head>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><html lang=\"en\"><head data-name=\">fake\"><title>napplet</title></head>"
+    },
+    {
+      "html": "<template><head></head></template><script>window.authored = true</script>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "a55fa638956a685ea8408eb5376634b1b8a3d1e49a695c6fa1280e2393ba73c9"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "4d4568583b09f21c33d935c07d2f0fd09c910fe686dba1118152be1d806d9ffe",
+        "sig": "e45553cb6004412630e08d30f6dfd3e9e2ed4e26ddf0e8ce5e31996983c4d2a1237bcee947db86c685cc0405992f9f45d71dd6641d057b708145fd7f9976927b"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><template><head></head></template><script>window.authored = true</script>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><template><head></head></template><script>window.authored = true</script>"
+    },
+    {
+      "html": "<script>const decoy = \"<head>\"</script>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "5ef5e328f0a508f2b9f01969864b4e436090b51b31d0647c258f61b0782859f4"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "4608afe8d234e47948b76e9439a95b1c0bb8079081ca564d04272f36fcc71f0a",
+        "sig": "6ddbb5f1cf3141b8a02263a56745585c231827622633e7763239e8851f132025af16154ad6c7b570723f683c7cb5d2803c0427b04b4373967b30adc51e8cdc6c"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><script>const decoy = \"<head>\"</script>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><script>const decoy = \"<head>\"</script>"
+    },
+    {
+      "html": "<head><style>body{color: red}</style></head>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "83da1d149e3333a191442dbecff0211d7118e361f910e0577465153b79d7dc43"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "5f29313985c6d779948cf7e44b3fb933de63841da45b88ba914fce19c0f81d0f",
+        "sig": "c202e6bbad51f7b51b6430285051cecf125cc1058e3d0767cc1af5936e81ca04acc8bd9bc8077789fc963c27d81d169334f972eb09c2e09dc40ce8cc97c95885"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"><style>body{color: red}</style></head>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"><style>body{color: red}</style></head>"
+    },
+    {
+      "html": "<!doctypehtml><main>🍎</main>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "28695bd834411ffdab1a0ba8a977f55b99a2535e17bcf326801dab399f950577"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "c1786d620653394c0b1230c77ed7f422a38cbaa7ae45f59484e0b7705fa80c17",
+        "sig": "f65efd817ff410d2a0aa57c6cf965e316ff5b253a11d99ee87fc4d779253e93f62622492da2ad050370b9c3a35c928d00c0e20b4ebd9ab226f7d8eed2ee5bb52"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!doctypehtml><main>🍎</main>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!doctypehtml><main>🍎</main>"
+    },
+    {
+      "html": "<!doctype html PUBLIC 'quirks'><main>app</main>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "abfb92dc3ed0e6ec82ab71af9a44d8daffc2a19c3c1f93fcb90fc96551587406"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "d8b2bb6e6bbc6737305162dd3147ab56d53bd262c8411570efc24e0a301f425d",
+        "sig": "709c7a6dbef8da879801f58a9198f16fa151b8d5921b31e66001f2bc815a336588079212c90673077aa88f1102bc16908b46dc673cec41a3093f19a49abba73a"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!doctype html PUBLIC 'quirks'><main>app</main>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!doctype html PUBLIC 'quirks'><main>app</main>"
+    },
+    {
+      "html": "<!doctype name><main>app</main>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "ada6c135faa5d9616991fe9a5666db7c6dd985f3d0ddf907e711dc4d20cc5c5a"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "baf65769022fac701aca5b8562ee9e495f46f65f889646903bb3ff3d22476baf",
+        "sig": "9ec07ff9dc5fb734c87083fd9f21fb641bf1a6a8f0e35229a1c89edac969abd0cfa8d2090d6e52ab0b431621f301e3545c7017178d8b56a2cad59c4ae25143c4"
+      },
+      "cspOnly": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head><!doctype name><main>app</main>",
+      "expected": "<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head><!doctype name><main>app</main>"
+    },
+    {
+      "html": "<!doctype html>🔥",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "298a3b00b2ee4307dc4ea5fed81e5c94b88983e82caa6de788102429b2f99202"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "8e2cc44ba5daf990e4b5195048e39cd512e23896b4f1382f8da5bebdcb94bae7",
+        "sig": "b2257384d1152524389785bb3cac7f617938def44e364cb1dbe5cf184c63b10085ddc23c8ba971f7d6e5ca6950be2c17155f2f72876d23f9a11413281db0a6b8"
+      },
+      "cspOnly": "<!doctype html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\"></head>🔥",
+      "expected": "<!doctype html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default\"></head>🔥"
+    },
+    {
+      "html": "<template><iframe srcdoc=\"nested\"></iframe></template>",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "3b2b07e7b76d45d4623ed511c20048568ba52f8759d624a8d199b00b6ff9f265"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "4c47e1fc8bcfd4847e66fb4d65ff157426cfc5784cca663a007066117499cc8e",
+        "sig": "73b83823ff45cedf22f901783c6684154f0459cc366fb2787160a26f319a817f8893dd67129058ee11e5d5a111c7eb6028e293509182c5ebfc7bd34eaecf99a2"
+      },
+      "error": "frame"
+    },
+    {
+      "html": "<LINK rel=\"icon preconnect\" href=\"https://example.test/\">",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "8f6137c63a434dfadc91fde34cdd3c593566208424a6d3693462828fe0657bd9"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "e6de05036f54abaecb8803460a0e060cd48329ffdc73d4ad05c3988fef88efd2",
+        "sig": "b9ec465fc69f9ad775bde25ff44892361e67521be6f34d3a7b18a6eec9acabff10ebb3195303f79dd385f20c83dd40dadbfada5ae672456a94c3049fea806bec"
+      },
+      "error": "hint"
+    },
+    {
+      "html": "<link rel=\"pre&#99;onnect\" href=\"https://example.test/\">",
+      "event": {
+        "kind": 35129,
+        "created_at": 1700000000,
+        "content": "Projection fixture",
+        "tags": [
+          [
+            "x",
+            "c8185f86fef1c49c51b6a3f722b09de2a7695d9932f034a3d6d95f4c637c529f"
+          ],
+          [
+            "d",
+            "projection"
+          ],
+          [
+            "O",
+            "theme"
+          ]
+        ],
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+        "id": "487f227eccd23b5000559143500ea72c8237779fbcc40ab38ab69be4781fe872",
+        "sig": "e425d7aac05f6e672e7f5913dc0334ce924219a333429d6bf55d57d6d35ccb18ffc387695310ad04502773c7d78581d787fc99cf0348bc14a1b465d26ed6a1ae"
+      },
+      "error": "hint"
+    }
+  ],
+  "policies": [
+    {
+      "options": {},
+      "csp": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'",
+      "meta": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\">"
+    },
+    {
+      "options": {
+        "connectOrigins": [
+          "https://B.example:443/",
+          "wss://relay.example",
+          "https://b.example"
+        ]
+      },
+      "csp": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://b.example wss://relay.example; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'",
+      "meta": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://b.example wss://relay.example; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\">"
+    },
+    {
+      "options": {
+        "connectOrigins": [
+          "https://b.example",
+          "wss://relay.example"
+        ],
+        "directives": {
+          "connect-src": [
+            "https://b.example/"
+          ]
+        }
+      },
+      "csp": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://b.example; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'",
+      "meta": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://b.example; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\">"
+    },
+    {
+      "options": {
+        "connectOrigins": [
+          "https://b.example"
+        ],
+        "directives": {
+          "connect-src": [
+            "'none'"
+          ]
+        }
+      },
+      "csp": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'",
+      "meta": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\">"
+    },
+    {
+      "options": {
+        "directives": {
+          "img-src": [
+            "https://images.example/a?x=1&y=2"
+          ],
+          "media-src": [
+            "blob:"
+          ],
+          "script-src": [
+            "'unsafe-inline'"
+          ],
+          "script-src-attr": [
+            "'none'"
+          ]
+        }
+      },
+      "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://images.example/a?x=1&y=2; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src blob:; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'",
+      "meta": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://images.example/a?x=1&amp;y=2; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src blob:; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; script-src-attr 'none'\">"
+    },
+    {
+      "options": {
+        "directives": {
+          "default-src": [
+            "https:"
+          ],
+          "style-src": [
+            "'sha256-YWJj'"
+          ]
+        }
+      },
+      "csp": "default-src https:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'sha256-YWJj'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'",
+      "meta": "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src https:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'sha256-YWJj'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'\">"
+    }
+  ],
+  "sources": [
+    {
+      "directive": "connect-src",
+      "origin": "https://connect-src.example.test"
+    },
+    {
+      "directive": "script-src",
+      "origin": "https://script-src.example.test"
+    },
+    {
+      "directive": "style-src",
+      "origin": "https://style-src.example.test"
+    },
+    {
+      "directive": "img-src",
+      "origin": "https://img-src.example.test"
+    },
+    {
+      "directive": "font-src",
+      "origin": "https://font-src.example.test"
+    },
+    {
+      "directive": "worker-src",
+      "origin": "https://worker-src.example.test"
+    },
+    {
+      "directive": "media-src",
+      "origin": "https://media-src.example.test"
+    },
+    {
+      "directive": "img-src",
+      "origin": "https://IMG-SRC.example.test:443/"
+    },
+    {
+      "directive": "connect-src",
+      "origin": "wss://relay.example.test"
+    }
+  ],
+  "legacy": {
+    "kind": 35129,
+    "created_at": 1700000000,
+    "content": "Projection fixture",
+    "tags": [
+      [
+        "d",
+        "legacy"
+      ],
+      [
+        "path",
+        "/index.html",
+        "de4715d1bcf4cc10a80f9a5db03ffe2d0af4e70f4dd9c689abda7048f9d6cb19"
+      ],
+      [
+        "x",
+        "f732a5a1fbf9b232fdd07454dba2b844c016d24e091d2f9b16d51fbd87385c2e",
+        "aggregate"
+      ]
+    ],
+    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+    "id": "791bcfb5a1251397291c42ca8044d74732c79f32675011220e360c2aec710e45",
+    "sig": "7ae0779ccbae63a644f028acf9296e3f412159bdf4057281f16848959d741651a2f73fabf2f9741abebe593c0c65149a29b6dfe7e2d44a0293fc16e02ad1d878"
+  },
+  "requirements": [
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.connect-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://connect-src.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.connect-src",
+      "scope": {
+        "kind": "origin",
+        "value": "wss://relay.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.font-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://font-src.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.img-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://img-src.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.media-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://media-src.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.script-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://script-src.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.style-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://style-src.example.test"
+      }
+    },
+    {
+      "category": "network",
+      "domain": "network",
+      "operation": "network.worker-src",
+      "scope": {
+        "kind": "origin",
+        "value": "https://worker-src.example.test"
+      }
+    }
+  ],
+  "hostMeta": "<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src 'none'\">",
+  "hostBase": "<base href=\"./\">",
+  "referrerMeta": "<meta name=\"referrer\" content=\"no-referrer\">",
+  "bindings": {
+    "ble": {
+      "open": 1,
+      "services": 1,
+      "read": 2,
+      "write": 4,
+      "subscribe": 2,
+      "unsubscribe": 2,
+      "close": 2,
+      "onEvent": 1
+    },
+    "common": {
+      "encodeNip19": 1,
+      "decodeNip19": 1,
+      "getProfile": 1,
+      "follows": 0,
+      "follow": 0,
+      "unfollow": 0,
+      "react": 3,
+      "report": 3
+    },
+    "config": {
+      "registerSchema": 2,
+      "get": 0,
+      "subscribe": 1,
+      "openSettings": 1,
+      "onSchemaError": 1,
+      "schema": "object"
+    },
+    "count": {
+      "query": 2
+    },
+    "cvm": {
+      "registry": {
+        "list": 1,
+        "has": 2,
+        "describe": 2,
+        "call": 4
+      },
+      "discover": 1,
+      "request": 3,
+      "listTools": 2,
+      "callTool": 4,
+      "listResources": 2,
+      "readResource": 3,
+      "close": 1,
+      "onEvent": 1
+    },
+    "dm": {
+      "status": 0,
+      "conversations": 1,
+      "messages": 1,
+      "send": 1,
+      "subscribe": 1,
+      "unsubscribe": 1,
+      "onMessage": 1
+    },
+    "fs": {
+      "info": 0,
+      "pickFile": 1,
+      "pickFiles": 1,
+      "pickDirectory": 1,
+      "pickSaveFile": 1,
+      "stat": 1,
+      "list": 1,
+      "read": 2,
+      "write": 3,
+      "mkdir": 2,
+      "remove": 2,
+      "move": 2,
+      "watch": 2,
+      "unwatch": 1,
+      "onChanged": 1
+    },
+    "gamepad": {
+      "available": "boolean",
+      "focused": "boolean",
+      "getGamepads": 0,
+      "onChange": 1
+    },
+    "identity": {
+      "getPublicKey": 0,
+      "getRelays": 0,
+      "getProfile": 0,
+      "getFollows": 0,
+      "getList": 1,
+      "getZaps": 0,
+      "getMutes": 0,
+      "getBlocked": 0,
+      "getBadges": 0,
+      "onChanged": 1
+    },
+    "inc": {
+      "emit": 2,
+      "on": 2,
+      "channel": {
+        "open": 1,
+        "onOpened": 1,
+        "list": 0,
+        "broadcast": 1
+      }
+    },
+    "intent": {
+      "onDelivery": 1,
+      "invoke": 2,
+      "open": 3,
+      "available": 1,
+      "handlers": 0,
+      "onChanged": 1
+    },
+    "keys": {
+      "forward": 0,
+      "registerAction": 1,
+      "unregisterAction": 1,
+      "onAction": 2
+    },
+    "link": {
+      "open": 2
+    },
+    "lists": {
+      "supported": 0,
+      "add": 3,
+      "remove": 3
+    },
+    "media": {
+      "createSession": 1,
+      "updateSession": 2,
+      "destroySession": 1,
+      "reportState": 2,
+      "reportCapabilities": 2,
+      "command": 2,
+      "sendCommand": 4,
+      "onCommand": 2,
+      "onState": 2,
+      "onCapabilities": 2,
+      "onControls": 2,
+      "onEnded": 2
+    },
+    "notify": {
+      "send": 1,
+      "dismiss": 1,
+      "badge": 1,
+      "registerChannel": 1,
+      "requestPermission": 1,
+      "onAction": 1,
+      "onClicked": 1,
+      "onDismissed": 1,
+      "onControls": 1
+    },
+    "outbox": {
+      "getEvent": 2,
+      "query": 2,
+      "subscribe": 2,
+      "publish": 2,
+      "resolveRelays": 1
+    },
+    "relay": {
+      "subscribe": 4,
+      "publish": 1,
+      "publishEncrypted": 2,
+      "query": 1
+    },
+    "resource": {
+      "info": 0,
+      "bytes": 2,
+      "bytesMany": 2,
+      "bytesAsObjectURL": 1,
+      "hydrateResourceCache": 0,
+      "revokeAllObjectURLs": 0
+    },
+    "serial": {
+      "open": 1,
+      "write": 2,
+      "close": 2,
+      "onEvent": 1
+    },
+    "shell": {
+      "ready": 0,
+      "supports": 1,
+      "services": "array",
+      "onReady": 1
+    },
+    "storage": {
+      "getItem": 1,
+      "setItem": 2,
+      "removeItem": 1,
+      "keys": 0,
+      "instance": {
+        "getItem": 1,
+        "setItem": 2,
+        "removeItem": 1,
+        "keys": 0
+      }
+    },
+    "theme": {
+      "get": 0,
+      "onChanged": 1
+    },
+    "upload": {
+      "info": 0,
+      "upload": 1,
+      "status": 1,
+      "onStatus": 1
+    },
+    "webrtc": {
+      "open": 1,
+      "send": 2,
+      "sendBytes": 2,
+      "close": 2,
+      "onEvent": 1
+    }
+  },
+  "admitted": {
+    "isolated": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; script-src-elem 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src-elem 'unsafe-inline'; style-src-attr 'unsafe-inline'; require-trusted-types-for 'script'; trusted-types default",
+    "direct": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://script-src.example.test; style-src 'unsafe-inline' https://style-src.example.test; img-src data: blob: https://img-src.example.test; font-src data: https://font-src.example.test; connect-src https://connect-src.example.test wss://relay.example.test; worker-src https://worker-src.example.test; child-src 'none'; frame-src 'none'; media-src https://media-src.example.test; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; script-src-elem 'unsafe-inline' 'wasm-unsafe-eval' https://script-src.example.test; script-src-attr 'none'; style-src-elem 'unsafe-inline' https://style-src.example.test; style-src-attr 'unsafe-inline'; require-trusted-types-for 'script'; trusted-types default",
+    "development": "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://script-src.example.test; style-src 'unsafe-inline' https://style-src.example.test; img-src data: blob: https://img-src.example.test; font-src data: https://font-src.example.test; connect-src https://connect-src.example.test wss://relay.example.test; worker-src https://worker-src.example.test; child-src 'none'; frame-src 'none'; media-src https://media-src.example.test; object-src 'none'; manifest-src 'none'; base-uri https://script-src.example.test; form-action 'none'; script-src-elem 'unsafe-inline' 'wasm-unsafe-eval' https://script-src.example.test; script-src-attr 'none'; style-src-elem 'unsafe-inline' https://style-src.example.test; style-src-attr 'unsafe-inline'; require-trusted-types-for 'script'; trusted-types default"
+  }
+}

@@ -1,0 +1,162 @@
+[
+  {
+    "args": [],
+    "parsed": {
+      "help": false,
+      "options": {
+        "profile": "full",
+        "domains": [],
+        "reporter": "pretty",
+        "ui": false,
+        "open": true
+      }
+    }
+  },
+  {
+    "args": [
+      "--help"
+    ],
+    "parsed": {
+      "help": true
+    }
+  },
+  {
+    "args": [
+      "-h"
+    ],
+    "parsed": {
+      "help": true
+    }
+  },
+  {
+    "args": [
+      "--unknown"
+    ],
+    "error": "Unknown option \"--unknown\". Run kehto conformance --help for usage."
+  },
+  {
+    "args": [
+      "--profile",
+      "other"
+    ],
+    "error": "--profile must be one of minimal, full"
+  },
+  {
+    "args": [
+      "--domain"
+    ],
+    "error": "--domain needs a value"
+  },
+  {
+    "args": [
+      "--reporter",
+      "yaml"
+    ],
+    "error": "--reporter must be one of pretty, json, junit"
+  },
+  {
+    "args": [
+      "--settle",
+      "0"
+    ],
+    "error": "--settle needs a positive integer (milliseconds)"
+  },
+  {
+    "args": [
+      "--ready-timeout",
+      "-2"
+    ],
+    "error": "--ready-timeout needs a positive integer (milliseconds)"
+  },
+  {
+    "args": [
+      "--port",
+      "65536"
+    ],
+    "error": "--port needs a positive integer (a port number)"
+  },
+  {
+    "args": [
+      "--out",
+      "--reporter"
+    ],
+    "error": "--out needs a value"
+  },
+  {
+    "args": [
+      "--ui",
+      "--out",
+      "x"
+    ],
+    "error": "--out writes a headless report; it cannot be combined with --ui"
+  },
+  {
+    "args": [
+      "--exec",
+      "echo"
+    ],
+    "error": "--exec and --no-open need --ui"
+  },
+  {
+    "args": [
+      "--no-open"
+    ],
+    "error": "--exec and --no-open need --ui"
+  },
+  {
+    "args": [
+      "--ui",
+      "--exec",
+      "echo",
+      "--port",
+      "3000",
+      "--no-open"
+    ],
+    "parsed": {
+      "help": false,
+      "options": {
+        "profile": "full",
+        "domains": [],
+        "reporter": "pretty",
+        "ui": true,
+        "open": false,
+        "exec": "echo",
+        "port": 3000
+      }
+    }
+  },
+  {
+    "args": [
+      "--profile",
+      "minimal",
+      "--domain",
+      "identity",
+      "--domain",
+      "theme",
+      "--reporter",
+      "junit",
+      "--out",
+      "x.xml",
+      "--ready-timeout",
+      "700",
+      "--settle",
+      "50"
+    ],
+    "parsed": {
+      "help": false,
+      "options": {
+        "profile": "minimal",
+        "domains": [
+          "identity",
+          "theme"
+        ],
+        "reporter": "junit",
+        "out": "x.xml",
+        "readyTimeoutMs": 700,
+        "settleMs": 50,
+        "ui": false,
+        "open": true
+      }
+    }
+  }
+]

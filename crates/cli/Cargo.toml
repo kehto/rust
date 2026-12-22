@@ -1,0 +1,24 @@
+[package]
+name = "kehto-cli"
+description = "Command-line conformance checks for Kehto hosts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+kehto-conformance.workspace = true
+ctrlc = { version = "3.5", features = ["termination"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[[bin]]
+name = "kehto"
+path = "src/main.rs"

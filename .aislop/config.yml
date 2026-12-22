@@ -1,0 +1,24 @@
+version: 1
+# Keep the same source-quality thresholds as kehto/web. The scanner version is
+# pinned in scripts/quality.sh and the Rust checks also run directly in CI.
+engines:
+  format: true
+  lint: true
+  code-quality: true
+  ai-slop: true
+  architecture: false
+  security: true
+quality:
+  maxFunctionLoc: 150
+  maxFileLoc: 700
+  maxNesting: 5
+  maxParams: 6
+security:
+  # A live advisory feed changes independently of a commit. Keep the source
+  # score reproducible and audit Cargo and npm lockfiles separately in CI.
+  audit: false
+ci:
+  failBelow: 100
+  format: json
+telemetry:
+  enabled: false

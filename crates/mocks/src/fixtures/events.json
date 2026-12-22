@@ -1,0 +1,909 @@
+[
+  {
+    "id": "b382c22f3c3ef7383379b529c55399616ef22b98a48d8773c5952ee54ecd35ca",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225600,
+    "kind": 0,
+    "tags": [],
+    "content": "{\"name\":\"alice\",\"display_name\":\"Alice\",\"about\":\"Shell user of the mock environment.\",\"picture\":\"https://avatars.example.org/alice.png\"}",
+    "sig": "88241a75a60d683ae5ce8f701f8203ab6b841f1c3c371599bd7c3f634faca2b9314190067f0204575de0c71c98fb9364b181389bbf07306f5c71f1fae2d7dcec"
+  },
+  {
+    "id": "904eb239f806cbd860f32a1d4e592bf30f75320f1096b255e73765480ce6385a",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767225601,
+    "kind": 0,
+    "tags": [],
+    "content": "{\"name\":\"bob\",\"display_name\":\"Bob\",\"about\":\"Posts about kernel builds.\",\"picture\":\"https://avatars.example.org/bob.png\"}",
+    "sig": "4687e7bcff2889b2548dd3768e25ba0d790136917ba0f2e5078727195e1fa3f789e9e8f56706005168bd84e799d22c3f31db9df13863d35829fe8b5b30a6a0e5"
+  },
+  {
+    "id": "6b25231ec418b3bf4d48cb798b761a6069834d7d943bbc283548e88e7db1078d",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767225602,
+    "kind": 0,
+    "tags": [],
+    "content": "{\"name\":\"carol\",\"display_name\":\"Carol\",\"about\":\"Maintains a distro mirror.\",\"picture\":\"https://avatars.example.org/carol.png\"}",
+    "sig": "fd239ed442f993c084b805bd48800cb99900cc00bdbc2c79ea2174c025899fe1f1e4b7a109350f438106b9faeb89c8ac6118e0f020fc8dc166cffad5e50b1cac"
+  },
+  {
+    "id": "50a989799f990205f6503665c0eeb3f35b85504ad0b863f03c28cad2dd321d62",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767225603,
+    "kind": 0,
+    "tags": [],
+    "content": "{\"name\":\"dave\",\"display_name\":\"Dave\",\"about\":\"Writes release notes.\",\"picture\":\"https://avatars.example.org/dave.png\"}",
+    "sig": "892c3d87724e47b77cc3c633018d1110833ae9852b6911bb47451cabb4fa21c7181b3edccec1408a76078a07716b6a1c0a3020c081cec0d217f40c55dd17bdb4"
+  },
+  {
+    "id": "08f982a686f3f75d6e969591bcc55e3bc5dd3e1ed048b41e96f87734ef4a31df",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767225604,
+    "kind": 0,
+    "tags": [],
+    "content": "{\"name\":\"erin\",\"display_name\":\"Erin\",\"about\":\"Runs a community relay.\",\"picture\":\"https://avatars.example.org/erin.png\"}",
+    "sig": "48e462be5ea11aa24ae89ff909d483b7c877ef6a5d8fc2feb32b969a3c66b18c19913854479e2b92614baa3d99f60651d609a23972df4d72c45907df73b07af8"
+  },
+  {
+    "id": "270f2c749d7566b1af776c876372ad5c6d35389121f37e7409a5a38cdaab5900",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767225605,
+    "kind": 0,
+    "tags": [],
+    "content": "{\"name\":\"frank\",\"display_name\":\"Frank\",\"about\":\"Packages desktop environments.\",\"picture\":\"https://avatars.example.org/frank.png\"}",
+    "sig": "11c74ec8340313f3f0df57879dd5bac00d191627fac57ada31bfb0d8c76e39e1c6664a45f581d403b7ddbe3e37774cefd5eae5f2548c3a06fa8c54dd71f40868"
+  },
+  {
+    "id": "9bb2dc3e8c98e09196d96d650b68ac783bb4e2eafb5cf19af11224c541b3cb87",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225800,
+    "kind": 3,
+    "tags": [
+      [
+        "p",
+        "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "wss://relay-b.example.net",
+        "bob"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com",
+        "carol"
+      ],
+      [
+        "p",
+        "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+        "wss://relay-a.example.org",
+        "dave"
+      ],
+      [
+        "p",
+        "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+        "wss://discovery.example.org",
+        "erin"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net",
+        "frank"
+      ]
+    ],
+    "content": "",
+    "sig": "0913cd54b0e8e1afe4cab12fe74aa282f2df097de26713ff06d0320c8767c130cffbecee85dee392000cd755213dc37a632fb6341481dae650b7bb24e00929d4"
+  },
+  {
+    "id": "79dde61a34aa9019b60c95d4859c5ab4d77c0bd6210ecb109da2c652085f5901",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767225801,
+    "kind": 3,
+    "tags": [
+      [
+        "p",
+        "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "wss://relay-a.example.org",
+        "alice"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com",
+        "carol"
+      ],
+      [
+        "p",
+        "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+        "wss://relay-a.example.org",
+        "dave"
+      ],
+      [
+        "p",
+        "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+        "wss://discovery.example.org",
+        "erin"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net",
+        "frank"
+      ]
+    ],
+    "content": "",
+    "sig": "9cc2d437553746001da2693c821c179f0e3f841cfef908946ba4469bf479a35dcec6b227bde81e34df658e69efb445da295a766e2a7cdd8a6302403fecd625af"
+  },
+  {
+    "id": "12b53dd5ed6508590e2734b5fcdc251065ec939e14b349dde402f83dc9e36647",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767225802,
+    "kind": 3,
+    "tags": [
+      [
+        "p",
+        "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "wss://relay-a.example.org",
+        "alice"
+      ],
+      [
+        "p",
+        "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "wss://relay-b.example.net",
+        "bob"
+      ],
+      [
+        "p",
+        "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+        "wss://relay-a.example.org",
+        "dave"
+      ],
+      [
+        "p",
+        "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+        "wss://discovery.example.org",
+        "erin"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net",
+        "frank"
+      ]
+    ],
+    "content": "",
+    "sig": "1eb60badd34f89626eab33d407c8b227b2a09c7812589396617ed8bab7925a75eb119bbb94b74c99bd8f3ac2aef65da5e82990339683bcce470b35891e84efa9"
+  },
+  {
+    "id": "1f5461658a910708e0b90197f4ceea083faaac07a176988de9a8008117ce15d1",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767225803,
+    "kind": 3,
+    "tags": [
+      [
+        "p",
+        "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "wss://relay-a.example.org",
+        "alice"
+      ],
+      [
+        "p",
+        "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "wss://relay-b.example.net",
+        "bob"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com",
+        "carol"
+      ],
+      [
+        "p",
+        "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+        "wss://discovery.example.org",
+        "erin"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net",
+        "frank"
+      ]
+    ],
+    "content": "",
+    "sig": "8e11945ca10b74af854b5e86efbae394db998d2d539fd8eb310dfd85cb2e48f7b1fd476ff8937007e30c868c7478fce9f692e151893ae15d6c7b165bd90bdd24"
+  },
+  {
+    "id": "d5a106f74c411447c45ed6d69be914c1cfeaa989458d5536d1854e1a631808ca",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767225804,
+    "kind": 3,
+    "tags": [
+      [
+        "p",
+        "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "wss://relay-a.example.org",
+        "alice"
+      ],
+      [
+        "p",
+        "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "wss://relay-b.example.net",
+        "bob"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com",
+        "carol"
+      ],
+      [
+        "p",
+        "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+        "wss://relay-a.example.org",
+        "dave"
+      ],
+      [
+        "p",
+        "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+        "wss://relay-b.example.net",
+        "frank"
+      ]
+    ],
+    "content": "",
+    "sig": "a13ac6bb5eda9415523476641407fe798dfb346d7771a6c2998e5e17442a90c6cbe20d7acaff99de093c13054fff509d9b8090df907a41b654607bd9642d6c59"
+  },
+  {
+    "id": "eef666fbb497dab338b5d3b4382fbee4dfcdb29e6d1d7698f189fba6a3e3d5fe",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767225805,
+    "kind": 3,
+    "tags": [
+      [
+        "p",
+        "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+        "wss://relay-a.example.org",
+        "alice"
+      ],
+      [
+        "p",
+        "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+        "wss://relay-b.example.net",
+        "bob"
+      ],
+      [
+        "p",
+        "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+        "wss://relay-c.example.com",
+        "carol"
+      ],
+      [
+        "p",
+        "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+        "wss://relay-a.example.org",
+        "dave"
+      ],
+      [
+        "p",
+        "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+        "wss://discovery.example.org",
+        "erin"
+      ]
+    ],
+    "content": "",
+    "sig": "1ddcc7b24f27aec99d9f2abc414ee5e31092b895056a458898bc08b285a21e77fecfeb4d0dcac0eba957d4c8950cb0ed31bf6b24930c3e80dba39f752fd61d6d"
+  },
+  {
+    "id": "a5e7d0298b6bdfa2d08807719e3cdfbd72cc2dbb371901a00ca3330c6eb69d4e",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767225700,
+    "kind": 10002,
+    "tags": [
+      [
+        "r",
+        "wss://relay-a.example.org"
+      ],
+      [
+        "r",
+        "wss://relay-b.example.net",
+        "write"
+      ],
+      [
+        "r",
+        "wss://relay-c.example.com",
+        "read"
+      ]
+    ],
+    "content": "",
+    "sig": "fb7c1b0e4e2479afe51373eda59fcc2e8bd6a135bf3e6363848345be8b7a4a7bf60ef0f148fe528cfd9b56f6e5013ec0bdc8a65eda1b13a249f6e598cbb699c4"
+  },
+  {
+    "id": "6e642c1679d9b3f7bc3550c6053e390185b5a744975a01fdeb6f7805099dfa95",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767225701,
+    "kind": 10002,
+    "tags": [
+      [
+        "r",
+        "wss://relay-b.example.net"
+      ],
+      [
+        "r",
+        "wss://relay-a.example.org",
+        "read"
+      ]
+    ],
+    "content": "",
+    "sig": "ce8fe27bc7460989f612e032f4f88ff31e93a1a268dd2b61072a89e18618f51306fcef86ce553a128413a7cc5066b06de9b91f2f78f51b8ab7c197cead3fcbec"
+  },
+  {
+    "id": "679c73832ccaea2e7b40acd42d029095294f302d30be76a1f31d1c824245b7b3",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767225702,
+    "kind": 10002,
+    "tags": [
+      [
+        "r",
+        "wss://relay-c.example.com"
+      ]
+    ],
+    "content": "",
+    "sig": "b7fc1c43a551017732aa931bd2efabdb00c7ec4de4588c4ca79f6877f33f504e608c72ee91cc1e383f689ac6361404056c9010b10b232aac74ff8dfb2bf86a64"
+  },
+  {
+    "id": "5623b25346d3022e1d3fba2181f6365086dfe72ea0925a5fffe228c8107bff7f",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767225703,
+    "kind": 10002,
+    "tags": [
+      [
+        "r",
+        "wss://relay-a.example.org"
+      ]
+    ],
+    "content": "",
+    "sig": "7836a2a159c30fb883b68c8477e79b8dc8587c7d394c4a2961ad7ba0e27e7a6a41224e32c7068ad7cdbc09d6897d84285cf402cdb7c0d0cc4e5ab045b469205a"
+  },
+  {
+    "id": "c652d70cee376079a343cbb55e5e6d843c31d2be5942b02c161a703828ffccbc",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767225704,
+    "kind": 10002,
+    "tags": [
+      [
+        "r",
+        "wss://discovery.example.org"
+      ],
+      [
+        "r",
+        "wss://relay-a.example.org",
+        "read"
+      ]
+    ],
+    "content": "",
+    "sig": "1555998d9b258f120206913865798158cab98f9d53000183a0fe56907ee1bed2b75631ae1de6ca1225b1de8ed2b622ca3f358d9ddd72b57aacf4efc9e27e04d7"
+  },
+  {
+    "id": "bb7a67d1839fe07f70097a68d28fe027f03e476a348a7938d9ad74151f1326e8",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767225705,
+    "kind": 10002,
+    "tags": [
+      [
+        "r",
+        "wss://relay-b.example.net"
+      ],
+      [
+        "r",
+        "wss://relay-c.example.com",
+        "write"
+      ]
+    ],
+    "content": "",
+    "sig": "c427672be2cf2e13cbe80d31e552d3c0d7cf7ca3d54112e2f979268cfa87d78d60bfe219ae195e606b11792039b543d4de720c71f355eaa0885daa203af0e186"
+  },
+  {
+    "id": "1a6db341b8b5444eb675008e9009c1c4e7dd5f2bb39a81fc56bf8e92fd72fea4",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767226600,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+    "sig": "41060801e31c29f61bf3f8dcd01ba6e603e9009146d69abdf372137fe8816b9f2365525fee74ccbe57af7c6f1ddbc8a6553f1da6a5c958fa7ee7af9dacf60e00"
+  },
+  {
+    "id": "05e2f4e883e37e62809a5d118cc101cd252f2793dd73c25ec03695a1eef200d3",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767227200,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Kernel 6.12 builds clean on the test box. (#2)",
+    "sig": "73c31c5cd8415b093395b3e4e576adc5eb1438c42683ee72cf6f2acf652fb870fd0062e64cb26d7eb7a62a16a40af33762b758fc6125c3a6ff857f7a6381c6cd"
+  },
+  {
+    "id": "2b78724ff5d8d3c02cebcc54075b87a23f91c243c26ae6f89ca091188f9618f7",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767227800,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Reminder: verify checksums before flashing a USB stick. (#3)",
+    "sig": "3a2e708c7595d41f528dfcea688189b1e22ebbc1619f85058411cfba3ef8880603ed85bb1aaa9bddc847cd08eb7d93026ab260646a3e3bc1b8dcabc6c5aae77a"
+  },
+  {
+    "id": "b6114a73c912673fde535286e6674007ad08f33e30fcb6db9ab1aca29e76c9da",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767228400,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Trying NixOS for the lab workstation this week. (#4)",
+    "sig": "fb1d7457601ecb8bca74d4372670192a55b2dadd649d6ba3144e4e1e036a94074a387f557b846d7307b81505459789518216b787cbf37830c6da9f4a127dfd14"
+  },
+  {
+    "id": "6313578fabd98bff0095dcc4c67602a20dd4fb5b06e3e444dff1fcfbf8b37cf6",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767229000,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Alpine fits on the tiniest edge devices. (#5)",
+    "sig": "5d8c906714254f9247c8e5b12cb2f2debe576df3678524cd7148c84932c44f8cbc3f8feece85ac65b0d75dfc2e2609616f05e0e19e16325a8e261b2a8b92b680"
+  },
+  {
+    "id": "25b2327f1608a273246830245ff9443e4795532022850f21de1abf6f995dd4a8",
+    "pubkey": "edbce313094b634af4ff921ff54b695f86325691218929bf67975470aad8a0fe",
+    "created_at": 1767229600,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Who else runs Tumbleweed on a laptop? (#6)",
+    "sig": "478bee0afd182595a0ac18f939e89ee76ea47b834bb76b5cd22eb741d004c1b4e294615e7e2bfe49eb07ed069377872f1d2b99d21d70c31352919a4d204371eb"
+  },
+  {
+    "id": "ca933609cba953c25a13ba17166db732bda11c7bbe44c5d58ee30a8093e05388",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767226660,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+    "sig": "19ee200ed411a7f5761127e3298d93d98f5e612b9b96cb20b87e63a168241444082a697c7f62de5cb4e3b2abbf786fc50b6c68ec98249b8dc5b7ac5d45e78e69"
+  },
+  {
+    "id": "af1c1f5c8db39c5e6dc137c439e979914041cb18781c4b0eabd5deef1ea98cfb",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767227260,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Kernel 6.12 builds clean on the test box. (#2)",
+    "sig": "1fb8969b648136f45fd6d196405b303abfcec2ae5a6d13e12e9683be099fd896ae22d35ca1872eb85097f9e0ddab9351b1f51b08f32982b3fdffdaee4596706f"
+  },
+  {
+    "id": "6c729a2f24069a418a6f36423cbd5c06960a101d6cfe47d0c1fca0f3d90d308b",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767227860,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Reminder: verify checksums before flashing a USB stick. (#3)",
+    "sig": "ce1ba3c18c52949720b8a11fefdef1d4ca542735c2a4a76695a2403f1f2dc2c87f0d21af0ba02e0bd305eb7f938d9e1db025a7b7c3471a1eb7c3117f4baf8957"
+  },
+  {
+    "id": "2078294e35c9e58a95987b9821609ec92aa172dd6db3d7031dd1465f6d8c1925",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767228460,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Trying NixOS for the lab workstation this week. (#4)",
+    "sig": "05d4647f7fabcf4230cd2e0bba34cfd0d80cac8d88bedc5b32ba3365f3a2ff1e69d0ebc154823c98e63bcfd21e3be5ae58a3a2d6ed781cb1057e1282483b1a50"
+  },
+  {
+    "id": "b781b21dd36e4596aa67d1bd2508ce8a1f44604c6b1d1102684c6ab1e7a60835",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767229060,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Alpine fits on the tiniest edge devices. (#5)",
+    "sig": "338c16efdf116b3d38c5df46c8f080ff62903e61df32466e4d487beaf5c3b696f09a81860661dbe23b7da14f58efb6d420bf021c61537dba8aec928178b090e5"
+  },
+  {
+    "id": "9792e579dc4010fabf534c5aeca15ba24888a2ed5eb7404d9e4e2628717c4b25",
+    "pubkey": "3952f67e90d021178790cfda74c9fe1654e7bc1ebbf0bd6c523ed2e4aa32e8b5",
+    "created_at": 1767229660,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Who else runs Tumbleweed on a laptop? (#6)",
+    "sig": "f1b9038831b18b0589b7eedd16e9b907fe3a61fcb51d296638dd380415e1b3ad6279e1ebee5fccd6eefc781ec2f560aa9a9ecd360232e8d4028045f0a83b9afa"
+  },
+  {
+    "id": "15ac2cd13a033df01fa55399bbc8f77bdd7987dbfb6288af47ed690f503a7a65",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767226720,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+    "sig": "a67a74645252a99ed8c18288f98262ada3935efc639011a32d784ba3f433234fb71986661a6a5fcbfd4d961d1e63a26809c87894dc0308fdebac8cb1b75bd709"
+  },
+  {
+    "id": "74a4f83b517ce2ece02666205a74f182c32d0f62ad7063ac73634211b9904851",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767227320,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Kernel 6.12 builds clean on the test box. (#2)",
+    "sig": "9f226f0baf61b4b97b418db9d2df90d771d240ecd1a73d47d382ab556830cb7291d1247e37bcf2d3ca77f9b8cb71cf98e952656f2e383159fa98585b5a643f5c"
+  },
+  {
+    "id": "fe9aef470c38e83ba09ee467d0b8d02e4f06814ddf68d04fb6cb8ee1940dc1c6",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767227920,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Reminder: verify checksums before flashing a USB stick. (#3)",
+    "sig": "a698068e040712f9258cb1a95f4b0842b40ff454a84271936289fdad8d1e75df0cc9378d34dd32633c4b76d23d03e66d38058c5e02734bef1609732b01fe35d6"
+  },
+  {
+    "id": "732d6fed717c10d670f1b7de77f10a4d86f98f8fce2f9b9daa412c54ca1c63a6",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767228520,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Trying NixOS for the lab workstation this week. (#4)",
+    "sig": "6749cd3026bd266e0523f80c6a7c7e23afdb8953819a53477fce6e9d3565415da2e647684817d364294c985df921f73e28cc4bbc0154a14641af1ce195f8b0bb"
+  },
+  {
+    "id": "13d91a570b4eee8a577e43dc177d2c5f96ec2ea5bb926793a08ade63764657b4",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767229120,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Alpine fits on the tiniest edge devices. (#5)",
+    "sig": "bd574aa805de5a6642276d0bfe553fc0a89f9b3cb157eb8bbbac8e3a4679b71f8d88c8c72219a3c0b0c64bcf08ac512ff653c8fc6a8f741329b1a02871dfbd95"
+  },
+  {
+    "id": "61543f769afc38b938b05f6af39c532d0090f52293c694453201ab8d755354fc",
+    "pubkey": "f816b9fd4e912725a5ad5d6f63b96b1dbe16efb78c6f3c9d491aa4ecbb692fe2",
+    "created_at": 1767229720,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Who else runs Tumbleweed on a laptop? (#6)",
+    "sig": "9f8d85b319b55c884e150abf578d7f74b04893c51f22f2ed6a2391511031d03cb6eb26068269c96e350114b16f24e0dae061df9a6a0ac93448e74a48fd7c92a4"
+  },
+  {
+    "id": "4b70235612785b312f02897665af6f469c70c0faee2e9338e3ab71b63d8c8cb5",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767226780,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+    "sig": "f4d053ffa1e4c1d1cc83d278a1731eb317ea96673f9701a7aafebe755f3eff6d9a9092d8a5af65eefd675a266eff454eb11724511b69aa8fb81955da2bccfc25"
+  },
+  {
+    "id": "6cad42d9c1a71d52e6c301f3845c9adcf611e5bf5f77adaddc243490583a5d57",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767227380,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Kernel 6.12 builds clean on the test box. (#2)",
+    "sig": "46ecf2d5743b0d9b86539ca6f6bda1cc0f2e694d41ad6eb34a9fbf9fcfe82f5602d16234b9cc68f19ac1c375f8427e28f4d1c8a2e75fc4fa30d54425be022ede"
+  },
+  {
+    "id": "e9b15cd5b535326467b4c93402e23ff9feefdf86c73ecc883edcbdb7d725a74c",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767227980,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Reminder: verify checksums before flashing a USB stick. (#3)",
+    "sig": "541b0c0ec9c4e92c824c7386e87b680f78f14bc4c7398b4d5ab02636a7b9a2da92488f12902d10218228eb5e468b5b83c33900db57884fcc123314fc49922ab8"
+  },
+  {
+    "id": "5af24d25175ba67f299d552b50a892d86643b63951c47bf3247cb900b28f9d2c",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767228580,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Trying NixOS for the lab workstation this week. (#4)",
+    "sig": "c55aacb9b82d1d2c2f0f65799263d01c6ead0fe991841d1b1ffa59aefcddcf02e88c984063eee7732441d7b3864991e9c4ebf9dad97a6cb3ed02d5410910ef97"
+  },
+  {
+    "id": "d4ba4645f8d895d34f220d28e8f3ee55275ee044ae1dc1e91a9af5dbdf4c732b",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767229180,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Alpine fits on the tiniest edge devices. (#5)",
+    "sig": "afb9fd5fe54bff10503892fe9c4363b4ca26cc5ce4de3e85026c130d927e7746f611839ef34b28aea167490ca07847976354bb7ddd5378631878c3ed3134a997"
+  },
+  {
+    "id": "d6a4c7423229e8127c930d707135a01aeb963e7db723d2c34ba84c962d5f17db",
+    "pubkey": "a163a5b565d33cbcc2b411a737008545824c95a25fbeb14d638980a1ea0f42b9",
+    "created_at": 1767229780,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Who else runs Tumbleweed on a laptop? (#6)",
+    "sig": "90c94d5e34aea125ac5f0b2fc713b3608646012ecac43c7836b54506ac52dd0da67e15b66bf54fc14262bf9b46021390f034c5b16d0c16a7fb455a75083ade1f"
+  },
+  {
+    "id": "1d5c27f1909a5a02261dd2894bbc8fe25c73cc0a424af3f5c63adf8d68a3a9be",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767226840,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+    "sig": "d41b4bfcc640e66c7e7306efbe7da886c7a63f9ae4a7ee4cd5d436622b1175b0cebfdbc007ed1e47b63d5f2287e6c21187f176eb792ef385b368dfcdb71c89a5"
+  },
+  {
+    "id": "e445462dba97d073bb9db400bb4b92f045aae13db10460e549b5a2b5e9871ae1",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767227440,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Kernel 6.12 builds clean on the test box. (#2)",
+    "sig": "d9e32e9b0fd1c7f6aa7e2b4a62066e15a8ba4ad66b18ded2dcac192ee062a5e9790c23efaac5ea775cfdc7580d4a9db9358b5a61b8421cd200702499910f063d"
+  },
+  {
+    "id": "fc7e1f47aeb3563f3237e8da4ee80af1d865b7722f6c724a84be92796cc0fb92",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767228040,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Reminder: verify checksums before flashing a USB stick. (#3)",
+    "sig": "a3330e662f2c6bb4eb601df9ce67962f7127c3ee8f10fc4b2fa440a337ad878d5fc8b4dbccf937bc7f1fbdd3dbdda126ef9e12f6b5b01a8912334f43f8b9f397"
+  },
+  {
+    "id": "1e632993da831078d2e635be66246c85ee44462400603c402b3c88796307c527",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767228640,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Trying NixOS for the lab workstation this week. (#4)",
+    "sig": "f44cca854e07386061ec58e2065b5dcf6084dd8c2a4f40d7027eff1dae91f9efbe57a332067ab908cf5a086320b8e358bf018f70c74f0737a75d31954ececce4"
+  },
+  {
+    "id": "7d64332153f97420355438137cb8ce8f95dccace299093e5f6a796ac6c9227ae",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767229240,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Alpine fits on the tiniest edge devices. (#5)",
+    "sig": "615e2ec9a613072f8ef503c13068bd645626f0c5e0c49434f10490544d5efb1dbedf257874de936c730b50a047bf146bfd46c5590a0a2553e4b2057524a3c46e"
+  },
+  {
+    "id": "1120fa1341f1c6e50bcd69f97b1cdb9adb859e66569cec1bbca7586b943b1ca0",
+    "pubkey": "ac797327a92949bff3fada8bfe9cebaeae62945647da9f77b45286f99d8ee5c7",
+    "created_at": 1767229840,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Who else runs Tumbleweed on a laptop? (#6)",
+    "sig": "d5bfcc8879063252557752d206a09c5afe0decdcdf4152395c048fccf00687b2dd00fb83903ceb2ab99e9ab5dde833a4811b9085cf0dcbbf8f958da6d0d04213"
+  },
+  {
+    "id": "fe763c43817846d087fba06f79e84b4ed0d37f0286c39b736696eb1789e6d09b",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767226900,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Fresh Debian netinst image mirrored tonight. (#1)",
+    "sig": "e7cf284f57776d7e018bb4abd86e39a49fcc89b31ed80f9a81a224b739dcdfbd3d173b93a904b667050ca118e5085ffc7565d436d0fc35fcc9d90d69e952e186"
+  },
+  {
+    "id": "916a4d8d0860de8d37c373c1087a0331926e4af5cfd95ddcf7006f852bcfaddb",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767227500,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Kernel 6.12 builds clean on the test box. (#2)",
+    "sig": "b6a67b8fb51f4be7f130cae8545768e3d773744ccef275e7ed610185b1e6b98ce4bad0c12c8adf7cf3e8cc005b643bffc03dfdb583e7f1066b936a06449f904c"
+  },
+  {
+    "id": "a36d4c565a9dfd90dcffacf3800d9edb6eae69e6e45e21667c0b5cadf8b4843c",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767228100,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Reminder: verify checksums before flashing a USB stick. (#3)",
+    "sig": "8356cc3034cce2dd59c9b4062faae3ff2d04ab171d890a69380aa566a394aba517b7a7e673e58f011bf7667d7391173f3706306f3ea08eb3506b191dbcc8d7ae"
+  },
+  {
+    "id": "8eb05ecc6bd6f47ae9078cb33b534793fd82d6f54bc527dd217adaa6dceedeee",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767228700,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Trying NixOS for the lab workstation this week. (#4)",
+    "sig": "c756224adec7767e2d5f2544c5f8e473e587316e689a4e4a0478ea4f273effc67f5a941dc66e58d3027e9606396b5d9b2be4288f0f380671e0a85d469b321e50"
+  },
+  {
+    "id": "94a1aaad4f44387ac52c6509e652455efaeb51dd1d954f28944a666a967ee3ee",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767229300,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Alpine fits on the tiniest edge devices. (#5)",
+    "sig": "da8286558d948f304810ece8e9abaec93196f8974aace906181d4aca9a78ae24c87d5705419ad742c2a391ed3ebd0252951f7cdcf7ff00a82a7c4ce491022e02"
+  },
+  {
+    "id": "fe0f3e3ffbd21a77f72a016c1ed65585bbd55177651e243dc44e4fc9c4b13d6b",
+    "pubkey": "f64b2f39c82cffafd5a74ef9b7f32c0271c43b284d78de3de65ce742ef306cf0",
+    "created_at": 1767229900,
+    "kind": 1,
+    "tags": [
+      [
+        "t",
+        "linux"
+      ]
+    ],
+    "content": "Who else runs Tumbleweed on a laptop? (#6)",
+    "sig": "f88715e3dce5db66cfa04d51bcb833bbd4ff3ee22d82424ac1212e23797fe2fbb053c54030d7247ef8e1b76784cb14e4d84b297669ce0c08b40ed741cd0cc23a"
+  }
+]

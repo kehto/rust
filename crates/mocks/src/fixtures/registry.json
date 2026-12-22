@@ -1,0 +1,939 @@
+[
+  {
+    "domain": "ble",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-BLE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 62,
+      "sha": "b46b86913c23cd509d2ace14f1de55b0c451e0f9",
+      "path": "naps/NAP-BLE.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-BLE service: one seeded GATT device with battery and UART services",
+    "routes": [
+      "ble.open",
+      "ble.services",
+      "ble.read",
+      "ble.write",
+      "ble.subscribe",
+      "ble.unsubscribe",
+      "ble.close"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "blossom",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-BLOSSOM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 71,
+      "sha": "5e74daa4808290a3efb8de117502d52ba2e0d2a5",
+      "path": "naps/NAP-BLOSSOM.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-BLOSSOM: in-memory blob store over the Linux image catalog",
+    "routes": [
+      "blossom.check",
+      "blossom.get",
+      "blossom.checkUpload",
+      "blossom.upload",
+      "blossom.mirror",
+      "blossom.checkMedia",
+      "blossom.media",
+      "blossom.list",
+      "blossom.delete",
+      "blossom.servers",
+      "blossom.addServer",
+      "blossom.removeServer",
+      "blossom.reorderServers"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "capture",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-CAPTURE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 94,
+      "sha": "438b37612cd3c54763d791ef85164059a689723e",
+      "path": "naps/NAP-CAPTURE.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-CAPTURE microphone recordings",
+    "routes": [
+      "capture.info",
+      "capture.start",
+      "capture.status",
+      "capture.stop",
+      "capture.cancel",
+      "capture.release"
+    ],
+    "pushes": [
+      "capture.changed"
+    ]
+  },
+  {
+    "domain": "catalog",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-CATALOG",
+      "status": "draft",
+      "source": "pr",
+      "pr": 95,
+      "sha": "1020ae53884a177b7ffc58a679126bc8800d0c6d",
+      "path": "naps/NAP-CATALOG.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-CATALOG read-only napplet catalog",
+    "routes": [
+      "catalog.get"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "common",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-COMMON",
+      "status": "draft",
+      "source": "pr",
+      "pr": 67,
+      "sha": "8cd0eae8550575771bb616a384e2dfbcade31673",
+      "path": "naps/NAP-COMMON.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-COMMON: NIP-19 helpers and social actions over nostr fixtures",
+    "routes": [
+      "common.encodeNip19",
+      "common.decodeNip19",
+      "common.getProfile",
+      "common.follows",
+      "common.follow",
+      "common.unfollow",
+      "common.react",
+      "common.report"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "config",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-CONFIG",
+      "status": "draft",
+      "source": "pr",
+      "pr": 14,
+      "sha": "bed9cb5b1e7c9b5babee8870aa18b12949af1d62",
+      "path": "naps/NAP-CONFIG.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-CONFIG per-napplet declarative configuration",
+    "routes": [
+      "config.registerSchema",
+      "config.get",
+      "config.subscribe",
+      "config.unsubscribe",
+      "config.openSettings"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "count",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-COUNT",
+      "status": "draft",
+      "source": "pr",
+      "pr": 69,
+      "sha": "9353a0c6c02c595f7e65ebd6df3802a7a45fc6bf",
+      "path": "naps/NAP-COUNT.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-COUNT: exact NIP-45 style counts over nostr fixtures",
+    "routes": [
+      "count.query"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "cvm",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-CVM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 31,
+      "sha": "28cf1bdb5c6412bfbfcecb79a5a5121e18376f2f",
+      "path": "naps/NAP-CVM.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-CVM: two seeded MCP-over-Nostr servers serving the Linux image catalog",
+    "routes": [
+      "cvm.discover",
+      "cvm.request",
+      "cvm.close",
+      "cvm.registry.list",
+      "cvm.registry.has",
+      "cvm.registry.describe",
+      "cvm.registry.call"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "display",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-DISPLAY",
+      "status": "draft",
+      "source": "pr",
+      "pr": 97,
+      "sha": "2c2e1b5ca3849dbab8c3a721704e30646a641079",
+      "path": "naps/NAP-DISPLAY.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-DISPLAY runtime-controlled pixel displays",
+    "routes": [
+      "display.list",
+      "display.push"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "dm",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-DM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 74,
+      "sha": "2c4e4423f40e72675822225acacea2ee5889ade2",
+      "path": "naps/NAP-DM.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-DM: seeded conversations between fixture accounts with live delivery",
+    "routes": [
+      "dm.status",
+      "dm.conversations",
+      "dm.messages",
+      "dm.send",
+      "dm.subscribe",
+      "dm.unsubscribe"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "fs",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-FS",
+      "status": "draft",
+      "source": "pr",
+      "pr": 88,
+      "sha": "bd1b9e912f05203bf38f7a1b04f920744fe6d625",
+      "path": "naps/NAP-FS.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-FS: seeded /downloads/iso tree with pickers and watches",
+    "routes": [
+      "fs.info",
+      "fs.pickFile",
+      "fs.pickFiles",
+      "fs.pickDirectory",
+      "fs.pickSaveFile",
+      "fs.stat",
+      "fs.list",
+      "fs.read",
+      "fs.write",
+      "fs.mkdir",
+      "fs.remove",
+      "fs.move",
+      "fs.watch",
+      "fs.unwatch"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "gamepad",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-GAMEPAD",
+      "status": "draft",
+      "source": "pr",
+      "pr": 130,
+      "sha": "0b28f77e3dfa0f07dd7c0f9d61a7090ee99f3a5e",
+      "path": "naps/NAP-GAMEPAD.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-GAMEPAD focus-scoped controller snapshots",
+    "routes": [
+      "gamepad.subscribe",
+      "gamepad.unsubscribe"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "git",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-GIT",
+      "status": "draft",
+      "source": "pr",
+      "pr": 137,
+      "sha": "a73bf8de19db9061a9f40503c3c12c8ff4c261a1",
+      "path": "naps/NAP-GIT.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-GIT: in-memory distro-notes repository with real object ids",
+    "routes": [
+      "git.open",
+      "git.close",
+      "git.refs",
+      "git.get",
+      "git.read",
+      "git.createCommit",
+      "git.updateRef",
+      "git.fetch",
+      "git.push",
+      "git.propose"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "hashtree",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-HASHTREE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 73,
+      "sha": "67997706ac6208761dfd1b1d02fe8f13713d7f32",
+      "path": "naps/NAP-HASHTREE.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-HASHTREE: seeded distro document tree with jobs and pins",
+    "routes": [
+      "hashtree.capabilities",
+      "hashtree.parseRef",
+      "hashtree.resolve",
+      "hashtree.stat",
+      "hashtree.list",
+      "hashtree.read",
+      "hashtree.putBytes",
+      "hashtree.putTree",
+      "hashtree.publishRoot",
+      "hashtree.pickFiles",
+      "hashtree.importFiles",
+      "hashtree.exportFiles",
+      "hashtree.pins",
+      "hashtree.pin",
+      "hashtree.unpin",
+      "hashtree.job",
+      "hashtree.cancel"
+    ],
+    "pushes": [
+      "hashtree.progress",
+      "hashtree.done",
+      "hashtree.error"
+    ]
+  },
+  {
+    "domain": "identity",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-IDENTITY",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "path": "naps/NAP-IDENTITY.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-IDENTITY: read-only shell-user identity over nostr fixtures",
+    "routes": [
+      "identity.getPublicKey",
+      "identity.getRelays",
+      "identity.getProfile",
+      "identity.getFollows",
+      "identity.getList",
+      "identity.getZaps",
+      "identity.getMutes",
+      "identity.getBlocked",
+      "identity.getBadges"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "inc",
+    "kind": "runtime-owned",
+    "spec": {
+      "nap": "NAP-INC",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "path": "naps/NAP-INC.md"
+    },
+    "routes": [],
+    "pushes": []
+  },
+  {
+    "domain": "intent",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-INTENT",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "path": "naps/NAP-INTENT.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-INTENT archetype intent dispatcher",
+    "routes": [
+      "intent.invoke",
+      "intent.available",
+      "intent.handlers"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "keys",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-KEYS",
+      "status": "draft",
+      "source": "pr",
+      "pr": 9,
+      "sha": "f3292a15479a5a99520e89176abba51d6d9a9cef",
+      "path": "naps/NAP-KEYS.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-KEYS keyboard forwarding and action keybindings",
+    "routes": [
+      "keys.forward",
+      "keys.registerAction",
+      "keys.unregisterAction"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "link",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-LINK",
+      "status": "draft",
+      "source": "pr",
+      "pr": 53,
+      "sha": "100e5c939ae6b1ea82cc58587c6da45a1cf8a760",
+      "path": "naps/NAP-LINK.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-LINK shell-mediated link opener",
+    "routes": [
+      "link.open"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "lists",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-LISTS",
+      "status": "draft",
+      "source": "pr",
+      "pr": 68,
+      "sha": "7cf00cdb7bca6bb59dc5ef082e9fe8ac9278fa46",
+      "path": "naps/NAP-LISTS.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-LISTS: NIP-51/NIP-65 list mutations over nostr fixtures",
+    "routes": [
+      "lists.supported",
+      "lists.add",
+      "lists.remove"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "location",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-LOCATION",
+      "status": "draft",
+      "source": "pr",
+      "pr": 125,
+      "sha": "24d2039cf2d1609e588a17e63a1f8829759504cc",
+      "path": "naps/NAP-LOCATION.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-LOCATION shell-mediated geolocation",
+    "routes": [
+      "location.subscribe",
+      "location.unsubscribe",
+      "location.permission",
+      "location.current"
+    ],
+    "pushes": [
+      "location.state",
+      "location.position"
+    ]
+  },
+  {
+    "domain": "media",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-MEDIA",
+      "status": "draft",
+      "source": "pr",
+      "pr": 10,
+      "sha": "7806f438530251fce5129f8e6239d6b642278759",
+      "path": "naps/NAP-MEDIA.md"
+    },
+    "version": "1.2.0",
+    "description": "Mock NAP-MEDIA session registry and shell player",
+    "routes": [
+      "media.session.create",
+      "media.session.update",
+      "media.session.destroy",
+      "media.state",
+      "media.capabilities",
+      "media.command"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "motion",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-MOTION",
+      "status": "draft",
+      "source": "pr",
+      "pr": 124,
+      "sha": "3069a945271f6ff20ff9aadb2ec00ee5b62fe683",
+      "path": "naps/NAP-MOTION.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-MOTION device motion and orientation",
+    "routes": [
+      "motion.subscribe",
+      "motion.unsubscribe",
+      "motion.permission"
+    ],
+    "pushes": [
+      "motion.state",
+      "motion.sample"
+    ]
+  },
+  {
+    "domain": "navigation",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-NAVIGATION",
+      "status": "draft",
+      "source": "pr",
+      "pr": 126,
+      "sha": "9a4b179ea5fe76e90ae986b2fbf77a3f8b84672d",
+      "path": "naps/NAP-NAVIGATION.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-NAVIGATION runtime-maintained intent history",
+    "routes": [
+      "navigation.report",
+      "navigation.get"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "notify",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-NOTIFY",
+      "status": "draft",
+      "source": "pr",
+      "pr": 11,
+      "sha": "67877ef6c31ec8acee3125c1d8b4c781010e37dc",
+      "path": "naps/NAP-NOTIFY.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-NOTIFY shell-rendered notifications",
+    "routes": [
+      "notify.send",
+      "notify.dismiss",
+      "notify.badge",
+      "notify.channel.register",
+      "notify.permission.request"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "nzb",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-NZB",
+      "status": "draft",
+      "source": "pr",
+      "pr": 136,
+      "sha": "3a426fe433d4caad8a7a0a86cd848793b0700365",
+      "path": "naps/NAP-NZB.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-NZB downloader jobs over the Linux image catalog",
+    "routes": [
+      "nzb.downloaders",
+      "nzb.add",
+      "nzb.jobs",
+      "nzb.status",
+      "nzb.control",
+      "nzb.files",
+      "nzb.read"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "outbox",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-OUTBOX",
+      "status": "draft",
+      "source": "pr",
+      "pr": 32,
+      "sha": "8865f73d52a4864afee145f28d26520476273927",
+      "path": "naps/NAP-OUTBOX.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-OUTBOX: NIP-65 relay planning over nostr fixtures",
+    "routes": [
+      "outbox.getEvent",
+      "outbox.query",
+      "outbox.subscribe",
+      "outbox.close",
+      "outbox.publish",
+      "outbox.resolveRelays"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "pow",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-POW",
+      "status": "draft",
+      "source": "pr",
+      "pr": 39,
+      "sha": "d85b4252f26fccd6c61bba18429ca9a6c0559210",
+      "path": "naps/NAP-POW.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-POW NIP-13 proof-of-work miner",
+    "routes": [
+      "pow.mine",
+      "pow.mineAndPublish",
+      "pow.queue",
+      "pow.job",
+      "pow.hashrate",
+      "pow.cancel",
+      "pow.pause",
+      "pow.resume"
+    ],
+    "pushes": [
+      "pow.state",
+      "pow.progress",
+      "pow.done",
+      "pow.error"
+    ]
+  },
+  {
+    "domain": "relay",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-RELAY",
+      "status": "draft",
+      "source": "pr",
+      "pr": 2,
+      "sha": "9f30b3505335a52c574ff570576687d6467021ff",
+      "path": "naps/NAP-RELAY.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-RELAY: in-memory relay pool over nostr fixtures",
+    "routes": [
+      "relay.subscribe",
+      "relay.close",
+      "relay.publish",
+      "relay.publishEncrypted",
+      "relay.query"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "resource",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-RESOURCE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 80,
+      "sha": "ae5b9c64ab8a4d8909f288829a01e99d6bd713bc",
+      "path": "naps/NAP-RESOURCE.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-RESOURCE: catalog mirrors, data URLs, blossom, hashtree, nostr references",
+    "routes": [
+      "resource.info",
+      "resource.bytes",
+      "resource.bytesMany",
+      "resource.cancel"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "serial",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-SERIAL",
+      "status": "draft",
+      "source": "pr",
+      "pr": 61,
+      "sha": "0c6e88ab8003f5bf88c8ddee5b5e3cd382ab7e1c",
+      "path": "naps/NAP-SERIAL.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-SERIAL service: seeded USB ports with deterministic echo",
+    "routes": [
+      "serial.open",
+      "serial.write",
+      "serial.close"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "shell",
+    "kind": "runtime-owned",
+    "spec": {
+      "nap": "NAP-SHELL",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "path": "naps/NAP-SHELL.md"
+    },
+    "routes": [],
+    "pushes": []
+  },
+  {
+    "domain": "soulseek",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-SOULSEEK",
+      "status": "draft",
+      "source": "pr",
+      "pr": 135,
+      "sha": "892ed8d4909c28ab5c1a469ef8984721b75d6c8f",
+      "path": "naps/NAP-SOULSEEK.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-SOULSEEK discovery and downloads over the Linux image catalog",
+    "routes": [
+      "soulseek.info",
+      "soulseek.search",
+      "soulseek.browse",
+      "soulseek.results",
+      "soulseek.stop",
+      "soulseek.download",
+      "soulseek.transfers",
+      "soulseek.status",
+      "soulseek.pause",
+      "soulseek.resume",
+      "soulseek.cancel",
+      "soulseek.read",
+      "soulseek.save",
+      "soulseek.release"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "storage",
+    "kind": "adapter",
+    "spec": {
+      "nap": "NAP-STORAGE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 3,
+      "sha": "4f4cf0ca7ecbd24c284a5d63bcd85e3de6af37ca",
+      "path": "naps/NAP-STORAGE.md"
+    },
+    "routes": [],
+    "pushes": []
+  },
+  {
+    "domain": "system",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-SYSTEM",
+      "status": "draft",
+      "source": "pr",
+      "pr": 64,
+      "sha": "43a112db9d1c22aaa644939a673d126d31fca8a6",
+      "path": "naps/NAP-SYSTEM.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-SYSTEM read-only runtime diagnostics",
+    "routes": [
+      "system.naps",
+      "system.services",
+      "system.relays",
+      "system.eventCache",
+      "system.media",
+      "system.nappletStorage",
+      "system.scopes",
+      "system.scope"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "theme",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-THEME",
+      "status": "merged",
+      "source": "master",
+      "sha": "005a70fd3e3f80f8221219c298c3a74170735b82",
+      "path": "naps/NAP-THEME.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-THEME shell-provided theming",
+    "routes": [
+      "theme.get"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "torrent",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-TORRENT",
+      "status": "draft",
+      "source": "pr",
+      "pr": 72,
+      "sha": "bc99787e3cf049229da5e6bde55362a040724096",
+      "path": "naps/NAP-TORRENT.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-TORRENT runtime-mediated transfers of Linux images",
+    "routes": [
+      "torrent.capabilities",
+      "torrent.pickFiles",
+      "torrent.add",
+      "torrent.status",
+      "torrent.jobs",
+      "torrent.files",
+      "torrent.selectFiles",
+      "torrent.pause",
+      "torrent.resume",
+      "torrent.remove",
+      "torrent.metadata",
+      "torrent.read",
+      "torrent.exportMetainfo",
+      "torrent.saveFile",
+      "torrent.openFile",
+      "torrent.cancel",
+      "torrent.update"
+    ],
+    "pushes": [
+      "torrent.state",
+      "torrent.progress",
+      "torrent.error",
+      "torrent.read.result"
+    ]
+  },
+  {
+    "domain": "upload",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-UPLOAD",
+      "status": "draft",
+      "source": "pr",
+      "pr": 33,
+      "sha": "f5cc981e527e2cc1572793a7a6e5082e5271ac49",
+      "path": "naps/NAP-UPLOAD.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-UPLOAD: placeholder hashes, example.org URLs, staged progress",
+    "routes": [
+      "upload.info",
+      "upload.upload",
+      "upload.status"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "value",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-VALUE",
+      "status": "draft",
+      "source": "pr",
+      "pr": 30,
+      "sha": "e468764d9f8a4f40107244cebed921bbebc0a0bf",
+      "path": "naps/NAP-VALUE.md"
+    },
+    "version": "0.1.0",
+    "description": "Mock NAP-VALUE shell-mediated value transfer",
+    "routes": [
+      "value.quote",
+      "value.send",
+      "value.status"
+    ],
+    "pushes": [
+      "value.status.changed"
+    ]
+  },
+  {
+    "domain": "webrtc",
+    "kind": "service",
+    "spec": {
+      "nap": "NAP-WEBRTC",
+      "status": "draft",
+      "source": "pr",
+      "pr": 59,
+      "sha": "fb4dd6f0e6294e1837733d2af61931e3e114bd97",
+      "path": "naps/NAP-WEBRTC.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-WEBRTC: shell-internal signaling between mock windows or a loopback peer",
+    "routes": [
+      "webrtc.open",
+      "webrtc.send",
+      "webrtc.sendBytes",
+      "webrtc.close"
+    ],
+    "pushes": []
+  },
+  {
+    "domain": "worker",
+    "kind": "extension",
+    "spec": {
+      "nap": "NAP-WORKER",
+      "status": "draft",
+      "source": "pr",
+      "pr": 107,
+      "sha": "597ce9932f3627d216ff43d1dfc716e1164094c5",
+      "path": "naps/NAP-WORKER.md"
+    },
+    "version": "1.0.0",
+    "description": "Mock NAP-WORKER: runtime-owned workers running a fixed echo/transform program",
+    "routes": [
+      "worker.info",
+      "worker.create",
+      "worker.post",
+      "worker.send",
+      "worker.terminate"
+    ],
+    "pushes": [
+      "worker.message",
+      "worker.error",
+      "worker.closed"
+    ]
+  }
+]

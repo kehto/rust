@@ -1,0 +1,1080 @@
+{
+  "reference": "cce65053597a0145130761c2a3689e3a4649d55d",
+  "wire": {
+    "common": [
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "1",
+          "input": {
+            "type": "npub",
+            "hex": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "1",
+            "ok": true,
+            "value": "npub1rwzv24nmzfjypx2a8m264ws9vht3uxp5vpypnluuzl67n4waq78suk0wul",
+            "nip19Type": "npub"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "2",
+          "input": {
+            "type": "note",
+            "hex": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "2",
+            "ok": true,
+            "value": "note1f49ke5fkzqev4x7j46uajq92f4zan6kcpty5yvm5c3g6wf2dqanqz5rdaz",
+            "nip19Type": "note"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "3",
+          "input": {
+            "type": "nprofile",
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "relays": [
+              "wss://relay.example",
+              "wss://relay.two"
+            ]
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "3",
+            "ok": true,
+            "value": "nprofile1qyfhwumn8ghj7un9d3shjtn90psk6urvv5qs7amnwvaz7tmjv4kxz7fww3mk7qpqrwzv24nmzfjypx2a8m264ws9vht3uxp5vpypnluuzl67n4waq78s0z4r6c",
+            "nip19Type": "nprofile"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "4",
+          "input": {
+            "type": "nevent",
+            "eventId": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+            "author": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "kind": 1,
+            "relays": [
+              "wss://relay.example",
+              "wss://relay.two"
+            ]
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "4",
+            "ok": true,
+            "value": "nevent1qvzqqqqqqypzqxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qyfhwumn8ghj7un9d3shjtn90psk6urvv5qs7amnwvaz7tmjv4kxz7fww3mk7qpqf49ke5fkzqev4x7j46uajq92f4zan6kcpty5yvm5c3g6wf2dqanqqf6tw0",
+            "nip19Type": "nevent"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "5",
+          "input": {
+            "type": "nevent",
+            "eventId": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+            "relays": []
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "5",
+            "ok": true,
+            "value": "nevent1qqsy6jmv6ympqvk2n0f2awweqz4y63weatvq4j2zxd6vg5d8y4xswesxj7ft8",
+            "nip19Type": "nevent"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "6",
+          "input": {
+            "type": "naddr",
+            "identifier": "日本",
+            "kind": 35129,
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "relays": [
+              "wss://relay.example",
+              "wss://relay.two"
+            ]
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "6",
+            "ok": true,
+            "value": "naddr1qvzqqqyf8ypzqxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qyfhwumn8ghj7un9d3shjtn90psk6urvv5qs7amnwvaz7tmjv4kxz7fww3mk7qqxu6t6te5u4s79xqmr",
+            "nip19Type": "naddr"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "7",
+          "input": {
+            "type": "nrelay",
+            "relay": "wss://relay.example"
+          }
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "7",
+            "ok": true,
+            "value": "nrelay1waehxw309aex2mrp0yhx27rpd4cxceg5v3wzn",
+            "nip19Type": "nrelay"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "1",
+          "value": "npub1rwzv24nmzfjypx2a8m264ws9vht3uxp5vpypnluuzl67n4waq78suk0wul"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "1",
+            "ok": true,
+            "nip19Type": "npub",
+            "hex": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "2",
+          "value": "note1f49ke5fkzqev4x7j46uajq92f4zan6kcpty5yvm5c3g6wf2dqanqz5rdaz"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "2",
+            "ok": true,
+            "nip19Type": "note",
+            "hex": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "3",
+          "value": "nprofile1qyfhwumn8ghj7un9d3shjtn90psk6urvv5qs7amnwvaz7tmjv4kxz7fww3mk7qpqrwzv24nmzfjypx2a8m264ws9vht3uxp5vpypnluuzl67n4waq78s0z4r6c"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "3",
+            "ok": true,
+            "nip19Type": "nprofile",
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "relays": [
+              "wss://relay.example",
+              "wss://relay.two"
+            ]
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "4",
+          "value": "nevent1qvzqqqqqqypzqxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qyfhwumn8ghj7un9d3shjtn90psk6urvv5qs7amnwvaz7tmjv4kxz7fww3mk7qpqf49ke5fkzqev4x7j46uajq92f4zan6kcpty5yvm5c3g6wf2dqanqqf6tw0"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "4",
+            "ok": true,
+            "nip19Type": "nevent",
+            "eventId": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+            "relays": [
+              "wss://relay.example",
+              "wss://relay.two"
+            ],
+            "author": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "kind": 1
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "5",
+          "value": "nevent1qqsy6jmv6ympqvk2n0f2awweqz4y63weatvq4j2zxd6vg5d8y4xswesxj7ft8"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "5",
+            "ok": true,
+            "nip19Type": "nevent",
+            "eventId": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+            "relays": []
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "6",
+          "value": "naddr1qvzqqqyf8ypzqxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qyfhwumn8ghj7un9d3shjtn90psk6urvv5qs7amnwvaz7tmjv4kxz7fww3mk7qqxu6t6te5u4s79xqmr"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "6",
+            "ok": true,
+            "nip19Type": "naddr",
+            "identifier": "日本",
+            "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "kind": 35129,
+            "relays": [
+              "wss://relay.example",
+              "wss://relay.two"
+            ]
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "7",
+          "value": "nrelay1waehxw309aex2mrp0yhx27rpd4cxceg5v3wzn"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "7",
+            "ok": true,
+            "nip19Type": "nrelay",
+            "relay": "wss://relay.example"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.encodeNip19",
+          "id": "8"
+        },
+        "replies": [
+          {
+            "type": "common.encodeNip19.result",
+            "id": "8",
+            "ok": false,
+            "error": "invalid input"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.decodeNip19",
+          "id": "9"
+        },
+        "replies": [
+          {
+            "type": "common.decodeNip19.result",
+            "id": "9",
+            "ok": false,
+            "error": "invalid value"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.getProfile",
+          "id": "10",
+          "target": "abc"
+        },
+        "replies": [
+          {
+            "type": "common.getProfile.result",
+            "id": "10",
+            "ok": false,
+            "pubkey": "abc",
+            "error": "profile lookup unavailable"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.follows",
+          "id": "11"
+        },
+        "replies": [
+          {
+            "type": "common.follows.result",
+            "id": "11",
+            "ok": false,
+            "pubkeys": [],
+            "error": "follows lookup unavailable"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.follow",
+          "id": "12"
+        },
+        "replies": [
+          {
+            "type": "common.follow.result",
+            "id": "12",
+            "ok": false,
+            "error": "follow unavailable"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.unfollow",
+          "id": "13"
+        },
+        "replies": [
+          {
+            "type": "common.unfollow.result",
+            "id": "13",
+            "ok": false,
+            "error": "unfollow unavailable"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.react",
+          "id": "14"
+        },
+        "replies": [
+          {
+            "type": "common.react.result",
+            "id": "14",
+            "ok": false,
+            "error": "react unavailable"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.report",
+          "id": "15"
+        },
+        "replies": [
+          {
+            "type": "common.report.result",
+            "id": "15",
+            "ok": false,
+            "error": "report unavailable"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "common.follow.result",
+          "id": "16"
+        },
+        "replies": []
+      }
+    ],
+    "unavailableLists": [
+      {
+        "request": {
+          "type": "lists.supported",
+          "id": "1"
+        },
+        "replies": [
+          {
+            "type": "lists.supported.result",
+            "id": "1",
+            "lists": []
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "lists.add",
+          "id": "2",
+          "list": {
+            "type": "bookmarks"
+          },
+          "items": [
+            {
+              "itemType": "event",
+              "value": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+              "relay": "wss://relay.example"
+            }
+          ],
+          "options": {
+            "create": true
+          }
+        },
+        "replies": [
+          {
+            "type": "lists.add.result",
+            "id": "2",
+            "ok": false,
+            "error": "unsupported",
+            "reason": "lists.add unavailable",
+            "supported": []
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "lists.remove",
+          "id": "3",
+          "list": {
+            "type": "bookmarks"
+          },
+          "items": [
+            {
+              "itemType": "event",
+              "value": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+              "relay": "wss://relay.example"
+            }
+          ]
+        },
+        "replies": [
+          {
+            "type": "lists.remove.result",
+            "id": "3",
+            "ok": false,
+            "error": "unsupported",
+            "reason": "lists.remove unavailable",
+            "supported": []
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "lists.add.result",
+          "id": "4"
+        },
+        "replies": []
+      }
+    ],
+    "lists": [
+      {
+        "request": {
+          "type": "lists.supported",
+          "id": "1"
+        },
+        "replies": [
+          {
+            "type": "lists.supported.result",
+            "id": "1",
+            "lists": [
+              {
+                "kind": 10003,
+                "type": "bookmarks",
+                "addressable": false,
+                "supportedItemTypes": [
+                  "event"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "lists.add",
+          "id": "2",
+          "list": {
+            "type": "bookmarks"
+          },
+          "items": [
+            {
+              "itemType": "event",
+              "value": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+              "relay": "wss://relay.example"
+            }
+          ],
+          "options": {
+            "create": true
+          }
+        },
+        "replies": [
+          {
+            "type": "lists.add.result",
+            "id": "2",
+            "ok": true,
+            "eventId": "add-event",
+            "added": 1
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "lists.remove",
+          "id": "3",
+          "list": {
+            "type": "bookmarks"
+          },
+          "items": [
+            {
+              "itemType": "event",
+              "value": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+              "relay": "wss://relay.example"
+            }
+          ]
+        },
+        "replies": [
+          {
+            "type": "lists.remove.result",
+            "id": "3",
+            "ok": true,
+            "eventId": "remove-event",
+            "removed": 1
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "lists.add.result",
+          "id": "4"
+        },
+        "replies": []
+      }
+    ],
+    "link": [
+      {
+        "request": {
+          "type": "link.open",
+          "id": "1",
+          "url": "https://EXAMPLE.COM:443/post/123",
+          "options": {
+            "label": "Open"
+          }
+        },
+        "replies": [
+          {
+            "type": "link.open.result",
+            "id": "1",
+            "status": "opened"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "link.open",
+          "id": "1",
+          "url": "https://EXAMPLE.COM:443/post/123"
+        },
+        "replies": []
+      },
+      {
+        "request": {
+          "type": "link.open",
+          "id": "3",
+          "url": "nostr:npub1"
+        },
+        "replies": [
+          {
+            "type": "link.open.result",
+            "id": "3",
+            "status": "denied",
+            "error": "blocked-by-policy"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "link.open",
+          "id": "4",
+          "url": "./relative"
+        },
+        "replies": [
+          {
+            "type": "link.open.result",
+            "id": "4",
+            "status": "denied",
+            "error": "invalid-url"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "link.open",
+          "id": "5",
+          "url": "JaVaScRiPt:void(0)"
+        },
+        "replies": [
+          {
+            "type": "link.open.result",
+            "id": "5",
+            "status": "denied",
+            "error": "unsupported-scheme"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "link.open",
+          "id": "6",
+          "url": "http://example.com/"
+        },
+        "replies": [
+          {
+            "type": "link.open.result",
+            "id": "6",
+            "status": "denied",
+            "error": "unsupported-scheme"
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "link.open.result",
+          "id": "7"
+        },
+        "replies": []
+      }
+    ],
+    "intent": [
+      {
+        "request": {
+          "type": "intent.available",
+          "id": "1",
+          "archetype": "note"
+        },
+        "replies": [
+          {
+            "type": "intent.available.result",
+            "id": "1",
+            "availability": {
+              "archetype": "note",
+              "available": true,
+              "candidates": [
+                {
+                  "id": "nip5d:35129:aa:primary",
+                  "title": "Notes",
+                  "actions": [
+                    "open"
+                  ],
+                  "conventions": [
+                    "napplet:note/open"
+                  ],
+                  "contracts": [
+                    {
+                      "convention": "napplet:note/open",
+                      "params": [
+                        "event",
+                        "relay"
+                      ]
+                    }
+                  ],
+                  "isDefault": true
+                }
+              ],
+              "hasDefault": true
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.available",
+          "id": "2",
+          "archetype": "feed"
+        },
+        "replies": [
+          {
+            "type": "intent.available.result",
+            "id": "2",
+            "availability": {
+              "archetype": "feed",
+              "available": false,
+              "candidates": [],
+              "hasDefault": false
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.handlers",
+          "id": "3"
+        },
+        "replies": [
+          {
+            "type": "intent.handlers.result",
+            "id": "3",
+            "handlers": [
+              {
+                "archetype": "note",
+                "available": true,
+                "candidates": [
+                  {
+                    "id": "nip5d:35129:aa:primary",
+                    "title": "Notes",
+                    "actions": [
+                      "open"
+                    ],
+                    "conventions": [
+                      "napplet:note/open"
+                    ],
+                    "contracts": [
+                      {
+                        "convention": "napplet:note/open",
+                        "params": [
+                          "event",
+                          "relay"
+                        ]
+                      }
+                    ],
+                    "isDefault": true
+                  }
+                ],
+                "hasDefault": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.invoke",
+          "id": "4",
+          "request": {
+            "archetype": "note",
+            "action": "open",
+            "convention": "napplet:note/open",
+            "payload": null
+          }
+        },
+        "replies": [
+          {
+            "type": "intent.invoke.result",
+            "id": "4",
+            "result": {
+              "ok": true,
+              "archetype": "note",
+              "action": "open",
+              "convention": "napplet:note/open",
+              "handler": "nip5d:35129:aa:primary"
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.invoke",
+          "id": "5",
+          "request": {
+            "archetype": "note",
+            "action": "open",
+            "convention": "napplet:note/open",
+            "payload": null,
+            "handler": "choose"
+          }
+        },
+        "replies": [
+          {
+            "type": "intent.invoke.result",
+            "id": "5",
+            "result": {
+              "ok": false,
+              "error": "user cancelled"
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.invoke",
+          "id": "6",
+          "request": {
+            "archetype": "note",
+            "action": "open",
+            "convention": "napplet:note/open",
+            "payload": null,
+            "handler": "missing"
+          }
+        },
+        "replies": [
+          {
+            "type": "intent.invoke.result",
+            "id": "6",
+            "result": {
+              "ok": false,
+              "error": "invoke rejected"
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.invoke",
+          "id": "7",
+          "request": {
+            "archetype": "note",
+            "action": "open",
+            "convention": "napplet:note/open",
+            "payload": null,
+            "sender": "forged"
+          }
+        },
+        "replies": [
+          {
+            "type": "intent.invoke.result",
+            "id": "7",
+            "result": {
+              "ok": false,
+              "error": "invalid convention"
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.invoke",
+          "id": "8",
+          "request": {
+            "archetype": "note",
+            "action": "edit",
+            "convention": "napplet:note/open",
+            "payload": null
+          }
+        },
+        "replies": [
+          {
+            "type": "intent.invoke.result",
+            "id": "8",
+            "result": {
+              "ok": false,
+              "error": "invalid convention"
+            }
+          }
+        ]
+      },
+      {
+        "request": {
+          "type": "intent.deliver",
+          "id": "9"
+        },
+        "replies": []
+      },
+      {
+        "request": {
+          "type": "intent.changed",
+          "id": "10"
+        },
+        "replies": []
+      }
+    ]
+  },
+  "nip17": {
+    "status": {
+      "available": true,
+      "ownerPubkey": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+      "implementations": [
+        "nip17"
+      ],
+      "capabilities": [
+        "send",
+        "receive",
+        "subscribe",
+        "history"
+      ]
+    },
+    "conversations": {
+      "conversations": [
+        {
+          "id": "direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+          "kind": "direct",
+          "participants": [
+            {
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+            },
+            {
+              "pubkey": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+            }
+          ],
+          "unread": 1,
+          "updatedAt": 1790337600
+        }
+      ]
+    },
+    "page": {
+      "messages": [
+        {
+          "id": "3cb0eab870d4cffe08822a221e4b8998ce03063827490c5ed5fad790bb6aafa7",
+          "conversationId": "direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+          "senderPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "createdAt": 1790337600,
+          "content": "hello",
+          "status": "received"
+        }
+      ]
+    },
+    "delivery": {
+      "request": {
+        "type": "dm.subscribe",
+        "id": "s"
+      },
+      "replies": [
+        {
+          "type": "dm.subscribe.result",
+          "id": "s",
+          "subscriptionId": "dm-nip17-1"
+        },
+        {
+          "type": "dm.message",
+          "subscriptionId": "dm-nip17-1",
+          "message": {
+            "id": "3cb0eab870d4cffe08822a221e4b8998ce03063827490c5ed5fad790bb6aafa7",
+            "conversationId": "direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+            "senderPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+            "createdAt": 1790337600,
+            "content": "hello",
+            "status": "received"
+          }
+        }
+      ]
+    },
+    "self": {
+      "request": {
+        "recipients": [
+          "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+          "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+        ],
+        "content": "self",
+        "clientMessageId": "m2"
+      },
+      "owners": [
+        "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+        "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+      ],
+      "conversationId": "direct:4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+    }
+  },
+  "ndr": {
+    "status": {
+      "available": true,
+      "ownerPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+      "implementations": [
+        "ndr"
+      ],
+      "capabilities": [
+        "send",
+        "receive",
+        "subscribe",
+        "history",
+        "double-ratchet"
+      ]
+    },
+    "sent": {
+      "ok": true,
+      "message": {
+        "id": "ndr-rumor-1",
+        "conversationId": "direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+        "senderPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+        "createdAt": 7,
+        "content": "hello ndr",
+        "status": "sent"
+      }
+    },
+    "conversations": {
+      "conversations": [
+        {
+          "id": "direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+          "kind": "direct",
+          "participants": [
+            {
+              "pubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f"
+            },
+            {
+              "pubkey": "4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766"
+            }
+          ],
+          "unread": 0,
+          "updatedAt": 7
+        }
+      ]
+    },
+    "page": {
+      "messages": [
+        {
+          "id": "ndr-rumor-1",
+          "conversationId": "direct:1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f,4d4b6cd1361032ca9bd2aeb9d900aa4d45d9ead80ac9423374c451a7254d0766",
+          "senderPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "createdAt": 7,
+          "content": "hello ndr",
+          "status": "sent"
+        }
+      ]
+    }
+  },
+  "cordn": {
+    "status": {
+      "available": true,
+      "ownerPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+      "implementations": [
+        "cordn"
+      ],
+      "capabilities": [
+        "send",
+        "receive",
+        "subscribe",
+        "history",
+        "contextvm",
+        "group"
+      ]
+    },
+    "sent": {
+      "ok": true,
+      "message": {
+        "id": "cordn-1",
+        "conversationId": "group:g",
+        "senderPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+        "createdAt": 1,
+        "content": "hello cordn",
+        "status": "sent"
+      }
+    },
+    "conversations": {
+      "conversations": []
+    },
+    "page": {
+      "messages": [
+        {
+          "id": "cordn-1",
+          "conversationId": "group:g",
+          "senderPubkey": "1b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",
+          "createdAt": 1,
+          "content": "hello cordn",
+          "status": "sent"
+        }
+      ]
+    }
+  }
+}
