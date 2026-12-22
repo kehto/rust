@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
+  globalSetup: './lib/build.mjs',
   testDir: './specs',
   forbidOnly: Boolean(process.env.CI),
   workers: 1,

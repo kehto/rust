@@ -4,10 +4,18 @@
   "type": "module",
   "scripts": {
     "test": "playwright test --project=chromium",
-    "test:all": "playwright test"
+    "test:all": "playwright test",
+    "coverage": "node coverage.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
+    "acorn": "8.19.2",
+    "ast-v8-to-istanbul": "1.1.1",
+    "istanbul-lib-coverage": "3.2.2",
     "nostr-tools": "2.26.1"
+  },
+  "description": "Playwright checks for signed applets, Kehto's browser projection and the example Rust shell",
+  "engines": {
+    "node": ">=22"
   }
 }
