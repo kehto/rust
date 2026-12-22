@@ -296,9 +296,12 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose })
     container.append(iframe);
     source = iframe.contentWindow;
     if (!source) throw new Error("The browser could not create the napplet frame");
-    removal.observe(doc, { childList: true, subtree: true });
-    const root = container.getRootNode();
-    if (root !== doc) removal.observe(root, { childList: true, subtree: true });
+    // Mutation records stop at shadow boundaries. Observe every containing
+    // tree so removing an intermediate web component also retires the port.
+    for (let root = container.getRootNode(); ; root = root.host.getRootNode()) {
+      removal.observe(root, { childList: true, subtree: true });
+      if (root === doc) break;
+    }
     return Object.freeze({ iframe, send, destroy });
   } catch (error) {
     failed();
