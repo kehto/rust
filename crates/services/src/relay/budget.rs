@@ -77,26 +77,23 @@ pub fn select_read_relays(
 fn cover_authors(groups: &IndexMap<String, Group<'_>>, budget: usize) -> Vec<usize> {
     let mut by_author: HashMap<&str, Vec<usize>> = HashMap::new();
     let mut gains = IndexMap::new();
-    for (i, group) in groups.values().enumerate() {
-        gains.insert(i, group.authors.len());
+    for (i, (origin, group)) in groups.iter().enumerate() {
+        gains.insert(i, (origin, group.authors.len()));
         for author in &group.authors {
             by_author.entry(author).or_default().push(i);
         }
     }
     let mut chosen = Vec::with_capacity(budget);
-    for _ in 0..budget {
-        let (&best, _) = gains
-            .iter()
-            .max_by_key(|&(&i, &gain)| {
-                let (origin, group) = groups.get_index(i).unwrap();
-                (gain, group.authors.len(), Reverse(origin))
-            })
-            .unwrap();
+    while let Some((&best, _)) = gains
+        .iter()
+        .max_by_key(|&(&i, &(origin, gain))| (gain, groups[i].authors.len(), Reverse(origin)))
+        .filter(|_| chosen.len() < budget)
+    {
         chosen.push(best);
         gains.swap_remove(&best);
         for author in &groups[best].authors {
             for holder in by_author.remove(author).into_iter().flatten() {
-                if let Some(gain) = gains.get_mut(&holder) {
+                if let Some((_, gain)) = gains.get_mut(&holder) {
                     *gain -= 1;
                 }
             }
