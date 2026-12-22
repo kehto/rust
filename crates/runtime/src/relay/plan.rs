@@ -1,13 +1,15 @@
 use std::collections::{BTreeSet, HashSet};
-use std::sync::{Mutex, TryLockError};
+use std::sync::Mutex;
 
 use kehto_firewall::{PermissionCategory, PermissionRequirement, PermissionScope};
 use serde_json::Value;
 use url::Url;
 
-use super::{RelayHandler, is_shell_kind_query};
+use super::{PendingRelayPlan, RelayHandler, is_shell_kind_query};
 use crate::RelayOperationPlan;
-use crate::permissions::{ApprovalFailure, ApprovalSignal, RuntimePermissions};
+use crate::permissions::{
+    ApprovalFailure, ApprovalOutcome, ApprovalSignal, OperationBinding, RuntimePermissions,
+};
 
 use super::failure::{INVALID_DESTINATION, TOO_MANY};
 pub(super) const REFUSED: &str = "relay authorization unavailable or denied";
@@ -80,12 +82,60 @@ pub(super) fn hint(message: &Value) -> Option<&str> {
     message["relay"].as_str().filter(|s| !s.is_empty())
 }
 
-fn approval_error(error: ApprovalFailure) -> &'static str {
+pub(super) fn approval_error(error: ApprovalFailure) -> &'static str {
     match error {
         ApprovalFailure::Capacity => "approval capacity reached",
         ApprovalFailure::Busy => "approval busy",
         ApprovalFailure::Unavailable => "approval unavailable",
         ApprovalFailure::Cancelled | ApprovalFailure::Denied => REFUSED,
+    }
+}
+
+pub(super) type PlanAuthority<'a> = (&'a OperationBinding, &'a Mutex<RuntimePermissions>);
+
+pub(super) enum PlanStatus<'a> {
+    /// Only plans that started unscoped may complete without a manager.
+    Ready(Option<PlanAuthority<'a>>),
+    /// A new occupant of the same window must never receive the old reply.
+    Replaced,
+}
+
+impl PendingRelayPlan {
+    pub(super) fn status<'a>(
+        &'a self,
+        permissions: Option<&'a Mutex<RuntimePermissions>>,
+    ) -> ApprovalOutcome<PlanStatus<'a>> {
+        match (&self.binding, permissions) {
+            (None, None) => Ok(PlanStatus::Ready(None)),
+            (Some(binding), Some(manager)) => {
+                if binding.current(manager, self.window_id())? {
+                    Ok(PlanStatus::Ready(Some((binding, manager))))
+                } else {
+                    Ok(PlanStatus::Replaced)
+                }
+            }
+            _ => Err(ApprovalFailure::Denied),
+        }
+    }
+
+    pub(super) fn rejection(
+        &self,
+        permissions: Option<&Mutex<RuntimePermissions>>,
+        reason: &'static str,
+    ) -> Option<Value> {
+        if self
+            .binding
+            .as_ref()
+            .is_some_and(|binding| binding.retired())
+        {
+            return None;
+        }
+        let reason = match self.status(permissions) {
+            Ok(PlanStatus::Replaced) => return None,
+            Err(ApprovalFailure::Cancelled) => CANCELLED,
+            _ => reason,
+        };
+        Some(super::handler::failure(self.message(), reason))
     }
 }
 
@@ -129,11 +179,11 @@ impl RelayHandler {
 
     pub(super) fn authorize(
         &mut self,
-        window_id: &str,
-        message: &Value,
+        request: &PendingRelayPlan,
         plan: &mut RelayOperationPlan,
-        permissions: Option<&Mutex<RuntimePermissions>>,
+        authority: Option<PlanAuthority<'_>>,
     ) -> Result<ApprovalSignal, &'static str> {
+        let message = request.message();
         let mut seen = HashSet::new();
         plan.relay_urls.retain(|url| seen.insert(url.clone()));
         let operation = message["type"].as_str().unwrap_or_default();
@@ -141,7 +191,7 @@ impl RelayHandler {
         let requested =
             hint(message).filter(|_| matches!(operation, "relay.subscribe" | "relay.query"));
         let requirements = scoped_requirements(plan, requested)?;
-        let Some(manager) = permissions else {
+        let Some((binding, manager)) = authority else {
             if requested.is_some() && network {
                 return Err(REFUSED);
             }
@@ -150,20 +200,12 @@ impl RelayHandler {
             }
             return Ok(ApprovalSignal::default());
         };
-        let signal = {
-            // The grant prompt may re-enter a native event loop. Fail busy
-            // instead of blocking that same loop on its own permission lock.
-            let mut manager = manager.try_lock().map_err(|error| match error {
-                TryLockError::WouldBlock => "approval busy",
-                TryLockError::Poisoned(_) => "approval unavailable",
-            })?;
-            if requirements.len() > manager.max_requirements() {
-                return Err(TOO_MANY);
-            }
-            manager
-                .authorize(window_id, operation, &requirements)
-                .map_err(approval_error)?
-        };
+        if requirements.len() > binding.max_requirements {
+            return Err(TOO_MANY);
+        }
+        let signal = binding
+            .authorize(manager, request.window_id(), operation, &requirements)
+            .map_err(approval_error)?;
         // Query hints are a Kehto compatibility extension. Only a scoped
         // subscription is normative in NAP-RELAY #2 at 9f30b35.
         if operation == "relay.query" && requested.is_some() && network && !signal.aborted() {

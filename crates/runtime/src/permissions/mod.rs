@@ -51,6 +51,7 @@ pub use coordinator::{ApprovalProgress, ApprovalTicket};
 pub use deferred::{AdmissionProgress, AdmissionTicket};
 pub use launch::DocumentAdmissionTicket;
 pub use persistence::{PermissionPersistence, PermissionStorageFailure};
+pub(crate) use shared::OperationBinding;
 pub use temporal::*;
 
 use coordinator::Pending;
@@ -81,7 +82,7 @@ struct Source {
     started: u64,
     focused: bool,
     generation: Arc<AtomicBool>,
-    lifetime: Arc<()>,
+    lifetime: Arc<AtomicBool>,
     revision: Arc<()>,
 }
 
@@ -201,7 +202,7 @@ impl RuntimePermissions {
 
     /// Keep a direct session bound to the exact source initially registered.
     /// Unlike the approval generation, this changes only on source replacement.
-    pub(crate) fn source_marker(&self, window_id: &str) -> Option<Arc<()>> {
+    pub(crate) fn source_marker(&self, window_id: &str) -> Option<Arc<AtomicBool>> {
         self.sources
             .get(window_id)
             .map(|source| source.lifetime.clone())
@@ -275,6 +276,7 @@ impl RuntimePermissions {
     /// Retire one registration and its temporary grants. Other windows remain live.
     pub fn retire(&mut self, window_id: &str) {
         if let Some(mut source) = self.sources.remove(window_id) {
+            source.lifetime.store(true, Ordering::Release);
             self.invalidated.remove(window_id);
             self.finish_preparation(window_id);
             source.cancel();

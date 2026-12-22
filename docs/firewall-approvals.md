@@ -202,6 +202,10 @@ The synchronous convenience calls are `RuntimePermissions::authorize` and `run`.
 
 ### Plan destinations before asking
 
+The runtime binds each relay plan to the document that requested it. If you drive `RelayHandler` directly with a separate planner, call `begin_relay_plan_with_permissions` before starting the worker. Pass the same manager to `complete_relay_plan` and `poll_with_permissions`. Use `begin_relay_plan` only for unscoped dispatch.
+
+Closing the document drops the old plan and any late reply. If you revoke access and grant it again while the planner is running, the applet must submit a new request. A busy manager pauses polling until the next turn. The original 15-second deadline still applies.
+
 - **Relay and outbox.** A hint chooses a destination. Authorize each distinct WebSocket origin, keep the exact approved URLs in the plan and reject incomplete required fanout. Recheck cancellation after signing. Relay authentication requires its own signing policy. The `relay.query.relay` hint is a [Kehto extension](./compatibility.md).
 - **Links.** Validate the URL and scheme before requesting an exact `link.open` resource. An interface grant alone cannot open a URL. The host opener must isolate the destination from the applet.
 - **Resources.** Authorize the requested resource and each actual HTTP or HTTPS origin, including redirect hops. Recheck cancellation before connection and while reading. Apply [transport and proxy policy](./policies/RESOURCE-PROXY.md) independently of origin matching.

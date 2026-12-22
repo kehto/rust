@@ -2,7 +2,7 @@
 //! Sources: relay-hint-authority, relay-query-approvals, relay-failure-reasons,
 //! relay-async-plan and relay-network-compatibility.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 use kehto_runtime::{
     ApprovalAnswer, PermissionAdapter, PermissionLifetime, PermissionPrincipal,
@@ -441,6 +441,106 @@ fn withdrawal_between_authorization_and_execution_stops_the_operation() {
             .poll_with_permissions(Some(&mut service), Some(&manager))
             .is_empty()
     );
+}
+
+#[test]
+fn scoped_external_planning_checks_the_original_document_on_success_and_failure() {
+    let manager = authority(allow());
+    let mut handler = RelayHandler::default();
+    let mut service = Planned::new(&[HINT]);
+    let mut replies = Vec::new();
+    let mut send = |reply| replies.push(reply);
+    for action in ["replace", "withdraw", "complete"] {
+        let request = handler
+            .begin_relay_plan_with_permissions(WINDOW, &subscription(), Some(&manager), &mut send)
+            .unwrap();
+        let answer = match action {
+            "replace" => {
+                let mut policy = manager.lock().unwrap();
+                let principal = policy.principals()[0].clone();
+                policy.register(WINDOW, principal, &"a".repeat(64)).unwrap();
+                Err("invalid relay destination".into())
+            }
+            "withdraw" => {
+                manager.lock().unwrap().cancel_window(WINDOW);
+                Ok(plan(&[HINT]))
+            }
+            _ => Ok(plan(&[HINT])),
+        };
+        handler.complete_relay_plan(
+            request,
+            answer,
+            Some(&mut service),
+            Some(&manager),
+            &mut send,
+        );
+    }
+    let unbound = handler
+        .begin_relay_plan(WINDOW, &subscription(), &mut send)
+        .unwrap();
+    handler.complete_relay_plan(
+        unbound,
+        Ok(plan(&[HINT])),
+        Some(&mut service),
+        Some(&manager),
+        &mut send,
+    );
+    assert_eq!(service.executions.len(), 1);
+    assert_eq!(
+        replies,
+        [
+            json!({"type":"relay.closed","subId":"subscription","reason":"relay authorization cancelled"}),
+            json!({"type":"relay.eose","subId":"subscription"}),
+            json!({"type":"relay.closed","subId":"subscription","reason":"relay authorization unavailable or denied"}),
+        ]
+    );
+}
+
+#[test]
+fn a_relay_prompt_can_retire_or_revoke_its_source_without_deadlock_or_stale_grants() {
+    for action in ["retire", "swap", "revoke"] {
+        let displaced = Arc::new(authority(allow()));
+        let manager = Arc::new_cyclic(|weak: &Weak<Authority>| {
+            let host = weak.clone();
+            let other = displaced.clone();
+            authority(PermissionAdapter {
+                prompt: Some(Box::new(move |prompt| {
+                    let manager = host.upgrade().unwrap();
+                    let mut policy = manager
+                        .try_lock()
+                        .expect("prompt holds the permission lock");
+                    assert_eq!(policy.pending_count(), 1);
+                    match action {
+                        "retire" => policy.retire(WINDOW),
+                        "swap" => std::mem::swap(&mut *policy, &mut *other.lock().unwrap()),
+                        _ => policy.rules_changed(),
+                    }
+                    assert_eq!(prompt.signal.aborted(), action != "swap");
+                    ApprovalAnswer::Allow(PermissionLifetime::Session)
+                })),
+                ..Default::default()
+            })
+        });
+        let mut service = Planned::new(&[HINT]);
+        let mut handler = RelayHandler::default();
+        let replies = dispatch(&mut handler, &mut service, &subscription(), Some(&manager));
+        if action == "revoke" {
+            assert_eq!(
+                replies,
+                [
+                    json!({"type":"relay.closed","subId":"subscription","reason":"relay authorization cancelled"})
+                ]
+            );
+        } else {
+            assert!(replies.is_empty());
+        }
+        assert!(service.executions.is_empty());
+        for policy in [&manager, &displaced] {
+            let mut policy = policy.try_lock().unwrap();
+            assert!(policy.grants().is_empty());
+            assert_eq!(policy.pending_count(), 0);
+        }
+    }
 }
 
 #[test]

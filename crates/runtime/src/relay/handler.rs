@@ -6,14 +6,18 @@ use serde_json::{Value, json};
 use super::buffer::{Key, key};
 use super::deferred::{Deferred, PlanKey};
 use super::failure::{INVALID_DESTINATION, service_call};
-use super::plan::{NO_PUBLISH_PLAN, SERVICE_WARNING, UNPLANNED, filters};
+use super::plan::{
+    NO_PUBLISH_PLAN, PlanStatus, SERVICE_WARNING, UNPLANNED, approval_error, filters,
+};
 use super::publish::PendingPublish;
 use super::read::Reader;
 use super::{
     EventBuffer, RelayEncryption, RelayOptions, SubscriptionEntry, is_shell_kind_query,
     relay_plan_failure_reason,
 };
-use crate::permissions::{ApprovalSignal, RuntimePermissions, snapshot_approval_envelope};
+use crate::permissions::{
+    ApprovalSignal, OperationBinding, RuntimePermissions, snapshot_approval_envelope,
+};
 use crate::{RelayOperationPlan, ReplayDetector, ServiceHandler};
 
 /// A borrowed registered relay service. Omit it to use the handler's fallback pool.
@@ -47,6 +51,7 @@ pub struct PendingRelayPlan {
     pub(super) message: Value,
     pub(super) operation: &'static str,
     pub(super) encryption: Option<RelayEncryption>,
+    pub(super) binding: Option<OperationBinding>,
     token: Arc<()>,
 }
 
@@ -177,8 +182,8 @@ impl RelayHandler {
 
     /// Plan, authorize and execute one operation, or retire a subscription.
     ///
-    /// The permissions lock is released before signing, cache access or transport
-    /// I/O. Any later deliveries are checked against the captured approval signal.
+    /// The permissions lock is released before UI, signing, cache access or
+    /// transport I/O. Later deliveries use the captured approval signal.
     pub fn handle_message_with_permissions(
         &mut self,
         window_id: &str,
@@ -198,7 +203,9 @@ impl RelayHandler {
             }
             return;
         }
-        let Some(request) = self.begin_relay_plan(window_id, message, send) else {
+        let Some(request) =
+            self.begin_relay_plan_with_permissions(window_id, message, permissions, send)
+        else {
             return;
         };
         let operation = request.operation;
@@ -210,7 +217,7 @@ impl RelayHandler {
                 handler.plan_relay_operation_async(window_id, request.message())
             }) {
                 Ok(Some(poller)) => {
-                    self.defer(request, poller, permissions.is_some());
+                    self.defer(request, poller);
                     return;
                 }
                 Ok(None) => self.service_plan(&request, handler),
@@ -221,7 +228,7 @@ impl RelayHandler {
         self.finish_plan(request, plan, service, permissions, send);
     }
 
-    /// Capture a request for a planner on another thread or event loop.
+    /// Capture an unscoped request for a planner on another thread or event loop.
     ///
     /// Dispatch `relay.close` through [`Self::handle_message`] even when planning
     /// asynchronously. Unknown and reverse-direction messages are ignored.
@@ -231,12 +238,35 @@ impl RelayHandler {
         message: &Value,
         send: &mut dyn FnMut(Value),
     ) -> Option<PendingRelayPlan> {
+        self.begin_relay_plan_with_permissions(window_id, message, None, send)
+    }
+
+    /// Bind an external plan to the current document and permission generation.
+    /// Pass the same authority to [`Self::complete_relay_plan`]. Regranting
+    /// withdrawn access cannot revive an earlier plan.
+    pub fn begin_relay_plan_with_permissions(
+        &mut self,
+        window_id: &str,
+        message: &Value,
+        permissions: Option<&Mutex<RuntimePermissions>>,
+        send: &mut dyn FnMut(Value),
+    ) -> Option<PendingRelayPlan> {
         let operation = match text(message, "type") {
             "relay.subscribe" => "subscribe",
             "relay.query" => "query",
             "relay.publish" => "publish",
             "relay.publishEncrypted" => "publishEncrypted",
             _ => return None,
+        };
+        let binding = match permissions
+            .map(|manager| OperationBinding::capture(manager, window_id))
+            .transpose()
+        {
+            Ok(binding) => binding,
+            Err(error) => {
+                send(failure(message, approval_error(error)));
+                return None;
+            }
         };
         let (message, encryption) = match self.prepare(window_id, message, operation) {
             Ok(prepared) => prepared,
@@ -250,6 +280,7 @@ impl RelayHandler {
             message,
             operation,
             encryption,
+            binding,
             token: Arc::new(()),
         };
         self.pending.retain(|_, token| token.strong_count() > 0);
@@ -317,7 +348,8 @@ impl RelayHandler {
     }
 
     /// Complete a deferred plan. Only the original handler can redeem the token.
-    /// A stale token produces neither an operation nor a reply.
+    /// Supply the same manager passed to [`Self::begin_relay_plan_with_permissions`],
+    /// or `None` for [`Self::begin_relay_plan`]. A replaced source receives no reply.
     pub fn complete_relay_plan(
         &mut self,
         request: PendingRelayPlan,
@@ -352,14 +384,23 @@ impl RelayHandler {
             return;
         }
         self.pending.remove(&key);
-        let authorized = plan.and_then(|mut plan| {
+        let authority = match request.status(permissions) {
+            Ok(PlanStatus::Ready(authority)) => Ok(authority),
+            Ok(PlanStatus::Replaced) => return,
+            Err(error) => Err(approval_error(error)),
+        };
+        let authorized = authority.and_then(|authority| {
+            let mut plan = plan?;
             plan.operation = request.operation.into();
-            let signal =
-                self.authorize(&request.window_id, &request.message, &mut plan, permissions)?;
+            let signal = self.authorize(&request, &mut plan, authority)?;
             Ok((plan, signal))
         });
         match authorized {
-            Err(error) => send(failure(&request.message, error)),
+            Err(error) => {
+                if let Some(response) = request.rejection(permissions, error) {
+                    send(response);
+                }
+            }
             Ok((plan, signal)) if !signal.aborted() => {
                 if request.operation.starts_with("publish") {
                     self.publish(request, plan, signal, service, send);

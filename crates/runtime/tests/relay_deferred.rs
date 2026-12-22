@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
 use kehto_runtime::{
-    ApprovalAnswer, PermissionAdapter, PermissionLifetime, PermissionPrincipal, RelayHandler,
-    RelayOperationPlan, RelayOptions, RelayPlanPoller, RuntimePermissions, ServiceDescriptor,
-    ServiceHandler,
+    ApprovalAnswer, PermissionAdapter, PermissionLifetime, PermissionPrincipal,
+    PermissionRequirement, RelayHandler, RelayOperationPlan, RelayOptions, RelayPlanPoller,
+    RuntimePermissions, ServiceDescriptor, ServiceHandler,
 };
 use serde_json::{Value, json};
 
@@ -142,8 +142,7 @@ fn unreachable_service_timeout_and_async_rejection_preserve_wire_correlation() {
     assert!(worker.executed.is_empty());
 }
 
-#[test]
-fn operation_authority_is_required_when_the_deferred_plan_resolves() {
+fn registered_policy() -> Mutex<RuntimePermissions> {
     let mut permissions = RuntimePermissions::new(PermissionAdapter {
         prompt: Some(Box::new(|_| {
             ApprovalAnswer::Allow(PermissionLifetime::Session)
@@ -162,7 +161,12 @@ fn operation_authority_is_required_when_the_deferred_plan_resolves() {
             &hash,
         )
         .unwrap();
-    let permissions = Mutex::new(permissions);
+    Mutex::new(permissions)
+}
+
+#[test]
+fn operation_authority_is_required_when_the_deferred_plan_resolves() {
+    let permissions = registered_policy();
     let mut handler = RelayHandler::default();
     let mut worker = Worker::default();
     let mut query = json!({"type":"relay.query","id":"q","filters":[{"kinds":[1]}]});
@@ -208,6 +212,152 @@ fn operation_authority_is_required_when_the_deferred_plan_resolves() {
     handler.handle_message("w1", &query, Some(&mut worker), &mut |m| replies.push(m));
     assert_eq!(replies[0]["events"], json!([]));
     assert_eq!(worker.pending.len(), 2);
+}
+
+fn submit_scoped(
+    handler: &mut RelayHandler,
+    worker: &mut Worker,
+    permissions: &Mutex<RuntimePermissions>,
+) {
+    handler.handle_message_with_permissions(
+        "w1",
+        &subscribe(),
+        Some(worker),
+        Some(permissions),
+        &mut |_| panic!("early reply"),
+    );
+}
+
+#[test]
+fn an_unregistered_window_cannot_start_a_destination_worker() {
+    let permissions = registered_policy();
+    permissions.lock().unwrap().retire("w1");
+    let mut handler = RelayHandler::default();
+    let mut worker = Worker::default();
+    let mut replies = Vec::new();
+    handler.handle_message_with_permissions(
+        "w1",
+        &subscribe(),
+        Some(&mut worker),
+        Some(&permissions),
+        &mut |reply| replies.push(reply),
+    );
+    assert_eq!(
+        replies,
+        [json!({"type":"relay.closed","subId":"s1","reason":"approval unavailable"})]
+    );
+    assert!(worker.pending.is_empty());
+}
+
+#[test]
+fn permission_contention_keeps_the_worker_and_its_original_deadline() {
+    let clock = Arc::new(AtomicU64::new(100));
+    let now = clock.clone();
+    let mut handler = RelayHandler::new(RelayOptions {
+        now: Box::new(move || now.load(Ordering::Acquire)),
+        ..Default::default()
+    });
+    let permissions = registered_policy();
+    let mut worker = Worker::default();
+    submit_scoped(&mut handler, &mut worker, &permissions);
+    worker.pending[0].send(Ok(local())).unwrap();
+    let held = permissions.lock().unwrap();
+    assert!(
+        handler
+            .poll_with_permissions(Some(&mut worker), Some(&permissions))
+            .is_empty()
+    );
+    assert!(worker.executed.is_empty());
+    drop(held);
+    assert_eq!(
+        handler.poll_with_permissions(Some(&mut worker), Some(&permissions)),
+        [("w1".into(), json!({"type":"relay.eose","subId":"s1"}))]
+    );
+
+    submit_scoped(&mut handler, &mut worker, &permissions);
+    let _held = permissions.lock().unwrap();
+    clock.store(114, Ordering::Release);
+    assert!(
+        handler
+            .poll_with_permissions(Some(&mut worker), Some(&permissions))
+            .is_empty()
+    );
+    clock.store(115, Ordering::Release);
+    assert_eq!(
+        handler.poll_with_permissions(Some(&mut worker), Some(&permissions)),
+        [(
+            "w1".into(),
+            json!({"type":"relay.closed","subId":"s1","reason":"approval busy"})
+        )]
+    );
+    assert!(worker.pending[1].send(Ok(local())).is_err());
+    assert_eq!(worker.executed.len(), 1);
+}
+
+#[test]
+fn foreign_authority_or_window_reuse_cannot_claim_a_scoped_worker() {
+    let mut handler = RelayHandler::default();
+    let mut worker = Worker::default();
+    let original = registered_policy();
+    let foreign = registered_policy();
+    for (index, completion) in [&foreign, &original].into_iter().enumerate() {
+        submit_scoped(&mut handler, &mut worker, &original);
+        if index == 1 {
+            let mut policy = original.lock().unwrap();
+            let principal = policy.principals()[0].clone();
+            policy.register("w1", principal, &"a".repeat(64)).unwrap();
+        }
+        assert!(
+            handler
+                .poll_with_permissions(Some(&mut worker), Some(completion))
+                .is_empty()
+        );
+        assert!(worker.pending[index].send(Ok(local())).is_err());
+        assert!(completion.lock().unwrap().grants().is_empty());
+    }
+    assert!(worker.executed.is_empty());
+}
+
+#[test]
+fn restoring_a_revoked_grant_does_not_restart_the_old_worker() {
+    let mut handler = RelayHandler::default();
+    let mut worker = Worker::default();
+    let permissions = registered_policy();
+    let grant = |policy: &mut RuntimePermissions| {
+        policy
+            .authorize(
+                "w1",
+                "relay.subscribe",
+                &[PermissionRequirement::interface("relay")],
+            )
+            .unwrap();
+        policy.grants()[0].id.clone()
+    };
+    let old = grant(&mut permissions.lock().unwrap());
+    submit_scoped(&mut handler, &mut worker, &permissions);
+    assert!(permissions.lock().unwrap().revoke(&old));
+    assert_ne!(grant(&mut permissions.lock().unwrap()), old);
+    assert_eq!(
+        handler.poll_with_permissions(Some(&mut worker), Some(&permissions)),
+        [(
+            "w1".into(),
+            json!({"type":"relay.closed","subId":"s1","reason":"relay authorization cancelled"})
+        )]
+    );
+    assert!(
+        handler
+            .poll_with_permissions(Some(&mut worker), Some(&permissions))
+            .is_empty()
+    );
+    assert!(worker.pending[0].send(Ok(local())).is_err());
+    assert!(worker.executed.is_empty());
+    submit_scoped(&mut handler, &mut worker, &permissions);
+    worker.pending[1].send(Ok(local())).unwrap();
+    assert_eq!(
+        handler.poll_with_permissions(Some(&mut worker), Some(&permissions))[0].1["type"],
+        "relay.eose"
+    );
+    assert_eq!(worker.executed.len(), 1);
 }
 
 #[test]

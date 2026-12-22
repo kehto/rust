@@ -7,14 +7,80 @@ use super::{
 use crate::authorization::policy_error;
 use kehto_firewall::PermissionRequirement;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+
+/// Identity of a source across asynchronous planning. A policy change can
+/// cancel the plan while leaving the same document available for a reply.
+pub(crate) struct OperationBinding {
+    source: Arc<AtomicBool>,
+    generation: Arc<AtomicBool>,
+    pub(crate) max_requirements: usize,
+}
+
+impl OperationBinding {
+    pub(crate) fn capture(
+        manager: &Mutex<RuntimePermissions>,
+        window_id: &str,
+    ) -> ApprovalOutcome<Self> {
+        let policy = manager.try_lock().map_err(policy_error)?;
+        let source = policy.source(window_id)?;
+        Ok(Self {
+            source: source.lifetime.clone(),
+            generation: source.generation.clone(),
+            max_requirements: policy.max_requirements(),
+        })
+    }
+
+    pub(crate) fn retired(&self) -> bool {
+        self.source.load(Ordering::Acquire)
+    }
+
+    fn matches(&self, policy: &RuntimePermissions, window_id: &str) -> ApprovalOutcome<bool> {
+        if !policy
+            .source_marker(window_id)
+            .is_some_and(|s| Arc::ptr_eq(&s, &self.source))
+        {
+            return Ok(false);
+        }
+        if self.generation.load(Ordering::Acquire) {
+            return Err(ApprovalFailure::Cancelled);
+        }
+        Ok(true)
+    }
+
+    pub(crate) fn current(
+        &self,
+        manager: &Mutex<RuntimePermissions>,
+        window_id: &str,
+    ) -> ApprovalOutcome<bool> {
+        let policy = manager.try_lock().map_err(policy_error)?;
+        self.matches(&policy, window_id)
+    }
+
+    pub(crate) fn authorize(
+        &self,
+        manager: &Mutex<RuntimePermissions>,
+        window_id: &str,
+        operation: &str,
+        requirements: &[PermissionRequirement],
+    ) -> ApprovalOutcome<ApprovalSignal> {
+        Access::Planned(manager, window_id, self).authorize(
+            window_id,
+            operation,
+            requirements,
+            PermissionPhase::Operation,
+            None,
+        )
+    }
+}
 
 /// Scope a policy borrow to one coordinator step. In particular, never hold
 /// the service's policy mutex while waiting for the host to answer a prompt.
 pub(super) enum Access<'a> {
     Direct(&'a mut RuntimePermissions),
     Shared(&'a Mutex<RuntimePermissions>),
+    Planned(&'a Mutex<RuntimePermissions>, &'a str, &'a OperationBinding),
 }
 
 impl Access<'_> {
@@ -22,6 +88,13 @@ impl Access<'_> {
         match self {
             Self::Direct(policy) => Ok(run(policy)),
             Self::Shared(manager) => Ok(run(&mut *manager.try_lock().map_err(policy_error)?)),
+            Self::Planned(manager, window_id, binding) => {
+                let mut policy = manager.try_lock().map_err(policy_error)?;
+                if !binding.matches(&policy, window_id)? {
+                    return Err(ApprovalFailure::Cancelled);
+                }
+                Ok(run(&mut policy))
+            }
         }
     }
 
