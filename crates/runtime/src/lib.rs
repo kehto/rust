@@ -29,6 +29,7 @@ mod manifest;
 mod storage;
 pub use manifest::*;
 pub use storage::*;
+mod attachments;
 mod authorization;
 mod count;
 pub use count::is_valid_count_filter;

@@ -82,3 +82,96 @@ fn replacement_clears_a_pending_update_without_replaying_its_notification() {
     assert!(registry.get_pending_update("one").is_none());
     assert_eq!(*notifications.lock().unwrap(), ["one", "one", "one"]);
 }
+
+#[test]
+fn pending_updates_belong_to_one_verified_build_and_source_token() {
+    use kehto_runtime::{Runtime, RuntimeAdapter};
+    let notices = Arc::new(Mutex::new(Vec::new()));
+    let record = notices.clone();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        on_pending_update: Some(Box::new(move |window| {
+            record.lock().unwrap().push(window.to_string())
+        })),
+        ..Default::default()
+    });
+    let old = runtime.register_session(SessionEntry::new("one", "feed", "a"));
+    let update = PendingUpdate {
+        window_id: "one".into(),
+        old_hash: "a".into(),
+        new_hash: "b".into(),
+    };
+    assert!(runtime.set_pending_update(&old, update.clone()));
+    assert_eq!(
+        runtime.session_registry().get_pending_update("one"),
+        Some(&update)
+    );
+    assert!(runtime.clear_pending_update(&old));
+    assert!(
+        runtime
+            .session_registry()
+            .get_pending_update("one")
+            .is_none()
+    );
+    let current = runtime.register_session(SessionEntry::new("one", "feed", "b"));
+    assert!(!runtime.set_pending_update(&current, update.clone()));
+    assert!(!runtime.set_pending_update(&old, update));
+    let next = PendingUpdate {
+        window_id: "one".into(),
+        old_hash: "b".into(),
+        new_hash: "c".into(),
+    };
+    assert!(runtime.set_pending_update(&current, next.clone()));
+    assert!(!runtime.clear_pending_update(&old));
+    assert_eq!(
+        runtime.session_registry().get_pending_update("one"),
+        Some(&next)
+    );
+    assert_eq!(*notices.lock().unwrap(), ["one", "one", "one"]);
+}
+
+#[test]
+fn a_service_on_another_thread_wakes_the_event_loop_without_entering_the_runtime() {
+    use kehto_runtime::{
+        Runtime, RuntimeAdapter, ServiceDescriptor, ServiceHandler, ServiceRuntimeContext,
+    };
+    use serde_json::{Value, json};
+    use std::{sync::mpsc, thread};
+    struct Provider(mpsc::Sender<ServiceRuntimeContext>);
+    impl ServiceHandler for Provider {
+        fn descriptor(&self) -> ServiceDescriptor {
+            ServiceDescriptor::new("theme", "1")
+        }
+        fn on_registered(&mut self, c: ServiceRuntimeContext) {
+            self.0.send(c).unwrap();
+        }
+        fn handle_message(&mut self, _: &str, _: &Value, _: &mut dyn FnMut(Value)) {}
+    }
+    let (wake, events) = mpsc::channel();
+    let (attach, contexts) = mpsc::channel();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        on_deliveries_pending: Some(Arc::new(move || wake.send(thread::current().id()).unwrap())),
+        ..Default::default()
+    });
+    runtime.register_service("theme", Provider(attach));
+    let owner =
+        runtime.register_session(SessionEntry::new("one", "feed", "a").with_domains(["theme"]));
+    let context = contexts.recv().unwrap();
+    assert!(Arc::ptr_eq(
+        &context.delivery_waker().unwrap(),
+        &runtime.delivery_waker().unwrap()
+    ));
+    let endpoint = context.endpoint("one").unwrap();
+    let producer = thread::spawn(move || {
+        assert!(endpoint.push(json!({"type":"theme.changed","theme":{"colors":{}}})));
+        thread::current().id()
+    });
+    let external = producer.join().unwrap();
+    assert_ne!(thread::current().id(), external);
+    assert_eq!(events.try_recv().unwrap(), external);
+    let deliveries = runtime.poll();
+    assert_eq!(deliveries.len(), 1);
+    assert_eq!(deliveries[0].token, owner);
+    assert!(runtime.poll().is_empty());
+    runtime.destroy();
+    assert!(runtime.delivery_waker().is_none());
+}

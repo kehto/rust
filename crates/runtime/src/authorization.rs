@@ -12,6 +12,13 @@ use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, TryLockError};
 
+fn policy_error<T>(error: TryLockError<T>) -> ApprovalFailure {
+    match error {
+        TryLockError::WouldBlock => ApprovalFailure::Busy,
+        TryLockError::Poisoned(_) => ApprovalFailure::Unavailable,
+    }
+}
+
 enum AclChange<'a> {
     Refresh,
     Withdraw(&'a str),
@@ -40,10 +47,7 @@ impl ServicePolicy for Mutex<RuntimePermissions> {
         requirements: &[PermissionRequirement],
     ) -> Result<ApprovalSignal, ApprovalFailure> {
         self.try_lock()
-            .map_err(|error| match error {
-                TryLockError::WouldBlock => ApprovalFailure::Busy,
-                TryLockError::Poisoned(_) => ApprovalFailure::Unavailable,
-            })?
+            .map_err(policy_error)?
             .authorize(window_id, operation, requirements)
     }
 
@@ -66,18 +70,51 @@ fn artifact_hash(principal: &PermissionPrincipal) -> &str {
 
 impl Runtime {
     /// Is this exact document live and its launch authorization still current?
+    /// Transient policy contention never authorizes an operation.
     pub fn is_current(&self, token: &SessionToken) -> bool {
+        self.session_status(token) == Ok(true)
+    }
+
+    /// Whether this registration should survive a transport poll. Use this
+    /// only to decide teardown. During temporary policy contention this returns
+    /// true while [`Self::is_current`] and message delivery fail closed.
+    pub fn is_live(&self, token: &SessionToken) -> bool {
+        matches!(
+            self.session_status(token),
+            Ok(true) | Err(ApprovalFailure::Busy)
+        )
+    }
+
+    fn session_status(&self, token: &SessionToken) -> Result<bool, ApprovalFailure> {
+        if !self.sessions.is_current(token) {
+            return Ok(false);
+        }
+        let Some(manager) = &self.permissions else {
+            return Ok(true);
+        };
+        let policy = manager.try_lock().map_err(policy_error)?;
         let id = token.window_id();
-        self.sessions.is_current(token)
-            && self.permissions.as_ref().is_none_or(|manager| {
-                manager.try_lock().is_ok_and(|p| {
-                    p.is_source_active(id)
-                        && self
-                            .admissions
-                            .get(id)
-                            .is_none_or(|a| p.is_admission_current(id, a))
-                })
-            })
+        Ok(policy.is_source_active(id)
+            && self
+                .admissions
+                .get(id)
+                .is_none_or(|a| policy.is_admission_current(id, a)))
+    }
+
+    /// Recheck a launch without blocking the host's UI. A busy result can be
+    /// retried. A stale proof can never be used for a different launch.
+    pub fn check_admission(
+        &self,
+        window_id: &str,
+        principal: &PermissionPrincipal,
+        admission: &PermissionAdmission,
+    ) -> Result<bool, ApprovalFailure> {
+        let manager = self
+            .permissions
+            .as_ref()
+            .ok_or(ApprovalFailure::Unavailable)?;
+        let policy = manager.try_lock().map_err(policy_error)?;
+        Ok(policy.is_admission_for(window_id, principal, admission))
     }
 
     /// Return whether the host supplied scoped approval policy.
@@ -313,7 +350,10 @@ impl Runtime {
         let Some(manager) = &self.permissions else {
             return;
         };
-        let affected = policy_guard(manager).take_invalidations();
+        let affected = match manager.try_lock() {
+            Ok(mut policy) => policy.take_invalidations(),
+            Err(_) => return,
+        };
         for window in affected {
             for context in self.contexts.values() {
                 context.retire_window(&window);
@@ -332,3 +372,6 @@ impl Runtime {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

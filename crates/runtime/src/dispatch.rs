@@ -315,6 +315,13 @@ impl Runtime {
 
     /// Collect authorized deferred replies, service pushes and relay deliveries.
     pub fn drain_deliveries(&mut self) -> Vec<Delivery> {
+        if self
+            .permissions
+            .as_ref()
+            .is_some_and(|p| p.try_lock().is_err())
+        {
+            return Vec::new();
+        }
         self.apply_invalidations();
         let mut queued = Vec::new();
         for (name, handler) in &mut self.services {
