@@ -88,7 +88,7 @@ fn the_transport_records_actual_boot_traffic_and_requires_evidence() {
 #[test]
 fn incomplete_or_invalid_parent_protocol_stops_the_run() {
     type Driver = fn() -> Command;
-    let cases: [(Driver, &str); 8] = [
+    let cases: [(Driver, &str); 7] = [
         (
             || Command::new("missing-kehto-browser-driver"),
             "Cannot launch",
@@ -99,7 +99,6 @@ fn incomplete_or_invalid_parent_protocol_stops_the_run() {
         (|| process("silent"), "without returning observations"),
         (|| process("failed"), "exited with"),
         (|| process("binary"), "UTF-8"),
-        (|| process("disconnect"), "Target failed to boot"),
     ];
     for (driver, reason) in cases {
         let error = trace(driver).unwrap_err();

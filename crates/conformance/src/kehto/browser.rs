@@ -147,7 +147,7 @@ impl KehtoSession {
         });
     }
 
-    fn exchange(
+    pub(super) fn exchange(
         &mut self,
         mut document: PreparedNapplet,
         options: &BrowserOptions,
@@ -168,10 +168,11 @@ impl KehtoSession {
             let request = serde_json::from_str(&line)
                 .map_err(|error| format!("Invalid browser response: {error}"))?;
             match request {
-                Request::Hello => transmit(
-                    &mut input,
-                    &json!(self.bridge.accept_hello(document.frame_id)),
-                )?,
+                Request::Hello => {
+                    let accepted = self.bridge.accept_hello(document.frame_id);
+                    transmit(&mut input, &json!(accepted))
+                        .map_err(|error| format!("Cannot acknowledge browser hello: {error}"))?;
+                }
                 Request::Send { message, receivers } => {
                     self.record_browser_traffic(
                         start,

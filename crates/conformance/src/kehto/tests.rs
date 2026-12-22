@@ -17,6 +17,51 @@ fn session() -> KehtoSession {
 }
 
 #[test]
+fn lost_hello_acknowledgment_stops_before_collecting_browser_evidence() {
+    use std::io::{self, Write};
+
+    // Accept exactly one complete record (the startup config). Refuse the
+    // next write synchronously, regardless of process scheduling.
+    #[derive(Default)]
+    struct Driver {
+        config: Vec<u8>,
+        attempted: Vec<u8>,
+    }
+    impl Write for Driver {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            if self.config.ends_with(b"\n") {
+                self.attempted.extend_from_slice(bytes);
+                return Err(io::Error::new(io::ErrorKind::BrokenPipe, "driver left"));
+            }
+            self.config.extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let mut session = session();
+    let artifact = verified_probe(ProbeManifest::Named);
+    let document = session
+        .bridge
+        .prepare_napplet("browser", &artifact, ["storage"])
+        .unwrap();
+    let options = BrowserOptions::from(&RunOptions::default());
+    let mut input = Driver::default();
+    let pending = b"{\"op\":\"complete\",\"evidence\":{}}\n";
+    let mut output = b"{\"op\":\"hello\"}\n{\"op\":\"complete\",\"evidence\":{}}\n".as_slice();
+    let error = session
+        .exchange(document, &options, &mut output, &mut input)
+        .unwrap_err();
+    assert_eq!(error, "Cannot acknowledge browser hello: driver left");
+    assert!(serde_json::from_slice::<bool>(&input.attempted).unwrap());
+    assert_eq!(output, pending);
+    assert!(session.browser.is_none());
+}
+
+#[test]
 fn revoked_documents_cannot_finish_the_handshake() {
     let mut session = session();
     let spec = ProbeSpec::new("early", ["storage"]);
