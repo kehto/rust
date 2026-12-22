@@ -4,7 +4,7 @@ import { deepStrictEqual, strictEqual } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { inventory } from '../tests/parity/web/api.mjs'
 import { capture } from '../tests/parity/web/capture.mjs'
 
@@ -14,11 +14,15 @@ const fixtures = join(root, 'tests/parity/fixtures')
 const [mode, checkout] = process.argv.slice(2)
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 
-function verifySource(web) {
+export function verifySource(web, expectedRevision = revision) {
   const git = (...args) => execFileSync('git', args, { cwd: web, encoding: 'utf8' }).trim()
-  strictEqual(git('rev-parse', 'HEAD'), revision, 'Check out the pinned web revision')
-  const sources = ['package.json', 'pnpm-lock.yaml', 'packages/*/src',
-    'packages/*/package.json', 'packages/*/tsup.config.ts']
+  strictEqual(git('rev-parse', 'HEAD'), expectedRevision, 'Check out the pinned web revision')
+  // A wildcard path ending at the directory name misses files below it.
+  const sources = [
+    'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig*.json',
+    'packages/*/src/**', 'packages/*/package.json',
+    'packages/*/tsconfig*.json', 'packages/*/tsup.config.ts',
+  ]
   strictEqual(git('status', '--porcelain', '--', ...sources), '', 'Use a clean web source tree')
 }
 
@@ -80,15 +84,17 @@ function packageCaptures(web) {
   }
 }
 
-if (mode === 'audit') {
-  const { audit } = await import('../tests/parity/web/audit.mjs')
-  audit(root, readJson(join(fixtures, 'api.json')))
-} else if (['check', 'record'].includes(mode) && checkout) {
-  const web = resolve(checkout)
-  verifySource(web)
-  snapshot('api', inventory(web))
-  snapshot('behavior', await capture(web))
-  if (mode === 'check') packageCaptures(web)
-} else {
-  throw new Error('Use parity.mjs check|record <built-web-path>, or parity.mjs audit')
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (mode === 'audit') {
+    const { audit } = await import('../tests/parity/web/audit.mjs')
+    audit(root, readJson(join(fixtures, 'api.json')))
+  } else if (['check', 'record'].includes(mode) && checkout) {
+    const web = resolve(checkout)
+    verifySource(web)
+    snapshot('api', inventory(web))
+    snapshot('behavior', await capture(web))
+    if (mode === 'check') packageCaptures(web)
+  } else {
+    throw new Error('Use parity.mjs check|record <built-web-path>, or parity.mjs audit')
+  }
 }
