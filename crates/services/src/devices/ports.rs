@@ -136,6 +136,14 @@ pub(super) trait Peripheral: Send {
         runtime: &ServiceRuntimeContext,
     ) -> DeviceResult<Value>;
     fn close(&mut self) -> Option<&mut DeviceClose>;
+    fn disconnect(
+        &mut self,
+        id: &str,
+        reason: Option<&str>,
+        ctx: &DeviceContext,
+    ) -> DeviceResult<()> {
+        self.close().ok_or(DeviceError::UNSUPPORTED)?(id, reason, ctx)
+    }
     fn cleanup(&mut self) -> Option<&mut DeviceWindowCleanup>;
 }
 
@@ -226,9 +234,7 @@ fn open<H: Peripheral>(
     sessions.retain(|_, entry| !entry.context.events.ended());
     if id.is_empty() || sessions.contains_key(&id) || ctx.signal.aborted() {
         ctx.events.close();
-        if let Some(close) = service.hooks.close() {
-            let _ = close(&id, Some("policy denied"), &ctx);
-        }
+        let _ = service.hooks.disconnect(&id, Some("policy denied"), &ctx);
         return Err(DeviceError::POLICY_DENIED);
     }
     let closed = session["state"] == "closed";
@@ -270,8 +276,9 @@ fn session_action<H: Peripheral>(
             return Err(DeviceError::INVALID_DATA);
         }
         live.stop();
-        let close = service.hooks.close().ok_or(DeviceError::UNSUPPORTED)?;
-        let result = close(id, msg["reason"].as_str(), &live.context);
+        let result = service
+            .hooks
+            .disconnect(id, msg["reason"].as_str(), &live.context);
         sessions.remove(id);
         result?;
         return Ok(json!({}));
@@ -285,8 +292,8 @@ fn retire<H: Peripheral>(service: &mut PeripheralService<H>, window: &str, reaso
     for (id, live) in service.sessions.remove(window).unwrap_or_default() {
         let ended = live.context.events.ended();
         live.stop();
-        if !ended && let Some(close) = service.hooks.close() {
-            let _ = close(&id, Some(reason), &live.context);
+        if !ended {
+            let _ = service.hooks.disconnect(&id, Some(reason), &live.context);
         }
     }
 }

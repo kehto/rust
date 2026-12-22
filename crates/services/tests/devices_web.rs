@@ -307,3 +307,51 @@ mod ble;
 
 #[path = "devices/webrtc.rs"]
 mod webrtc;
+
+#[test]
+fn the_runtime_requires_an_approval_adapter_before_any_native_operation() {
+    let mut host = Runtime::default();
+    host.register_session(entry("one"));
+    host.register_service(
+        "serial",
+        create_serial_service(SerialServiceOptions {
+            select: Some(Box::new(|_, _, _| panic!("missing approval"))),
+            ..serial_options()
+        }),
+    );
+    host.register_service(
+        "ble",
+        create_ble_service(BleServiceOptions {
+            select: Some(Box::new(|_, _, _| panic!("missing approval"))),
+            ..ble_options()
+        }),
+    );
+    host.register_service(
+        "webrtc",
+        create_webrtc_service(WebrtcServiceOptions {
+            plan_open: Some(Box::new(|_, _| panic!("missing approval"))),
+            ..peer_options()
+        }),
+    );
+    host.register_service(
+        "gamepad",
+        create_gamepad_service(GamepadServiceOptions {
+            read_gamepads: Box::new(|| panic!("missing approval")),
+            ..Default::default()
+        }),
+    );
+    for (domain, index, error) in [
+        ("serial", 1, "approval unavailable"),
+        ("ble", 1, "approval unavailable"),
+        ("webrtc", 0, "webrtc approval unavailable"),
+    ] {
+        assert_eq!(
+            one(&mut host, reference()[domain][index]["request"].clone())["error"],
+            error
+        );
+    }
+    assert_eq!(
+        one(&mut host, json!({"type":"gamepad.subscribe"}))["reason"],
+        "unavailable"
+    );
+}

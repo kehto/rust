@@ -254,3 +254,34 @@ fn revocation_and_window_replacement_always_release_native_resources() {
     );
     assert!(host.drain_deliveries().is_empty());
 }
+
+#[test]
+fn malformed_operations_and_native_close_failures_do_not_keep_a_session_alive() {
+    let mut host = runtime();
+    host.register_service(
+        "serial",
+        create_serial_service(SerialServiceOptions {
+            write: Some(Box::new(|_, _, _| panic!("missing bytes"))),
+            close: Some(Box::new(|_, _, _| Err(DeviceError::PORT_UNAVAILABLE))),
+            ..serial_options()
+        }),
+    );
+    one(&mut host, request("open"));
+    for (body, error) in [
+        (
+            json!({"type":"serial.write","id":"missing-session","data":[1]}),
+            "session not found",
+        ),
+        (
+            json!({"type":"serial.write","id":"missing-bytes","sessionId":"serial-1"}),
+            "invalid data",
+        ),
+        (
+            json!({"type":"serial.close","id":"disconnect","sessionId":"serial-1"}),
+            "port unavailable",
+        ),
+        (write(), "session not found"),
+    ] {
+        assert_eq!(one(&mut host, body)["error"], error);
+    }
+}

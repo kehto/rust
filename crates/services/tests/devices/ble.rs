@@ -168,3 +168,20 @@ fn failed_open_retires_its_context_and_closed_session_ids_can_be_reassigned() {
     drop(list);
     assert_eq!(attempt(&mut host, "reuse")["session"]["state"], "open");
 }
+
+#[test]
+fn the_chooser_cannot_supply_a_cross_domain_key_or_run_without_approval() {
+    for (mut host, allowed) in [(denied_scope("ble:chooser"), false), (runtime(), true)] {
+        let options = BleServiceOptions {
+            select: Some(Box::new(move |_, _, _| {
+                assert!(allowed);
+                Ok("serial:device:controller".into())
+            })),
+            open: Some(Box::new(|_, _| panic!("missing grant"))),
+            ..ble_options()
+        };
+        host.register_service("ble", create_ble_service(options));
+        let result = one(&mut host, reference()["ble"][1]["request"].clone());
+        assert_eq!(result["error"], "policy denied");
+    }
+}

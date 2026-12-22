@@ -86,6 +86,11 @@ fn serial_input_is_checked_before_device_selection() {
     ] {
         rejected(&mut service, input, "invalid data");
     }
+    let missing = request(
+        &mut service,
+        &json!({"type":"serial.close","id":"close","sessionId":"unbound"}),
+    );
+    assert_eq!(missing[0]["error"], "session not found");
     rejected(
         &mut service,
         json!({"options":{"baudRate":9600,"dataBits":7,"stopBits":2,"parity":"even","flowControl":"hardware"},

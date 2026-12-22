@@ -133,3 +133,31 @@ fn a_newer_refresh_replaces_the_result_of_a_slow_read() {
     assert!(poll.should_poll());
     assert_eq!(host.drain_deliveries()[0].message["available"], true);
 }
+
+#[test]
+fn focus_loss_and_unsubscribe_discard_input_that_is_still_waiting_for_delivery() {
+    let owner = Arc::new(AtomicBool::new(false));
+    let active = owner.clone();
+    let service = create_gamepad_service(GamepadServiceOptions {
+        read_gamepads: Box::new(|| Ok(vec![None, Some(xbox_pad())])),
+        get_focused_window: Box::new(|| Some("one".into())),
+        is_host_active: Box::new(move || active.load(Ordering::SeqCst)),
+        ..Default::default()
+    });
+    let poll = service.refresh_handle();
+    let mut host = runtime();
+    host.register_service("gamepad", service);
+    assert_eq!(subscribe(&mut host)["focused"], false);
+    owner.store(true, Ordering::SeqCst);
+    poll.refresh();
+    owner.store(false, Ordering::SeqCst);
+    poll.refresh();
+    assert!(host.drain_deliveries().is_empty());
+    owner.store(true, Ordering::SeqCst);
+    poll.refresh();
+    assert!(
+        host.handle_message("one", &json!({"type":"gamepad.unsubscribe"}))
+            .is_empty()
+    );
+    assert!(host.drain_deliveries().is_empty());
+}

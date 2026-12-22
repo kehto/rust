@@ -169,6 +169,7 @@ struct Recipient {
     endpoint: ServiceEndpoint,
     signal: ApprovalSignal,
     previous: Value,
+    pending: Option<Value>,
 }
 
 #[derive(Default)]
@@ -200,7 +201,8 @@ impl GamepadRefresh {
         readers.available && !readers.recipients.is_empty()
     }
 
-    /// Read once and push only changed views through the original registrations.
+    /// Read once and stage each changed view for the next runtime drain.
+    /// A more recent snapshot supersedes an undelivered one.
     pub fn refresh(&self) {
         let revision = {
             let mut readers = self.readers();
@@ -220,14 +222,10 @@ impl GamepadRefresh {
             return;
         }
         readers.available = sample.slots.is_ok();
-        readers.recipients.retain(|window, reader| {
+        for (window, reader) in &mut readers.recipients {
             let view = sample.snapshot(window);
-            if view == reader.previous {
-                return true;
-            }
-            reader.previous = view.clone();
-            !reader.signal.aborted() && reader.endpoint.push(view)
-        });
+            reader.pending = (view != reader.previous).then_some(view);
+        }
     }
 }
 
@@ -307,6 +305,7 @@ impl GamepadService {
                 endpoint,
                 signal,
                 previous: previous.clone(),
+                pending: None,
             },
         );
         Ok(previous)
@@ -321,6 +320,27 @@ impl ServiceHandler for GamepadService {
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
         self.runtime = Some(context);
         self.detached = false;
+    }
+
+    fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
+        // Keep only the latest snapshot until the host drains its queue. A
+        // focus change or unsubscribe can invalidate an earlier native sample.
+        let mut updates = Vec::new();
+        {
+            let mut readers = self.control.readers();
+            for (window, reader) in &mut readers.recipients {
+                if let Some(view) = reader.pending.take()
+                    && !reader.signal.aborted()
+                    && reader.endpoint.is_current()
+                {
+                    reader.previous = view.clone();
+                    updates.push((window.clone(), view));
+                }
+            }
+        }
+        for (window, view) in updates {
+            send(&window, view);
+        }
     }
 
     fn on_unregistered(&mut self) {
