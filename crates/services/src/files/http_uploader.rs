@@ -94,6 +94,13 @@ pub type SignEvent = dyn Fn(&Value) -> Result<Value, String> + Send + Sync;
 pub type HttpUploadTransport =
     dyn Fn(HttpUploadRequest) -> Result<HttpUploadResponse, String> + Send + Sync;
 
+/// One approved HTTP upload, ready to run on a host worker.
+pub type HttpUploadTask = Box<dyn FnOnce() + Send>;
+
+/// Submit work to the host's executor. Either run the task exactly once or
+/// reject it. A rejected task must be dropped without execution.
+pub type HttpUploadExecutor = dyn Fn(HttpUploadTask) -> Result<(), String> + Send + Sync;
+
 /// A signer and a transport are required. No webview or network runtime is assumed.
 pub struct HttpUploaderOptions {
     /// Shell-configured endpoints.
@@ -106,6 +113,10 @@ pub struct HttpUploaderOptions {
     pub sign_event: Arc<SignEvent>,
     /// The HTTP client must disable redirects.
     pub fetch: Arc<HttpUploadTransport>,
+    /// Optional worker dispatch for signing and transport. When configured,
+    /// the first result is uploading. Poll the runtime for progress and the
+    /// terminal status. Use a thread-safe signer and transport.
+    pub executor: Option<Arc<HttpUploadExecutor>>,
     /// Unix seconds for authorization timestamps.
     pub now: Arc<dyn Fn() -> u64 + Send + Sync>,
     /// NIP-96 payload representation.
@@ -125,9 +136,24 @@ impl HttpUploaderOptions {
             signing_pubkey: None,
             sign_event: Arc::new(sign_event),
             fetch: Arc::new(fetch),
+            executor: None,
             now: Arc::new(|| UNIX_EPOCH.elapsed().unwrap_or_default().as_secs()),
             nip96_payload: Nip96PayloadEncoding::default(),
         }
+    }
+}
+
+struct ActiveUpload {
+    pending: Arc<Mutex<BTreeMap<String, ApprovalSignal>>>,
+    id: String,
+}
+
+impl Drop for ActiveUpload {
+    fn drop(&mut self) {
+        self.pending
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.id);
     }
 }
 
@@ -223,14 +249,14 @@ impl HttpUploader {
             rail: selected.clone(),
             destination: endpoint.clone(),
             signing_pubkey: self.options.signing_pubkey.clone(),
-            execute: Box::new(move |request, ctx| Ok(host.run(&selected, &endpoint, request, ctx))),
+            execute: Box::new(move |request, ctx| Ok(host.start(selected, endpoint, request, ctx))),
         })
     }
 
-    fn run(
+    fn start(
         &self,
-        rail: &str,
-        endpoint: &str,
+        rail: String,
+        endpoint: String,
         request: &UploadRequest,
         ctx: &UploaderContext,
     ) -> UploadResult {
@@ -240,17 +266,48 @@ impl HttpUploader {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if pending.contains_key(&ctx.upload_id) {
-                return failure(ctx, rail, "upload id unavailable".into());
+                return failure(ctx, &rail, "upload id unavailable".into());
             }
             pending.insert(ctx.upload_id.clone(), ctx.signal.clone());
         }
+        // Register before scheduling, so cancellation covers queued tasks too.
+        let lease = ActiveUpload {
+            pending: self.pending.clone(),
+            id: ctx.upload_id.clone(),
+        };
+        let Some(dispatch) = self.options.executor.as_ref() else {
+            return self.run(&rail, &endpoint, request, ctx);
+        };
+        let mut initial = UploadResult::new(&rail, UploadState::Uploading);
+        initial.upload_id.clone_from(&ctx.upload_id);
+        let host = self.clone();
+        let file = request.clone();
+        let context = ctx.clone();
+        let task = Box::new(move || {
+            let _lease = lease;
+            if !context.signal.aborted() {
+                let mut status = UploadStatus::new(host.run(&rail, &endpoint, &file, &context));
+                status.updated_at = (host.options.now)().saturating_mul(1000);
+                context.on_status(status);
+            }
+        });
+        if dispatch(task).is_err() {
+            ctx.signal.cancel();
+            return failure(ctx, &initial.rail, "upload dispatch unavailable".into());
+        }
+        initial
+    }
+
+    fn run(
+        &self,
+        rail: &str,
+        endpoint: &str,
+        request: &UploadRequest,
+        ctx: &UploaderContext,
+    ) -> UploadResult {
         let digest = Sha256::digest(&request.data);
         let hash = hex::encode(digest);
         let response = self.send(rail, endpoint, request, ctx, &digest, &hash);
-        self.pending
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&ctx.upload_id);
         let mut result = if ctx.signal.aborted() {
             let mut result = UploadResult::new(rail, UploadState::Cancelled);
             result.error = Some("user cancelled".into());

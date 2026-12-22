@@ -459,3 +459,72 @@ fn cancellation_prevents_signing_transfer_and_late_success() {
         UploadState::Cancelled
     );
 }
+
+#[test]
+fn host_worker_runs_after_dispatch_and_queued_cancellation_prevents_signing() {
+    let (schedule, tasks) = std::sync::mpsc::channel::<HttpUploadTask>();
+    let (signed, templates) = std::sync::mpsc::channel();
+    let mut options = config(|request| {
+        assert_eq!(request.url, BLOB);
+        assert_eq!(request.body, FILE);
+        Ok(HttpUploadResponse::new(request.url, 201, blossom()))
+    });
+    let signer = options.sign_event;
+    options.sign_event = Arc::new(move |event| {
+        signed.send(event.clone()).unwrap();
+        signer(event)
+    });
+    options.executor = Some(Arc::new(move |task| {
+        schedule.send(task).map_err(|_| "closed".into())
+    }));
+    let backend = create_http_uploader(options);
+    let mut service = create_upload_service(UploadServiceOptions::new(backend.clone()));
+    let mut replies = vec![];
+    let input = json!({"type":"upload.upload","id":"u","request":file("blossom")});
+    service.handle_message("w", &input, &mut |v| replies.push(v));
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0]["result"]["status"], "uploading");
+    assert!(templates.try_recv().is_err());
+    let task = tasks.try_recv().unwrap();
+    std::thread::spawn(task).join().unwrap();
+    assert_eq!(templates.try_recv().unwrap()["kind"], 24242);
+    service.drain_messages(&mut |window, v| {
+        assert_eq!(window, "w");
+        replies.push(v);
+    });
+    assert_eq!(replies[1]["status"]["status"], "uploading");
+    assert_eq!(replies[2]["status"]["status"], "complete");
+    assert_eq!(replies[2]["status"]["sha256"], HASH);
+    assert_eq!(
+        replies[2]["status"]["uploadId"],
+        replies[0]["result"]["uploadId"]
+    );
+    service.handle_message("other", &input, &mut |v| replies.push(v));
+    service.on_window_destroyed("other");
+    tasks.try_recv().unwrap()();
+    assert!(templates.try_recv().is_err());
+    service.drain_messages(&mut |_, _| panic!("cancelled operation leaked"));
+    let mut direct = backend;
+    let mut ctx = ctx();
+    direct.upload(&file("blossom"), &mut ctx).unwrap();
+    direct.cancel(&ctx.upload_id);
+    assert!(ctx.signal.aborted());
+    tasks.try_recv().unwrap()();
+    assert!(templates.try_recv().is_err());
+}
+
+#[test]
+fn failed_worker_submission_returns_a_terminal_and_releases_the_identifier() {
+    let mut options = config(|_| panic!("no HTTP on failed dispatch"));
+    options.executor = Some(Arc::new(|_| Err("private host detail".into())));
+    let mut uploader = create_http_uploader(options);
+    for _ in 0..2 {
+        let response = uploader.upload(&file("nip96"), &mut ctx()).unwrap();
+        assert_eq!(response.status, UploadState::Failed);
+        assert_eq!(
+            response.error.as_deref(),
+            Some("upload dispatch unavailable")
+        );
+        assert_eq!(response.upload_id, "upload-1");
+    }
+}
