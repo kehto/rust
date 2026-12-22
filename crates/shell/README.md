@@ -89,7 +89,7 @@ export function mount(container, srcdoc, callbacks) {
 | Immediately before insertion | Call `bridge.can_mount(id)` after any delay. If false, discard the document and call `close_frame(id)`. Use `check_mount` to retry a busy policy check before inserting anything. |
 | `onHello` | Return `bridge.accept_hello(id)`. The parent checks the exact source window and one transferred port before this callback. A rejected or repeated handoff closes the mount. |
 | `onMessage` | Pass the envelope to `bridge.handle_message(id, &message)`. For every returned `FrameDelivery`, call `send` on the mount for its **destination** `frame_id`. A reply can target a different applet. |
-| Service wake, policy change or teardown | Route `bridge.drain_deliveries()` the same way. Discard stale deliveries. Check `is_bound` before a delayed send. A busy policy check can leave the frame live while delivery waits. |
+| Service wake, policy change or teardown | Route `bridge.drain_deliveries()` the same way. Check `bridge.can_deliver(&delivery)` before a delayed send. Drop revoked deliveries. If the frame is live but the policy check is busy, keep unrevoked messages queued in order. |
 | `onClose` or mount failure | Call `bridge.close_frame(id)`, release the mount and drain peer notifications. Never reuse a prepared document. |
 | Rust revokes the frame | Set `ShellBridgeOptions::on_napplet_revoked` to destroy that exact mount. Closing twice is harmless. |
 

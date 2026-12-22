@@ -70,6 +70,7 @@ output('artifact.html', artifact);
 output('nested.html', nested);
 for (const [name, required, extra = [], html = artifact] of [
   ['theme', ['theme']], ['empty', []], ['resource', ['resource']], ['two', ['theme', 'config']],
+  ['peer', ['inc']],
   ['optional', [], ['resource']], ['nested', ['theme'], [], nested],
 ]) {
   const hash = createHash('sha256').update(html).digest('hex');

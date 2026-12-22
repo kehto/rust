@@ -1,5 +1,5 @@
 use crate::{OriginIdentity, ShellEnvironment};
-use kehto_runtime::{PermissionAdmission, SessionEntry, SessionToken};
+use kehto_runtime::{Delivery, DeliveryLease, PermissionAdmission, SessionEntry, SessionToken};
 use serde_json::Value;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -9,12 +9,33 @@ use std::collections::{BTreeMap, VecDeque};
 pub struct FrameId(uuid::Uuid);
 
 /// One message for one document. Never deliver by reusable window ID alone.
+/// Preserve this value until the last [`super::ShellBridge::can_deliver`]
+/// check at the native transport.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FrameDelivery {
     /// Handle captured before the request was dispatched.
     pub frame_id: FrameId,
     /// NIP-5D envelope to pass to the parent projection's `send` method.
     pub message: Value,
+    pub(super) token: SessionToken,
+    pub(super) lease: Option<DeliveryLease>,
+}
+
+impl FrameDelivery {
+    pub(super) fn from_runtime(frame_id: FrameId, reply: Delivery) -> Option<Self> {
+        (!reply.is_revoked()).then(|| Self {
+            frame_id,
+            lease: Some(reply.lease()),
+            token: reply.token,
+            message: reply.message,
+        })
+    }
+
+    /// True if the runtime withdrew the underlying grant or provider.
+    /// The frame registration still needs a separate live check.
+    pub fn is_revoked(&self) -> bool {
+        self.lease.as_ref().is_some_and(DeliveryLease::is_revoked)
+    }
 }
 
 pub(super) enum Phase {
@@ -32,6 +53,7 @@ pub(super) struct Frame {
     pub init_sent: bool,
     pub waiting: VecDeque<Value>,
     pub deferred: VecDeque<Value>,
+    pub outgoing: VecDeque<Delivery>,
 }
 
 impl Frame {

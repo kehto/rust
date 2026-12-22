@@ -309,6 +309,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             init_sent: false,
             waiting: Default::default(),
             deferred: Default::default(),
+            outgoing: Default::default(),
         });
         Ok(PreparedNapplet {
             frame_id,

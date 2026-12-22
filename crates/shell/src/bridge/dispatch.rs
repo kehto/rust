@@ -6,12 +6,13 @@ use crate::ShellRuntime;
 use kehto_runtime::{Delivery, is_nap_request, is_nap_response};
 use serde_json::{Value, json};
 
-/// Maximum requests that can wait behind a host decision for one document.
+/// Maximum requests and replies waiting for host or policy decisions per frame.
 pub const MAX_DEFERRED_MESSAGES: usize = 1024;
 
-enum WaitingFor {
-    Policy,
-    Host,
+enum Waiting<'a> {
+    Policy(&'a Value),
+    Host(&'a Value),
+    Reply(Delivery),
 }
 
 /// Outcome of releasing a document's queue in arrival order.
@@ -30,6 +31,8 @@ fn shell_ready(frame_id: FrameId, frame: &mut Frame) -> Vec<FrameDelivery> {
     frame.init_sent = true;
     vec![FrameDelivery {
         frame_id,
+        token: frame.token().expect("authenticated readiness").clone(),
+        lease: None,
         message: json!({
             "type": "shell.init",
             "capabilities": frame.environment.capabilities,
@@ -60,25 +63,25 @@ impl<R: ShellRuntime> ShellBridge<R> {
         }
         // The policy lock can be temporarily held by an unrelated host
         // prompt. Keep the port live without dispatching under stale grants.
-        self.enqueue(frame_id, message, WaitingFor::Policy);
+        self.enqueue(frame_id, Waiting::Policy(message));
         self.resume_waiting(frame_id)
     }
 
-    fn enqueue(&mut self, frame_id: FrameId, message: &Value, gate: WaitingFor) {
-        let frame = self
-            .registry
-            .frames
-            .get_mut(&frame_id)
-            .expect("bound frame");
-        if frame.waiting.len() + frame.deferred.len() >= MAX_DEFERRED_MESSAGES {
+    fn enqueue(&mut self, frame_id: FrameId, item: Waiting<'_>) {
+        let Some(frame) = self.registry.frames.get_mut(&frame_id) else {
+            return;
+        };
+        if frame.waiting.len() + frame.deferred.len() + frame.outgoing.len()
+            >= MAX_DEFERRED_MESSAGES
+        {
             self.revoke_napplet(frame_id, NappletRevocationReason::DeferredOverflow);
             return;
         }
-        let queue = match gate {
-            WaitingFor::Policy => &mut frame.waiting,
-            WaitingFor::Host => &mut frame.deferred,
-        };
-        queue.push_back(message.clone());
+        match item {
+            Waiting::Policy(message) => frame.waiting.push_back(message.clone()),
+            Waiting::Host(message) => frame.deferred.push_back(message.clone()),
+            Waiting::Reply(reply) => frame.outgoing.push_back(reply),
+        }
     }
 
     fn resume_waiting(&mut self, frame_id: FrameId) -> Vec<FrameDelivery> {
@@ -132,7 +135,7 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return Vec::new();
         }
         if decision == NappletMessageDecision::Defer || !frame.deferred.is_empty() {
-            self.enqueue(frame_id, message, WaitingFor::Host);
+            self.enqueue(frame_id, Waiting::Host(message));
             return Vec::new();
         }
         let replies = self
@@ -199,6 +202,17 @@ impl<R: ShellRuntime> ShellBridge<R> {
         let replies = self.runtime.drain_deliveries();
         let mut deliveries = self.route(replies);
         for id in self.registry.frame_ids().collect::<Vec<_>>() {
+            while self
+                .registry
+                .frames
+                .get(&id)
+                .is_some_and(|frame| !frame.outgoing.is_empty())
+                && self.check_binding(id)
+            {
+                let frame = self.registry.frames.get_mut(&id).expect("bound frame");
+                let reply = frame.outgoing.pop_front().expect("waiting reply");
+                deliveries.extend(FrameDelivery::from_runtime(id, reply));
+            }
             deliveries.extend(self.resume_waiting(id));
         }
         deliveries
@@ -218,17 +232,31 @@ impl<R: ShellRuntime> ShellBridge<R> {
         let frame_id = self.registry.get_frame_id(&reply.window_id)?;
         let frame = &self.registry.frames[&frame_id];
         let kind = reply.message.get("type")?.as_str()?;
-        if frame.token() != Some(&reply.token)
-            || !is_nap_response(kind)
-            || !frame.exposes(kind)
-            || !self.check_binding(frame_id)
-        {
+        if frame.token() != Some(&reply.token) || !is_nap_response(kind) || !frame.exposes(kind) {
             return None;
         }
-        Some(FrameDelivery {
-            frame_id,
-            message: reply.message,
-        })
+        // A service may have completed just as another window acquired the
+        // policy lock. Preserve order until the entire registration can be
+        // checked again. In particular INC may never skip a channel event.
+        if !frame.outgoing.is_empty() || !self.check_binding(frame_id) {
+            self.enqueue(frame_id, Waiting::Reply(reply));
+            return None;
+        }
+        FrameDelivery::from_runtime(frame_id, reply)
+    }
+
+    /// Recheck the target registration, active policy and authorization of a
+    /// delayed reply just before sending it to the private port. A later grant
+    /// cannot revive a revoked message. During transient contention, keep a
+    /// still-live, unrevoked reply queued in order for the next turn.
+    pub fn can_deliver(&self, delivery: &FrameDelivery) -> bool {
+        self.registry
+            .frames
+            .get(&delivery.frame_id)
+            .and_then(Frame::token)
+            == Some(&delivery.token)
+            && self.is_bound(delivery.frame_id)
+            && !delivery.is_revoked()
     }
 
     /// Insert a host event into the runtime's local relay buffer. Return only

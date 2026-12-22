@@ -6,9 +6,16 @@ use kehto_runtime::{
     Runtime, RuntimeAdapter, RuntimePermissions, ServiceDescriptor, ServiceHandler,
     ServiceRuntimeContext,
 };
-use kehto_shell::{ShellBridge, create_shell_bridge};
+use kehto_shell::{
+    CapabilityHooks, NappletMessageDecision, OriginIdentity, ShellBridge, ShellBridgeOptions,
+    create_shell_bridge,
+};
 use serde_json::{Value, json};
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::thread;
 use std::time::Duration;
 
@@ -45,7 +52,6 @@ fn while_prompting(
     };
     let mut adapter = PermissionAdapter::default();
     if block_policy {
-        use std::sync::atomic::{AtomicBool, Ordering};
         let held = AtomicBool::new(false);
         adapter.allowed = Some(Box::new(move |id, _, phase| {
             if id == "source"
@@ -148,4 +154,163 @@ fn a_user_prompt_releases_the_policy_lock_and_unrelated_traffic_keeps_flowing() 
         let result = host.handle_message(active, &json!({"type":"theme.get","id":"a"}));
         assert_eq!(result[0].message["id"], "a");
     });
+}
+
+#[test]
+fn contention_after_dispatch_keeps_a_channel_event_ahead_of_its_terminal_notice() {
+    // Race a real background policy check against the last availability
+    // probe before an INC handoff. No timing assumptions or sleeps.
+    let (begin, start) = channel();
+    let (holding, wait) = channel();
+    let (release, proceed) = channel();
+    let (registered, context) = channel();
+    let first = AtomicBool::new(true);
+    let permissions = RuntimePermissions::new(PermissionAdapter {
+        allowed: Some(Box::new(move |id, _, phase| {
+            if id == "source"
+                && phase == kehto_runtime::PermissionPhase::Operation
+                && first.swap(false, Ordering::AcqRel)
+            {
+                holding.send(()).unwrap();
+                proceed.recv_timeout(Duration::from_secs(8)).unwrap();
+            }
+            true
+        })),
+        prompt: Some(Box::new(|_| {
+            ApprovalAnswer::Allow(PermissionLifetime::Session)
+        })),
+        ..Default::default()
+    })
+    .unwrap();
+    let mut runtime = Runtime::new(RuntimeAdapter {
+        permissions: Some(permissions),
+        ..Default::default()
+    });
+    runtime.register_service("theme", Device(registered));
+    let context = context.try_recv().unwrap();
+    let work = thread::spawn(move || {
+        start.recv_timeout(Duration::from_secs(8)).unwrap();
+        context.authorize_operation(
+            "source",
+            "theme.get",
+            &[PermissionRequirement::interface("theme")],
+        )
+    });
+    let armed = Arc::new(AtomicBool::new(false));
+    let probe = armed.clone();
+    let mut host = ShellBridge::with_options(
+        runtime,
+        ShellBridgeOptions {
+            filter_napplet_message: Some(Box::new(move |_, message| {
+                if message["type"] == "inc.channel.emit" {
+                    armed.store(true, Ordering::Release);
+                }
+                NappletMessageDecision::Dispatch
+            })),
+            capabilities: CapabilityHooks {
+                is_available: Some(Box::new(move |_| {
+                    if probe.swap(false, Ordering::AcqRel) {
+                        begin.send(()).unwrap();
+                        wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                    }
+                    true
+                })),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let source = host
+        .prepare_napplet("source", &artifact("theme"), ["theme"])
+        .unwrap();
+    assert!(host.accept_hello(source.frame_id));
+    let doc = artifact("peer");
+    let a = host.prepare_napplet("a", &doc, ["inc"]).unwrap().frame_id;
+    let b = host.prepare_napplet("b", &doc, ["inc"]).unwrap().frame_id;
+    assert!(host.accept_hello(a));
+    assert!(host.accept_hello(b));
+    let target = host.runtime_mut().get_inc_endpoint_id("b").unwrap();
+    let open = host.handle_message(
+        a,
+        &json!({"type":"inc.channel.open","id":"hello","target":target}),
+    );
+    let channel = &open[0].message["channelId"];
+    let emit = json!({"type":"inc.channel.emit","channelId":channel,"payload":"first"});
+    assert!(host.handle_message(a, &emit).is_empty());
+    assert!(host.is_live(b));
+    assert!(!host.is_bound(b));
+    assert!(host.drain_deliveries().is_empty());
+    release.send(()).unwrap();
+    work.join().unwrap().unwrap();
+    let close = json!({"type":"inc.channel.close","channelId":channel});
+    let immediate = host.handle_message(a, &close);
+    assert_eq!(immediate.len(), 1);
+    assert_eq!(immediate[0].frame_id, a);
+    let replies = host.drain_deliveries();
+    assert_eq!(replies.len(), 2);
+    assert_eq!(replies[0].message["type"], "inc.channel.event");
+    assert_eq!(replies[0].message["payload"], "first");
+    assert_eq!(replies[1].message["type"], "inc.channel.closed");
+    assert!(
+        replies
+            .iter()
+            .all(|d| d.frame_id == b && host.can_deliver(d))
+    );
+    assert!(host.drain_deliveries().is_empty());
+}
+
+#[test]
+fn delayed_events_never_follow_a_regrant_or_retargeted_frame_handle() {
+    let mut host = create_shell_bridge(Runtime::default());
+    let doc = artifact("theme");
+    let first = host.prepare_napplet("a", &doc, ["theme"]).unwrap().frame_id;
+    let second = host.prepare_napplet("b", &doc, ["theme"]).unwrap().frame_id;
+    assert!(host.accept_hello(first));
+    assert!(host.accept_hello(second));
+    let mut response = host
+        .handle_message(first, &json!({"type":"theme.get","id":"test"}))
+        .remove(0);
+    assert!(host.can_deliver(&response));
+    response.frame_id = second;
+    assert!(!host.can_deliver(&response));
+    response.frame_id = first;
+    let identity = OriginIdentity::from(&doc).identity();
+    host.runtime_mut().revoke(&identity, "theme:read");
+    host.runtime_mut().grant(&identity, "theme:read");
+    assert!(host.is_bound(first));
+    assert!(response.is_revoked());
+    assert!(!host.can_deliver(&response));
+    let fresh = host.handle_message(first, &json!({"type":"theme.get","id":"new"}));
+    assert!(host.can_deliver(&fresh[0]));
+}
+
+#[test]
+fn provider_withdrawal_during_a_request_does_not_queue_for_a_dead_frame() {
+    let live = Arc::new(AtomicBool::new(true));
+    let probe = live.clone();
+    let mut host = ShellBridge::with_options(
+        Runtime::default(),
+        ShellBridgeOptions {
+            filter_napplet_message: Some(Box::new(move |_, _| {
+                live.store(false, Ordering::Release);
+                NappletMessageDecision::Dispatch
+            })),
+            capabilities: CapabilityHooks {
+                is_available: Some(Box::new(move |_| probe.load(Ordering::Acquire))),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let id = host
+        .prepare_napplet("a", &artifact("theme"), ["theme"])
+        .unwrap()
+        .frame_id;
+    assert!(host.accept_hello(id));
+    assert!(
+        host.handle_message(id, &json!({"type":"theme.get","id":"stale"}))
+            .is_empty()
+    );
+    assert!(!host.is_live(id));
+    assert!(host.drain_deliveries().is_empty());
 }

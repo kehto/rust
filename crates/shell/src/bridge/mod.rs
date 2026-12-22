@@ -204,10 +204,10 @@ impl<R: ShellRuntime> ShellBridge<R> {
     pub fn is_bound(&self, frame_id: FrameId) -> bool {
         self.runtime.is_available()
             && self.registry.frames.get(&frame_id).is_some_and(|frame| {
-                frame
-                    .token()
-                    .is_some_and(|token| self.runtime.is_current(token))
-                    && self.grants_available(frame)
+                self.grants_available(frame)
+                    && frame
+                        .token()
+                        .is_some_and(|token| self.runtime.is_current(token))
             })
     }
 
@@ -217,10 +217,10 @@ impl<R: ShellRuntime> ShellBridge<R> {
     pub fn is_live(&self, frame_id: FrameId) -> bool {
         self.runtime.is_available()
             && self.registry.frames.get(&frame_id).is_some_and(|frame| {
-                frame
-                    .token()
-                    .is_some_and(|token| self.runtime.is_live(token))
-                    && self.grants_available(frame)
+                self.grants_available(frame)
+                    && frame
+                        .token()
+                        .is_some_and(|token| self.runtime.is_live(token))
             })
     }
 
