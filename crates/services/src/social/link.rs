@@ -33,12 +33,15 @@ pub struct LinkOpenContext<'a> {
     pub signal: &'a ApprovalSignal,
 }
 
+/// Navigation callback with a parsed URL and authenticated source.
+pub type LinkOpener = dyn FnMut(LinkOpenContext<'_>) -> LinkOpenResult + Send;
+
 /// Controls user-visible navigation. Missing openers always deny.
 pub struct LinkServiceOptions {
     /// Lowercase protocols with trailing colons, e.g. `https:` or `nostr:`.
     pub allowed_protocols: Vec<String>,
     /// The host chooses how to prompt and open a URL without granting opener access.
-    pub open: Option<Box<dyn FnMut(LinkOpenContext<'_>) -> LinkOpenResult + Send>>,
+    pub open: Option<Box<LinkOpener>>,
     /// Reports use of the deprecated host-only approval path.
     pub warning: LegacyWarning,
 }

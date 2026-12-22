@@ -57,7 +57,7 @@ fn web_link_results_and_legacy_warning_lifetime() {
     let opened = json!({"type":"link.open.result","id":"link-1","status":"opened"});
     assert_eq!(
         request(&mut service, "win-link", open.clone()),
-        [opened.clone()]
+        std::slice::from_ref(&opened)
     );
     service.on_permission_revoked("win-link");
     assert!(request(&mut service, "win-link", open.clone()).is_empty());
