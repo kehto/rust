@@ -79,8 +79,8 @@ and inspect the generated diff.
 ## Publish from main
 
 The [Pages workflow](https://github.com/kehto/rust/blob/main/.github/workflows/pages.yml)
-builds on a push to `main` or a manual run from `main`. Set the Pages
-source to GitHub Actions as described in [release setup](../maintainers/releasing.md#publish-documentation).
+builds on a push to `main` or a manual run from `main`. Pages uses
+GitHub Actions as described in [release setup](../maintainers/releasing.md#publish-documentation).
 The build checks `site/index.html` before uploading `site/`. The deploy
 job uses the `github-pages` environment and reports the resulting URL.
 

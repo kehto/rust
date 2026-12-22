@@ -29,8 +29,10 @@ const results = computed(() => {
   })
   if (direct.length) return direct
   return scope.filter(row => {
-    const note = notes.value.get(row.entry + '/' + row.name)?.toLowerCase()
-    return note && words.every(word => note.includes(word))
+    const note = notes.value.get(row.entry + '/' + row.name)
+    if (!note) return false
+    const text = ['@kehto/' + row.entry, row.name, note].join(' ').toLowerCase()
+    return words.every(word => text.includes(word))
   })
 })
 watch([search, entry, kind], () => { limit.value = pageSize })

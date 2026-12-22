@@ -64,8 +64,8 @@ The workflow checks every public package version and runs CI on that commit.
 Crates.io [requires an API token for a new name](https://crates.io/docs/trusted-publishing).
 Use an account with a verified email address.
 
-1. Create a GitHub environment named `crates-io`. Restrict it to `main` and
-   configure release reviewers.
+1. Check the [`crates-io` environment](https://github.com/kehto/rust/settings/environments).
+   Only the `main` branch can deploy. Choose release reviewers if your team uses them.
 2. Create a short-lived crates.io token with permission to publish new crates.
    Save it as the environment secret `CRATES_IO_BOOTSTRAP_TOKEN`.
 3. Dispatch the same version with `bootstrap`. The job rebuilds the archives,
@@ -101,7 +101,7 @@ new version. Published versions cannot be overwritten.
 
 ## Publish documentation
 
-In **Settings → Pages**, [select GitHub Actions as the publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+The repository uses [GitHub Actions as the Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 The [Pages workflow](https://github.com/kehto/rust/actions/workflows/pages.yml)
 builds the manual and rustdoc into `site/` on pushes to `main` or a manual run
 from `main`. It deploys to the `github-pages` environment independently of

@@ -36,7 +36,7 @@ test('a narrow page distinguishes browser bindings, migration notes and missing 
   await expect(cards).toContainText('WEB_PROJECTION_JS.assertNappletFramePolicy')
   await search.fill('createNappKeyRegistry')
   await expect(cards).toContainText('kehto_runtime::create_session_registry')
-  await search.fill('next_fraction')
+  await search.fill('mocks next_fraction')
   await expect(cards).toContainText('SeededRng.next')
   await expect(cards).toContainText('SeededRng::next_fraction')
   await search.fill('DmService.handleMessage')
