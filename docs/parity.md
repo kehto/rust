@@ -51,7 +51,7 @@ cargo test --locked --workspace --all-features
 
 `check` verifies the web commit and checks for edits to package sources. It reads the public TypeScript declarations, runs the web scenarios and compares the results with the committed fixtures. It also runs the package capture scripts listed in `scripts/parity.mjs`. Some scenarios deliberately trigger legacy or invalid-message warnings. A successful comparison exits with status zero and leaves the fixtures unchanged.
 
-`check-maintainers.mjs` also rebuilds the prelude and signs fresh test documents in a temporary directory. It verifies those signatures and compares the resulting documents with the recorded ones.
+`check` also rebuilds the optional browser approval module and compares its source, styles and native integration changes with the packaged files. `check-maintainers.mjs` rebuilds the prelude and signs fresh test documents in a temporary directory. It verifies those signatures and compares the resulting documents with the recorded ones.
 
 ## Find a matching Rust API
 
@@ -64,7 +64,7 @@ Open `target/parity-report.md` or download it from the `quality-and-parity` arti
 
 Each fraction shows how many web declarations have a candidate in rustdoc. The detail tables display the Rust path and signature beside each web declaration. For example, look up `createState` under `@kehto/acl` to see the explicit `DefaultPolicy` parameter in `kehto_acl::create_state`. A separate column counts operations available only through the browser module bundled with `kehto-shell`.
 
-Review unmatched rows before migrating. A TypeScript callback may be a Rust field, and a trait implementation can supply a method absent from a type's inherent methods. These mappings cover common cases.
+The report groups unmatched functions under **Functions without a direct match**. Check this table for alternate entry points and features absent from Rust. For unmatched members, a TypeScript callback may be a Rust field, and a trait implementation can supply a method absent from a type's inherent methods.
 
 | Web | Rust |
 | --- | --- |
@@ -72,7 +72,9 @@ Review unmatched rows before migrating. A TypeScript callback may be a Rust fiel
 | `isRelayPlanningServiceHandler` | The `ServiceHandler` methods `plan_relay_operation_async` and `plan_relay_operation` return `None` when the service offers no such planner. |
 | `MockDmService.receive` | Domain-specific mock controls share the `MockService` receiver. Call `receive_dm` on a direct-message mock. |
 | `isMockWorkerData` | Pass raw JSON bytes to `kehto_mocks::is_mock_worker_data`. The decoded `MockWorkerData` type already rules out functions and cycles. |
+| `createBrowserApprovalUi` | The optional `WEB_APPROVAL_JS` module exports the browser controls. Use `connectBrowserApprovalUi` in a trusted parent document to connect an asynchronous host. |
 | `dedicatedWorkerScope` | Start a worker with `kehto_shell::start_runtime_worker` or `kehto_shell::start_service_worker`. These use channels on native threads. |
+| `isDirectCli` | Node checks the entry script's filename. Rust separates the executable from the library so importing it never runs the command. |
 | `runKehtoCli` | Use `kehto_cli::run_kehto_cli` or run the `kehto` executable. The conformance argument parser belongs to `kehto-conformance`. |
 
 ## Differences to account for
@@ -85,7 +87,7 @@ The [protocol revisions](./reference/protocols.md) govern wire behavior. Some te
 - **Mock identifiers.** The Rust COMMON mock rejects fields too long for a one-byte NIP-19 length. The web mock can truncate that length.
 - **Navigation history.** NAP-NAVIGATION at `9a4b179` makes payload presence significant and requires a finite timeout. The web mock treats an absent payload like `{}` and requires a manual timeout. The Rust mock distinguishes the two and expires pending revisits after 30 seconds on the mock clock. Set `revisitTimeoutMs` to change the delay or call `timeout_revisit` to end the wait early.
 - **Host responsibilities.** Frame and referrer checks that require a DOM run in `WEB_PROJECTION_JS`. Rust keeps the realm protections enabled. CI exercises Chromium, Firefox and WebKit and measures JavaScript coverage with V8 in Chromium. Each host still needs to test its own webview, native message boundary and providers.
-- **Protocol scope.** The web conformance catalog includes an LLM extension without a tracked NAP in the pinned contract set. Rust compares host-side model provider helpers separately and excludes the extension from the protocol checks. Paja remains in the web project.
+- **Protocol scope.** The tracked NAP revisions have no CLASS, CONNECT or LLM contracts. Rust omits their wire mocks, the CONNECT grant helpers and the LLM service and validators. A host can use the in-memory loopback transport or model provider helpers independently. The suite compares provider behavior separately from protocol conformance. Paja remains in the web project.
 
 Rust line coverage measures which source lines the tests exercise. It cannot establish that every provider, platform or input behaves identically.
 

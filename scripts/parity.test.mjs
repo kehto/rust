@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { audit } from '../tests/parity/web/audit.mjs'
+import { differences } from '../tests/parity/web/differences.mjs'
 import { verifySource } from './parity.mjs'
 
 const read = name => JSON.parse(readFileSync(
@@ -64,8 +65,27 @@ test('the audit identifies paths and signatures in real Rust documentation', t =
   const { acl, wm } = api.entries
   const { path } = audit(target, { ...api, entries: { acl, wm } })
   const report = readFileSync(path, 'utf8')
+  assert.match(report, /Functions without a direct match[\s\S]*serialize.*Needs review/)
   assert.match(report, /createState\(.*kehto_acl::create_state.*pub fn create_state\(/)
   assert.match(report, /\bserialize\(.*Unmatched/)
   assert.match(report, /WmService\.window\.move\(.*kehto_wm::Windows::move_to.*pub fn move_to\(/)
   assert.match(report, /WmHostHooks\.selectLayout\(.*kehto_wm::WmHostHooks::select_layout/)
+})
+
+test('only unresolved functions get a migration note and each appears once', () => {
+  const { entries } = read('api')
+  const missing = new Map([
+    ['cli', ['isDirectCli']],
+    ['runtime', ['createNappKeyRegistry']],
+    ['mocks', ['createMockConnectGate', 'normalizeConnectOrigin', 'createMockLlmService']],
+  ])
+  for (const [pkg, names] of missing) {
+    for (const name of names) assert.ok(entries[pkg].functions[name])
+  }
+  const notes = differences(missing)
+  assert.equal(notes.length, 4)
+  assert.deepEqual(notes.flatMap(row => row.names), [...missing.values()].flat())
+  assert.match(notes[1].disposition, /create_session_registry/)
+  assert.match(notes[2].disposition, /CONNECT/)
+  assert.match(notes[3].disposition, /LLM/)
 })

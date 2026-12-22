@@ -62,6 +62,7 @@ function packageCaptures(web) {
     ['services/tests/llm/web.mjs'],
     ['services/tests/relay_web.mjs', 'relay_web.json'],
     ['services/tests/social-web.mjs', 'social-web.json'],
+    ['shell/src/approval/sync-ui.mjs'],
     ['shell/src/projection/sync-prelude.mjs'],
     ['shell/tests/fixtures/generate.mjs'],
     ['shell/tests/placement-web.mjs', 'placement-vectors.json'],

@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as projection from '../../../crates/shell/src/projection/browser.js'
+import { differences } from './differences.mjs'
 
 const code = text => '`' + text.replaceAll('|', '\\|') + '`'
 
@@ -81,7 +82,7 @@ function compare(entry, web, rust) {
   function add(kind, name, signature, candidate) {
     const binding = entry === 'shell' && Object.hasOwn(projection, name)
       ? 'WEB_PROJECTION_JS.' + name : undefined
-    rows.push({ kind, declaration: name + signature, candidate, binding })
+    rows.push({ kind, name, declaration: name + signature, candidate, binding })
   }
   for (const [name, signature] of Object.entries(web.functions)) {
     add('Function', name, signature, rust.functions.get(snake(name)))
@@ -106,6 +107,8 @@ function compare(entry, web, rust) {
   })
   return {
     summary: '| ' + code('@kehto/' + entry) + ' | ' + counts.join(' | ') + ' |',
+    unmatched: rows.filter(row => row.kind === 'Function' && !row.candidate && !row.binding)
+      .map(row => row.name),
     detail: ['## ' + code('@kehto/' + entry), '',
       '| Kind | Web declaration | Rust or browser candidate | Rust signature |', '| --- | --- | --- | --- |',
       ...detail, ''],
@@ -119,13 +122,17 @@ export function audit(target, api) {
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ]
   const details = []
+  const unmatched = new Map()
   for (const [entry, symbols] of Object.entries(api.entries)) {
     const pkg = entry.split('/')[0]
     if (!crates.has(pkg)) crates.set(pkg, inspectRustdoc(target, pkg))
-    const { summary: row, detail } = compare(entry, symbols, crates.get(pkg))
-    summary.push(row)
-    details.push(...detail)
+    const result = compare(entry, symbols, crates.get(pkg))
+    summary.push(result.summary)
+    unmatched.set(entry, result.unmatched)
+    details.push(...result.detail)
   }
+  const gaps = differences(unmatched).map(({ entry, names, disposition }) =>
+    '| ' + code('@kehto/' + entry) + ' | ' + names.map(code).join(', ') + ' | ' + disposition + ' |')
   const path = join(target, 'parity-report.md')
   writeFileSync(path, [
     '# Public API comparison', '',
@@ -144,7 +151,9 @@ export function audit(target, api) {
     'A missing match may indicate a renamed operation, host responsibility or missing feature.',
     'The CLI ships as a library and the kehto executable. Browser assets and metadata lack typed entry points.', '',
     'Untyped entries include ' + api.assets.map(code).join(', ') + '.', '',
-    ...summary, '', ...details,
+    ...summary, '', '## Functions without a direct match', '',
+    '| Entry point | Web functions | Migration path or gap |', '| --- | --- | --- |',
+    ...gaps, '', ...details,
   ].join('\n'))
   return { path, summary: summary.join('\n') }
 }
