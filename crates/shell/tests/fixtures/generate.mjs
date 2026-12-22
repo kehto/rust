@@ -68,14 +68,16 @@ const artifact = '<!doctype html><html><head><title>Shell test</title></head><bo
 const nested = artifact.replace('Verified', '<iframe></iframe>');
 output('artifact.html', artifact);
 output('nested.html', nested);
-for (const [name, required, extra = [], html = artifact] of [
+for (const [name, required, extra = [], html = artifact, roles = []] of [
   ['theme', ['theme']], ['empty', []], ['resource', ['resource']], ['two', ['theme', 'config']],
   ['peer', ['inc']],
+  ['receiver', ['intent'], [], artifact, [['z', 'note'], ['i', 'napplet:note/open', 'event']]],
   ['optional', [], ['resource']], ['nested', ['theme'], [], nested],
 ]) {
   const hash = createHash('sha256').update(html).digest('hex');
   const tags = [['x', hash], ['d', name], ...required.map(d => ['R', d]), ['O', 'shell'], ['O', 'storage']];
   tags.push(...extra.map(d => ['O', d]));
+  tags.push(...roles);
   const template = { kind: 35129, created_at: 1700000000, content: 'Shell test', tags };
   const secret = new Uint8Array(32).fill(17);
   if (check) {

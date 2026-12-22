@@ -4,6 +4,7 @@ mod admission;
 mod consent;
 mod dispatch;
 mod hooks;
+mod intent;
 mod launch;
 mod proxy;
 mod registry;

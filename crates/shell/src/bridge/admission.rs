@@ -305,6 +305,13 @@ impl<R: ShellRuntime> ShellBridge<R> {
             identity,
             grants: request.available,
             environment: environment.clone(),
+            intent_contracts: request
+                .artifact
+                .manifest()
+                .archetypes
+                .iter()
+                .map(|contract| contract.convention.clone())
+                .collect(),
             phase: Phase::Prepared(admission),
             init_sent: false,
             waiting: Default::default(),

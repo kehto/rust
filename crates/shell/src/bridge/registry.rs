@@ -1,7 +1,7 @@
 use crate::{OriginIdentity, ShellEnvironment};
 use kehto_runtime::{Delivery, DeliveryLease, PermissionAdmission, SessionEntry, SessionToken};
 use serde_json::Value;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// Opaque identifier created once per prepared document. It cannot be
 /// deserialized from applet data. Retain it in the trusted parent adapter.
@@ -54,6 +54,7 @@ pub(super) struct Frame {
     pub identity: OriginIdentity,
     pub grants: Vec<String>,
     pub environment: ShellEnvironment,
+    pub intent_contracts: BTreeSet<String>,
     pub phase: Phase,
     pub init_sent: bool,
     pub waiting: VecDeque<PendingRequest>,

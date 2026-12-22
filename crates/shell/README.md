@@ -118,6 +118,14 @@ frame. Set `NappletCompatOptions::intent_over_inc` to false for strict
 buffering. See the [compatibility register](https://github.com/kehto/rust/blob/main/docs/compatibility.md)
 for the remaining migration paths.
 
+After the resolver accepts an invocation, retain the work until the verified
+target can receive it. Pass only the trusted handler and public delivery to
+`bridge.deliver_intent(target_id, &work.handler, &work.delivery)`. The bridge
+checks the selected catalog ID, exact signed convention, live port and
+`intent:read` grant. A `None` result leaves the work with the host. See the
+[intent handoff guide](https://github.com/kehto/rust/blob/main/docs/how-tos/intent-handoff.md)
+for the source and target lifetimes.
+
 ## Choose a policy
 
 - **Host grants.** `prepare_napplet` intersects the offered domains with live

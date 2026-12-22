@@ -361,6 +361,7 @@ mod storage;
 mod contention;
 
 mod consent;
+mod intent;
 
 #[test]
 fn parent_replacement_consumes_old_handles_without_destroying_the_runtime() {
