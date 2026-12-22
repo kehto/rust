@@ -14,13 +14,14 @@ workspace = true
 
 [features]
 default = ["kehto"]
-kehto = ["dep:nostr", "dep:kehto-runtime", "dep:kehto-shell", "dep:kehto-nip", "dep:kehto-mocks"]
+kehto = ["dep:nostr", "dep:kehto-runtime", "dep:kehto-shell", "dep:kehto-nip", "dep:kehto-mocks", "dep:kehto-rate-limit"]
 
 [dependencies]
 kehto-runtime = { workspace = true, optional = true }
 kehto-shell = { workspace = true, optional = true }
 kehto-nip = { workspace = true, optional = true }
 kehto-mocks = { workspace = true, optional = true }
+kehto-rate-limit = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 jiff = { version = "0.2", default-features = false, features = ["std"] }

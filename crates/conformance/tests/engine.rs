@@ -36,6 +36,25 @@ struct Session {
     active: bool,
 }
 
+#[test]
+fn hosts_without_a_legacy_gate_skip_the_firewall_scenario() {
+    let mut driver = Driver::default();
+    let report = run_conformance_with(
+        &mut driver,
+        RunOptions::default(),
+        &[firewall_denial_scenario()],
+        |_| {},
+    )
+    .unwrap();
+    assert_eq!(report.summary.skip, 2);
+    assert!(
+        report
+            .checks
+            .iter()
+            .all(|c| c.outcome.detail.contains("legacy Firewall"))
+    );
+}
+
 impl TargetSession for Session {
     fn advertised(&self) -> Advertisement {
         Advertisement {

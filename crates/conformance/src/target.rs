@@ -179,6 +179,13 @@ pub trait TargetSession {
     /// Release every endpoint left behind by a scenario.
     fn release_endpoints(&mut self);
 
+    /// Start a disposable instance with the legacy behavioral firewall.
+    /// The mutable borrow excludes using the outer runtime during this test.
+    /// Targets without a behavioral gate omit this method.
+    fn open_legacy_firewall(&mut self) -> Option<Box<dyn TargetSession + '_>> {
+        None
+    }
+
     /// Host-only instrumentation. `None` marks a control the target does not offer.
     fn control(&mut self, _name: &str, _payload: &Value) -> Option<Value> {
         None

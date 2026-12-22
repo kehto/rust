@@ -10,6 +10,14 @@ use serde_json::{Value, json};
 
 impl KehtoSession {
     pub(super) fn manage(&mut self, name: &str, payload: &Value) -> Option<Value> {
+        if name == "backend.calls" {
+            let domain = payload.as_str()?;
+            return Some(json!(
+                self.mocks
+                    .get(domain)
+                    .map_or(0, |service| service.mock.calls())
+            ));
+        }
         let registry = self.bridge.origin_registry();
         let frame = registry.get_frame_id(payload["endpoint"].as_str()?)?;
         let origin = registry.get_identity(frame)?;
@@ -21,7 +29,16 @@ impl KehtoSession {
                     kehto_runtime::resolve_capabilities_nap(payload["type"].as_str()?).sender_cap
                 ));
             }
-            "firewall.block" => return Some(json!(self.policy.block(endpoint, origin))),
+            "firewall.block" => {
+                let endpoint = endpoint.to_owned();
+                let adapter = self.bridge.runtime_mut().legacy_firewall()?;
+                adapter.set_policy(&endpoint, kehto_rate_limit::legacy::NappletPolicy::Deny);
+                adapter.persist();
+                return Some(json!(true));
+            }
+            "firewall.rejections" if self.scope.is_none() => {
+                return Some(json!(self.policy.firewall_rejections(endpoint)));
+            }
             "policy.snapshot" => {
                 let sent = self
                     .mocks

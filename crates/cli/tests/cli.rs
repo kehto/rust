@@ -54,7 +54,13 @@ fn native_run_works_without_a_browser_or_node() {
         .output()
         .unwrap();
     assert!(output.status.success());
-    assert!(output.stderr.is_empty());
+    let warnings = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(warnings.lines().count(), 2, "{warnings}");
+    for warning in warnings.lines() {
+        assert!(warning.contains("FW-RUNTIME-LEGACY-GATE-001"));
+        assert!(warning.contains("RuntimeAdapter.permissions"));
+        assert!(warning.contains("once per runtime"));
+    }
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["schema"], 1);
     assert_eq!(report["profile"], "minimal");

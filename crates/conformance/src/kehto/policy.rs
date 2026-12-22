@@ -1,18 +1,55 @@
 //! Instrument denial paths without granting an applet access to host controls.
 
-use std::sync::{Arc, Mutex};
-
-use kehto_runtime::{
-    AclObserver, ApprovalFailure, PermissionAdapter, PermissionRequirement, PermissionRuleAction,
-    RuntimePermissions,
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
 };
-use kehto_shell::{MessageFilter, NappletMessageDecision, OriginIdentity};
+
+use kehto_rate_limit::{
+    RateLimitError,
+    legacy::{
+        Decision, EvaluateResult, FirewallStateContainer, NappletPolicy, Observation,
+        create_firewall_state,
+    },
+};
+use kehto_runtime::{AclObserver, LegacyFirewallAdapter, RuntimeAdapter};
 use serde_json::{Value, json};
+
+// The web denial fixture keys a rule to the authenticated window, not an
+// applet's claimed identity. Two probes can share the same signed manifest.
+struct EndpointFirewall(FirewallStateContainer);
+
+impl LegacyFirewallAdapter for EndpointFirewall {
+    fn evaluate(&mut self, request: &Observation) -> Result<EvaluateResult, RateLimitError> {
+        let mut scoped = request.clone();
+        scoped.napplet = request
+            .init_key
+            .clone()
+            .expect("runtime supplies a bound window");
+        self.0.evaluate(&scoped)
+    }
+
+    fn reset_init_budget(&mut self, window: &str) {
+        self.0.reset_init_budget(window);
+        self.0.set_policy(window, NappletPolicy::Allow);
+    }
+
+    fn set_policy(&mut self, window: &str, policy: NappletPolicy) {
+        self.0.set_policy(window, policy);
+    }
+
+    fn persist(&mut self) {
+        self.0.persist();
+    }
+
+    fn load(&mut self) {
+        self.0.load();
+    }
+}
 
 #[derive(Default)]
 struct State {
-    blocked: Option<(String, RuntimePermissions)>,
-    firewall_rejections: usize,
+    firewall_rejections: BTreeMap<String, usize>,
     acl_rejections: usize,
     acl_allows: usize,
 }
@@ -33,96 +70,40 @@ impl PolicyProbe {
         })
     }
 
-    pub(super) fn block(&self, window: &str, identity: &OriginIdentity) -> bool {
-        let mut firewall = RuntimePermissions::new(PermissionAdapter {
-            default_decision: Some(Box::new(|_, _| PermissionRuleAction::Deny)),
-            ..PermissionAdapter::default()
-        })
-        .expect("valid in-memory policy configuration");
-        if firewall
-            .register(window, identity.principal(), &identity.aggregate_hash)
-            .is_err()
-        {
-            return false;
-        }
-        self.0.lock().expect("private policy observer").blocked = Some((window.into(), firewall));
-        true
+    pub(super) fn install_legacy(&self, adapter: &mut RuntimeAdapter) {
+        let state = self.0.clone();
+        adapter.legacy_firewall = Some(Box::new(EndpointFirewall(create_firewall_state(None))));
+        adapter.on_firewall_event = Some(Box::new(move |event| {
+            if event.verdict.decision == Decision::Reject {
+                let mut observed = state.lock().expect("private policy observer");
+                *observed
+                    .firewall_rejections
+                    .entry(event.window_id.into())
+                    .or_default() += 1;
+            }
+        }));
     }
 
-    pub(super) fn release(&self) {
-        self.0.lock().expect("private policy observer").blocked = None;
-    }
-
-    pub(super) fn rejections(&self) -> usize {
+    pub(super) fn firewall_rejections(&self, endpoint: &str) -> usize {
         self.0
             .lock()
             .expect("private policy observer")
-            .acl_rejections
+            .firewall_rejections
+            .get(endpoint)
+            .copied()
+            .unwrap_or_default()
     }
 
-    pub(super) fn snapshot(&self, calls: usize) -> Value {
+    pub(super) fn rejections(&self) -> usize {
+        let state = self.0.lock().expect("private policy observer");
+        state.acl_rejections + state.firewall_rejections.values().sum::<usize>()
+    }
+
+    pub(super) fn snapshot(&self, sent: usize) -> Value {
         let state = self.0.lock().expect("private policy observer");
         json!({
             "aclRejected":state.acl_rejections, "aclAllowed":state.acl_allows,
-            "firewallRejected":state.firewall_rejections, "backendSent":calls,
+            "firewallRejected":state.firewall_rejections.values().sum::<usize>(), "backendSent":sent,
         })
-    }
-
-    pub(super) fn filter(&self) -> MessageFilter {
-        let state = self.0.clone();
-        Box::new(move |window, request| {
-            let mut policy = state.lock().expect("private policy observer");
-            let Some((target, firewall)) = &mut policy.blocked else {
-                return NappletMessageDecision::Dispatch;
-            };
-            if window != target {
-                return NappletMessageDecision::Dispatch;
-            }
-            let kind = request["type"].as_str().expect("typed shell message");
-            let (domain, _) = kind.split_once('.').expect("validated shell operation");
-            let needed = PermissionRequirement::interface(domain);
-            if matches!(
-                firewall.authorize(window, kind, &[needed]),
-                Err(ApprovalFailure::Denied)
-            ) {
-                policy.firewall_rejections += 1;
-            }
-            // Only a named probe frame is put in this mode. Any undecidable
-            // operation on it also fails closed, without counting as a denial.
-            NappletMessageDecision::Drop
-        })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{ProbeManifest, verified_probe};
-
-    #[test]
-    fn only_a_policy_denial_for_the_bound_principal_counts() {
-        let policy = PolicyProbe::default();
-        let mut identity = OriginIdentity::from(&verified_probe(ProbeManifest::Named));
-        let mut filter = policy.filter();
-        let request = json!({"type":"storage.get","id":"read","key":"a"});
-        assert!(policy.block("first", &identity));
-        assert_eq!(filter("second", &request), NappletMessageDecision::Dispatch);
-        assert_eq!(filter("first", &request), NappletMessageDecision::Drop);
-        assert_eq!(policy.snapshot(0)["firewallRejected"], 1);
-        policy
-            .0
-            .lock()
-            .unwrap()
-            .blocked
-            .as_mut()
-            .unwrap()
-            .1
-            .retire("first");
-        assert_eq!(filter("first", &request), NappletMessageDecision::Drop);
-        assert_eq!(policy.snapshot(0)["firewallRejected"], 1);
-        policy.release();
-        assert_eq!(filter("first", &request), NappletMessageDecision::Dispatch);
-        identity.aggregate_hash.clear();
-        assert!(!policy.block("first", &identity));
     }
 }

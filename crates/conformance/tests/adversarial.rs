@@ -60,6 +60,7 @@ impl TargetSession for PartialSession {
 
     fn control(&mut self, name: &str, payload: &Value) -> Option<Value> {
         match name {
+            "firewall.rejections" | "backend.calls" => Some(json!(self.rejected)),
             "acl.capability" if payload["domain"] == "keys" => Some(Value::Null),
             "acl.capability" => Some(json!("state:read")),
             "acl.revoke" | "acl.grant" | "firewall.block" => Some(json!(true)),
@@ -108,6 +109,13 @@ impl TargetSession for PartialSession {
         Vec::new()
     }
     fn release_endpoints(&mut self) {}
+
+    fn open_legacy_firewall(&mut self) -> Option<Box<dyn TargetSession + '_>> {
+        Some(Box::new(PartialSession {
+            shell: self.shell,
+            rejected: 0,
+        }))
+    }
 }
 
 #[test]

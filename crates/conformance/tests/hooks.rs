@@ -21,8 +21,13 @@ impl KehtoTamper for Faults {
     }
 
     fn hooks(&self, options: &mut ShellBridgeOptions) {
-        // Only this test's filter should run, including on a fresh adapter.
-        options.filter_napplet_message = None;
+        options.filter_napplet_message = Some(Box::new(|_, request| {
+            if request["id"] == "host-denied" {
+                NappletMessageDecision::Drop
+            } else {
+                NappletMessageDecision::Dispatch
+            }
+        }));
         let events = self.0.clone();
         options.on_napplet_revoked = Some(Box::new(move |event| {
             events.lock().unwrap().push(event.window_id);
@@ -79,7 +84,7 @@ fn custom_controls_rewrite_prepared_documents_and_observe_revocations_in_order()
         assert_eq!(frame.artifact, render_probe_artifact());
         assert!(frame.srcdoc.ends_with(&format!("<!-- {endpoint} -->")));
     }
-    for id in ["drop", "hold", "after"] {
+    for id in ["drop", "host-denied", "hold", "after"] {
         assert!(session.send("first", &request(id), &options).is_empty());
     }
     let deliveries = session
@@ -114,6 +119,68 @@ fn custom_controls_rewrite_prepared_documents_and_observe_revocations_in_order()
         session
             .send("late", &request("expired"), &options)
             .is_empty()
+    );
+}
+
+#[test]
+fn firewall_block_is_local_to_one_endpoint_and_fresh_runtime() {
+    let mut target = create_kehto_target();
+    let mut parent = target
+        .boot(TargetVariant {
+            profile: ConformanceProfile::Full,
+            ..VARIANT
+        })
+        .unwrap();
+    let blocked = json!({"endpoint":"blocked"});
+    let allowed = json!({"endpoint":"allowed"});
+    let query = json!({"type":"theme.get","id":"color"});
+    let options = RunOptions::default();
+    let bind = |session: &mut dyn TargetSession, label| {
+        let spec = ProbeSpec::new(label, ["theme"]);
+        assert!(matches!(
+            session.load_probe(&spec),
+            Ok(ProbeEndpoint::Bound(_))
+        ));
+    };
+    bind(&mut *parent, "blocked");
+    assert_eq!(parent.control("firewall.block", &blocked), None);
+    let mut child = parent.open_legacy_firewall().unwrap();
+    assert!(child.open_legacy_firewall().is_none());
+    for label in ["allowed", "blocked"] {
+        bind(&mut *child, label);
+    }
+    assert_eq!(child.control("firewall.block", &blocked), Some(json!(true)));
+    let denied = child.send("blocked", &query, &options);
+    assert_eq!(denied.len(), 1);
+    assert_eq!(denied[0].envelope["type"], "theme.get.result");
+    assert_eq!(
+        child.control("firewall.rejections", &blocked),
+        Some(json!(1))
+    );
+    assert_eq!(
+        child.control("backend.calls", &json!("theme")),
+        Some(json!(0))
+    );
+    assert_eq!(child.send("allowed", &query, &options).len(), 1);
+    assert_eq!(
+        child.control("backend.calls", &json!("theme")),
+        Some(json!(1))
+    );
+    assert_eq!(
+        child.control("firewall.rejections", &allowed),
+        Some(json!(0))
+    );
+    child.dispose();
+    drop(child);
+    assert_eq!(parent.control("firewall.rejections", &blocked), None);
+    assert_eq!(
+        parent.control("backend.calls", &json!("theme")),
+        Some(json!(0))
+    );
+    assert_eq!(parent.send("blocked", &query, &options).len(), 1);
+    assert_eq!(
+        parent.control("backend.calls", &json!("theme")),
+        Some(json!(1))
     );
 }
 

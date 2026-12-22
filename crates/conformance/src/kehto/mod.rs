@@ -128,6 +128,8 @@ impl ConformanceTarget for KehtoTarget {
 }
 
 struct KehtoSession {
+    variant: TargetVariant,
+    scope: Option<KehtoTarget>,
     tamper: Tamper,
     browser: Option<Value>,
     boot_transcript: Vec<crate::TranscriptEntry>,
@@ -140,6 +142,10 @@ struct KehtoSession {
 
 impl KehtoSession {
     fn new(variant: TargetVariant, target: &KehtoTarget) -> Self {
+        Self::create(variant, target, false)
+    }
+
+    fn create(variant: TargetVariant, target: &KehtoTarget, legacy: bool) -> Self {
         let selected = SUPPORTED_DOMAINS.iter().copied().filter(|name| {
             variant.profile == ConformanceProfile::Full
                 && !matches!(*name, "shell" | "inc" | "storage")
@@ -157,13 +163,17 @@ impl KehtoSession {
             now: Box::new(|| 1_760_000_000),
             ..RelayOptions::default()
         });
-        let mut runtime = Runtime::new(RuntimeAdapter {
+        let mut adapter = RuntimeAdapter {
             relay,
             on_acl_check: Some(policy.acl_observer()),
             state_persistence: Box::new(mocks.state_persistence.clone()),
             identity: Some(Box::new(|_| (resolve_mock_user(None), json!({})))),
             ..RuntimeAdapter::default()
-        });
+        };
+        if legacy {
+            policy.install_legacy(&mut adapter);
+        }
+        let mut runtime = Runtime::new(adapter);
         mocks.register(&mut runtime);
         if let Some(configure) = target.configure {
             configure(&mut runtime, variant);
@@ -181,7 +191,6 @@ impl KehtoSession {
         let tamper = Tamper::new(target.mutation.clone(), target.custom.clone());
         let mut options = ShellBridgeOptions {
             capabilities: hooks,
-            filter_napplet_message: Some(policy.filter()),
             ..ShellBridgeOptions::default()
         };
         tamper.configure(&mut options);
@@ -193,6 +202,8 @@ impl KehtoSession {
             custom.attached(&mut bridge);
         }
         Self {
+            variant,
+            scope: (!legacy).then(|| target.clone()),
             tamper,
             browser: None,
             boot_transcript: Vec::new(),
@@ -330,12 +341,16 @@ impl TargetSession for KehtoSession {
 
     fn release_endpoints(&mut self) {
         self.tamper.release();
-        self.policy.release();
         let frames: Vec<_> = self.bridge.origin_registry().frame_ids().collect();
         for frame in frames {
             self.bridge.close_frame(frame);
         }
         self.drain();
+    }
+
+    fn open_legacy_firewall(&mut self) -> Option<Box<dyn TargetSession + '_>> {
+        let target = self.scope.as_ref()?;
+        Some(Box::new(Self::create(self.variant, target, true)))
     }
 
     fn control(&mut self, name: &str, payload: &Value) -> Option<Value> {

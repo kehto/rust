@@ -37,6 +37,10 @@ the pinned specifications and the evidence behind each result.
 
 Review skips and specification gaps separately. Neither counts as a pass.
 
+The legacy Firewall check starts a disposable runtime per variant. Expect
+`FW-RUNTIME-LEGACY-GATE-001` on stderr once per runtime that exercises this
+gate. Reports on stdout stay machine-readable.
+
 ## Include Chromium
 
 Native runs require only the executable. They mark browser observations as

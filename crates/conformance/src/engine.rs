@@ -113,6 +113,26 @@ impl CollectContext<'_> {
         self.session.revocations()
     }
 
+    /// Collect evidence from an isolated legacy-firewall session. The outer
+    /// session keeps its own endpoints, permission state and service data.
+    pub fn with_legacy_firewall<T>(
+        &mut self,
+        collect: impl FnOnce(&mut CollectContext<'_>) -> T,
+    ) -> Option<T> {
+        let mut scoped = self.session.open_legacy_firewall()?;
+        let advertised = scoped.advertised();
+        let result = collect(&mut CollectContext {
+            variant: self.variant,
+            advertised: &advertised,
+            options: self.options,
+            session: scoped.as_mut(),
+            transcript: self.transcript,
+            start: self.start,
+        });
+        scoped.dispose();
+        Some(result)
+    }
+
     /// Use a target's optional named control without exposing host handles to the applet.
     pub fn control(&mut self, name: &str, payload: &Value) -> Option<Value> {
         self.session.control(name, payload)

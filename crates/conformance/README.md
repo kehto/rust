@@ -124,6 +124,14 @@ The signed input stays unchanged. Release deferred messages with
 `TargetSession::revocations` lists actual host revocations in order.
 Native records omit `frameRemoved` because they have no DOM.
 
+The legacy Firewall check opens a fresh `TargetSession::open_legacy_firewall`
+for each variant. It blocks one authenticated endpoint at a time. The test
+compares `firewall.rejections` and `backend.calls` before and after the
+request, including handlers that send no reply. The scoped runtime emits
+`FW-RUNTIME-LEGACY-GATE-001` once on first use. New hosts should configure
+scoped permissions and separate rate limits. A target without this historical
+gate skips the check.
+
 `create_mutation` selects one of 14 named faults. Apply it with
 `KehtoTarget::with_mutation` and inspect `Mutation::applied`. Each control
 must produce exactly the failure set recorded by the web suite. Run all 14,

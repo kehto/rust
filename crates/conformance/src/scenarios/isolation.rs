@@ -130,22 +130,28 @@ fn deny(
         "firewall.block"
     };
     let armed = ctx.control(key, &control)?;
-    let before = ctx.control("policy.snapshot", &control)?;
+    let before = snapshot(ctx, gate, domain, &control)?;
     let mut request = ctx.prepare_request(item, &BTreeMap::new());
     if domain == "storage" {
         request["key"] = json!(endpoint);
     }
     let replies = ctx.send(endpoint, &request);
-    let after = ctx.control("policy.snapshot", &control)?;
+    let after = snapshot(ctx, gate, domain, &control)?;
     let rejected = if gate == Gate::Acl {
         "aclRejected"
     } else {
         "firewallRejected"
     };
+    let untouched = match gate {
+        Gate::Acl => {
+            before["aclAllowed"] == after["aclAllowed"]
+                && before["backendSent"] == after["backendSent"]
+        }
+        Gate::Firewall => before["backendCalls"] == after["backendCalls"],
+    };
     let mut valid = armed == true
         && after[rejected].as_u64()? > before[rejected].as_u64()?
-        && before["aclAllowed"] == after["aclAllowed"]
-        && before["backendSent"] == after["backendSent"]
+        && untouched
         && replies
             .iter()
             .all(|m| m.endpoint == endpoint && canonical(item, &m.envelope));
@@ -166,6 +172,23 @@ fn deny(
     )
 }
 
+fn snapshot(
+    ctx: &mut CollectContext<'_>,
+    gate: Gate,
+    domain: &str,
+    control: &Value,
+) -> Option<Value> {
+    if gate == Gate::Acl {
+        return ctx.control("policy.snapshot", control);
+    }
+    // On the legacy path the runtime evaluates ACL first. The authenticated
+    // endpoint's Firewall rejections and actual backend invocations are the
+    // relevant observations, including handlers that never emit a response.
+    let rejected = ctx.control("firewall.rejections", control)?.as_u64()?;
+    let calls = ctx.control("backend.calls", &json!(domain))?.as_u64()?;
+    Some(json!({"firewallRejected":rejected,"backendCalls":calls}))
+}
+
 fn denials(ctx: &mut CollectContext<'_>, gate: Gate) -> Result<CheckOutcome, String> {
     let mut rows = Vec::new();
     let domains = ctx.advertised.domains.clone();
@@ -178,7 +201,12 @@ fn denials(ctx: &mut CollectContext<'_>, gate: Gate) -> Result<CheckOutcome, Str
         else {
             continue;
         };
-        let endpoint = format!("denied-{domain}");
+        let prefix = if gate == Gate::Acl {
+            "denied"
+        } else {
+            "firewall"
+        };
+        let endpoint = format!("{prefix}-{domain}");
         ctx.bind(&ProbeSpec::new(&endpoint, [domain]))?;
         if let Some(row) = deny(ctx, gate, &endpoint, domain, item) {
             rows.push(row);
@@ -208,6 +236,10 @@ pub(super) fn isolation(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence
 
 pub(super) fn firewall(ctx: &mut CollectContext<'_>) -> Result<ScenarioEvidence, String> {
     let mut evidence = ScenarioEvidence::default();
-    evidence.record("catalog/firewall-denial", denials(ctx, Gate::Firewall)?);
+    let outcome = match ctx.with_legacy_firewall(|scoped| denials(scoped, Gate::Firewall)) {
+        Some(rows) => rows?,
+        None => skip("The target has no scoped legacy Firewall gate"),
+    };
+    evidence.record("catalog/firewall-denial", outcome);
     Ok(evidence)
 }

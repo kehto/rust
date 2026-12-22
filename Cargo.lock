@@ -724,6 +724,7 @@ dependencies = [
  "jiff",
  "kehto-mocks",
  "kehto-nip",
+ "kehto-rate-limit",
  "kehto-runtime",
  "kehto-shell",
  "nostr",
