@@ -4,13 +4,16 @@
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Command, Stdio},
+    time::Instant,
 };
 
 use kehto_shell::{PreparedNapplet, WEB_PROJECTION_JS};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{ProbeManifest, RunOptions, ShellMode, TargetSession};
+use crate::{
+    ProbeManifest, RunOptions, ShellMode, Tap, TargetSession, TranscriptEntry, WireDirection,
+};
 
 use super::{KehtoSession, verified_probe};
 
@@ -65,13 +68,24 @@ fn node_driver() -> Command {
 #[serde(tag = "op", rename_all = "camelCase")]
 enum Request {
     Hello,
-    Send { message: Value },
-    Complete { evidence: Value },
-    Error { message: String },
+    Send {
+        message: Value,
+        receivers: Option<usize>,
+    },
+    Complete {
+        evidence: Value,
+    },
+    Error {
+        message: String,
+    },
+}
+
+fn driver_error(error: std::io::Error) -> String {
+    error.to_string()
 }
 
 fn transmit(stream: &mut dyn Write, value: &Value) -> Result<(), String> {
-    writeln!(stream, "{value}").map_err(|error| error.to_string())
+    writeln!(stream, "{value}").map_err(driver_error)
 }
 
 impl KehtoSession {
@@ -103,13 +117,34 @@ impl KehtoSession {
         if result.is_err() {
             let _ = child.kill();
         }
-        let status = child.wait().map_err(|error| error.to_string())?;
+        let status = child.wait().map_err(driver_error)?;
         let evidence = result?;
         if !status.success() {
             return Err(format!("Browser harness exited with {status}"));
         }
         self.browser = Some(evidence);
         Ok(())
+    }
+
+    fn record_browser_traffic(
+        &mut self,
+        start: Instant,
+        direction: WireDirection,
+        envelope: &Value,
+        receivers: Option<usize>,
+    ) {
+        let outbound = direction == WireDirection::ToRuntime;
+        self.boot_transcript.push(TranscriptEntry {
+            seq: self.boot_transcript.len() + 1,
+            at: start.elapsed().as_secs_f64() * 1000.0,
+            variant: String::new(),
+            endpoint: "browser".into(),
+            direction,
+            tap: if outbound { Tap::Frame } else { Tap::Host },
+            envelope: envelope.clone(),
+            withheld: (!outbound && envelope["type"] == "shell.init").then_some(true),
+            receivers,
+        });
     }
 
     fn exchange(
@@ -119,6 +154,7 @@ impl KehtoSession {
         output: &mut dyn BufRead,
         mut input: impl Write,
     ) -> Result<Value, String> {
+        let start = Instant::now();
         let projection = self.tamper.project(&mut document.srcdoc, WEB_PROJECTION_JS);
         let hello = json!({
             "srcdoc": document.srcdoc,
@@ -128,7 +164,7 @@ impl KehtoSession {
         });
         transmit(&mut input, &hello)?;
         for line in output.lines() {
-            let line = line.map_err(|error| error.to_string())?;
+            let line = line.map_err(driver_error)?;
             let request = serde_json::from_str(&line)
                 .map_err(|error| format!("Invalid browser response: {error}"))?;
             match request {
@@ -136,13 +172,22 @@ impl KehtoSession {
                     &mut input,
                     &json!(self.bridge.accept_hello(document.frame_id)),
                 )?,
-                Request::Send { message } => {
+                Request::Send { message, receivers } => {
+                    self.record_browser_traffic(
+                        start,
+                        WireDirection::ToRuntime,
+                        &message,
+                        receivers,
+                    );
                     let delivered = self.bridge.handle_message(document.frame_id, &message);
                     let replies: Vec<_> = delivered
                         .iter()
                         .filter(|reply| reply.frame_id == document.frame_id)
                         .map(|reply| &reply.message)
                         .collect();
+                    for message in &replies {
+                        self.record_browser_traffic(start, WireDirection::ToNapplet, message, None);
+                    }
                     transmit(&mut input, &json!(replies))?;
                 }
                 Request::Complete { evidence } if self.bridge.is_bound(document.frame_id) => {

@@ -93,3 +93,36 @@ impl PolicyProbe {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{ProbeManifest, verified_probe};
+
+    #[test]
+    fn only_a_policy_denial_for_the_bound_principal_counts() {
+        let policy = PolicyProbe::default();
+        let mut identity = OriginIdentity::from(&verified_probe(ProbeManifest::Named));
+        let mut filter = policy.filter();
+        let request = json!({"type":"storage.get","id":"read","key":"a"});
+        assert!(policy.block("first", &identity));
+        assert_eq!(filter("second", &request), NappletMessageDecision::Dispatch);
+        assert_eq!(filter("first", &request), NappletMessageDecision::Drop);
+        assert_eq!(policy.snapshot(0)["firewallRejected"], 1);
+        policy
+            .0
+            .lock()
+            .unwrap()
+            .blocked
+            .as_mut()
+            .unwrap()
+            .1
+            .retire("first");
+        assert_eq!(filter("first", &request), NappletMessageDecision::Drop);
+        assert_eq!(policy.snapshot(0)["firewallRejected"], 1);
+        policy.release();
+        assert_eq!(filter("first", &request), NappletMessageDecision::Dispatch);
+        identity.aggregate_hash.clear();
+        assert!(!policy.block("first", &identity));
+    }
+}

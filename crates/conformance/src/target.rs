@@ -127,6 +127,12 @@ pub trait TargetSession {
     /// Current profile capabilities, before any probe-specific narrowing.
     fn advertised(&self) -> Advertisement;
 
+    /// Traffic observed during boot, before the first scenario. Timestamps
+    /// start at boot. The engine assigns global sequence and variant ids.
+    fn take_boot_transcript(&mut self) -> Vec<crate::TranscriptEntry> {
+        Vec::new()
+    }
+
     /// Verify the signed probe and bind the actual host's transport.
     fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String>;
 

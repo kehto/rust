@@ -117,6 +117,7 @@ impl ConformanceTarget for KehtoTarget {
 struct KehtoSession {
     tamper: Tamper,
     browser: Option<Value>,
+    boot_transcript: Vec<crate::TranscriptEntry>,
     bridge: ShellBridge,
     mocks: MockNapEnvironment,
     advertised: Advertisement,
@@ -173,6 +174,7 @@ impl KehtoSession {
         Self {
             tamper,
             browser: None,
+            boot_transcript: Vec::new(),
             bridge: ShellBridge::with_options(
                 runtime,
                 ShellBridgeOptions {
@@ -201,6 +203,30 @@ impl KehtoSession {
             .collect()
     }
 
+    fn bind_document(
+        &mut self,
+        spec: &ProbeSpec,
+        artifact: &VerifiedArtifact,
+        document: kehto_shell::PreparedNapplet,
+    ) -> ProbeEndpoint {
+        if !self.bridge.accept_hello(document.frame_id) {
+            return ProbeEndpoint::Rejected("port binding was refused".into());
+        }
+        self.tamper
+            .bound(&spec.label, &document.environment.capabilities.domains);
+        let endpoint_id = self.bridge.runtime_mut().get_inc_endpoint_id(&spec.label);
+        ProbeEndpoint::Bound(FrameEvidence {
+            artifact: artifact.index_html().into(),
+            verified_hash: artifact.artifact_hash().into(),
+            srcdoc: document.srcdoc,
+            endpoint_id,
+            environment: Advertisement {
+                domains: document.environment.capabilities.domains,
+                services: document.environment.services,
+            },
+        })
+    }
+
     fn advance(&self, domain: &str, milliseconds: u64) {
         if let Some(service) = self.mocks.get(domain) {
             service.mock.advance_by(milliseconds);
@@ -218,6 +244,10 @@ impl TargetSession for KehtoSession {
         self.tamper.advertised(self.advertised.clone())
     }
 
+    fn take_boot_transcript(&mut self) -> Vec<crate::TranscriptEntry> {
+        std::mem::take(&mut self.boot_transcript)
+    }
+
     fn load_probe(&mut self, spec: &ProbeSpec) -> Result<ProbeEndpoint, String> {
         if self.tamper.replacing(&spec.label) {
             self.bridge.destroy_window(&spec.label);
@@ -230,22 +260,7 @@ impl TargetSession for KehtoSession {
             Ok(document) => document,
             Err(error) => return Ok(ProbeEndpoint::Rejected(error.to_string())),
         };
-        if !self.bridge.accept_hello(document.frame_id) {
-            return Ok(ProbeEndpoint::Rejected("port binding was refused".into()));
-        }
-        self.tamper
-            .bound(&spec.label, &document.environment.capabilities.domains);
-        let endpoint_id = self.bridge.runtime_mut().get_inc_endpoint_id(&spec.label);
-        Ok(ProbeEndpoint::Bound(FrameEvidence {
-            artifact: artifact.index_html().into(),
-            verified_hash: artifact.artifact_hash().into(),
-            srcdoc: document.srcdoc,
-            endpoint_id,
-            environment: Advertisement {
-                domains: document.environment.capabilities.domains,
-                services: document.environment.services,
-            },
-        }))
+        Ok(self.bind_document(spec, &artifact, document))
     }
 
     fn prepare_request(
@@ -316,3 +331,6 @@ impl TargetSession for KehtoSession {
         self.bridge.destroy();
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -16,6 +16,10 @@ struct Template {
 
 pub(super) struct ProbeAccount(pub(super) Keys);
 
+fn signer_error(error: nostr::error::Error) -> String {
+    error.to_string()
+}
+
 impl RelaySigner for ProbeAccount {
     fn sign_event(&mut self, _: &str, template: &Value) -> Result<Value, String> {
         let item: Template =
@@ -24,7 +28,7 @@ impl RelaySigner for ProbeAccount {
             .tags(item.tags)
             .custom_created_at(Timestamp::from_secs(item.created_at))
             .finalize(&self.0)
-            .map_err(|error| error.to_string())?;
+            .map_err(signer_error)?;
         Ok(json!(event))
     }
 
@@ -42,9 +46,9 @@ impl RelaySigner for ProbeAccount {
         if !self.can_encrypt(window, scheme) {
             return Err("The probe uses NIP-44 only".into());
         }
-        let recipient = PublicKey::from_hex(recipient).map_err(|error| error.to_string())?;
+        let recipient = PublicKey::from_hex(recipient).map_err(signer_error)?;
         self.0
             .nip44_encrypt(&recipient, plaintext)
-            .map_err(|error| error.to_string())
+            .map_err(signer_error)
     }
 }

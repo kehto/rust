@@ -276,9 +276,16 @@ fn execute(
             profile: options.profile,
             shell,
         };
+        let boot_at = start.elapsed().as_secs_f64() * 1000.0;
         let mut session = target.boot(variant).map_err(|error| {
             ConformanceHarnessError(format!("Target failed to boot {}: {error}", variant.id()))
         })?;
+        for mut entry in session.take_boot_transcript() {
+            entry.seq = transcript.len() + 1;
+            entry.variant = variant.id();
+            entry.at += boot_at;
+            transcript.push(entry);
+        }
         let advertised = session.advertised();
         let mut context = CollectContext {
             variant,

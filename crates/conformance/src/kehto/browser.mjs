@@ -94,11 +94,13 @@ async function mount(page, settings) {
   return { child, status }
 }
 
-async function request(page) {
+async function request(page, child) {
   await page.waitForFunction(() => window.control.messages.length || window.control.closed)
   const message = await page.evaluate(() => window.control.messages.shift())
   if (!message) throw new Error('Frame closed before the request')
-  const replies = await call({ op: 'send', message })
+  const receivers = await child.evaluate(kind =>
+    window.kehtoTraffic().findLast(record => record.type === kind)?.receivers, message.type)
+  const replies = await call({ op: 'send', message, receivers })
   return { message, replies }
 }
 
@@ -109,7 +111,7 @@ async function deliver(page, messages) {
 
 async function queryTheme(page, child) {
   await child.evaluate(() => { window.response = window.napplet.theme.get() })
-  const { message, replies } = await request(page)
+  const { message, replies } = await request(page, child)
   if (message.type !== 'theme.get' || replies.length !== 1 || replies[0].id !== message.id) {
     throw new Error('The authenticated theme round trip failed')
   }
@@ -140,7 +142,7 @@ async function testShell(page, child, settings) {
   }, forged)
   const shellProjected = [snapshots.classic, snapshots.module].every(sample =>
     sample.domains.includes('shell') === expected)
-  const first = snapshots.classic.domains.includes('shell') ? await request(page) : null
+  const first = snapshots.classic.domains.includes('shell') ? await request(page, child) : null
   await queryTheme(page, child)
   const before = await child.evaluate(() => window.readyEvents.length)
   if (first) {
