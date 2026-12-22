@@ -26,7 +26,7 @@ The workspace run includes each crate's own tests. The table lists examples you 
 | `rate-limit` | Operation and prompt budgets, including the legacy API |
 | `nip` | Signed named, root and snapshot manifests, invalid artifacts, list and relay metadata |
 | `runtime` | Request direction, denial envelopes, event replay, relay filters, approvals and inter-applet channels |
-| `services` | Host callbacks, relay planning, device requests, file access, uploads and model provider streams |
+| `services` | Host callbacks, relay planning, device requests, file access, uploads, model provider streams and direct-message adapters |
 | `mocks` | Seeded accounts and clocks, ordered live deliveries, social mutations, teardown and final state |
 | `shell` | Verified HTML, content security policy, origin rules, prelude source and worker placement |
 | `wm` | Window creation, focus, workspace changes, hooks and destruction |

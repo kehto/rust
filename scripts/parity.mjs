@@ -28,11 +28,11 @@ export function verifySource(web, expectedRevision = revision) {
 
 function snapshot(name, data) {
   const path = join(fixtures, name + '.json')
+  console.log(mode, name + '.json')
   // Drop undefined fields and normalize JS objects the way JSON transport does.
   const text = JSON.stringify({ revision, ...data }, null, 2) + '\n'
   if (mode === 'record') writeFileSync(path, text)
   else deepStrictEqual(JSON.parse(text), readJson(path))
-  console.log(mode, name + '.json')
 }
 
 function packageCaptures(web) {
@@ -61,6 +61,7 @@ function packageCaptures(web) {
     ['services/tests/host/web-fixtures.mjs'],
     ['services/tests/llm/web.mjs'],
     ['services/tests/relay_web.mjs', 'relay_web.json'],
+    ['services/tests/social-web.mjs', 'social-web.json'],
     ['shell/src/projection/sync-prelude.mjs'],
     ['shell/tests/fixtures/generate.mjs'],
     ['shell/tests/placement-web.mjs', 'placement-vectors.json'],
@@ -68,6 +69,7 @@ function packageCaptures(web) {
     ['wm/tests/web.mjs', 'web.json', '--experimental-strip-types'],
   ]
   for (const [script, file, ...flags] of scripts) {
+    console.log('check', script)
     const path = join(root, 'crates', script)
     const args = file ? [path, web] : [path, web, '--check']
     const emitted = execFileSync(process.execPath, [...flags, ...args], {
@@ -80,7 +82,6 @@ function packageCaptures(web) {
         : JSON.parse
       deepStrictEqual(parse(emitted), parse(golden))
     }
-    console.log('check', script)
   }
 }
 

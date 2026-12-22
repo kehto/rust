@@ -8,7 +8,9 @@ function entryPoints(web) {
   const sources = []
   const assets = []
   const packages = {}
-  for (const dir of readdirSync(join(web, 'packages')).sort()) {
+  const dirs = readdirSync(join(web, 'packages'), { withFileTypes: true })
+    .filter(item => item.isDirectory()).map(item => item.name).sort()
+  for (const dir of dirs) {
     if (dir === 'paja') continue
     const base = join(web, 'packages', dir)
     const pkg = JSON.parse(readFileSync(join(base, 'package.json'), 'utf8'))
