@@ -306,6 +306,7 @@ impl FsService {
             path: path.clone(),
             recursive: options.recursive,
         };
+        let runtime = self.runtime.clone();
         let sink = Box::new(move |change: FsBackendChange| {
             // Validate both sides of a rename before consuming any queue capacity.
             if active.load(Ordering::Acquire)
@@ -314,8 +315,10 @@ impl FsService {
                     .from_path
                     .as_deref()
                     .is_none_or(|p| scope.includes(p))
+                && sender.try_send(change).is_ok()
+                && let Some(context) = &runtime
             {
-                let _ = sender.try_send(change);
+                context.wake();
             }
         });
         let handle = self.backend.watch(window, &path, options, sink)?;

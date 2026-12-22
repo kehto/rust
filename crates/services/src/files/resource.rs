@@ -8,11 +8,38 @@ use kehto_runtime::{
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
+use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, sync_channel};
 use std::sync::{Arc, Mutex};
 
 // Keep replay history independent of the number of active fetches.
 const MAX_COMPLETED: usize = 1024;
+
+// An executor can complete or drop a task. Closing its writer first makes
+// either terminal state observable when an idle host wakes and drains.
+struct Completion {
+    sender: Option<SyncSender<Value>>,
+    runtime: Option<ServiceRuntimeContext>,
+    signal: ApprovalSignal,
+}
+
+impl Completion {
+    fn send(self, value: Value) {
+        if let Some(sender) = &self.sender {
+            let _ = sender.send(value);
+        }
+    }
+}
+
+impl Drop for Completion {
+    fn drop(&mut self) {
+        self.sender.take();
+        if !self.signal.aborted()
+            && let Some(context) = &self.runtime
+        {
+            context.wake();
+        }
+    }
+}
 
 struct Pending {
     operation: String,
@@ -245,6 +272,11 @@ impl ServiceHandler for ResourceService {
         };
         if let Some(execute) = self.options.executor.as_mut() {
             let (tx, result) = sync_channel(1);
+            let completion = Completion {
+                sender: Some(tx),
+                runtime: self.runtime.clone(),
+                signal: signal.clone(),
+            };
             let operation = operation.to_owned();
             let id = id.to_owned();
             state.pending.insert(
@@ -260,7 +292,7 @@ impl ServiceHandler for ResourceService {
                 },
             );
             execute(Box::new(move || {
-                let _ = tx.send(job.run(&operation, &id, &input));
+                completion.send(job.run(&operation, &id, &input));
             }));
         } else {
             state.remember(id);

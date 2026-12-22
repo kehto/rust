@@ -164,7 +164,7 @@ fn approve(
 struct Progress(Arc<Mutex<Vec<UploadStatus>>>);
 
 impl Progress {
-    fn push(&self, status: UploadStatus) {
+    fn push(&self, status: UploadStatus) -> bool {
         let mut queued = self
             .0
             .lock()
@@ -173,12 +173,14 @@ impl Progress {
             .last()
             .is_some_and(|update| update.result.status.terminal())
         {
-            return;
+            return false;
         }
+        let was_empty = queued.is_empty();
         if queued.len() == MAX_PROGRESS {
             queued.pop();
         }
         queued.push(status);
+        was_empty
     }
 
     fn take(&self) -> Vec<UploadStatus> {
@@ -375,7 +377,14 @@ impl UploadService {
         }
         let progress = Progress::default();
         let writer = progress.clone();
-        let mut ctx = UploaderContext::new(&upload_id, window, move |status| writer.push(status));
+        let runtime = self.runtime.clone();
+        let mut ctx = UploaderContext::new(&upload_id, window, move |status| {
+            if writer.push(status)
+                && let Some(context) = &runtime
+            {
+                context.wake();
+            }
+        });
         let integrity = Integrity {
             original: hex::encode(Sha256::digest(&request.data)),
             length: request.data.len() as u64,
