@@ -13,17 +13,16 @@ readme = "README.md"
 workspace = true
 
 [dependencies]
-kehto-runtime.workspace = true
-kehto-nip.workspace = true
-serde.workspace = true
-serde_json.workspace = true
 base64 = "0.22"
-bech32 = "0.11"
+bech32 = "0.12"
 hex.workspace = true
 indexmap = { version = "2", features = ["serde"] }
 kehto-firewall.workspace = true
-nostr = { version = "0.44.8", features = ["nip59"] }
-pollster = "0.4"
+kehto-nip.workspace = true
+kehto-runtime.workspace = true
+nostr = { version = "0.45", features = ["nip59", "os-rng"] }
+serde.workspace = true
+serde_json.workspace = true
 serde_json_canonicalizer = "0.4.1"
 sha2.workspace = true
 thiserror.workspace = true

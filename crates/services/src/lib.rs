@@ -5,3 +5,9 @@
 
 pub mod devices;
 pub use devices::*;
+pub mod relay;
+pub use relay::*;
+pub mod social;
+pub use social::*;
+pub mod cvm;
+pub use cvm::*;
