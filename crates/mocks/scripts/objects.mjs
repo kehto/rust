@@ -149,6 +149,97 @@ scenario('git', {}, call => {
   call('createCommit', { repository, request: { parent, changes: [put('x')], message: '' } })
 })
 
+
+scenario('hashtree', {}, call => {
+  call('capabilities')
+  call('parseRef', { ref: 'nope' })
+  call('parseRef', { ref: keyed })
+  for (const ref of [hash, keyed, nhash, root, root + '/missing', 'htree://invalid/distros',
+    'htree://' + web.mockPubkey('alice') + '/other', 'f'.repeat(64)]) call('resolve', { ref })
+  call('stat', { ref: root + '/SHA256SUMS' })
+  call('list', { ref: 'garbage' })
+  call('list', { ref: root + '/SHA256SUMS' })
+  call('list', { ref: root, options: { recursive: true, limit: 3 } })
+  call('read', { ref: root })
+  call('read', { ref: root + '/' + image.id + '/' + image.fileName, options: { offset: 4, length: 10, maxBytes: 5 } })
+  call('read', { ref: hash, options: { length: 2000000 } })
+  call('pin', { request: { ref: root, label: 'distros' } })
+  call('pin', { request: { ref: nhash } })
+  call('pin', { request: { ref: root, label: 'selected' } })
+  call('pin', { request: { ref: 'junk' } })
+  call('pins')
+  call('unpin', { ref: root })
+  call('unpin', { ref: root })
+})
+
+scenario('hashtree', {}, call => {
+  const put = (method, request) => call(method, { request }).result
+  const note = new TextEncoder().encode('debian netinst verified\n')
+  const item = put('putBytes', { data: note, options: { filename: 'note.txt', mime: 'text/plain', pin: true } })
+  put('putBytes', { data: Uint8Array.of(1,2), options: { visibility: 'unencrypted' } })
+  put('putBytes', { data: 42 })
+  call('pins')
+  const entries = [{ path: 'notes/note.txt', cid: { hash: item.cid.hash } },
+    { path: 'README', data: Uint8Array.of(104,105), mime: 'text/plain' }]
+  const tree = put('putTree', { entries, options: { visibility: 'unencrypted', pin: true } })
+  call('list', { ref: tree.cid.nhash, options: { recursive: true } })
+  for (const entries of [[], [{ path:'../x', data: note }], [{ path:'x' }], [{ path:'x', cid:{hash:'0'.repeat(64)} }]]) {
+    put('putTree', { entries })
+  }
+  put('publishRoot', {})
+  put('publishRoot', { cid:{hash:'0'.repeat(64)}, treeName:'x' })
+  const published = put('publishRoot', { cid: tree.cid, treeName:'notes/2026', visibility:'unencrypted', relays:[web.MOCK_RELAY_URLS[0]] })
+  call('read', { ref: published.ref + '/notes/note.txt' })
+  const publicRoot = put('publishRoot', { cid: item.cid, treeName: 'public', content: 'Notes' })
+  call('resolve', { ref: publicRoot.ref })
+  const secret = put('publishRoot', { cid: tree.cid, treeName: 'shared', visibility: 'link-visible' })
+  call('resolve', { ref: secret.ref.split('#')[0] })
+  call('resolve', { ref: secret.ref })
+  const privateRoot = put('publishRoot', { cid: item.cid, treeName: 'personal', visibility: 'private' })
+  call('resolve', { ref: privateRoot.ref })
+})
+
+scenario('hashtree', { signedIn:false, capabilities:{maxReadBytes:2,maxWriteBytes:3} }, call => {
+  call('capabilities')
+  call('read', { ref: hash })
+  call('putBytes', { request:{ data:Uint8Array.of(1,2,3,4) } })
+  call('publishRoot', { request:{cid:{hash},treeName:'x'} })
+})
+
+scenario('hashtree', {}, (call, perform, mock) => {
+  const advance = job => perform({ advance: job ?? null }, () => mock.advance(job))
+  const fail = (id, error) => perform({ fail: id, error }, () => mock.failJob(id, error))
+  const pick = call('pickFiles', { options:{ directory:true } }).result.fileSet
+  const request = { runtimeFileSetId:pick.runtimeFileSetId, visibility:'unencrypted', pin:true, publish:{treeName:'mirror'} }
+  const { jobId } = call('importFiles', { request }).ack
+  call('importFiles', { request }, 'b')
+  call('job', { jobId }, 'b')
+  advance()
+  advance(jobId)
+  advance()
+  call('job', { jobId })
+  call('pins')
+  call('resolve', { ref: 'htree://' + alice + '/mirror' })
+  const download = call('exportFiles', { request:{ ref:root + '/SHA256SUMS', destination:'temporary' } }).ack
+  call('cancel', { jobId:download.jobId })
+  advance(download.jobId)
+  call('exportFiles', { request:{ ref:'malformed' } })
+  perform({ pick:'cancel' }, () => mock.setNextPick('cancel'))
+  call('pickFiles')
+  const file = call('pickFiles').result.fileSet
+  const upload = call('importFiles', { request:{runtimeFileSetId:file.runtimeFileSetId} }).ack
+  fail(upload.jobId)
+  call('job', { jobId:upload.jobId })
+  const directory = call('exportFiles', { request:{ref:root} }).ack
+  fail(directory.jobId,'fetch-failed')
+  fail(directory.jobId)
+  call('exportFiles', { request:{ref:nhash} })
+  advance()
+  advance()
+  perform({ destroy:'a' }, () => mock.onWindowDestroyed('a'))
+  call('job', { jobId })
+})
+
 const output = new URL('../tests/web/objects.json', import.meta.url)
 const json = JSON.stringify(vectors, (_, value) => {
   if (value instanceof ArrayBuffer) return [...new Uint8Array(value)]
