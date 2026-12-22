@@ -84,7 +84,7 @@ impl Runtime {
         )
     }
 
-    fn session_status(&self, token: &SessionToken) -> Result<bool, ApprovalFailure> {
+    pub(crate) fn session_status(&self, token: &SessionToken) -> Result<bool, ApprovalFailure> {
         if !self.sessions.is_current(token) {
             return Ok(false);
         }

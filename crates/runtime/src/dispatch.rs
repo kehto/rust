@@ -2,9 +2,10 @@
 
 use crate::{
     ALL_CAPABILITIES, ApprovalFailure, Delivery, EnforceResult, PermissionRequirement,
-    RateLimitMode, Runtime, RuntimePermissions, ServiceRegistry, SessionToken, eligible_push,
-    format_denial_reason, handle_storage_nap, is_extension_domain, is_nap_request, is_nap_response,
-    request_actions, resolve_capabilities_nap,
+    RateLimitMode, Runtime, RuntimePermissions, ServiceRegistry, SessionToken,
+    authorization::policy_error,
+    eligible_push, format_denial_reason, handle_storage_nap, is_extension_domain, is_nap_request,
+    is_nap_response, request_actions, resolve_capabilities_nap,
     results::{denial, fallback, field, unavailable},
     runtime::{relay_service, wire_domain},
     service::ServicePolicy,
@@ -43,17 +44,30 @@ impl Runtime {
     /// Reject stale transport tokens before any service call, prompt or reply.
     /// Returned deliveries form an ordered, in-memory queue for the host.
     pub fn handle_bound_message(&mut self, token: &SessionToken, message: &Value) -> Vec<Delivery> {
+        self.try_handle_bound_message(token, message)
+            .unwrap_or_default()
+    }
+
+    /// Like [`Self::handle_bound_message`], but distinguishes an unavailable
+    /// policy lock from a completed one-way operation. On [`ApprovalFailure::Busy`]
+    /// nothing has been dispatched. Retain the original token and retry in
+    /// order. An empty success includes stale tokens and must never be retried.
+    pub fn try_handle_bound_message(
+        &mut self,
+        token: &SessionToken,
+        message: &Value,
+    ) -> Result<Vec<Delivery>, ApprovalFailure> {
         self.apply_invalidations();
-        if !self.is_current(token) {
-            return vec![];
+        if !self.session_status(token)? {
+            return Ok(vec![]);
         }
         let kind = field(message, "type");
         let Some((domain, action)) = kind.split_once('.') else {
-            return vec![];
+            return Ok(vec![]);
         };
         let id = token.window_id();
         if action.is_empty() || !self.exposes(id, domain) {
-            return vec![];
+            return Ok(vec![]);
         }
         let mut responses = Vec::new();
         if request_actions(domain).is_some() {
@@ -61,7 +75,7 @@ impl Runtime {
                 if let Some(warning) = self.ignored.report(domain, kind) {
                     (self.warn)(&warning);
                 }
-                return vec![];
+                return Ok(vec![]);
             }
             // NAP-INC 005a70f authorizes both peers at open. Membership
             // alone routes traffic and cleanup on that live channel. A
@@ -71,15 +85,16 @@ impl Runtime {
                 "inc.channel.emit" | "inc.channel.broadcast" | "inc.channel.close"
             ) {
                 self.dispatch(id, domain, message, &mut responses);
-                return self.drain_deliveries();
+                return Ok(self.drain_deliveries());
             }
             if domain != "link"
-                && self
-                    .permissions
-                    .as_ref()
-                    .is_some_and(|p| !p.has_interface(id, domain))
+                && let Some(policy) = &self.permissions
+                && !policy
+                    .try_lock()
+                    .map_err(policy_error)?
+                    .has_interface(id, domain)
             {
-                return vec![];
+                return Ok(vec![]);
             }
             let sender_cap = resolve_capabilities_nap(kind).sender_cap;
             if let Some(cap) = sender_cap
@@ -102,7 +117,7 @@ impl Runtime {
                 .filter(|response| valid_response(domain, response))
                 .map(|msg| self.leases.issue(token, msg)),
         );
-        self.drain_deliveries()
+        Ok(self.drain_deliveries())
     }
 
     fn enforce(&mut self, id: &str, capability: &str) -> bool {

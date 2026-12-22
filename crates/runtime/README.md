@@ -79,7 +79,10 @@ synchronous lookup. A window ID supplied by an applet carries no authority.
   service queues work. It may run on another thread. Schedule a poll and
   return without locking or re-entering the runtime.
 - Use `is_live` only for teardown decisions. During a busy policy check the
-  document stays live while `is_current` refuses dispatch. Retry later.
+  document stays live while `is_current` refuses dispatch. For hosts with
+  concurrent policy checks, call `try_handle_bound_message`. Retry only
+  `Err(ApprovalFailure::Busy)`, in order and with the original token. An
+  empty success can mean the one-way operation already completed.
 - Call `set_pending_update` or `clear_pending_update` with the original token
   to notify `on_pending_update`. Verify a replacement independently before
   registering it. Close one document with `destroy_bound_window` or shut down
@@ -188,6 +191,8 @@ For `inc.channel.open` use an opaque live endpoint from `inc.event` or
 limits each window to 32 channels and each JSON payload to 1 MiB. The runtime
 authorizes channel peers at open. Emission, broadcast and close depend on
 current channel membership. Even a legacy rate limit cannot suppress them.
+Both peers receive their open notice before any terminal close, including
+when the host revokes access during a delayed handoff.
 The host receives an ordered, in-memory queue. A standalone router that must
 observe transport failures can use `IncRuntime::handle_message_with_delivery`.
 

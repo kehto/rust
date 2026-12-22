@@ -47,6 +47,10 @@ fn temporary_contention_keeps_the_document_live_without_granting_authority() {
         Err(ApprovalFailure::Busy)
     );
     let query = json!({"type":"theme.get","id":"read"});
+    assert_eq!(
+        runtime.try_handle_bound_message(&token, &query),
+        Err(ApprovalFailure::Busy)
+    );
     assert!(runtime.handle_bound_message(&token, &query).is_empty());
     assert!(runtime.poll().is_empty());
     resume.send(()).unwrap();
@@ -57,11 +61,15 @@ fn temporary_contention_keeps_the_document_live_without_granting_authority() {
         Ok(true)
     );
     assert_eq!(
-        runtime.handle_bound_message(&token, &query)[0].message["id"],
+        runtime.try_handle_bound_message(&token, &query).unwrap()[0].message["id"],
         "read"
     );
     runtime.destroy_bound_window(&token);
     assert!(!runtime.is_live(&token));
+    assert_eq!(
+        runtime.try_handle_bound_message(&token, &query),
+        Ok(Vec::new())
+    );
     assert_eq!(
         runtime.check_admission("reader", &principal, &proof),
         Ok(false)
