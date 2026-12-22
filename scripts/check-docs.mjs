@@ -61,6 +61,10 @@ function checkPackage(pkg) {
 
 function checkPage(path) {
   const html = read(path)
+  if (html.includes('href="/api/')) fail(path + ' must include the Pages base path in Rust API links')
+  for (const [link] of html.matchAll(/<a\b[^>]*\shref="\/rust\/api\/[^"]+"[^>]*>/g)) {
+    if (!link.includes('target="_self"')) fail(path + ' must bypass the client router for Rust API links')
+  }
   for (const [, target] of html.matchAll(/(?:href|src)="(\/rust\/[^"#?]*)/g)) {
     const url = decodeURIComponent(target.slice('/rust/'.length))
     const page = url.endsWith('/') || url === '' ? url + 'index.html' : url

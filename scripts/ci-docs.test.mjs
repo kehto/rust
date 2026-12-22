@@ -58,11 +58,15 @@ test('the docs gate follows package versions, navigation, examples and generated
   write(guide, '| Version | `0.1.0` |\n[API](' + api + ')');
   write('tests/docs/src/lib.rs', '#[doc = include_str!("../../../docs/index.md")]\npub mod guide {}');
   write('site/index.html', '<a href="/rust/packages/rate-limit.html">Limiter</a>');
-  write('site/packages/rate-limit.html', '<a href="/rust/">Home</a>');
+  write('site/packages/rate-limit.html', '<a href="/rust/">Home</a><a href="/rust' + api + '" target="_self">API</a>');
   write('site' + api, '<h1>kehto_rate_limit</h1>');
   assert.match(success(run()), /1 crates in the source tree/);
   assert.match(success(run('--built')), /1 crates in the generated site/);
 
+  write('site/packages/rate-limit.html', '<a href="/rust' + api + '">API</a>');
+  assert.match(run('--built').stderr, /must bypass the client router for Rust API links/);
+  write('site/packages/rate-limit.html', '<a href="' + api + '" target="_self">API</a>');
+  assert.match(run('--built').stderr, /must include the Pages base path in Rust API links/);
   write('site' + api, '');
   write('site/index.html', '<img src="/rust/screenshot.png">');
   const broken = run('--built');
