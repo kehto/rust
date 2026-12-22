@@ -25,3 +25,7 @@ mod upload;
 mod upload_types;
 pub use upload::*;
 pub use upload_types::*;
+
+mod http_upload_response;
+mod http_uploader;
+pub use http_uploader::*;
