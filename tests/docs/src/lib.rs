@@ -28,6 +28,36 @@ pub mod docs_firewall_approvals {}
 #[doc = include_str!("../../../docs/gamepad.md")]
 pub mod docs_gamepad {}
 
+#[doc = include_str!("../../../docs/how-tos/add-reference-service.md")]
+pub mod docs_how_tos_add_reference_service {}
+
+#[doc = include_str!("../../../docs/how-tos/grant-capability.md")]
+pub mod docs_how_tos_grant_capability {}
+
+#[doc = include_str!("../../../docs/how-tos/implement-napplet-artifact-cache.md")]
+pub mod docs_how_tos_implement_napplet_artifact_cache {}
+
+#[doc = include_str!("../../../docs/how-tos/register-service.md")]
+pub mod docs_how_tos_register_service {}
+
+#[doc = include_str!("../../../docs/how-tos/unsupported-requires.md")]
+pub mod docs_how_tos_unsupported_requires {}
+
+#[doc = include_str!("../../../docs/how-tos/verify-gateway-artifact.md")]
+pub mod docs_how_tos_verify_gateway_artifact {}
+
+#[doc = include_str!("../../../docs/how-tos/worker-placement.md")]
+pub mod docs_how_tos_worker_placement {}
+
+#[doc = include_str!("../../../docs/migrations/ACL-MIGRATION.md")]
+pub mod docs_migrations_acl_migration {}
+
+#[doc = include_str!("../../../docs/migrations/RUNTIME-MIGRATION.md")]
+pub mod docs_migrations_runtime_migration {}
+
+#[doc = include_str!("../../../docs/migrations/SERVICES-MIGRATION.md")]
+pub mod docs_migrations_services_migration {}
+
 #[doc = include_str!("../../../docs/tutorials/minimal-host-shell.md")]
 pub mod docs_tutorials_minimal_host_shell {}
 
