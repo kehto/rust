@@ -60,6 +60,7 @@ write('fixtures/checks.jsonl', definitions.join('\n'))
 Date.now = () => 1_760_000_000_000
 const inventory = []
 const probes = []
+const pushes = []
 for (const domain of domains) {
   const { findings, contradictions } = fieldDriftReport([domain])
   inventory.push(JSON.stringify({
@@ -72,12 +73,20 @@ for (const domain of domains) {
     continue
   }
   const cases = [
-    ...fixture.cases, ...(fixture.pushes ?? []).flatMap(p => [p.subscribe, p.unsubscribe]).filter(Boolean),
+    ...fixture.cases,
+    ...(fixture.pushes ?? []).flatMap(p => [p.subscribe, ...(p.then ?? []), p.unsubscribe]).filter(Boolean),
   ]
-  for (const { type, id, noId, payload, reply, allowError, fill } of cases) {
+  for (const push of fixture.pushes ?? []) {
+    const { id, type, subscribe, trigger, match, unsubscribe, broadcast, then, semantics } = push
+    pushes.push(JSON.stringify({
+      id, type, subscribe: subscribe?.id, trigger, match, unsubscribe: unsubscribe?.id,
+      broadcast, then: then?.map(item => item.id), rule: semantics?.rule,
+    }))
+  }
+  for (const { type, id, noId, payload, reply, allowError, fill, semantics } of cases) {
     const envelope = { type, ...(!noId && { id }), ...payload }
     const result = reply === undefined ? type + '.result' : reply
-    probes.push(JSON.stringify({ id, envelope, reply: result, allowError, fill }))
+    probes.push(JSON.stringify({ id, envelope, reply: result, allowError, fill, rule: semantics?.rule }))
   }
   for (const { type } of outboundOperations(domain)) {
     assert(cases.some(item => item.type === type), 'Missing fixture ' + type)
@@ -85,6 +94,7 @@ for (const domain of domains) {
 }
 write('fixtures/inventory.jsonl', inventory.join('\n'))
 write('fixtures/requests.jsonl', probes.join('\n'))
+write('fixtures/pushes.jsonl', pushes.join('\n'))
 
 // Execute the same mixed pass, fail, warning, skip and specification-gap
 // scenario as the web reporter tests. Keep generated data independent of time.
