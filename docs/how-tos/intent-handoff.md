@@ -124,12 +124,15 @@ one result.
 1. Find or start the approved target for `job.handler`. Wait for its private
    port to bind. Keep `job.source_window_id` and `job.behavior` in the host.
 2. Call `bridge.deliver_intent(frame_id, &job.handler, &job.delivery)`.
-   The [shell bridge](../packages/shell.md) checks the selected catalog ID,
-   frame and grants. If it returns `None`, the host still owns the work.
-   Recheck the target before retrying or recording a terminal failure.
-3. For `Some(delivery)`, check `bridge.can_deliver(&delivery)` at the
+   The [shell bridge](../packages/shell.md) checks that the frame belongs
+   to the chosen catalog entry, still advertises this exact convention and
+   has permission to receive it.
+3. If you get `None`, the host still owns the job. Drain earlier replies
+   with `bridge.drain_deliveries()` and recheck the target before retrying.
+   Record a terminal failure if the target is no longer eligible.
+4. For `Some(delivery)`, check `bridge.can_deliver(&delivery)` at the
    [final send](./webviews.md). Only `delivery.message` crosses the port.
-   It contains the `intent.deliver` envelope and public delivery fields.
+   Keep the job until the mount accepts its `intent.deliver` envelope.
 
 The feed applet registers a listener. The binding buffers a delivery until a
 listener attaches. The host attests the sender. The target still validates
