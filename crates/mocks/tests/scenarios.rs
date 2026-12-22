@@ -160,6 +160,7 @@ fn custom_handler_lifecycle() {
         routes: BTreeMap::from([("example.ping".into(), ping as MockRoute)]),
         capabilities: BTreeMap::from([("example.ping".into(), Some("relay:read".into()))]),
         pushes: BTreeMap::from([("example.pong".into(), None)]),
+        ..Default::default()
     };
     let mut custom = define_mock_service(
         definition,
@@ -234,6 +235,7 @@ fn builtin_controls_do_not_mutate_custom_state() {
             routes: BTreeMap::new(),
             capabilities: BTreeMap::new(),
             pushes: BTreeMap::new(),
+            ..Default::default()
         },
         MockOptions::default(),
     );

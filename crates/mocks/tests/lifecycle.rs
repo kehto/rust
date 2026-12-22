@@ -394,6 +394,7 @@ fn custom_routes_can_use_scalar_state_without_builtin_side_effects() {
         routes: BTreeMap::from([("keys.next".into(), next as MockRoute)]),
         capabilities: BTreeMap::new(),
         pushes: BTreeMap::new(),
+        ..Default::default()
     };
     let mut custom = define_mock_service(def, MockOptions::default());
     assert!(!custom.rebind("x", "y", None));

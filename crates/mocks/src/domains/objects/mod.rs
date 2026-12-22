@@ -62,6 +62,7 @@ mod tests {
                     routes: handlers,
                     capabilities: BTreeMap::new(),
                     pushes: BTreeMap::new(),
+                    ..Default::default()
                 },
                 options,
             );

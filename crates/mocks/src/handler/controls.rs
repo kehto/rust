@@ -1,7 +1,7 @@
 //! Inspect one mock and advance its deterministic delivery queue.
 
 use super::{Engine, MockSentEnvelope};
-use crate::{create_seeded_rng, domains};
+use crate::domains;
 use kehto_runtime::ServiceRuntimeContext;
 use serde_json::Value;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -56,6 +56,10 @@ impl MockControls {
     pub fn runtime(&self) -> Option<ServiceRuntimeContext> {
         self.lock().mailbox.lock().runtime.clone()
     }
+    /// Current virtual time in milliseconds.
+    pub fn now(&self) -> u64 {
+        self.lock().now_ms
+    }
     /// Advance the simulation and deliver due messages in deadline order.
     pub fn advance_by(&self, ms: u64) -> Vec<MockSentEnvelope> {
         let mut e = self.lock();
@@ -99,10 +103,9 @@ impl MockControls {
     /// Clear deliveries, subscriptions and scheduled work and restore the original seed.
     pub fn reset(&self) {
         let mut e = self.lock();
-        e.data = e.initial.clone();
+        (e.data, e.rng) = e.definition.initialize(&e.options);
         e.listeners.clear();
         e.pending.clear();
-        e.rng = create_seeded_rng(e.options.seed);
         e.now_ms = e.options.now_ms;
         if e.owns_store {
             e.store.reset();

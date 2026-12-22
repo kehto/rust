@@ -1,12 +1,11 @@
 //! Service handlers and test controls share one live simulation.
 
 mod controls;
+mod definition;
 pub use controls::MockControls;
+pub use definition::*;
 
-use crate::{
-    EventListener, MockDomainEntry, MockDomainKind, MockNostrStore, MockOptions, SeededRng,
-    create_seeded_rng, domains, store::text,
-};
+use crate::{EventListener, MockNostrStore, MockOptions, SeededRng, domains, store::text};
 use kehto_runtime::{
     MessageCapabilities, RelayOperationPlan, ServiceDescriptor, ServiceEndpoint, ServiceHandler,
     ServiceRuntimeContext,
@@ -112,25 +111,6 @@ impl Pending {
     }
 }
 
-/// Exact inbound types map to functions over the service's JSON state.
-pub type MockRoute = fn(&mut MockRouteContext<'_>, &mut Value);
-
-/// Build a custom service without a provider or a runtime instance.
-pub struct MockServiceDefinition {
-    /// Host-defined wire domain.
-    pub domain: String,
-    /// Service descriptor version.
-    pub version: String,
-    /// Initial JSON state restored by reset.
-    pub initial_state: Value,
-    /// Exact inbound request types and their handlers.
-    pub routes: BTreeMap<String, MockRoute>,
-    /// Optional per-request capabilities for declared routes.
-    pub capabilities: MessageCapabilities,
-    /// Allowed unsolicited events and their recipient capabilities.
-    pub pushes: MessageCapabilities,
-}
-
 /// Per-request delivery, clock, store and seeded generator.
 pub struct MockRouteContext<'a> {
     /// Host-provided sender identity.
@@ -170,13 +150,23 @@ impl MockRouteContext<'_> {
     }
     /// Send a string error on a conventional result envelope.
     pub fn fail(&mut self, error: &str) {
-        self.reply(json!({"error":error}));
+        self.fail_with(error, json!({}));
+    }
+    /// Send an error together with additional result fields.
+    pub fn fail_with(&mut self, error: &str, mut fields: Value) {
+        fields["error"] = json!(error);
+        self.reply(fields);
+    }
+    /// Return a raw frame to this caller immediately. As in the web handler,
+    /// the raw sender bypasses both simulated latency and the delivery log.
+    pub fn send(&mut self, message: Value) {
+        self.output.push(message);
     }
     /// Add a request-specific message to the reply stream.
     pub fn push(&mut self, message: Value) {
         if self.latency == 0 {
             self.mailbox.record(self.window_id, message.clone());
-            self.output.push(message);
+            self.send(message);
         } else {
             self.defer(self.latency, message, false);
         }
@@ -221,7 +211,7 @@ impl MockRouteContext<'_> {
 
 pub(crate) struct Engine {
     domain: String,
-    initial: Value,
+    definition: MockServiceDefinition,
     pub options: MockOptions,
     pub data: Value,
     pub store: MockNostrStore,
@@ -231,18 +221,17 @@ pub(crate) struct Engine {
     pub listeners: BTreeMap<(String, String), EventListener>,
     pub pending: Vec<Pending>,
     pub mailbox: Mailbox,
-    handlers: BTreeMap<String, MockRoute>,
 }
 
 impl Engine {
     fn dispatch(&mut self, window_id: &str, message: &Value, route: &str) -> Vec<Value> {
-        let Some(&handler) = self.handlers.get(route) else {
+        let Some(&handler) = self.definition.routes.get(route) else {
             return vec![];
         };
         let local_start = {
             let mut mailbox = self.mailbox.lock();
             mailbox.windows.insert(window_id.into());
-            mailbox.runtime.is_none().then_some(mailbox.sent.len())
+            (!self.domain.is_empty() && mailbox.runtime.is_none()).then_some(mailbox.sent.len())
         };
         let mut context = MockRouteContext {
             window_id,
@@ -343,10 +332,17 @@ impl ServiceHandler for MockService {
         self.pushes.clone()
     }
     fn on_registered(&mut self, context: ServiceRuntimeContext) {
-        self.mock.lock().mailbox.lock().runtime = Some(context);
+        let mut engine = self.mock.lock();
+        engine.mailbox.lock().runtime = Some(context.clone());
+        if let Some(registered) = engine.definition.on_registered {
+            registered(&context, &mut engine.data);
+        }
     }
     fn on_unregistered(&mut self) {
         let mut e = self.mock.lock();
+        if let Some(unregistered) = e.definition.on_unregistered {
+            unregistered(&mut e.data);
+        }
         let windows = e.mailbox.lock().windows.clone();
         for window in windows {
             e.destroy(&window);
@@ -354,11 +350,19 @@ impl ServiceHandler for MockService {
         e.mailbox.lock().runtime = None;
     }
     fn on_window_destroyed(&mut self, window_id: &str) {
-        self.mock.lock().destroy(window_id);
+        let mut engine = self.mock.lock();
+        engine.destroy(window_id);
+        if let Some(destroyed) = engine.definition.on_window_destroyed {
+            destroyed(window_id, &mut engine.data);
+        }
     }
     fn on_capability_revoked(&mut self, window_id: &str, capability: Option<&str>) {
         let mut e = self.mock.lock();
-        domains::revoke(&e.domain.clone(), &mut e, window_id, capability);
+        if let Some(revoked) = e.definition.on_capability_revoked {
+            revoked(window_id, capability, &mut e.data);
+        } else {
+            domains::revoke(&e.domain.clone(), &mut e, window_id, capability);
+        }
     }
     fn on_permission_revoked(&mut self, window_id: &str) {
         if matches!(self.domain(), "webrtc" | "pow" | "torrent" | "soulseek") {
@@ -391,98 +395,5 @@ impl ServiceHandler for MockService {
             }
             _ => Err(format!("relay mock cannot plan {route}")),
         })
-    }
-}
-
-/// Define a custom domain over exact routes. Registration alone never grants access.
-pub fn define_mock_service(definition: MockServiceDefinition, options: MockOptions) -> MockService {
-    let routes = definition.routes.keys().cloned().collect();
-    build(definition, options, routes, None)
-}
-
-pub(crate) fn built_in(
-    entry: &MockDomainEntry,
-    options: MockOptions,
-    handler: MockRoute,
-) -> MockService {
-    let mut options = options;
-    if let Some(fields) = options.overrides.get(&entry.domain) {
-        options.seed = fields["seed"]
-            .as_u64()
-            .map_or(options.seed, |seed| seed as u32);
-        options.latency_ms = fields["latencyMs"].as_u64().unwrap_or(options.latency_ms);
-        if let Some(user) = fields["user"].as_str() {
-            options.user = Some(user.into());
-        }
-    }
-    if entry.domain == "pow" {
-        options.seed = options.seed.wrapping_add(0x504f57);
-    }
-    let initial_state = domains::initial(&entry.domain, &options);
-    let definition = MockServiceDefinition {
-        domain: entry.domain.clone(),
-        version: entry.version.clone().expect("mock factory"),
-        initial_state,
-        routes: entry
-            .routes
-            .iter()
-            .cloned()
-            .map(|name| (name, handler))
-            .collect(),
-        capabilities: BTreeMap::new(),
-        pushes: entry
-            .pushes
-            .iter()
-            .map(|name| (name.clone(), None))
-            .collect(),
-    };
-    build(definition, options, entry.routes.clone(), Some(entry))
-}
-
-fn build(
-    def: MockServiceDefinition,
-    options: MockOptions,
-    routes: Vec<String>,
-    entry: Option<&MockDomainEntry>,
-) -> MockService {
-    let requests = if entry.is_none_or(|e| e.kind == MockDomainKind::Extension) {
-        routes
-            .iter()
-            .map(|key| (key.clone(), def.capabilities.get(key).cloned().flatten()))
-            .collect()
-    } else {
-        BTreeMap::new()
-    };
-    let owns_store = options.store.is_none();
-    let store = options
-        .store
-        .clone()
-        .unwrap_or_else(|| MockNostrStore::new(crate::MOCK_STORE_EVENTS.clone(), options.now_ms));
-    let mut descriptor = ServiceDescriptor::new(&def.domain, def.version);
-    descriptor.description = entry.and_then(|e| e.description.clone());
-    let engine = Engine {
-        domain: entry.map(|e| e.domain.clone()).unwrap_or_default(),
-        initial: def.initial_state.clone(),
-        data: def.initial_state,
-        store,
-        owns_store,
-        rng: create_seeded_rng(options.seed),
-        now_ms: options.now_ms,
-        options,
-        pending: vec![],
-        listeners: BTreeMap::new(),
-        mailbox: Mailbox::default(),
-        handlers: def.routes,
-    };
-    let mock = MockControls {
-        engine: Arc::new(Mutex::new(engine)),
-        routes: Arc::new(routes),
-    };
-    MockService {
-        mock,
-        descriptor,
-        built_in: entry.is_some(),
-        requests,
-        pushes: def.pushes,
     }
 }

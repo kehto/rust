@@ -1,0 +1,74 @@
+{
+  "states": [
+    {
+      "initial": "8899d818",
+      "seed": 11
+    },
+    {
+      "initial": "8899d818",
+      "seed": 11,
+      "attached": true
+    },
+    {
+      "initial": "8899d818",
+      "seed": 11,
+      "attached": true,
+      "revoked": [
+        "one",
+        "read"
+      ]
+    },
+    {
+      "initial": "8899d818",
+      "seed": 11,
+      "attached": true,
+      "revoked": [
+        "one",
+        "read"
+      ],
+      "closed": "one"
+    },
+    {
+      "initial": "8899d818",
+      "seed": 11,
+      "attached": false,
+      "revoked": [
+        "one",
+        "read"
+      ],
+      "closed": "one"
+    },
+    {
+      "initial": "8899d818",
+      "seed": 11
+    }
+  ],
+  "direct": [
+    {
+      "type": "echo.raw",
+      "data": "977d6aa2"
+    },
+    {
+      "type": "echo.probe.result",
+      "id": "r",
+      "ok": false,
+      "error": "denied"
+    }
+  ],
+  "sent": [
+    {
+      "windowId": "one",
+      "message": {
+        "type": "echo.probe.result",
+        "id": "r",
+        "ok": false,
+        "error": "denied"
+      }
+    }
+  ],
+  "descriptor": {
+    "name": "echo",
+    "version": "1.0.0",
+    "description": "Echo a probe"
+  }
+}

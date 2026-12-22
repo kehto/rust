@@ -33,12 +33,13 @@ pub struct NapSpecRef {
 }
 
 /// Who handles traffic for a domain.
-#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Deserialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum MockDomainKind {
     /// Built-in runtime route replaced by a mock handler.
     Service,
     /// Domain that requires explicit registration and a grant.
+    #[default]
     Extension,
     /// A host adapter providing storage.
     Adapter,

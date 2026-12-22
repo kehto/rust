@@ -110,6 +110,37 @@ save('tests/web/host', {
   origins, connections, sockets: loopback.sockets.map(s => s.url),
   worker: workerInputs.map(input => ({ input, valid: web.isMockWorkerData(JSON.parse(input)) }))
 })
+const custom = web.defineMockService({
+  domain: 'echo', version: '1.0.0', kind: 'extension', description: 'Echo a probe',
+  initialState: (rng, options) => ({ initial: rng.hex(8), seed: options.seed }),
+  onRegistered: (_, state) => { state.attached = true },
+  onUnregistered: state => { state.attached = false },
+  onCapabilityRevoked: (win, capability, state) => { state.revoked = [win, capability] },
+  onWindowDestroyed: (win, state) => { state.closed = win },
+  routes: {
+    'echo.probe': ({ send, fail, rng }) => {
+      send({ type: 'echo.raw', data: rng.hex(8) })
+      fail('denied', { ok: false })
+    }
+  }
+}, { seed: 11, clock })
+const customStates = []
+function snapshotCustom() { customStates.push(structuredClone(custom.mock.state())) }
+snapshotCustom()
+custom.onRegistered({})
+snapshotCustom()
+const direct = []
+custom.handleMessage('one', { type: 'echo.probe', id: 'r' }, msg => direct.push(msg))
+custom.onCapabilityRevoked('one', 'read')
+snapshotCustom()
+custom.onWindowDestroyed('one')
+snapshotCustom()
+custom.onUnregistered()
+snapshotCustom()
+const sent = structuredClone(custom.mock.sent)
+custom.mock.reset()
+snapshotCustom()
+save('tests/web/custom', { states: customStates, direct, sent, descriptor: custom.descriptor })
 const rng = web.createSeededRng(7)
 save('tests/web/core', {
   int: rng.int(37), fraction: rng.next(), hex: rng.hex(15), uuid: rng.uuid(),

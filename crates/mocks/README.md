@@ -106,7 +106,21 @@ entries with independent stores unless you provide one.
 `create_mock_nap_environment(options)` shares one store across relay, outbox,
 count, identity, common and lists. Its `reset_all()` clears its storage adapter
 and restores the store it created. A store supplied by the caller survives
-reset. Use `define_mock_service` for your own request handlers.
+reset.
+
+## Custom handlers
+
+Use `define_mock_service` with a `MockServiceDefinition`. Set `routes` to
+the exact message names your handler accepts. The default `Extension` kind
+declares these requests to the runtime. Choose `MockDomainKind::Service` for
+a built-in runtime domain. `capabilities` and `pushes` carry the permission
+requirements for incoming requests and unsolicited messages.
+
+Supply `initial_state` or use `state_factory` to rebuild it from the seed
+after a reset. The `on_registered`, `on_unregistered`, `on_window_destroyed`
+and `on_capability_revoked` hooks receive mutable access to this state.
+Use `reply`, `fail_with` and `push` to honor simulated latency. The raw
+`send` callback returns a frame immediately and skips the mock delivery log.
 
 ## Named fixtures
 
