@@ -109,6 +109,9 @@ pub struct CvmTransportExecution {
 }
 
 impl CvmTransportExecution {
+    pub(super) fn now(&self) -> Instant {
+        (self.clock)()
+    }
     /// Fail if this operation expired, was cancelled or lost its authority.
     pub fn check(&self) -> CvmResult<()> {
         if self.cancelled.load(Ordering::Acquire)
@@ -144,7 +147,10 @@ impl CvmTransportExecution {
             }
             return false;
         }
-        if self.signal.aborted()
+        if message["method"]
+            .as_str()
+            .is_some_and(|name| name.starts_with("notifications/payment_"))
+            || self.signal.aborted()
             || self.endpoint.as_ref().is_some_and(|e| !e.is_current())
             || (message["method"] == "notifications/progress" && self.check().is_err())
         {

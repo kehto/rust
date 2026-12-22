@@ -19,3 +19,6 @@ mod transport;
 
 pub use service::*;
 pub use transport::*;
+
+mod nostr;
+pub use nostr::*;

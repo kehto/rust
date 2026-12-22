@@ -217,6 +217,7 @@ fn server_events_only_reach_the_open_session_and_responses_expire() {
     assert!(ctx.emit(json!({"jsonrpc":"2.0","method":"notifications/tools/list_changed"})));
     let out = drain(&mut service);
     assert_eq!(out.len(), 2);
+    assert!(drain(&mut service).is_empty());
     assert_eq!(
         out[0],
         (
@@ -512,4 +513,82 @@ fn options_reject_invalid_limits_and_do_not_clamp_a_host_maximum() {
         handle(&mut service, "a", incoming)[0]["error"],
         "invalid request"
     );
+}
+
+#[test]
+fn closing_one_server_leaves_other_work_untouched() {
+    let backend = Backend::default();
+    let mut service = backend.service();
+    assert!(handle(&mut service, "a", request(9, "wait")).is_empty());
+    let mut unrelated = close();
+    unrelated["server"]["pubkey"] = json!("a".repeat(64));
+    assert_eq!(
+        handle(&mut service, "a", unrelated),
+        [json!({"type":"cvm.close.result","id":"c"})]
+    );
+    assert_eq!(service.in_flight("a"), 1);
+    backend.log().allow = true;
+    assert_eq!(drain(&mut service)[0].1["id"], "r9");
+}
+
+#[path = "cvm_protocol/runtime.rs"]
+mod runtime;
+
+#[test]
+fn registry_is_an_optional_local_service_and_missing_ids_never_reuse_an_old_id() {
+    let backend = Backend::default();
+    let mut service = backend.service();
+    assert_eq!(
+        handle(
+            &mut service,
+            "a",
+            json!({"type":"cvm.registry.has","id":"r","selector":{"family":"absent"}})
+        ),
+        [json!({"type":"cvm.registry.has.result","id":"r","has":false})]
+    );
+    assert_eq!(
+        handle(
+            &mut service,
+            "a",
+            json!({"type":"cvm.discover","query":{"kinds":[]}})
+        ),
+        [json!({"type":"cvm.discover.result","id":"","servers":[]})]
+    );
+    assert!(backend.log().started.is_empty());
+}
+
+#[test]
+fn registry_pins_must_be_named_and_inbound_batches_cannot_be_authorized() {
+    let backend = Backend::default();
+    let mut setup = CvmServiceOptions::new(backend.clone());
+    setup.registry.push(CvmRegistryFamily {
+        family: "weather".into(),
+        server: CvmServerRef {
+            pubkey: KEY.into(),
+            relays: vec![],
+        },
+        tools: vec![CvmToolPin {
+            name: String::new(),
+            schema_hash: "a".repeat(64),
+        }],
+        description: None,
+        categories: vec![],
+    });
+    assert!(matches!(
+        create_cvm_service(setup),
+        Err(CvmTransportError::InvalidRequest)
+    ));
+    let mut service = backend.service();
+    let mut batch = request(1, "ping");
+    batch["message"] = json!([batch["message"]]);
+    assert_eq!(
+        handle(&mut service, "a", batch)[0]["error"],
+        "invalid message"
+    );
+    let mut denied = Vec::new();
+    service.on_permission_denied("a", &json!({"type":"cvm.event"}), "denied", &mut |v| {
+        denied.push(v)
+    });
+    assert!(denied.is_empty());
+    assert!(backend.log().started.is_empty());
 }

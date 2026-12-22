@@ -64,6 +64,21 @@ pub struct CvmService<T: CvmTransport> {
     disposed: bool,
 }
 
+fn validate_registry(families: &[CvmRegistryFamily]) -> CvmResult<()> {
+    for family in families {
+        if family.family.trim().is_empty()
+            || !super::message::hex_key(&family.server.pubkey)
+            || family
+                .tools
+                .iter()
+                .any(|tool| tool.name.is_empty() || !super::message::hex_key(&tool.schema_hash))
+        {
+            return Err(InvalidRequest);
+        }
+    }
+    Ok(())
+}
+
 /// Create the NAP-CVM handler. The injected provider controls network I/O.
 /// Call [`ServiceHandler::drain_messages`] on your event loop to advance pending
 /// futures, deadlines and server events. Synchronously ready results are returned
@@ -84,17 +99,7 @@ pub fn create_cvm_service<T: CvmTransport>(
     {
         return Err(InvalidTimeout);
     }
-    for family in &options.registry {
-        if family.family.trim().is_empty()
-            || !super::message::hex_key(&family.server.pubkey)
-            || family
-                .tools
-                .iter()
-                .any(|tool| tool.name.is_empty() || !super::message::hex_key(&tool.schema_hash))
-        {
-            return Err(InvalidRequest);
-        }
-    }
+    validate_registry(&options.registry)?;
     Ok(CvmService {
         transport: Arc::new(options.transport),
         registry: options.registry.into(),
@@ -164,10 +169,10 @@ impl<T: CvmTransport> CvmService<T> {
         let mcp = message["message"].clone();
         let form = mcp_message_form(&mcp).ok_or(InvalidMessage)?;
         let options = options(message.get("options"), self.max_timeout_ms)?;
-        if matches!(
-            mcp["method"].as_str(),
-            Some("notifications/payment_required" | "notifications/payment_completed")
-        ) {
+        if mcp["method"]
+            .as_str()
+            .is_some_and(|name| name.starts_with("notifications/payment_"))
+        {
             return Err(PolicyDenied);
         }
         let call = self.call(owner, window, options, now);
