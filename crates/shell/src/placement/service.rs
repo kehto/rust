@@ -241,6 +241,7 @@ pub fn start_service_worker(
     let (worker, description) = Worker::start(
         name,
         deadline(policy.service_start_timeout_ms),
+        |_| None,
         move |monitor| {
             let handler = (options.setup)(context).map_err(WorkerError::SetupFailed)?;
             let description = Description {

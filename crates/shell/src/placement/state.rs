@@ -48,6 +48,18 @@ impl State {
         }
     }
 
+    pub(super) fn pending_retry(&self) -> Option<fn(&mut Self)> {
+        (!self.waiting.is_empty()).then_some(Self::retry)
+    }
+
+    fn retry(&mut self) {
+        let pending = self.waiting.len();
+        self.dispatch_ready();
+        if self.monitor.available() && self.waiting.len() < pending {
+            self.monitor.notify();
+        }
+    }
+
     // A worker-side prompt can hold the permission lock. Keep order until
     // the authorization check succeeds or the registration is retired.
     fn dispatch_ready(&mut self) {

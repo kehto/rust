@@ -105,6 +105,7 @@ pub fn start_runtime_worker(
     let (worker, services) = Worker::start(
         "kehto-runtime",
         deadline(policy.service_start_timeout_ms),
+        State::pending_retry,
         move |monitor| {
             if let Some(setup) = setup {
                 setup(&mut runtime, context).map_err(WorkerError::SetupFailed)?;
@@ -189,7 +190,8 @@ impl RuntimeWorker {
 
     /// Submit without waiting for the runtime. Collect replies on the next
     /// `drain_deliveries`. A full mailbox closes the link to prevent partial
-    /// delivery of an ordered stream.
+    /// delivery of an ordered stream. When a policy check is busy, the worker
+    /// retries the original input in order and wakes the host on progress.
     pub fn submit(&self, token: &SessionToken, message: &Value) -> Result<(), WorkerError> {
         let token = token.clone();
         let message = message.clone();

@@ -255,10 +255,12 @@ fn exercise_contention(deferred_replies: bool) {
     let (capture, registered) = mpsc::channel();
     runtime.register_service("observer", Context(capture));
     let context = registered.try_recv().unwrap();
+    let (wake, hints) = mpsc::channel();
     let mut worker = start_runtime_worker(
         runtime,
         RuntimeWorkerOptions {
             deferred_replies,
+            on_deliveries_pending: Some(Arc::new(move || wake.send(()).unwrap())),
             ..Default::default()
         },
     )
@@ -307,7 +309,24 @@ fn exercise_contention(deferred_replies: bool) {
             assert_eq!(attempt, Err(ApprovalFailure::Busy));
             worker.submit(&token, &get("during")).unwrap();
         }
+        // This ordered request ensures the worker has attempted the queued input.
+        assert!(worker.is_live(&token));
         assert!(worker.drain_deliveries().is_empty());
+        // Consume the wake from the two earlier requests while permission
+        // access is still contested. Only a retry can produce the next wake.
+        assert_eq!(hints.try_iter().count(), 1);
+        if deferred_replies && !retire {
+            // Observe an idle retry without posting work or polling the runtime.
+            // One in-progress drain may still be updating the command count.
+            let count = || worker.get_runtime_worker_stats().unwrap().messages;
+            let target = count() + 2;
+            let started = std::time::Instant::now();
+            while count() < target {
+                assert!(started.elapsed() < LIMIT);
+                thread::park_timeout(Duration::from_millis(1));
+            }
+            assert!(hints.try_recv().is_err());
+        }
         release.send(()).unwrap();
         operation.join().unwrap().unwrap();
         if retire {
@@ -315,6 +334,7 @@ fn exercise_contention(deferred_replies: bool) {
             assert!(worker.drain_deliveries().is_empty());
             break;
         }
+        hints.recv_timeout(LIMIT).unwrap();
         let replies = worker.drain_deliveries();
         assert_eq!(replies.len(), 3);
         assert_eq!(replies[0].message["id"], "before");

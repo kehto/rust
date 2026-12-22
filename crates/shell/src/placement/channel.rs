@@ -140,6 +140,24 @@ impl Drop for Running {
 }
 
 type Job<T> = Box<dyn FnOnce(&mut T) + Send>;
+type IdleRetry<T> = fn(&T) -> Option<fn(&mut T)>;
+
+// A blocked request cannot rely on more host input to release it. Wait for
+// normal mailbox traffic first so that teardown and policy updates stay live.
+// Workers without pending retries sleep until their next command.
+fn next_job<T: 'static>(
+    rx: &Receiver<Option<Job<T>>>,
+    state: &T,
+    pending: IdleRetry<T>,
+) -> Option<Job<T>> {
+    let Some(retry) = pending(state) else {
+        return rx.recv().ok().flatten();
+    };
+    match rx.recv_timeout(Duration::from_millis(16)) {
+        Err(RecvTimeoutError::Timeout) => Some(Box::new(retry)),
+        received => received.ok().flatten(),
+    }
+}
 
 pub(super) struct Worker<T> {
     tx: SyncSender<Option<Job<T>>>,
@@ -191,6 +209,7 @@ impl<T: Send + 'static> Worker<T> {
     pub(super) fn start<M: Send + 'static>(
         name: &str,
         timeout: Option<Duration>,
+        pending: IdleRetry<T>,
         setup: impl FnOnce(Monitor) -> Result<(T, M), WorkerError> + Send + 'static,
     ) -> Result<(Self, M), WorkerError> {
         let monitor = Monitor(Arc::new(Counters {
@@ -218,7 +237,7 @@ impl<T: Send + 'static> Worker<T> {
             if ready.send(Ok(metadata)).is_err() {
                 return;
             }
-            while let Ok(Some(job)) = rx.recv()
+            while let Some(job) = next_job(&rx, &state, pending)
                 && running.monitor.available()
             {
                 let start = Instant::now();
