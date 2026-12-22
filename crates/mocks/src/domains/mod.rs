@@ -7,21 +7,25 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 mod config;
+mod cvm;
 mod devices;
 mod files;
 mod identity;
 mod intents;
 mod keys;
 mod link;
+mod media;
 mod notifications;
 mod objects;
 mod relay;
 mod sensors;
 mod social;
+mod system;
 mod transfers;
 mod worker;
 
 pub use config::*;
+pub use cvm::*;
 pub(crate) use devices::advance as advance_gamepad;
 pub use devices::*;
 pub use files::*;
@@ -63,10 +67,19 @@ pub(crate) fn initial(domain: &str, options: &MockOptions) -> Value {
     if domain == "dm" {
         social::initial(&mut state, options);
     }
-    if domain == "git" {
+    if matches!(domain, "git" | "hashtree") {
         objects::initial(domain, &mut state, options);
     }
+    if domain == "system" {
+        system::initial(&mut state, options);
+    }
+    if domain == "blossom" {
+        files::initial(domain, &mut state, options);
+    }
     if let Some(overrides) = options.overrides.get(domain) {
+        if domain == "media" {
+            media::configure(&mut state, overrides);
+        }
         if matches!(domain, "motion" | "location" | "capture") {
             sensors::configure(domain, &mut state, overrides);
         }
@@ -186,7 +199,13 @@ macro_rules! mock_domains{
     }
 }
 mock_domains! {
+    "blossom"=>create_mock_blossom_service,files::handle;
+    "cvm"=>create_mock_cvm_service,cvm::handle;
+    "system"=>create_mock_system_service,system::handle;
+    "resource"=>create_mock_resource_service,files::handle;
+    "media"=>create_mock_media_service,media::handle;
     "git"=>create_mock_git_service,objects::handle;
+    "hashtree"=>create_mock_hashtree_service,objects::handle;
     "common"=>create_mock_common_service,social::handle;
     "lists"=>create_mock_lists_service,social::handle;
     "dm"=>create_mock_dm_service,social::handle;
@@ -226,7 +245,11 @@ pub(crate) fn destroy(domain: &str, engine: &mut Engine, window: &str) {
         "relay" | "outbox" => relay::destroy(state, window),
         "worker" => worker::destroy(state, window),
         "keys" => keys::destroy(state, window),
-        "git" => objects::destroy(domain, state, window),
+        "cvm" => cvm::destroy(domain, state, window),
+        "system" => system::destroy(state, window),
+        "resource" => files::destroy(domain, state, window),
+        "media" => media::destroy(state, window),
+        "git" | "hashtree" => objects::destroy(domain, state, window),
         "dm" => social::destroy(state, window),
         "fs" => files::destroy(domain, state, window),
         "intent" | "catalog" | "navigation" => intents::destroy(domain, state, window),
@@ -271,7 +294,16 @@ pub(crate) fn revoke(domain: &str, engine: &mut Engine, window: &str, capability
         "dm" if capability.is_none_or(|cap| cap == "dm:read") => {
             social::destroy(&mut engine.data, window)
         }
-        "git" if capability.is_none_or(|cap| cap.starts_with(domain)) => engine.destroy(window),
+        "git" | "hashtree" if capability.is_none_or(|cap| cap.starts_with(domain)) => {
+            engine.destroy(window)
+        }
+        "media" if capability.is_none_or(|cap| cap == "media:control") => {
+            media::revoke(engine, window)
+        }
+        "resource" if capability.is_none_or(|cap| cap.starts_with(domain)) => {
+            engine.destroy(window)
+        }
+        "cvm" if capability.is_none_or(|cap| cap == "cvm:call") => engine.destroy(window),
         _ if capability.is_none() => engine.destroy(window),
         _ => {}
     }
@@ -288,6 +320,8 @@ pub(crate) fn on_due(
     match domain {
         "capture" | "location" => sensors::on_due(state, message, window, due),
         "worker" if push => worker::on_due(state, message),
+        "cvm" => cvm::on_due(state, message, window),
+        "resource" => files::on_due(domain, state, message, window),
         "webrtc" if push => devices::on_due(state, message),
         _ => true,
     }
@@ -306,5 +340,13 @@ pub(crate) fn advance_clock(domain: &str, engine: &mut Engine, before_ms: u64) {
     if matches!(domain, "intent" | "catalog" | "navigation") {
         intents::advance_clock(domain, engine, before_ms);
     }
-    // End of tick
+    if domain == "media" {
+        media::advance_clock(engine);
+    }
+    if domain == "cvm" {
+        cvm::advance_clock(domain, engine, before_ms);
+    }
+    if domain == "hashtree" {
+        objects::advance_clock(engine, before_ms);
+    }
 }

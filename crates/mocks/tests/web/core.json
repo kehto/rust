@@ -5,6 +5,8 @@
   "uuid": "84f3e322-48c1-4e89-af9e-d025601c567f",
   "pick": "three",
   "hash": 2053923591,
+  "sha256": "2716d0524b4814fd6f583c553116ce4752c2b71ba25d166132fb67e98817e2c8",
+  "byteLength": 7,
   "catalog": [
     "debian-12-netinst"
   ],

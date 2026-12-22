@@ -80,3 +80,9 @@ pub fn mock_event_id(label: &str) -> String {
 pub fn mock_signature(label: &str) -> String {
     mock_hex(&format!("sig:{label}"), 128)
 }
+
+/// Compute the lower-case SHA-256 digest of UTF-8 input for fixture assertions.
+pub fn sha256_hex(input: &str) -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(Sha256::digest(input.as_bytes()))
+}

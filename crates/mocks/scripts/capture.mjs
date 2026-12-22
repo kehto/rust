@@ -70,6 +70,7 @@ const rng = web.createSeededRng(7)
 save('tests/web/core', {
   int: rng.int(37), fraction: rng.next(), hex: rng.hex(15), uuid: rng.uuid(),
   pick: rng.pick(['one', 'two', 'three']), hash: web.hashLabel('😺猫'),
+  sha256: web.sha256Hex('😺猫'), byteLength: web.utf8ByteLength('😺猫'),
   catalog: web.searchLinuxDistros('debian 12').map(item => item.id),
   mock: web.buildMockEvent('example', { kind: 1, pubkey: web.mockPubkey('alice') })
 })
@@ -101,7 +102,35 @@ const filters = [{ kinds: [1], limit: 1 }]
 const subId = 'stream'
 const relay = web.MOCK_RELAYS.primary
 const workerId = 'w-' + web.createSeededRng(1).hex(8)
+const track = web.MOCK_MEDIA_PLAYLIST[0]
+const mediaSource = { url: track.url }
+const torrentFile = { jobId: web.LINUX_DISTROS[0].id, fileIndex: 0 }
+const shellSession = { owner: 'shell', sessionId: 'player', source: mediaSource, autoplay: true }
 save('tests/web/requests', [
+  scenario([
+    ['system.naps'], ['system.services'], ['system.relays'], ['system.media'], ['system.eventCache'],
+    ['system.nappletStorage'], ['system.nappletStorage', {}, 'w2'], ['system.scopes'],
+    ...[...web.SYSTEM_SCOPE_NAMES, 'unknown', 42].map(name=>['system.scope',{name}])
+  ]),
+  scenario([
+    ['media.session.create', shellSession], ['media.session.create', shellSession, 'w2'],
+    ['media.session.update', { sessionId: 'player', metadata: { artist:'test' } }],
+    ...['pause','play','play','volume','next','prev','seek','stop','unsupported'].map(action=>
+      ['media.command',{ sessionId:'player', action, value:0.5 }]),
+    ['media.command',{ sessionId:'player', action:'play' }, 'w2'],
+    ['media.session.destroy',{ sessionId:'player' }], ['media.command',{ sessionId:'player',action:'play' }],
+    ['media.session.create', {owner:'napplet', sessionId:'player', capabilities:['pause','play']}],
+    ['media.session.create', {owner:'shell',source:{torrent:torrentFile},sessionId:'job'}],
+    ['media.command', {sessionId:'job',action:'play'}], ['media.command', {sessionId:'job',action:'seek',value:45}],
+    ['media.session.create', {owner:'shell',source:{blossomHash:'b'.repeat(64)},live:true}],
+    ['media.session.create', {owner:'shell',source:{url:'https://example.org/song'},live:true}]
+  ]),
+  scenario([
+    ['media.session.create'], ['media.session.create',{owner:'shell', sessionId:'bad id'}],
+    ...[{}, {url:'http://example.org/song'}, {nostr:{}}, {blossomHash:'bad'}, {torrent:{}},
+        {torrent:{...torrentFile,jobId:'missing'}},{torrent:{...torrentFile,fileIndex:3}},
+        {torrent:torrentFile,url:track.url}].map(source=>['media.session.create',{owner:'shell',source}])
+  ]),
   scenario([
     ['notify.permission.request'], ['notify.channel.register', { channelId: 'news', label: 'News', defaultPriority: 'high' }],
     ['notify.send', { channel: 'news', title: 'Update' }, 'w2'], ['notify.send', { channel: 'news', title: 'Update' }],

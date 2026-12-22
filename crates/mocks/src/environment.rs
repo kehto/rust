@@ -178,3 +178,8 @@ pub fn create_mock_nap_services(
 pub fn create_mock_nap_environment(options: MockOptions) -> MockNapEnvironment {
     create_mock_nap_services(&MOCK_NAP_REGISTRY, options)
 }
+
+/// The storage quota cost in UTF-8 bytes, including multibyte characters.
+pub fn utf8_byte_length(text: &str) -> usize {
+    text.len()
+}

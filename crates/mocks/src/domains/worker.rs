@@ -8,8 +8,12 @@ use crate::{
 };
 use serde_json::{Value, json};
 
+/// The JSON posture admits the same values as serde_json. The type itself
+/// excludes functions, non-finite numbers, cycles and arbitrary prototypes.
+pub type MockWorkerData = Value;
+
 /// Run the deterministic worker transform over JSON data.
-pub fn run_mock_worker_program(data: &Value) -> Value {
+pub fn run_mock_worker_program(data: &MockWorkerData) -> MockWorkerData {
     match text(&data["task"]) {
         "sum"
             if data["values"].is_array() && items(&data["values"]).iter().all(Value::is_number) =>

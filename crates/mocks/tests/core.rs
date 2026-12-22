@@ -14,6 +14,17 @@ fn web_reference_vectors() {
     assert_eq!(rng.pick::<u32>(&[]), None);
     assert_eq!(web["pick"], *rng.pick(&["one", "two", "three"]).unwrap());
     assert_eq!(web["hash"], hash_label("😺猫"));
+    assert_eq!(web["sha256"], sha256_hex("😺猫"));
+    assert_eq!(web["byteLength"], utf8_byte_length("😺猫"));
+    #[derive(serde::Deserialize)]
+    struct Request<'a> {
+        kind: u32,
+        pubkey: &'a str,
+    }
+    let event: Request = as_request(&web["mock"]).unwrap();
+    assert_eq!(event.kind, 1);
+    assert_eq!(event.pubkey, mock_pubkey("alice"));
+    assert!(as_request::<Request>(&json!({"kind":"wrong"})).is_err());
     assert_eq!(
         web["mock"],
         build_mock_event("example", &json!({"kind":1,"pubkey":mock_pubkey("alice")}))

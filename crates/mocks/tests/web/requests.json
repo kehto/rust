@@ -3,6 +3,1206 @@
     {
       "win": "w1",
       "input": {
+        "type": "system.naps",
+        "id": "m0"
+      },
+      "replies": [
+        {
+          "type": "system.naps.result",
+          "id": "m0",
+          "naps": [
+            {
+              "domain": "shell",
+              "supported": true,
+              "required": true,
+              "health": "ok"
+            },
+            {
+              "domain": "relay",
+              "supported": true,
+              "health": "ok"
+            },
+            {
+              "domain": "storage",
+              "supported": true,
+              "health": "ok"
+            },
+            {
+              "domain": "identity",
+              "supported": true,
+              "health": "ok"
+            },
+            {
+              "domain": "inc",
+              "supported": true,
+              "protocols": [
+                "NAP-4"
+              ],
+              "health": "ok"
+            },
+            {
+              "domain": "media",
+              "supported": true,
+              "health": "degraded"
+            },
+            {
+              "domain": "llm",
+              "supported": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.services",
+        "id": "m1"
+      },
+      "replies": [
+        {
+          "type": "system.services.result",
+          "id": "m1",
+          "services": [
+            {
+              "name": "relay-pool",
+              "available": true,
+              "health": "ok"
+            },
+            {
+              "name": "event-cache",
+              "available": true,
+              "health": "ok"
+            },
+            {
+              "name": "audio",
+              "available": true,
+              "health": "degraded",
+              "message": "No output device selected"
+            },
+            {
+              "name": "notifications",
+              "available": false,
+              "health": "unavailable",
+              "message": "Permission not granted"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.relays",
+        "id": "m2"
+      },
+      "replies": [
+        {
+          "type": "system.relays.result",
+          "id": "m2",
+          "relays": [
+            {
+              "url": "wss://relay-a.example.org",
+              "read": true,
+              "write": true,
+              "connected": true,
+              "health": "ok",
+              "latencyMs": 115
+            },
+            {
+              "url": "wss://relay-b.example.net",
+              "read": true,
+              "write": true,
+              "connected": true,
+              "health": "ok",
+              "latencyMs": 47
+            },
+            {
+              "url": "wss://relay-c.example.com",
+              "read": true,
+              "write": false,
+              "connected": true,
+              "health": "ok",
+              "latencyMs": 146
+            },
+            {
+              "url": "wss://discovery.example.org",
+              "read": true,
+              "write": false,
+              "connected": false,
+              "health": "degraded"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.media",
+        "id": "m3"
+      },
+      "replies": [
+        {
+          "type": "system.media.result",
+          "id": "m3",
+          "status": {
+            "available": true,
+            "health": "degraded",
+            "audioOutput": "degraded",
+            "audioInput": "unavailable",
+            "videoInput": "unavailable",
+            "playback": "ok",
+            "activeSessions": 0
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.eventCache",
+        "id": "m4"
+      },
+      "replies": [
+        {
+          "type": "system.eventCache.result",
+          "id": "m4",
+          "status": {
+            "available": true,
+            "health": "ok",
+            "bytesUsed": 7340032,
+            "bytesQuota": 67108864,
+            "itemCount": 18204,
+            "persistent": true
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.nappletStorage",
+        "id": "m5"
+      },
+      "replies": [
+        {
+          "type": "system.nappletStorage.result",
+          "id": "m5",
+          "status": {
+            "available": true,
+            "health": "ok",
+            "bytesUsed": 28672,
+            "bytesQuota": 5242880,
+            "itemCount": 23,
+            "persistent": true
+          }
+        }
+      ]
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "system.nappletStorage",
+        "id": "m6"
+      },
+      "replies": [
+        {
+          "type": "system.nappletStorage.result",
+          "id": "m6",
+          "status": {
+            "available": true,
+            "health": "ok",
+            "bytesUsed": 16384,
+            "bytesQuota": 5242880,
+            "itemCount": 4,
+            "persistent": true
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scopes",
+        "id": "m7"
+      },
+      "replies": [
+        {
+          "type": "system.scopes.result",
+          "id": "m7",
+          "scopes": [
+            {
+              "name": "storage",
+              "available": true,
+              "health": "ok"
+            },
+            {
+              "name": "media",
+              "available": true,
+              "health": "degraded"
+            },
+            {
+              "name": "relay",
+              "available": true,
+              "health": "ok"
+            },
+            {
+              "name": "cache",
+              "available": true,
+              "health": "ok"
+            },
+            {
+              "name": "runtime",
+              "available": true,
+              "health": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m8",
+        "name": "storage"
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m8",
+          "scope": {
+            "name": "storage",
+            "available": true,
+            "health": "ok",
+            "details": {
+              "bytesUsed": 28672,
+              "bytesQuota": 5242880,
+              "itemCount": 23
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m9",
+        "name": "media"
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m9",
+          "scope": {
+            "name": "media",
+            "available": true,
+            "health": "degraded",
+            "details": {
+              "activeSessions": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m10",
+        "name": "relay"
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m10",
+          "scope": {
+            "name": "relay",
+            "available": true,
+            "health": "ok",
+            "details": {
+              "connected": 3,
+              "budgetPerMinute": 120
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m11",
+        "name": "cache"
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m11",
+          "scope": {
+            "name": "cache",
+            "available": true,
+            "health": "ok",
+            "details": {
+              "bytesUsed": 7340032,
+              "itemCount": 18204
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m12",
+        "name": "runtime"
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m12",
+          "scope": {
+            "name": "runtime",
+            "available": true,
+            "health": "ok",
+            "details": {
+              "version": "0.1.0-mock",
+              "startedAt": 1767225600000,
+              "uptimeMs": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m13",
+        "name": "unknown"
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m13",
+          "scope": {
+            "name": "unknown",
+            "available": false,
+            "health": "unknown",
+            "details": {}
+          },
+          "error": "unknown scope"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "system.scope",
+        "id": "m14",
+        "name": 42
+      },
+      "replies": [
+        {
+          "type": "system.scope.result",
+          "id": "m14",
+          "scope": {
+            "name": "",
+            "available": false,
+            "health": "unknown",
+            "details": {}
+          },
+          "error": "unknown scope"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m0",
+        "owner": "shell",
+        "sessionId": "player",
+        "source": {
+          "url": "https://media.example.org/cc/morning-compile.ogg"
+        },
+        "autoplay": true
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m0",
+          "sessionId": "player",
+          "owner": "shell"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "player",
+          "controls": [
+            "play",
+            "pause",
+            "stop",
+            "next",
+            "prev",
+            "seek",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.capabilities",
+          "sessionId": "player",
+          "actions": [
+            "play",
+            "pause",
+            "stop",
+            "seek",
+            "volume",
+            "next",
+            "prev"
+          ]
+        },
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "buffering"
+        },
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0,
+          "volume": 1,
+          "duration": 214
+        }
+      ]
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "media.session.create",
+        "id": "m1",
+        "owner": "shell",
+        "sessionId": "player",
+        "source": {
+          "url": "https://media.example.org/cc/morning-compile.ogg"
+        },
+        "autoplay": true
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m1",
+          "sessionId": "media-1",
+          "owner": "shell"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "media-1",
+          "controls": [
+            "play",
+            "pause",
+            "stop",
+            "next",
+            "prev",
+            "seek",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.capabilities",
+          "sessionId": "media-1",
+          "actions": [
+            "play",
+            "pause",
+            "stop",
+            "seek",
+            "volume",
+            "next",
+            "prev"
+          ]
+        },
+        {
+          "type": "media.state",
+          "sessionId": "media-1",
+          "status": "buffering"
+        },
+        {
+          "type": "media.state",
+          "sessionId": "media-1",
+          "status": "playing",
+          "position": 0,
+          "volume": 1,
+          "duration": 214
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.update",
+        "id": "m2",
+        "sessionId": "player",
+        "metadata": {
+          "artist": "test"
+        }
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m3",
+        "sessionId": "player",
+        "action": "pause",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "paused",
+          "position": 0,
+          "volume": 1,
+          "duration": 214,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m4",
+        "sessionId": "player",
+        "action": "play",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0,
+          "volume": 1,
+          "duration": 214,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m5",
+        "sessionId": "player",
+        "action": "play",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0,
+          "volume": 1,
+          "duration": 214,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m6",
+        "sessionId": "player",
+        "action": "volume",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0,
+          "volume": 0.5,
+          "duration": 214
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m7",
+        "sessionId": "player",
+        "action": "next",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0,
+          "volume": 0.5,
+          "duration": 187,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m8",
+        "sessionId": "player",
+        "action": "prev",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0,
+          "volume": 0.5,
+          "duration": 214,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m9",
+        "sessionId": "player",
+        "action": "seek",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "playing",
+          "position": 0.5,
+          "volume": 0.5,
+          "duration": 214
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m10",
+        "sessionId": "player",
+        "action": "stop",
+        "value": 0.5
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "player",
+          "status": "stopped",
+          "position": 0,
+          "volume": 0.5,
+          "duration": 214,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m11",
+        "sessionId": "player",
+        "action": "unsupported",
+        "value": 0.5
+      },
+      "replies": []
+    },
+    {
+      "win": "w2",
+      "input": {
+        "type": "media.command",
+        "id": "m12",
+        "sessionId": "player",
+        "action": "play"
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.destroy",
+        "id": "m13",
+        "sessionId": "player"
+      },
+      "replies": [
+        {
+          "type": "media.session.ended",
+          "sessionId": "player",
+          "reason": "destroyed"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m14",
+        "sessionId": "player",
+        "action": "play"
+      },
+      "replies": []
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m15",
+        "owner": "napplet",
+        "sessionId": "player",
+        "capabilities": [
+          "pause",
+          "play"
+        ]
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m15",
+          "sessionId": "media-2",
+          "owner": "napplet"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "media-2",
+          "controls": [
+            "play",
+            "pause",
+            "stop",
+            "next",
+            "prev",
+            "seek",
+            "volume"
+          ]
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m16",
+        "owner": "shell",
+        "source": {
+          "torrent": {
+            "jobId": "debian-12-netinst",
+            "fileIndex": 0
+          }
+        },
+        "sessionId": "job"
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m16",
+          "sessionId": "job",
+          "owner": "shell"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "job",
+          "controls": [
+            "play",
+            "pause",
+            "stop",
+            "next",
+            "prev",
+            "seek",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.capabilities",
+          "sessionId": "job",
+          "actions": [
+            "play",
+            "pause",
+            "stop",
+            "seek",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.state",
+          "sessionId": "job",
+          "status": "paused",
+          "position": 0,
+          "volume": 1,
+          "duration": 631
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m17",
+        "sessionId": "job",
+        "action": "play"
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "job",
+          "status": "buffering"
+        },
+        {
+          "type": "media.state",
+          "sessionId": "job",
+          "status": "playing",
+          "position": 0,
+          "volume": 1,
+          "duration": 631,
+          "reason": "user"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.command",
+        "id": "m18",
+        "sessionId": "job",
+        "action": "seek",
+        "value": 45
+      },
+      "replies": [
+        {
+          "type": "media.state",
+          "sessionId": "job",
+          "status": "buffering",
+          "position": 45
+        },
+        {
+          "type": "media.state",
+          "sessionId": "job",
+          "status": "playing",
+          "position": 45,
+          "volume": 1,
+          "duration": 631
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m19",
+        "owner": "shell",
+        "source": {
+          "blossomHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "live": true
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m19",
+          "sessionId": "media-3",
+          "owner": "shell"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "media-3",
+          "controls": [
+            "play",
+            "pause",
+            "stop",
+            "next",
+            "prev",
+            "seek",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.capabilities",
+          "sessionId": "media-3",
+          "actions": [
+            "play",
+            "pause",
+            "stop",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.state",
+          "sessionId": "media-3",
+          "status": "paused",
+          "position": 0,
+          "volume": 1
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m20",
+        "owner": "shell",
+        "source": {
+          "url": "https://example.org/song"
+        },
+        "live": true
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m20",
+          "sessionId": "media-4",
+          "owner": "shell"
+        },
+        {
+          "type": "media.controls",
+          "sessionId": "media-4",
+          "controls": [
+            "play",
+            "pause",
+            "stop",
+            "next",
+            "prev",
+            "seek",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.capabilities",
+          "sessionId": "media-4",
+          "actions": [
+            "play",
+            "pause",
+            "stop",
+            "volume"
+          ]
+        },
+        {
+          "type": "media.state",
+          "sessionId": "media-4",
+          "status": "paused",
+          "position": 0,
+          "volume": 1
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m0"
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m0",
+          "error": "missing owner"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m1",
+        "owner": "shell",
+        "sessionId": "bad id"
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m1",
+          "owner": "shell",
+          "error": "invalid session ID"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m2",
+        "owner": "shell",
+        "source": {}
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m2",
+          "owner": "shell",
+          "error": "missing source"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m3",
+        "owner": "shell",
+        "source": {
+          "url": "http://example.org/song"
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m3",
+          "owner": "shell",
+          "error": "source blocked"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m4",
+        "owner": "shell",
+        "source": {
+          "nostr": {}
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m4",
+          "owner": "shell",
+          "error": "unsupported source"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m5",
+        "owner": "shell",
+        "source": {
+          "blossomHash": "bad"
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m5",
+          "owner": "shell",
+          "error": "unsupported source"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m6",
+        "owner": "shell",
+        "source": {
+          "torrent": {}
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m6",
+          "owner": "shell",
+          "error": "invalid source"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m7",
+        "owner": "shell",
+        "source": {
+          "torrent": {
+            "jobId": "missing",
+            "fileIndex": 0
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m7",
+          "owner": "shell",
+          "error": "source not found"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m8",
+        "owner": "shell",
+        "source": {
+          "torrent": {
+            "jobId": "debian-12-netinst",
+            "fileIndex": 3
+          }
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m8",
+          "owner": "shell",
+          "error": "invalid source"
+        }
+      ]
+    },
+    {
+      "win": "w1",
+      "input": {
+        "type": "media.session.create",
+        "id": "m9",
+        "owner": "shell",
+        "source": {
+          "torrent": {
+            "jobId": "debian-12-netinst",
+            "fileIndex": 0
+          },
+          "url": "https://media.example.org/cc/morning-compile.ogg"
+        }
+      },
+      "replies": [
+        {
+          "type": "media.session.create.result",
+          "id": "m9",
+          "owner": "shell",
+          "error": "invalid source"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "win": "w1",
+      "input": {
         "type": "notify.permission.request",
         "id": "m0"
       },

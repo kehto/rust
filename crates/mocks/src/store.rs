@@ -288,3 +288,9 @@ impl MockNostrStore {
         r.sequence = 0;
     }
 }
+
+/// Deserialize the request into the shape expected by a mock route.
+/// Borrowed fields can point directly at the input envelope.
+pub fn as_request<'a, T: serde::Deserialize<'a>>(message: &'a Value) -> serde_json::Result<T> {
+    T::deserialize(message)
+}

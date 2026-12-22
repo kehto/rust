@@ -100,6 +100,12 @@ pub(crate) struct Pending {
     push: bool,
 }
 
+impl Pending {
+    pub(crate) fn deliver_reply(&self) {
+        self.target.send(self.message.clone(), false);
+    }
+}
+
 /// Exact inbound types map to functions over the service's JSON state.
 pub type MockRoute = fn(&mut MockRouteContext<'_>, &mut Value);
 
@@ -137,7 +143,7 @@ pub struct MockRouteContext<'a> {
     pub options: &'a MockOptions,
     pub(crate) mailbox: &'a Mailbox,
     pub(crate) listeners: &'a mut BTreeMap<(String, String), EventListener>,
-    pending: &'a mut Vec<Pending>,
+    pub(crate) pending: &'a mut Vec<Pending>,
     latency: u64,
     output: Vec<Value>,
 }
@@ -224,7 +230,11 @@ pub(crate) struct Engine {
 
 impl Engine {
     fn dispatch(&mut self, window_id: &str, message: &Value, route: &str) -> Vec<Value> {
-        self.mailbox.lock().windows.insert(window_id.into());
+        let local_start = {
+            let mut mailbox = self.mailbox.lock();
+            mailbox.windows.insert(window_id.into());
+            mailbox.runtime.is_none().then_some(mailbox.sent.len())
+        };
         let mut context = MockRouteContext {
             window_id,
             message,
@@ -243,6 +253,20 @@ impl Engine {
             handler(&mut context, &mut self.data);
         } else {
             domains::dispatch(&self.domain, &mut context, &mut self.data);
+        }
+        // The standalone web mock remembers the caller's sink. A push to this
+        // window during the handler runs through that same sink, interleaved
+        // with ordinary replies. Attached hosts route pushes independently.
+        if let Some(start) = local_start {
+            let mailbox = self.mailbox.lock();
+            let sent = &mailbox.sent[start..];
+            if sent.len() != context.output.len() {
+                return sent
+                    .iter()
+                    .filter(|e| e.window_id == window_id)
+                    .map(|e| e.message.clone())
+                    .collect();
+            }
         }
         context.output
     }
@@ -275,8 +299,15 @@ impl MockControls {
         let mut state = e.data.clone();
         if let Some(fields) = state.as_object_mut() {
             match e.domain.as_str() {
-                "dm" => {
+                "hashtree" => {
+                    fields.remove("_digests");
+                }
+                "media" => {
+                    fields.remove("_tickAt");
+                }
+                "dm" | "gamepad" | "webrtc" | "serial" | "ble" => {
                     fields.remove("_order");
+                    fields.remove("_tickAt");
                 }
                 "cvm" => {
                     fields.remove("_cvm");
