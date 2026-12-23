@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: napplet/web
-          ref: a13fa53547e782bab995919bf5b6b8508c148dc9
+          ref: 08cd0ade620126edac8a1ea089c4583a261d2100
           path: flow-reference
           persist-credentials: false
       - run: pnpm --dir flow-reference install --frozen-lockfile --filter @napplet/core... --ignore-scripts

@@ -10,7 +10,7 @@ const template = readFileSync(new URL("./vendor/prelude.html", import.meta.url),
 const { bindings } = JSON.parse(readFileSync(new URL("../../tests/projection-vectors.json", import.meta.url)));
 const timeout = { timeout: 5000 };
 
-function endpoint(t, domains, options = { intentOverInc: true }) {
+function endpoint(t, domains, options = { intentOverInc: true }, scheduler) {
   const script = template.slice(template.indexOf(">") + 1, template.lastIndexOf("</script>"))
     .replace('["__KEHTO_DOMAINS__"]', JSON.stringify(domains))
     .replace("/*__KEHTO_FLOW__*/null", () => domains.includes("flow")
@@ -27,6 +27,7 @@ function endpoint(t, domains, options = { intentOverInc: true }) {
   }
   const window = {
     setTimeout, crypto, MessageChannel: channel,
+    ...(scheduler ? { scheduler } : {}),
     document: { implementation: { createHTMLDocument: () => ({}) } },
     parent: {
       postMessage(message, origin, ports) {
@@ -403,14 +404,14 @@ test("a port message error retires FLOW without disturbing another granted domai
   assert.equal((await pull).id, "pull");
   const closed = [];
   handle.onClosed(reason => closed.push(reason));
+  await flush();
   loseFlowPort();
   await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(closed, ["revoked"]);
+  assert.deepEqual(closed, ["failed"]);
   handle.onClosed(reason => closed.push(reason));
-  assert.deepEqual(closed, ["revoked", "revoked"]);
+  assert.deepEqual(closed, ["failed", "failed"]);
   assert.equal(handle.reply("pull", null), false);
   assert.equal(handle.signal("late"), false);
-  await flush();
 
   const prior = endpoint(t, ["flow"]);
   const priorOpened = new Promise(resolve => prior.api.flow.onOpened(resolve));
@@ -428,4 +429,43 @@ test("a port message error retires FLOW without disturbing another granted domai
   await new Promise(resolve => setTimeout(resolve, 0));
   priorHandle.onClosed(reason => reasons.push(reason));
   assert.deepEqual(reasons, ["closed", "closed"]);
+});
+
+test("the bundled FLOW prelude bounds deferred churn and retains terminal reasons", timeout, async t => {
+  const tasks = [];
+  const scheduler = { postTask: task => tasks.push(task) };
+  const { api, read, send } = endpoint(t, ["flow"], { intentOverInc: true }, scheduler);
+  const handles = [];
+  const closed = [];
+  api.flow.onOpened(handle => {
+    handles.push(handle);
+    handle.onClosed(reason => closed.push([handle.flowId, reason]));
+  });
+  for (let index = 0; index <= 256; index++) {
+    send({ type: "flow.opened", flowId: String(index), format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+  }
+  await new Promise(setImmediate);
+  assert.equal(tasks.length, 1);
+  tasks.shift()();
+  assert.equal(handles.length, 256);
+  assert.deepEqual(await read("flow.close"), { type: "flow.close", flowId: "256" });
+
+  for (let index = 0; index < 1024; index++) send({ type: "flow.signal", flowId: "0", payload: index });
+  send({ type: "flow.closed", flowId: "0", reason: "overloaded" });
+  send({ type: "flow.closed", flowId: "1", reason: "failed" });
+  for (let index = 0; index <= 256; index++) {
+    send({ type: "flow.opened", flowId: "overflow-" + index, format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+  }
+  send({ type: "flow.closed", flowId: "overflow-0", reason: "revoked" });
+  for (let retry = 0; tasks.length === 0 && retry < 10; retry++) await new Promise(setImmediate);
+  assert.equal(tasks.length, 1);
+  tasks.shift()();
+  assert.deepEqual(closed, [["0", "overloaded"], ["1", "failed"]]);
+  const late = [];
+  handles[0].onClosed(reason => late.push(reason));
+  handles[1].onClosed(reason => late.push(reason));
+  assert.deepEqual(late, ["overloaded", "failed"]);
+  const retired = [];
+  for (let index = 0; index < 255; index++) retired.push((await read("flow.close")).flowId);
+  assert.equal(retired.includes("overflow-0"), false);
 });

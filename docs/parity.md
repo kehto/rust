@@ -100,7 +100,7 @@ Rust line coverage measures which source lines the tests exercise. It cannot est
 ### Draft FLOW projection
 
 The pinned Kehto Web comparison predates [NAP-FLOW](https://github.com/napplet/naps/blob/6a8139cd79629c8c0c44ac62d8e10f3d4ffd9de8/naps/NAP-FLOW.md).
-The [separate guest source](https://github.com/napplet/web/tree/a13fa53547e782bab995919bf5b6b8508c148dc9/packages/core/src/flow)
+The [separate guest source](https://github.com/napplet/web/tree/08cd0ade620126edac8a1ea089c4583a261d2100/packages/core/src/flow)
 provides the binding and Web value inspector. The parity job rebuilds
 those checked-in assets and verifies their hashes. The Web declaration
 counts above cover the original comparison only.

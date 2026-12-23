@@ -41,7 +41,7 @@
   });
   if (disposeFlow) {
     port.addEventListener("close", () => deferFlow(disposeFlow));
-    port.addEventListener("messageerror", () => deferFlow(disposeFlow));
+    port.addEventListener("messageerror", () => deferFlow(() => disposeFlow("failed")));
   }
   port.start();
   target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);

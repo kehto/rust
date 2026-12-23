@@ -78,7 +78,7 @@ pnpm --dir "$web" install --frozen-lockfile
 pnpm --dir "$web" build
 sdk="$(mktemp -d)/sdk"
 git clone --filter=blob:none --no-checkout https://github.com/napplet/web.git "$sdk"
-git -C "$sdk" checkout --detach a13fa53547e782bab995919bf5b6b8508c148dc9
+git -C "$sdk" checkout --detach 08cd0ade620126edac8a1ea089c4583a261d2100
 pnpm --dir "$sdk" install --frozen-lockfile --filter @napplet/core... --ignore-scripts
 pnpm --dir "$sdk" --filter @napplet/core build
 scripts/ci-parity.sh "$web" "$sdk"

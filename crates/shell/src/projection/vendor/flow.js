@@ -2,6 +2,7 @@
   const queue = { bytes: 0 };
   const opened = parts.events(queue);
   const live = /* @__PURE__ */ new Map();
+  const known = Map.prototype.has.bind(live);
   let disposed = false;
   function requestClose(flowId) {
     try {
@@ -24,24 +25,25 @@
     }
     parts.open(session, { flowId, format, capacity, ticksPerSecond });
   }
-  function overload(id, opening) {
+  function overload(id, reason, request = reason === void 0) {
     if (disposed) return;
     const flow = live.get(id);
-    if (flow) flow.finish("overloaded", true);
-    else if (opening) requestClose(id);
+    if (flow) flow.finish(reason ?? "overloaded", request);
+    else if (request) requestClose(id);
   }
-  const tasks = schedule && parts.defer(schedule, consume, overload);
+  const tasks = schedule && parts.defer(schedule, consume, overload, known);
   function receive(message) {
     if (disposed) return;
     if (tasks) tasks.receive(message);
     else consume(message);
   }
-  function dispose() {
+  function dispose(reason = "revoked") {
     if (disposed) return;
     disposed = true;
+    const endings = tasks?.queuedTerminals();
     tasks?.reset();
     opened.end();
-    for (const flow of live.values()) flow.finish("revoked", false);
+    for (const [flowId, flow] of live) flow.finish(endings?.[flowId] ?? reason, false);
   }
   return { api: Object.freeze({ onOpened: opened.subscribe }), receive, dispose };
 })(post, schedule, {inspect:(function inspectFlowPayload(value, transfer, onBytes) {
@@ -331,15 +333,50 @@
   }
   if (!flow.terminal && result) pending.add(message.id);
   return false;
-}),defer:(function defer(schedule, consume, overload) {
+}),defer:(function defer(schedule, consume, overload, known) {
   let head;
   let tail;
   let count = 0;
+  let closed = 0;
   let excess = 0;
   const create = Object.create;
+  let terminals = create(null);
+  let requests = create(null);
   let overflow = create(null);
   const own = Object.getOwnPropertyDescriptor;
+  function closeReason(message) {
+    const reason = own(message, "reason")?.value;
+    return reason === "closed" || reason === "revoked" || reason === "invalid" || reason === "overloaded" || reason === "failed" ? reason : void 0;
+  }
+  function queuedOpening(flowId) {
+    let item = head;
+    while (item) {
+      const { message } = item;
+      if (message && typeof message === "object" && own(message, "flowId")?.value === flowId && own(message, "type")?.value === "flow.opened") return true;
+      item = item.next;
+    }
+    return false;
+  }
+  function queuedTerminals() {
+    const retained = create(null);
+    let item = head;
+    while (item) {
+      const { message } = item;
+      if (message && typeof message === "object" && typeof own(message, "flowId")?.value === "string" && own(message, "type")?.value === "flow.closed") {
+        const reason = closeReason(message);
+        const flowId = own(message, "flowId").value;
+        if (reason && retained[flowId] === void 0) retained[flowId] = reason;
+      }
+      item = item.next;
+    }
+    for (const flowId of Object.keys(terminals)) {
+      if (retained[flowId] === void 0 && !requests[flowId]) retained[flowId] = terminals[flowId];
+    }
+    return retained;
+  }
   function drain() {
+    const terminal = terminals;
+    const requested = requests;
     const rejected = overflow;
     let item = head;
     reset();
@@ -347,15 +384,18 @@
       const { message } = item;
       if (message && typeof message === "object") {
         const { flowId, type } = message;
-        if (typeof flowId !== "string" || rejected[flowId] === void 0 || type === "flow.opened") consume(message);
+        if (typeof flowId !== "string" || terminal[flowId] === void 0 || type === "flow.opened") consume(message);
       }
       item = item.next;
     }
-    for (const id of Object.keys(rejected)) overload(id, rejected[id]);
+    for (const id of Object.keys(terminal)) overload(id, terminal[id], requested[id] === true);
+    for (const id of Object.keys(rejected)) overload(id);
   }
   function reset() {
     head = tail = void 0;
-    count = excess = 0;
+    count = closed = excess = 0;
+    terminals = create(null);
+    requests = create(null);
     overflow = create(null);
   }
   function receive(message) {
@@ -364,8 +404,24 @@
     if (type !== "flow.opened" && type !== "flow.pull" && type !== "flow.cancel" && type !== "flow.signal" && type !== "flow.closed" && type !== "flow.close" && type !== "flow.pull.result") return;
     if (count >= 1024) {
       const id = own(message, "flowId")?.value;
-      if (typeof id === "string" && id.length > 0 && overflow[id] === void 0 && excess < 256) {
-        overflow[id] = type === "flow.opened";
+      if (typeof id !== "string" || id.length === 0) return;
+      const reason = type === "flow.closed" ? closeReason(message) : void 0;
+      if (terminals[id] !== void 0) {
+        if (reason && requests[id]) {
+          terminals[id] = reason;
+          delete requests[id];
+        }
+      } else if (overflow[id] !== void 0) {
+        if (reason) {
+          delete overflow[id];
+          excess--;
+        }
+      } else if (closed < 256 && (known(id) || queuedOpening(id))) {
+        terminals[id] = reason ?? "overloaded";
+        if (!reason) requests[id] = true;
+        closed++;
+      } else if (type === "flow.opened" && excess < 256) {
+        overflow[id] = true;
         excess++;
       }
       return;
@@ -376,7 +432,7 @@
     tail = item;
     if (++count === 1) schedule(drain);
   }
-  return { receive, reset };
+  return { receive, reset, queuedTerminals };
 }),positive:(function positive(value) {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }),text:(function text(value) {

@@ -1,14 +1,14 @@
 {
   "repository": "https://github.com/napplet/web",
-  "commit": "a13fa53547e782bab995919bf5b6b8508c148dc9",
+  "commit": "08cd0ade620126edac8a1ea089c4583a261d2100",
   "source": {
-    "packages/core/src/flow/types.ts": "cff41d00483936e2823ebbb50e8db2d93ecce06019d15a758d9ad09f2cfeb29e",
+    "packages/core/src/flow/types.ts": "f6ab8075c785d6f4b34da2bb26c0d2bdca4c1613635eb2ed17ad59df13f9ee07",
     "packages/core/src/flow/payload.ts": "cd06ec99f0c4a190e576709220664aa52d4a19a7a9fcbba3c307296098b7d354",
-    "packages/core/src/flow/binding.ts": "2d51dee2de4ea669cbb57f1355374fdb2ad888007387c61d7cca88566586e981"
+    "packages/core/src/flow/binding.ts": "083bdb0fabae158a2e958f30c13191fa29a72b2c5f33ca9c2e3a7339b91b8e6c"
   },
   "assets": {
     "LICENSE.napplet": "e265646fbf221d880f97c342bd648c50e431d42162a370d155616b6c7114f97c",
-    "flow.js": "bc20d8f12d56207ecc776de78ae8b592e1be97d14baba4f1fd9fcaf7c6b5881e",
+    "flow.js": "9e186902951bcb6d8dc6728116c61c1846f17d5b763627c20930233200519eda",
     "flow-payload.js": "a05f95fe1e7594c2e4b21dfc5e47fd776d7313ae43debda7320c8b9cbf634da8"
   }
 }
