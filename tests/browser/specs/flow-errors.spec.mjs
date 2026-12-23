@@ -150,10 +150,41 @@ test('a guest port message error fails only its pending FLOW binding', async ({ 
     current.pull(1, 1, null);
   });
   await guest.waitForFunction(() => received.pulls.length === 1);
-  await guest.evaluate(() => flowErrorPort.dispatchEvent(new MessageEvent('messageerror')));
+  expect(await guest.evaluate(() => {
+    const buffer = new ArrayBuffer(8);
+    flowErrorPort.dispatchEvent(new MessageEvent('messageerror'));
+    const accepted = handle.signal(buffer, { transfer: [buffer] });
+    flowErrorPort.dispatchEvent(new MessageEvent('message', {
+      data: { type: 'flow.signal', flowId: handle.flowId, payload: 'late' },
+    }));
+    return [accepted, buffer.byteLength, received.signals];
+  })).toEqual([false, 8, []]);
   await guest.waitForFunction(() => received.closed.length === 1);
   expect(await guest.evaluate(() => [received.closed, handle.reply('1', null), handle.signal('late')]))
     .toEqual([['failed'], false, false]);
+});
+
+test('a guest port close revokes its FLOW binding after the loss boundary', async ({ flow, page }) => {
+  await page.addInitScript(() => {
+    const listen = MessagePort.prototype.addEventListener;
+    MessagePort.prototype.addEventListener = function(type, listener, options) {
+      if (type === 'close') globalThis.flowClosePort = this;
+      return listen.call(this, type, listener, options);
+    };
+  });
+  const guest = await flow.mount();
+  await page.evaluate(() => {
+    start();
+    current.pull(1, 1, null);
+  });
+  await guest.waitForFunction(() => received.pulls.length === 1);
+  expect(await guest.evaluate(() => {
+    const buffer = new ArrayBuffer(8);
+    flowClosePort.dispatchEvent(new Event('close'));
+    return [handle.signal(buffer, { transfer: [buffer] }), buffer.byteLength];
+  })).toEqual([false, 8]);
+  await guest.waitForFunction(() => received.closed.length === 1);
+  expect(await guest.evaluate(() => received.closed)).toEqual(['revoked']);
 });
 
 test('local refusals preserve ownership, intervals and a shared control budget', async ({ flow, page }) => {

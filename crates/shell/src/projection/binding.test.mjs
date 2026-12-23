@@ -63,6 +63,7 @@ function endpoint(t, domains, options = { intentOverInc: true }, scheduler) {
   return {
     window, api, read, send, flush, warnings,
     loseFlowPort: () => guestPort.dispatchEvent(new MessageEvent("messageerror")),
+    retireFlowPort: type => guestPort.dispatchEvent(new Event(type)),
   };
 }
 
@@ -429,6 +430,47 @@ test("a port message error retires FLOW without disturbing another granted domai
   await new Promise(resolve => setTimeout(resolve, 0));
   priorHandle.onClosed(reason => reasons.push(reason));
   assert.deepEqual(reasons, ["closed", "closed"]);
+});
+
+test("FLOW loss blocks queued work before its deferred terminal record", timeout, async t => {
+  for (const [event, fallback] of [["messageerror", "failed"], ["close", "revoked"]]) {
+    const tasks = [];
+    const scheduler = { postTask: task => tasks.push(task) };
+    const { api, retireFlowPort, send, flush } = endpoint(t, ["flow", "theme"], { intentOverInc: true }, scheduler);
+    const handles = [];
+    const closed = [];
+    api.flow.onOpened(handle => {
+      handles.push(handle);
+      handle.onClosed(reason => closed.push([handle.flowId, reason]));
+    });
+    for (const flowId of ["explicit", "waiting"]) {
+      send({ type: "flow.opened", flowId, format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+    }
+    await new Promise(setImmediate);
+    assert.equal(tasks.length, 1);
+    tasks.shift()();
+    assert.equal(handles.length, 2);
+
+    send({ type: "flow.closed", flowId: "explicit", reason: "overloaded" });
+    send({ type: "flow.signal", flowId: "waiting", payload: 1 });
+    send({ type: "flow.opened", flowId: "third", format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+    await new Promise(setImmediate);
+    assert.equal(tasks.length, 1);
+    retireFlowPort(event);
+
+    const buffer = new ArrayBuffer(8);
+    assert.equal(handles[1].signal(buffer, { transfer: [buffer] }), false);
+    assert.equal(buffer.byteLength, 8);
+    send({ type: "flow.signal", flowId: "waiting", payload: 2 });
+    send({ type: "flow.opened", flowId: "fourth", format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+    await new Promise(setImmediate);
+    assert.equal(tasks.length, 2);
+    tasks.shift()();
+    tasks.shift()();
+    assert.deepEqual(closed, [["explicit", "overloaded"], ["waiting", fallback]]);
+    assert.equal(handles.length, 2);
+    await flush();
+  }
 });
 
 test("the bundled FLOW prelude bounds deferred churn and retains terminal reasons", timeout, async t => {
