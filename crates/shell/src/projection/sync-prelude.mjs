@@ -38,8 +38,11 @@ splice("  function makeLlm()", "  const intentDelivery =", "");
 replace('      case "llm":\n        return makeLlm();\n', "");
 
 // Keep the binding self-contained. Never interpolate caller-supplied JS.
+const inc = readFileSync(new URL("./inc.js", import.meta.url), "utf8");
+const [values, host] = inc.split("// Host adapter.");
+assert(values && host && !values.includes("export "));
 splice("  const channel = new target.MessageChannel();", "  function request(",
-  readFileSync(new URL("./port.js", import.meta.url), "utf8"));
+  values + readFileSync(new URL("./port.js", import.meta.url), "utf8"));
 
 // Operation names and correlation IDs belong to the binding. Callers may
 // supply optional fields, but cannot reinterpret a request as another NAP.

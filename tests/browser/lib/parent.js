@@ -13,6 +13,7 @@ const failures = [];
 const violations = [];
 let previous = Promise.resolve();
 const { mountNapplet } = await import('./projection.js');
+const { prepareIncMessage } = await import('./inc.js');
 
 document.addEventListener('securitypolicyviolation', event => {
   violations.push({ directive: event.effectiveDirective, blocked: event.blockedURI });
@@ -41,10 +42,11 @@ function dispatch(command) {
   return next;
 }
 
-function deliver(replies) {
+function deliver(replies, payload) {
   for (const reply of replies) {
     const target = mounts.get(reply.slot);
-    if (target.frame.send(reply.message)) target.trace.replies.push(reply.message);
+    const message = reply.withPayload ? { ...reply.message, payload } : reply.message;
+    if (target.frame.send(message)) target.trace.replies.push(reply.message);
   }
 }
 
@@ -71,6 +73,13 @@ function mount(options) {
     },
     onMessage(message) {
       if (fail === 'message') throw new Error('Host failed dispatch');
+      if (options.typedIncLimit && message.type.startsWith('inc.')) {
+        const { envelope, payload, payloadBytes } = prepareIncMessage(message, options.typedIncLimit);
+        trace.messages.push(envelope);
+        const request = { op: 'message', slot, message: envelope };
+        if (payload !== undefined) request.payloadBytes = payloadBytes;
+        return dispatch(request).then(replies => deliver(replies, payload));
+      }
       trace.messages.push(message);
       if (manual) return;
       return dispatch({ op: 'message', slot, message }).then(deliver);

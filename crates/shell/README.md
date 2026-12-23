@@ -107,6 +107,12 @@ event's `sender`, a channel's `peer` or the host's
 instances. Only an endpoint identifies the intended one. A closed endpoint
 leaves a terminal notice for its peers.
 
+The standard binding uses JSON. A host with structured clone throughout
+its INC transport can use `TypedInc::prepare_srcdoc`, bundle `WEB_INC_JS`
+in the trusted parent and lend values to the standalone `IncRuntime`.
+See [typed arrays in INC](https://github.com/kehto/rust/blob/main/docs/how-tos/webviews.md#typed-arrays-in-inc)
+for the byte budget, grants and handoff rules.
+
 Use `normalize_intent_uri` to apply the same query rules as the browser.
 For example, `napplet:profile/open?q=a+b%20c` names the convention
 `TOPICS.profile_open` and supplies the text `a+b c`. A query and an explicit

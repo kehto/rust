@@ -3,15 +3,18 @@
 import assert from "node:assert/strict";
 import { on } from "node:events";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { compileFunction } from "node:vm";
+import { prepareIncMessage } from "./inc.js";
 
 const template = readFileSync(new URL("./vendor/prelude.html", import.meta.url), "utf8");
 const { bindings } = JSON.parse(readFileSync(new URL("../../tests/projection-vectors.json", import.meta.url)));
 const timeout = { timeout: 5000 };
 
-function endpoint(t, domains, options = { intentOverInc: true }) {
-  const script = template.slice(template.indexOf(">") + 1, template.lastIndexOf("</script>"))
+function endpoint(t, domains, options = { intentOverInc: true }, source = template) {
+  const script = source.slice(source.indexOf(">") + 1, source.lastIndexOf("</script>"))
     .replace('["__KEHTO_DOMAINS__"]', JSON.stringify(domains))
     .replace('{"intentOverInc":true}', JSON.stringify(options));
   const warnings = [];
@@ -177,6 +180,90 @@ test("INC transposes convention queries and validates complete payloads before p
   original.value.length = 0;
   assert.deepEqual((await read("inc.emit")).payload, { value: [1, null, false, "item"] });
   await flush();
+});
+
+test("typed INC preserves subarray bits, aliases and a single getter snapshot", timeout, async t => {
+  const { api: { inc }, read, flush } = endpoint(t, ["inc", "theme"], { typedIncLimit: 64 });
+  const strict = endpoint(t, ["inc", "theme"]);
+  const bits = new Uint32Array([0, 0x80000000, 0x7fc00045, 0x3f800000]);
+  const view = new Float32Array(bits.buffer, 4, 3);
+  assert.throws(() => strict.api.inc.emit("series", { series: [view] }), TypeError);
+  await strict.flush();
+  let reads = 0;
+  inc.emit("series", { get series() { reads++; return [view, view, bits]; } });
+  bits.fill(0);
+  const message = await read("inc.emit");
+  assert.equal(reads, 1);
+  const { envelope, payload, payloadBytes } = prepareIncMessage(message, 64);
+  assert.deepEqual(envelope, { type: "inc.emit", topic: "series" });
+  assert.equal(payload, message.payload);
+  assert.equal(payloadBytes, Buffer.byteLength('{"series":[null,null,null]}') + 16);
+  const [first, alias, raw] = payload.series;
+  assert(first instanceof Float32Array);
+  assert.equal(first.byteOffset, 4);
+  assert.equal(first.length, 3);
+  assert.equal(first, alias);
+  assert.equal(first.buffer, raw.buffer);
+  assert.deepEqual([...raw], [0, 0x80000000, 0x7fc00045, 0x3f800000]);
+  inc.emit("series", new Uint8Array(60));
+  assert.equal(prepareIncMessage(await read("inc.emit"), 64).payloadBytes, 64);
+  assert.throws(() => inc.emit("series", new Uint8Array(61).subarray(3, 4)), RangeError);
+  for (const bad of [new ArrayBuffer(4), new DataView(bits.buffer), new Uint8Array(new SharedArrayBuffer(4))]) {
+    assert.throws(() => inc.channel.broadcast({ bad }), TypeError);
+  }
+  await flush();
+});
+
+if (process.env.KEHTO_WEB) {
+  test("typed INC matches the pinned Web port on nested views", timeout, async t => {
+    const shell = resolve(process.env.KEHTO_WEB, "packages/shell/dist/index.js");
+    const { renderNappletNamespacePrelude } = await import(pathToFileURL(shell));
+    const reference = renderNappletNamespacePrelude({
+      domains: ["inc"], experimental: { nestedContextLock: true, resourceHintLock: true },
+    });
+    async function capture(source) {
+      const { api, read } = endpoint(t, ["inc"], { typedIncLimit: 1024 }, source);
+      const raw = new Uint32Array([0, 0x80000000, 0x7fc00045, 0x3f800000]);
+      api.inc.emit("series", { series: [new Float32Array(raw.buffer, 4, 3)] });
+      raw.fill(0);
+      const { payload: { series: [view] }, ...envelope } = await read("inc.emit");
+      assert(view instanceof Float32Array);
+      return { envelope, offset: view.byteOffset, length: view.length, bits: [...new Uint32Array(view.buffer)] };
+    }
+    assert.deepEqual(await capture(template), await capture(reference));
+  });
+}
+
+test("the receiving adapter measures cloned values and keeps only routing fields", () => {
+  const request = { type: "inc.emit", topic: "series" };
+  const spoofed = { sender: "unbound", payloadBytes: 0, target: "x", payloadHandle: 5 };
+  const absent = prepareIncMessage({ ...request, ...spoofed });
+  assert.deepEqual(absent, { envelope: request, payload: undefined, payloadBytes: 0 });
+  for (const payload of [null, true, false, 1e-8, ["\n", '"', "\\", "©", "🍎"], { "“": [1, {}] }]) {
+    const prepared = prepareIncMessage({ ...request, ...spoofed, payload });
+    assert.deepEqual(prepared.envelope, request);
+    assert.equal(prepared.payload, payload);
+    assert.equal(prepared.payloadBytes, Buffer.byteLength(JSON.stringify(payload)));
+  }
+  for (const limit of [0, -1, 0.5, 0xffffffff, NaN]) {
+    assert.throws(() => prepareIncMessage(request, limit), RangeError);
+  }
+  for (const message of [
+    { type: "__proto__" }, { type: "inc.event" }, { ...request, topic: "\ud800" },
+    { type: "inc.channel.open", id: "x", target: null },
+    { type: "inc.channel.list", id: "x", payload: null },
+    { ...request, payload: undefined }, { ...request, payload: new Array(1) },
+  ]) {
+    assert.throws(() => prepareIncMessage(message), TypeError);
+  }
+  const payload = new Uint16Array(4);
+  structuredClone(payload, { transfer: [payload.buffer] });
+  assert.throws(() => prepareIncMessage({ ...request, payload }), TypeError);
+  let graph = { point: 1 };
+  for (let i = 0; i < 50; i++) graph = [graph, graph];
+  assert.throws(() => prepareIncMessage({ ...request, payload: graph }), RangeError);
+  const broadcast = prepareIncMessage({ type: "inc.channel.broadcast", payload: graph });
+  assert.equal(broadcast.payloadBytes, 0xffffffff);
 });
 
 test("INC registrations with the same callback close independently", timeout, async t => {

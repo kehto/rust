@@ -17,6 +17,7 @@ The shell binds a verified applet to a sandboxed iframe and a Rust runtime. Its 
 | Approved browser sources | `BrowserAdmissionRequest` and `admit_browser_document` |
 | Nonblocking permission UI | `begin_browser_admission`, `poll_browser_admission` and `answer_browser_admission` |
 | Trusted parent in a webview | `WEB_PROJECTION_JS` and its `mountNapplet` export |
+| [Typed INC values](../how-tos/webviews.md#typed-arrays-in-inc) | `TypedInc::prepare_srcdoc`, `WEB_INC_JS` and a standalone `IncRuntime` |
 | Separate service or runtime thread | [Worker placement](../how-tos/worker-placement.md) |
 
 Use `resolve_shell_environment` to inspect the available domains for a verified identity. `CapabilityHooks` can consult host availability and configuration. The bridge checks the prepared set again before binding. Detect a changed grant with `can_mount` after any delay.

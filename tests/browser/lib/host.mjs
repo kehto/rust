@@ -71,6 +71,9 @@ async function installParent(page, command, unexpected) {
     }
     if (url.pathname === '/parent.js') return route.fulfill({ contentType: js, body: parentScript });
     if (url.pathname === '/projection.js') return route.fulfill({ contentType: js, body: projection });
+    if (url.pathname === '/inc.js') {
+      return route.fulfill({ contentType: js, body: await command({ op: 'incScript' }) });
+    }
     if (url.pathname === '/approval.js') {
       return route.fulfill({ contentType: js, body: await command({ op: 'approvalScript' }) });
     }
@@ -124,18 +127,18 @@ function controls(page, slot) {
 function api(page, command) {
   let index = 0;
   async function prepare({
-    signed = signedDocument(), domains = ['storage'], window = 'probe-' + index++,
+    signed = signedDocument(), domains = ['storage'], window = 'probe-' + index++, typedIncLimit,
   } = {}) {
     const { html, event, hash } = signed;
-    const doc = await command({ op: 'prepare', window, html, event, domains });
+    const doc = await command({ op: 'prepare', window, html, event, domains, typedIncLimit });
     expect(doc.artifactHash).toBe(hash);
-    return doc;
+    return { ...doc, typedIncLimit };
   }
   async function mount(doc, options = {}) {
-    const { slot, srcdoc } = doc;
+    const { slot, srcdoc, typedIncLimit } = doc;
     const { manual, hold, deny, fail, shadow, observer } = options;
     await page.evaluate(input => window.harness.mount(input), {
-      slot, srcdoc, manual, hold, deny, fail, shadow, observer,
+      slot, srcdoc, typedIncLimit, manual, hold, deny, fail, shadow, observer,
     });
     return controls(page, slot);
   }

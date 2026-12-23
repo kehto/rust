@@ -2,7 +2,9 @@
 //!
 //! The protocol is [NAP-INC at 005a70f](https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/naps/NAP-INC.md).
 //! The projection transposes convention URIs before sending a request. The
-//! router treats every wire topic as opaque text and every payload as JSON.
+//! router treats every wire topic as opaque text. Payloads default to JSON.
+//! Hosts with a richer value model can lend the router an opaque snapshot
+//! through [`IncRuntime::handle_projected_message`].
 //!
 //! The enclosing runtime authenticates the source, enforces sender grants and
 //! delivers the returned messages in order. Hosts using the standalone router
@@ -10,6 +12,9 @@
 
 mod channels;
 mod endpoints;
+mod projected;
+
+pub use projected::{ProjectedIncDelivery, ProjectedIncMessage};
 
 use self::channels::{Channel, Channels};
 use self::endpoints::Endpoints;
@@ -92,7 +97,8 @@ struct Dispatch<'a> {
     token: SessionToken,
     message: &'a Value,
     sessions: &'a SessionRegistry,
-    deliver: &'a mut dyn FnMut(&str, Value) -> bool,
+    projected_fits: Option<bool>,
+    deliver: &'a mut dyn FnMut(&str, Value, bool) -> bool,
 }
 
 impl<'a> Dispatch<'a> {
@@ -101,9 +107,13 @@ impl<'a> Dispatch<'a> {
     }
 
     fn send(&mut self, window: &str, message: Value) -> bool {
+        self.handoff(window, message, false)
+    }
+
+    fn handoff(&mut self, window: &str, message: Value, event: bool) -> bool {
         // A transport error should affect one channel only. Hosts normally
         // signal this with false. An unwinding adapter is a failed handoff too.
-        catch_unwind(AssertUnwindSafe(|| (self.deliver)(window, message))).unwrap_or(false)
+        catch_unwind(AssertUnwindSafe(|| (self.deliver)(window, message, event))).unwrap_or(false)
     }
 
     fn reply(&mut self, message: Value) -> bool {
@@ -114,10 +124,13 @@ impl<'a> Dispatch<'a> {
         if let Some(payload) = self.message.get("payload") {
             event["payload"] = payload.clone();
         }
-        self.send(window, event)
+        self.handoff(window, event, true)
     }
 
     fn payload_fits(&self) -> bool {
+        if let Some(fits) = self.projected_fits {
+            return fits;
+        }
         self.message.get("payload").is_none_or(|payload| {
             write!(RemainingBytes(INC_MAX_PAYLOAD_BYTES), "{payload}").is_ok()
         })
@@ -191,13 +204,18 @@ impl IncRuntime {
         if !has_inc(sessions, window_id) {
             return;
         }
-        let mut request = Dispatch {
+        let request = Dispatch {
             window: window_id,
             message,
             token,
             sessions,
-            deliver,
+            projected_fits: None,
+            deliver: &mut |window, envelope, _| deliver(window, envelope),
         };
+        self.route(request, eligible);
+    }
+
+    fn route(&mut self, mut request: Dispatch<'_>, eligible: &dyn Fn(&str, &str) -> bool) {
         match request.field("type") {
             "inc.subscribe" => self.subscribe(&mut request),
             "inc.unsubscribe" => self.unsubscribe(&request.token, request.field("topic")),

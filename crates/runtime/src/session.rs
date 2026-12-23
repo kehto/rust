@@ -70,6 +70,19 @@ impl SessionEntry {
         d_tag: impl Into<String>,
         aggregate_hash: impl Into<String>,
     ) -> Self {
+        let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+        Self::new_at(window_id, d_tag, aggregate_hash, now.as_millis() as u64)
+    }
+
+    /// Create an entry using a trusted host clock, in milliseconds since the
+    /// Unix epoch. Use this on targets without a system clock, including
+    /// browser Wasm. Never accept the registration time from an applet.
+    pub fn new_at(
+        window_id: impl Into<String>,
+        d_tag: impl Into<String>,
+        aggregate_hash: impl Into<String>,
+        registered_at: u64,
+    ) -> Self {
         let window_id = window_id.into();
         Self {
             instance_id: window_id.clone(),
@@ -79,10 +92,7 @@ impl SessionEntry {
             applet_type: String::new(),
             d_tag: d_tag.into(),
             aggregate_hash: aggregate_hash.into(),
-            registered_at: std::time::UNIX_EPOCH
-                .elapsed()
-                .unwrap_or_default()
-                .as_millis() as u64,
+            registered_at,
             permission_principal: None,
             domains: None,
         }

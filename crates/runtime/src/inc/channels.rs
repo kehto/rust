@@ -158,39 +158,80 @@ impl Channels {
     }
 
     pub fn forward(&mut self, request: &mut Dispatch<'_>, broadcast: bool) {
+        let links = self.links(request.window);
         let mut fits = None;
-        // A failed handoff closes only its own channel. Take a snapshot first
-        // so removing a channel never skips a later broadcast recipient.
-        for channel in self.links(request.window).to_vec() {
-            let (source, peer) = channel.ends(request.window);
-            if source.owner != request.token {
-                continue;
-            }
-            let target = peer.owner.window_id();
-            // NAP-INC excludes the broadcaster even when a host allows opening
-            // a channel to one's own endpoint, as kehto/web does.
-            if (broadcast && target == request.window)
-                || (!broadcast && channel.id != request.field("channelId"))
+        if !broadcast {
+            // Channel IDs are unique for the runtime's lifetime. Borrow the
+            // selected link and retain it only if removal becomes necessary.
+            let id = request.field("channelId");
+            if let Some(channel) = links.iter().find(|c| c.id == id)
+                && let Some(failure) = channel.handoff(request, false, &mut fits)
             {
-                continue;
+                self.failed(request, Arc::clone(channel), failure);
             }
-            let notices = if !request.sessions.is_current(&peer.owner) {
-                self.remove(&channel, Some(target), Some("peer destroyed"))
-            } else if !*fits.get_or_insert_with(|| request.payload_fits())
-                || !request.send_event(
-                    target,
-                    json!({
-                        "type": "inc.channel.event", "channelId": channel.id, "sender": source.id
-                    }),
-                )
-            {
-                self.remove(&channel, None, Some(INC_CHANNEL_DELIVERY_FAILED))
-            } else {
-                continue;
-            };
-            for (window, notice) in notices {
-                request.send(&window, notice);
+            return;
+        }
+
+        // Snapshot only fan-out. Removing a failed link must never skip a
+        // later recipient in open order.
+        let snapshot = links.to_vec();
+        for channel in snapshot {
+            if let Some(failure) = channel.handoff(request, true, &mut fits) {
+                self.failed(request, channel, failure);
             }
         }
+    }
+
+    fn failed(&mut self, request: &mut Dispatch<'_>, channel: Arc<Channel>, failure: Failure) {
+        let notices = match failure {
+            Failure::PeerDestroyed => {
+                let (_, peer) = channel.ends(request.window);
+                self.remove(
+                    &channel,
+                    Some(peer.owner.window_id()),
+                    Some("peer destroyed"),
+                )
+            }
+            Failure::Delivery => self.remove(&channel, None, Some(INC_CHANNEL_DELIVERY_FAILED)),
+        };
+        for (window, notice) in notices {
+            request.send(&window, notice);
+        }
+    }
+}
+
+enum Failure {
+    PeerDestroyed,
+    Delivery,
+}
+
+impl Channel {
+    fn handoff(
+        &self,
+        request: &mut Dispatch<'_>,
+        broadcast: bool,
+        fits: &mut Option<bool>,
+    ) -> Option<Failure> {
+        let (source, peer) = self.ends(request.window);
+        let target = peer.owner.window_id();
+        // Direct delivery to one's own endpoint is allowed. NAP-INC
+        // excludes the broadcaster from fan-out, including loopback links.
+        if source.owner != request.token || (broadcast && target == request.window) {
+            return None;
+        }
+        if !request.sessions.is_current(&peer.owner) {
+            return Some(Failure::PeerDestroyed);
+        }
+        if !*fits.get_or_insert_with(|| request.payload_fits())
+            || !request.send_event(
+                target,
+                json!({
+                    "type": "inc.channel.event", "channelId": self.id, "sender": source.id
+                }),
+            )
+        {
+            return Some(Failure::Delivery);
+        }
+        None
     }
 }

@@ -28,35 +28,13 @@
   port.start();
   target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
 
-  // INC uses the common JSON value model that reaches both web and native
-  // recipients unchanged. Snapshot getters before measuring or delivering.
-  const loneSurrogate = /[\uD800-\uDFFF]/u;
-  function checkValue(value, seen) {
-    if (value === null || typeof value === "boolean" || typeof value === "string" && !loneSurrogate.test(value)
-      || Number.isFinite(value)) return;
-    // Reserve room for the native IPC envelope in serde_json's depth budget.
-    if (typeof value !== "object" || seen.has(value) || seen.size >= 120) {
-      throw new TypeError("INC expects acyclic JSON data up to 120 levels deep");
-    }
-    const keys = Object.keys(value);
-    if (Array.isArray(value) ? keys.length !== value.length || keys.some((key, i) => key !== String(i))
-      : Object.getPrototypeOf(value) !== Object.prototype || keys.some(key => loneSurrogate.test(key))) {
-      throw new TypeError("INC expects plain objects and dense arrays");
-    }
-    seen.add(value);
-    for (const key of keys) checkValue(value[key], seen);
-    seen.delete(value);
-  }
-
+  // Snapshot getters once, before measurement and delivery. A host must
+  // explicitly select a typed value model before any authored code runs.
+  const typedLimit = Object.hasOwn(compat, "typedIncLimit") ? compat.typedIncLimit : 0;
   function post(message) {
-    const { type } = message;
-    if ((type === "inc.emit" || type === "inc.channel.emit" || type === "inc.channel.broadcast")
-      && Object.hasOwn(message, "payload")) {
+    if (incEmission(message.type) && Object.hasOwn(message, "payload")) {
       message.payload = structuredClone(message.payload);
-      checkValue(message.payload, new Set());
-      if (type === "inc.emit" && new TextEncoder().encode(JSON.stringify(message.payload)).length > 1048576) {
-        throw new RangeError("INC topic payload exceeds 1 MiB");
-      }
+      measureIncMessage(message, typedLimit);
     }
     postToHost(message);
   }

@@ -77,6 +77,22 @@ Recheck `bridge.can_mount(frame_id)` after any wait between preparation and inse
 
 The [Swift test](https://github.com/kehto/rust/tree/main/tests/webkit) opens [Field desk](https://github.com/kehto/rust/tree/main/examples/host-shell) in a nonpersistent WKWebView. It drives the trusted parent through a private loopback connection and checks storage access, theme updates and remounts. The Tauri and Iced rows describe integration patterns. Platform-specific adapters, entitlements and lifecycle callbacks belong to the embedding app.
 
+### Typed arrays in INC
+
+The standard binding and `ShellBridge` carry JSON. Some Web peers also send typed arrays inside records or arrays. A host that can preserve structured clones end to end can opt in to that value model. [NAP-INC](https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/naps/NAP-INC.md#payloads) lets the projection choose its supported values. This option keeps the same guest API, operations and permissions.
+
+1. Pick a shared ceiling with `TypedInc::default()` (1 MiB) or `TypedInc::new(bytes)`. The valid range is 1 through 4,294,967,294 bytes. Use `prepare_srcdoc` on that model with the verified artifact, admitted domains, approved sources and compatibility options. The model grants no domains.
+2. Keep the token returned by `SessionRegistry::register` with the authenticated mount. Use a single standalone `IncRuntime` for all INC operations among those participants. Supply its capability checks from the active host policy. Keep the normal checks for grants, revocation and connection lifetime.
+3. Bundle `WEB_INC_JS` in the trusted parent or a dedicated worker. Call `prepareIncMessage(message, limit)` on the structured clone from the bound port. Only `envelope` goes through JSON. The adapter retains the original `payload` during routing and supplies its measured `payloadBytes`. An absent value becomes `None` in Rust. An explicit `null` becomes `Some` containing the host's null value.
+4. Call `IncRuntime::handle_projected_message` with the saved token and a `ProjectedIncMessage`. The router selects recipients and calls the handoff in order. Match each destination token to its live mount. Attach a payload only when supplied in that callback. Return false on a missing or incompatible destination or a failed write. A failed channel closes with a reason while the rest of a broadcast continues.
+5. On grant loss, call `revoke_window`. Before unregistering or replacing a document, call `retire_endpoint`. Deliver the returned terminal notices to the original live peers. Discard old tokens and any queued work when the session ends.
+
+The two ends independently count compact UTF-8 JSON with a four-byte `null` slot per view, plus each distinct backing store in full. The slot is only a sizing convention. Recipients receive the original typed array with its offset, length, aliases and bits. A one-element subarray can still carry a large buffer. Copy a smaller independent view before sending if that is the intended value. Never transfer or mutate a buffer during fan-out.
+
+The binding rejects cycles, sparse arrays, invalid strings, non-finite scalar numbers and unsupported objects such as `DataView` or bare buffers. Typed arrays need ordinary, attached `ArrayBuffer` storage. Shared memory is excluded. Oversized topics fail before the private port is written. Oversized channel messages reach the runtime for terminal handling. The adapter saturates the measured size at 4,294,967,295 to preserve that outcome on 32-bit hosts.
+
+When compiling the standalone router to `wasm32-unknown-unknown`, enable the `wasm_js` feature of `getrandom` 0.3 in the host build and supply a trusted clock through `SessionEntry::new_at`. Only the router needs to run in Wasm. Keep the document verifier and the rest of the shell in their supported host environment. See the [signed browser test](https://github.com/kehto/rust/blob/main/tests/browser/specs/typed-inc.spec.mjs) and [Rust adapter](https://github.com/kehto/rust/blob/main/tests/browser/fixture/src/inc.rs) for an example using a native queue.
+
 ## 4. Test the transport
 
 Verify that no subframe can call the parent-only native interface directly. Verify a successful theme request with `shell` absent. Send a message from another window and confirm it cannot claim the document's port. Close the applet while a reply is pending, reuse the same window name, and confirm the replacement sees no old reply. Repeat on each supported platform.
