@@ -136,6 +136,26 @@ test('a port message error retires a pending FLOW binding once', async ({ flow, 
   expect(await page.evaluate(() => [current.signal('late'), track.closed])).toEqual([false, ['failed']]);
 });
 
+test('a guest port message error fails only its pending FLOW binding', async ({ flow, page }) => {
+  await page.addInitScript(() => {
+    const listen = MessagePort.prototype.addEventListener;
+    MessagePort.prototype.addEventListener = function(type, listener, options) {
+      if (type === 'messageerror') globalThis.flowErrorPort = this;
+      return listen.call(this, type, listener, options);
+    };
+  });
+  const guest = await flow.mount();
+  await page.evaluate(() => {
+    start();
+    current.pull(1, 1, null);
+  });
+  await guest.waitForFunction(() => received.pulls.length === 1);
+  await guest.evaluate(() => flowErrorPort.dispatchEvent(new MessageEvent('messageerror')));
+  await guest.waitForFunction(() => received.closed.length === 1);
+  expect(await guest.evaluate(() => [received.closed, handle.reply('1', null), handle.signal('late')]))
+    .toEqual([['failed'], false, false]);
+});
+
 test('local refusals preserve ownership, intervals and a shared control budget', async ({ flow, page }) => {
   await flow.mount();
   expect(await page.evaluate(() => {
