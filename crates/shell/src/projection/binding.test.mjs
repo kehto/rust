@@ -19,8 +19,14 @@ function endpoint(t, domains, options = { intentOverInc: true }) {
   const warnings = [];
   let port;
   let queue;
+  let guestPort;
+  function channel() {
+    const pair = new MessageChannel();
+    guestPort = pair.port1;
+    return pair;
+  }
   const window = {
-    setTimeout, crypto, MessageChannel,
+    setTimeout, crypto, MessageChannel: channel,
     document: { implementation: { createHTMLDocument: () => ({}) } },
     parent: {
       postMessage(message, origin, ports) {
@@ -53,7 +59,10 @@ function endpoint(t, domains, options = { intentOverInc: true }) {
     send({ type: "theme.get.result", id, theme: { mode: "light" } });
     assert.deepEqual(await pending, { mode: "light" });
   }
-  return { window, api, read, send, flush, warnings };
+  return {
+    window, api, read, send, flush, warnings,
+    loseFlowPort: () => guestPort.dispatchEvent(new MessageEvent("messageerror")),
+  };
 }
 
 test("all web operations and their arities are present in the shipped binding", timeout, t => {
@@ -382,4 +391,41 @@ test("only granted FLOW listens on the existing port and moves a typed reply", t
   send({ type: "flow.closed", flowId, reason: "revoked" });
   assert.equal(await closed, "revoked");
   await flush();
+});
+
+test("a port message error retires FLOW without disturbing another granted domain", timeout, async t => {
+  const { api, loseFlowPort, send, flush } = endpoint(t, ["flow", "theme"]);
+  const opened = new Promise(resolve => api.flow.onOpened(resolve));
+  send({ type: "flow.opened", flowId: "pending", format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+  const handle = await opened;
+  const pull = new Promise(resolve => handle.onPull(resolve));
+  send({ type: "flow.pull", flowId: "pending", id: "pull", start: 0, length: 1, payload: null });
+  assert.equal((await pull).id, "pull");
+  const closed = [];
+  handle.onClosed(reason => closed.push(reason));
+  loseFlowPort();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(closed, ["revoked"]);
+  handle.onClosed(reason => closed.push(reason));
+  assert.deepEqual(closed, ["revoked", "revoked"]);
+  assert.equal(handle.reply("pull", null), false);
+  assert.equal(handle.signal("late"), false);
+  await flush();
+
+  const prior = endpoint(t, ["flow"]);
+  const priorOpened = new Promise(resolve => prior.api.flow.onOpened(resolve));
+  prior.send({ type: "flow.opened", flowId: "prior", format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+  const priorHandle = await priorOpened;
+  const reasons = [];
+  const priorClosed = new Promise(resolve => priorHandle.onClosed(reason => {
+    reasons.push(reason);
+    resolve(reason);
+  }));
+  prior.send({ type: "flow.closed", flowId: "prior", reason: "closed" });
+  assert.equal(await priorClosed, "closed");
+  assert.deepEqual(reasons, ["closed"]);
+  prior.loseFlowPort();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  priorHandle.onClosed(reason => reasons.push(reason));
+  assert.deepEqual(reasons, ["closed", "closed"]);
 });

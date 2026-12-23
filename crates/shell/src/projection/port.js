@@ -11,6 +11,7 @@
   const defer = target.setTimeout.bind(target);
   const deferFlow = schedule ? task => schedule(task, priority) : defer;
   const flow = allowed.has("flow") ? makeFlow(postToHost, deferFlow) : null;
+  const disposeFlow = flow?.dispose;
   const own = Object.getOwnPropertyDescriptor;
   const begins = Function.prototype.call.bind(String.prototype.startsWith);
   const readData = Function.prototype.call.bind(
@@ -38,7 +39,10 @@
       }
     }, 0);
   });
-  if (flow) port.addEventListener("close", () => deferFlow(flow.dispose));
+  if (disposeFlow) {
+    port.addEventListener("close", () => deferFlow(disposeFlow));
+    port.addEventListener("messageerror", () => deferFlow(disposeFlow));
+  }
   port.start();
   target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
 

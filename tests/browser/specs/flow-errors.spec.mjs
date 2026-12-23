@@ -124,6 +124,18 @@ test('failed delivery and throwing callbacks close exactly once', async ({ flow,
   })).toEqual([false, false, ['failed', 'failed'], ['policy fault', 'consumer', 'consumer']]);
 });
 
+test('a port message error retires a pending FLOW binding once', async ({ flow, page }) => {
+  const guest = await flow.mount();
+  await page.evaluate(() => {
+    start();
+    current.pull(1, 1, null);
+  });
+  await guest.waitForFunction(() => received.pulls.length === 1);
+  await page.evaluate(() => ownedPort.dispatchEvent(new MessageEvent('messageerror')));
+  await page.waitForFunction(() => track.closed.length === 1);
+  expect(await page.evaluate(() => [current.signal('late'), track.closed])).toEqual([false, ['failed']]);
+});
+
 test('local refusals preserve ownership, intervals and a shared control budget', async ({ flow, page }) => {
   await flow.mount();
   expect(await page.evaluate(() => {
