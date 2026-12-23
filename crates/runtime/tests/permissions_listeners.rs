@@ -96,11 +96,12 @@ fn subscription_racing_request_and_window_cancellation_cannot_miss_a_wakeup() {
         let request = theme(&mut policy, "reader");
         let subscribed = request.listen();
         let ready = Barrier::new(3);
-        std::thread::scope(|threads| {
+        let racing = std::thread::scope(|threads| {
             let worker = threads.spawn(|| {
                 ready.wait();
                 let listener = request.listen();
-                notified_once(&listener);
+                assert_eq!(listener.wait_timeout(DEADLINE), Ok(()));
+                listener
             });
             threads.spawn(|| {
                 ready.wait();
@@ -108,9 +109,12 @@ fn subscription_racing_request_and_window_cancellation_cannot_miss_a_wakeup() {
             });
             ready.wait();
             policy.cancel_window("reader");
-            worker.join().unwrap();
+            worker.join().unwrap()
         });
         assert!(request.aborted());
+        // The receiver can wake before the sender drops. Both cancellation
+        // paths have returned by the time the thread scope exits.
+        assert_eq!(racing.try_wait(), Err(TryRecvError::Disconnected));
         notified_once(&subscribed);
     }
 }
