@@ -51,6 +51,25 @@ The conformance target installs an isolated adapter in `TargetSession::open_lega
 
 Retire host-only routing after all relay providers supply immutable, approved destinations. Keep refusing unplanned work. Remove the query extension after callers adopt subscriptions. Remove the two result conversions after relay service implementations use current envelopes. The supported registration slots `relay` and `relay-pool` can coexist. The runtime prefers `relay`.
 
+## Reserved FLOW service name
+
+### `KEHTO_FLOW_RESERVED`
+
+**Owner** · `kehto-runtime`. The [draft FLOW domain](./how-tos/flow.md)
+reserves `flow` for `FlowService`. Previously a host could use that name
+for a private extension. Rename the extension and update its grants, or
+register the session-bound service and use `Runtime::flow_command`.
+The runtime rejects a generic provider, keeps any current FLOW service
+intact and warns once per runtime. The ordinary JSON dispatcher cannot
+carry a FLOW operation. Existing INC bindings keep their JSON rules.
+
+`crates/runtime/tests/flow_policy.rs` checks the warning and provider
+retention. The shell's browser and worker tests exercise the supported path.
+Keep the diagnostic until hosts using the old name have migrated. Review
+the reservation if the draft changes domain. Binary Web support depends on
+[draft 166](https://github.com/napplet/naps/pull/166) and pending NIP-5D
+wire wording. Review both before making a conformance claim.
+
 ## Session and storage boundaries
 
 **Owner** · `kehto-runtime`.
