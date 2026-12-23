@@ -66,14 +66,24 @@ pub const SANDBOX: &str = "allow-scripts";
 /// ```
 pub const WEB_PROJECTION_JS: &str = include_str!("browser.js");
 
+/// Optional trusted parent module. It exports `createFlowService`. Bind
+/// its endpoint to the exact [`crate::ShellBridge::flow_command`] on this mount.
+/// The prelude and this module share the pinned projection's value inspector.
+pub const WEB_FLOW_JS: &str = concat!(
+    "const inspectFlowPayload = ",
+    include_str!("vendor/flow-payload.js"),
+    ";\n",
+    include_str!("flow.js"),
+);
+
 /// Domains for which the bundled prelude supplies actual browser operations.
 ///
 /// Membership here describes bindings only. The host still controls
 /// service availability, manifest compatibility and per-document grants.
 pub const SUPPORTED_DOMAINS: &[&str] = &[
-    "ble", "common", "config", "count", "cvm", "dm", "fs", "gamepad", "identity", "inc", "intent",
-    "keys", "link", "lists", "media", "notify", "outbox", "relay", "resource", "serial", "shell",
-    "storage", "theme", "upload", "webrtc",
+    "ble", "common", "config", "count", "cvm", "dm", "flow", "fs", "gamepad", "identity", "inc",
+    "intent", "keys", "link", "lists", "media", "notify", "outbox", "relay", "resource", "serial",
+    "shell", "storage", "theme", "upload", "webrtc",
 ];
 
 /// Per-document compatibility settings for the injected namespace.
@@ -172,6 +182,11 @@ pub fn render_napplet_namespace_prelude_with_options(
     let encoded = serde_json::to_string(&selected).expect("domain names serialize as strings");
     let template =
         include_str!("vendor/prelude.html").replace(r#"["__KEHTO_DOMAINS__"]"#, &encoded);
+    let template = if domains.iter().any(|name| name == "flow") {
+        template.replace("/*__KEHTO_FLOW__*/null", include_str!("vendor/flow.js"))
+    } else {
+        template
+    };
     if options.intent_over_inc {
         Ok(template)
     } else {

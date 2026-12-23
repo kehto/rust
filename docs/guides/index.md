@@ -49,17 +49,17 @@ The script runs `cargo publish --workspace --locked --registry crates-io --dry-r
 in a fresh target directory. This keeps a previous build of the same version
 out of the temporary registry when you change two dependent crates together.
 
-`scripts/coverage.sh` fails if a public crate or Field desk contributes no
+`scripts/coverage.sh` fails if a public crate or either host example contributes no
 instrumented lines or functions. It compares the exact counts in every file
 and fails on a single uncovered line or function, even if the displayed
 percentage rounds to 100%.
 It uses cargo-llvm-cov's standard exclusions for tests and benchmarks and
-explicitly includes the example. Read `target/coverage.json` for per-file
+explicitly includes both examples. Native tests run the same FLOW control methods that the browser imports through Wasm. Read `target/coverage.json` for per-file
 totals and the terminal output for missed lines.
 
 | Check | Evidence |
 | --- | --- |
-| Source quality | `scripts/quality.sh` requires AIslop 0.12.0 to score 100/100 separately for the workspace, Field desk, browser harness and Web comparison scripts. See `target/aislop*.json`. |
+| Source quality | `scripts/quality.sh` requires AIslop 0.12.0 to score 100/100 separately for the workspace, Field desk, FLOW example, browser harness and Web comparison scripts. See `target/aislop*.json`. |
 | Native conformance | `target/full.json` records the checks, outcomes and wire transcript. Review skipped checks and specification gaps even when the command succeeds. |
 | Public names | `target/parity-report.md` lists Rust candidates for Web declarations. See [how to read the comparison](../parity.md). |
 | Release planner | Offline tests package a temporary workspace and retry against a fixture index. [Release crates](../maintainers/releasing.md) explains the separate publishing workflow. |
@@ -76,7 +76,12 @@ git clone --filter=blob:none --no-checkout https://github.com/kehto/web.git "$we
 git -C "$web" checkout --detach cce65053597a0145130761c2a3689e3a4649d55d
 pnpm --dir "$web" install --frozen-lockfile
 pnpm --dir "$web" build
-scripts/ci-parity.sh "$web"
+sdk="$(mktemp -d)/sdk"
+git clone --filter=blob:none --no-checkout https://github.com/napplet/web.git "$sdk"
+git -C "$sdk" checkout --detach 08cd0ade620126edac8a1ea089c4583a261d2100
+pnpm --dir "$sdk" install --frozen-lockfile --filter @napplet/core... --ignore-scripts
+pnpm --dir "$sdk" --filter @napplet/core build
+scripts/ci-parity.sh "$web" "$sdk"
 ```
 
 The parity script builds rustdoc and compares the public API. It records
@@ -84,17 +89,23 @@ the Web snapshots in a temporary directory, then checks them against the
 committed fixtures. To repeat only the comparison, run
 `node scripts/parity.mjs check "$web"`.
 
-The script also regenerates the prelude, approval controls and signed
+The script also regenerates the prelude, FLOW expressions, approval controls and signed
 projection vectors, then replays the Rust fixtures. The comparison and
 generator tests enforce 100% line, branch and function coverage.
 
 ## Exercise the browser boundary
 
-The Playwright setup builds the Rust fixture and Field desk. On Linux, add
+The Playwright setup builds the Rust fixture, Field desk and the
+[FLOW Wasm host](../how-tos/flow.md). Use a Clang that targets WebAssembly.
+If the system compiler lacks this target, set `CC_wasm32_unknown_unknown`
+and `AR_wasm32_unknown_unknown` to your LLVM `clang` and `llvm-ar` paths.
+On Linux, add
 `--with-deps` to the install command to install browser system libraries.
 The [Playwright CI guide](https://playwright.dev/docs/ci) lists the prerequisites.
 
 ```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 (
   cd tests/browser
   npm ci
@@ -113,7 +124,7 @@ node crates/conformance/scripts/coverage.mjs
 Run Chromium last in the Playwright suite because each run clears the
 results directory. Open `tests/browser/test-results/projection-coverage.json`.
 Every executable line in the browser scripts, upstream prelude, local edits,
-example UI and bundled applet must run. Compare `target/minimal-browser.json`
+FLOW assets, example hosts and bundled applet must run. Compare `target/minimal-browser.json`
 and `target/full-browser.json` for evidence from each profile. The mutation test injects
 14 faults, including six that require Chromium. Each fault must trigger
 exactly the expected failures.

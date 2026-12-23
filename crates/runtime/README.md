@@ -198,6 +198,22 @@ applet name. Closing the source or replacing the consent handler retires
 the dialog. Getting mutable access through `legacy_firewall()` retires all
 unanswered dialogs so a stale answer cannot overwrite a manual policy.
 
+## Local interval processing
+
+[Draft NAP-FLOW](https://github.com/napplet/naps/blob/6a8139cd79629c8c0c44ac62d8e10f3d4ffd9de8/naps/NAP-FLOW.md)
+binds one processor to one verified session. Register `FlowService` under
+`flow`, explicitly grant the interface and call `Runtime::flow_command` with
+the original `SessionToken`. The host selects a format, a clock and a limit
+on outstanding requests. A valid result or cancellation releases capacity.
+The withdrawal callback retires handles on the original registration.
+
+The trusted transport validates and hands off opaque values. Pass only
+the measured charge and control fields into Rust. Do not send these
+commands through JSON service dispatch. Keep inputs, outputs, format
+names and signals isolated from other services, including signing and
+networking. The Web binding requires [the draft payload and transfer rules](https://github.com/napplet/naps/pull/166)
+and pending NIP-5D wire wording. See the [Wasm host](https://github.com/kehto/rust/tree/main/examples/flow-web).
+
 ## Relay and INC lifetimes
 
 Register a `relay` service or a `relay-pool` service. If both are present,

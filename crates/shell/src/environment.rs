@@ -12,7 +12,7 @@ const NATIVE: &[&str] = &[
 ];
 const SERVICE_ONLY: &[&str] = &[
     "outbox", "config", "resource", "cvm", "upload", "intent", "link", "common", "lists", "serial",
-    "ble", "webrtc", "dm", "count", "fs", "gamepad",
+    "ble", "webrtc", "dm", "count", "fs", "gamepad", "flow",
 ];
 
 /// Identity observed when preparing a verified document.

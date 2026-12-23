@@ -62,6 +62,19 @@ pub struct SessionEntry {
     pub domains: Option<BTreeSet<String>>,
 }
 
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub(crate) fn unix_ms() -> u64 {
+    js_sys::Date::now() as u64
+}
+
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub(crate) fn unix_ms() -> u64 {
+    std::time::UNIX_EPOCH
+        .elapsed()
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
 impl SessionEntry {
     /// Create an entry after the host verifies the source. Use
     /// [`Self::with_domains`] to pin the exposed surface on a web projection.
@@ -79,10 +92,7 @@ impl SessionEntry {
             applet_type: String::new(),
             d_tag: d_tag.into(),
             aggregate_hash: aggregate_hash.into(),
-            registered_at: std::time::UNIX_EPOCH
-                .elapsed()
-                .unwrap_or_default()
-                .as_millis() as u64,
+            registered_at: unix_ms(),
             permission_principal: None,
             domains: None,
         }

@@ -53,7 +53,7 @@ cargo test --locked --workspace --all-features
 
 `check` also rebuilds the optional browser approval module and compares its source, styles and native integration changes with the packaged files. `check-maintainers.mjs` rebuilds the prelude and signs fresh test documents in a temporary directory. It verifies those signatures and compares the resulting documents with the recorded ones.
 
-To reproduce the parity CI job after building web, run `scripts/ci-parity.sh "$web"`. It generates rustdoc, tests the capture scripts, checks the packaged browser assets and runs the Rust integration suite. The job requires 100% line, branch and function coverage for `scripts/parity.mjs` and the central JavaScript helpers in `tests/parity/web`.
+To include the draft FLOW assets in the parity CI job, build [both references](./guides/index.md#compare-with-web) and run `scripts/ci-parity.sh "$web" "$sdk"`. It generates rustdoc, tests the capture scripts, checks the packaged browser assets and runs the Rust integration suite. The job requires 100% line, branch and function coverage for `scripts/parity.mjs` and the central JavaScript helpers in `tests/parity/web`.
 
 ## Find a matching Rust API
 
@@ -96,6 +96,25 @@ The [protocol revisions](./reference/protocols.md) govern wire behavior. Some te
 - **Protocol scope.** The tracked NAP revisions have no CLASS, CONNECT or LLM contracts. Rust omits their wire mocks, the CONNECT grant helpers and the LLM service and validators. A host can use the in-memory loopback transport or model provider helpers independently. The suite compares provider behavior separately from protocol conformance. Paja remains in the web project.
 
 Rust line coverage measures which source lines the tests exercise. It cannot establish that every provider, platform or input behaves identically.
+
+### Draft FLOW projection
+
+The pinned Kehto Web comparison predates [NAP-FLOW](https://github.com/napplet/naps/blob/6a8139cd79629c8c0c44ac62d8e10f3d4ffd9de8/naps/NAP-FLOW.md).
+The [separate guest source](https://github.com/napplet/web/tree/08cd0ade620126edac8a1ea089c4583a261d2100/packages/core/src/flow)
+provides the binding and Web value inspector. The parity job rebuilds
+those checked-in assets and verifies their hashes. The Web declaration
+counts above cover the original comparison only.
+
+`FlowService` runs in the owning runtime. It exposes no generic JSON
+route, default mock or standalone CLI provider. A host needs an authenticated
+projection supporting the full [Web value and transfer proposal](https://github.com/napplet/naps/blob/e52e4538d4b4f20ab644c51eadb8063fc2ff4adb/projections/web.md).
+The current NIP-5D wire wording still specifies JSON. The CLI's existing
+profiles cannot demonstrate binary conformance.
+
+The [FLOW example](./how-tos/flow.md) uses the real runtime in Wasm.
+The shell and runtime tests cover exact grants, worker placement and
+cleanup. The browser tests exercise the pinned binding on signed documents
+with networking disabled, including transfer, cancellation and chaining.
 
 ## Update a comparison
 

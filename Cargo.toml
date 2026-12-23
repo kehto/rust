@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/*",
+    "examples/flow-web",
     "examples/host-shell",
     "tests/browser/fixture",
     "tests/docs",

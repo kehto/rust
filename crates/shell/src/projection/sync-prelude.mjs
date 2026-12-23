@@ -37,6 +37,10 @@ function splice(start, end, text) {
 splice("  function makeLlm()", "  const intentDelivery =", "");
 replace('      case "llm":\n        return makeLlm();\n', "");
 
+// The separately pinned FLOW expression only ships to granted documents.
+replace("function nappletNamespacePrelude(domains, ", "function nappletNamespacePrelude(domains, makeFlow, ");
+replace('})(["__KEHTO_DOMAINS__"], ', '})(["__KEHTO_DOMAINS__"], /*__KEHTO_FLOW__*/null, ');
+
 // Keep the binding self-contained. Never interpolate caller-supplied JS.
 splice("  const channel = new target.MessageChannel();", "  function request(",
   readFileSync(new URL("./port.js", import.meta.url), "utf8"));
@@ -51,6 +55,8 @@ function patch(before, after, count = 1) {
   assert.equal(source.split(before).length - 1, count, "Unexpected number of binding edits");
   source = source.replaceAll(before, () => mark + after.replaceAll("\n", "\n" + mark));
 }
+patch('return domain === "media" ||', 'return domain === "flow" || domain === "media" ||');
+patch('if (domain === "shell") return shell;', 'if (domain === "shell") return shell;\n    if (domain === "flow") return flow.api;');
 patch("const requestId = message.id ?? id();", "const requestId = id();");
 patch('{ type: "notify.send", ...notification }', '{ ...notification, type: "notify.send" }');
 patch('{ type: "notify.channel.register", ...channel2 }',

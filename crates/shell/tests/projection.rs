@@ -106,7 +106,11 @@ fn only_real_bindings_can_be_granted() {
         .map(|s| s.to_string())
         .collect::<Vec<_>>();
     let binding = render_napplet_namespace_prelude(&domains).unwrap();
-    assert_eq!(domains, vectors().bindings.into_keys().collect::<Vec<_>>());
+    let mut expected = vectors().bindings.into_keys().collect::<Vec<_>>();
+    // The pinned Kehto Web predates the separate napplet/web FLOW binding.
+    expected.push("flow".into());
+    expected.sort();
+    assert_eq!(domains, expected);
     assert_eq!(binding.matches("</script>").count(), 1);
     assert!(!binding.contains("__KEHTO_DOMAINS__"));
     let expected = render_napplet_namespace_prelude(&["theme".into()]).unwrap();

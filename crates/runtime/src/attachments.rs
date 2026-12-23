@@ -17,8 +17,16 @@ impl Runtime {
         self.attach(name.into(), Box::new(handler));
     }
 
-    pub(crate) fn attach(&mut self, name: String, handler: Box<dyn ServiceHandler>) {
+    pub(crate) fn attach(&mut self, name: String, mut handler: Box<dyn ServiceHandler>) {
         if self.destroyed {
+            return;
+        }
+        if name == "flow" && handler.flow_service().is_none() {
+            if self.unrouted.insert(name) {
+                (self.warn)(
+                    "[KEHTO_FLOW_RESERVED] Register FlowService for flow or rename the custom domain. The existing provider remains unchanged. Warned once per runtime.",
+                );
+            }
             return;
         }
         self.deactivate(&name);

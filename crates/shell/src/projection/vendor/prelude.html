@@ -1,4 +1,4 @@
-<script data-kehto-nip5d-injection>(function nappletNamespacePrelude(domains, normalizeIntentUri2, frameLock, compat) {
+<script data-kehto-nip5d-injection>(function nappletNamespacePrelude(domains, makeFlow, normalizeIntentUri2, frameLock, compat) {
   const target = window;
   const allowed = new Set(domains);
   const requestTimeoutMs = 3e4;
@@ -38,7 +38,26 @@
   const channel = new target.MessageChannel();
   const port = channel.port1;
   const postToHost = port.postMessage.bind(port);
+  // A microtask still sees window.event in some engines. A fresh task
+  // lets the original event finish before application code observes data.
+  const schedule = allowed.has("flow") && target.scheduler?.postTask?.bind(target.scheduler);
+  const priority = Object.freeze({ __proto__: null, priority: "user-blocking" });
   const defer = target.setTimeout.bind(target);
+  const deferFlow = schedule ? task => schedule(task, priority) : defer;
+  let flowLost = false;
+  const postFlow = (message, transfer) => flowLost ? false : postToHost(message, transfer);
+  const runFlow = task => deferFlow(() => {
+    if (!flowLost) task();
+  });
+  const flow = allowed.has("flow") ? makeFlow(postFlow, runFlow) : null;
+  const disposeFlow = flow?.dispose;
+  function retireFlow(reason) {
+    if (flowLost || !disposeFlow) return;
+    flowLost = true;
+    deferFlow(() => disposeFlow(reason));
+  }
+  const own = Object.getOwnPropertyDescriptor;
+  const begins = Function.prototype.call.bind(String.prototype.startsWith);
   const readData = Function.prototype.call.bind(
     Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get
   );
@@ -50,6 +69,12 @@
   let delivering;
   port.addEventListener("message", event => {
     const data = readData(event);
+    const kind = flow && data && own(data, "type")?.value;
+    if (typeof kind === "string" && begins(kind, "flow.")) {
+      if (flowLost) return;
+      flow.receive(data);
+      return;
+    }
     defer(() => {
       delivering = new LocalEvent("message", { data });
       try {
@@ -59,6 +84,10 @@
       }
     }, 0);
   });
+  if (disposeFlow) {
+    port.addEventListener("close", () => retireFlow());
+    port.addEventListener("messageerror", () => retireFlow("failed"));
+  }
   port.start();
   target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
 
@@ -1579,12 +1608,13 @@
   }
   let media;
   function isProtectedDomain(domain) {
-    return domain === "media" || domain === "gamepad" || domain === "shell" || domain === "inc" || domain === "identity" || domain === "theme" || domain === "intent";
+    return domain === "flow" || domain === "media" || domain === "gamepad" || domain === "shell" || domain === "inc" || domain === "identity" || domain === "theme" || domain === "intent";
   }
   function makeDomain(domain, existing) {
     if (domain === "media") return media ??= makeMedia();
     if (domain === "gamepad") return gamepad ??= makeGamepad();
     if (domain === "shell") return shell;
+    if (domain === "flow") return flow.api;
     if (domain === "inc") return makeProtectedInc(existing);
     if (domain === "identity") return makeProtectedIdentity();
     if (domain === "theme") return makeProtectedTheme();
@@ -1687,7 +1717,7 @@
     enumerable: false,
     configurable: false
   });
-})(["__KEHTO_DOMAINS__"], (function createIntentUriNormalizer() {
+})(["__KEHTO_DOMAINS__"], /*__KEHTO_FLOW__*/null, (function createIntentUriNormalizer() {
   const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
   const fail = (message) => {
     throw new TypeError(message);

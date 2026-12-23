@@ -27,6 +27,7 @@ A `SessionEntry` holds the verified identity, available domains and instance slo
 - **ACL and permissions.** Capability checks run before a request reaches the provider. A [scoped approval](../firewall-approvals.md) can restrict the exact operation, resource and network destination.
 - **Storage.** Shared and per-instance keys live under the verified principal and build. The host chooses the persistence adapter and quota.
 - **Relay and INC.** The runtime associates subscriptions and channels with live endpoints. An explicit relay subscription hint bypasses automatic selection while remaining subject to policy. Use the channel lifecycle for following events and closing a peer.
+- **Local processing.** Bind [draft FLOW](../how-tos/flow.md) to a verified session. The runtime keeps the IDs, interval credits and byte budgets. Its projection retains opaque data.
 - **Receipts and updates.** The replay detector, manifest cache, event buffer and pending-update hooks are available separately. Use the registration token when setting or clearing a pending update.
 
 ## Drive the event loop

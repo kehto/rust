@@ -12,6 +12,8 @@ pub use kehto_firewall::*;
 pub use session::*;
 pub mod relay;
 pub use relay::*;
+pub mod flow;
+pub use flow::*;
 pub mod inc;
 pub use inc::*;
 pub mod permissions;

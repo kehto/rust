@@ -84,7 +84,7 @@ for (const path of guides) {
 }
 const examples = read('tests/docs/src/lib.rs')
 const readmes = published.map(pkg => relative(root, pkg.manifest_path).replace('Cargo.toml', 'README.md'))
-for (const filename of ['README.md', 'examples/host-shell/README.md', ...readmes, ...guides]) {
+for (const filename of ['README.md', 'examples/host-shell/README.md', 'examples/flow-web/README.md', ...readmes, ...guides]) {
   if (!existsSync(resolve(root, filename))) continue
   const body = read(filename)
   checkLinks(filename, body)

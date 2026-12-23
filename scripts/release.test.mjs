@@ -18,7 +18,7 @@ const older = { ...current, vers: '0.0.1' };
 
 test('only public crates are selected and the requested version is exact', () => {
   assert.ok(crates.some((item) => item.name === 'kehto-runtime'));
-  assert.ok(crates.every((item) => item.name !== 'kehto-parity' && item.name !== 'kehto-host-shell'));
+  assert.ok(crates.every((item) => !['kehto-parity', 'kehto-host-shell', 'kehto-flow-web'].includes(item.name)));
   assert.throws(() => releaseCrates(workspace, ''), /expected/);
   assert.throws(() => releaseCrates(workspace, `v${first.version}`), /expected/);
   assert.throws(() => releaseCrates({ packages: [] }), /No publishable/);
@@ -76,10 +76,11 @@ function fixture(t) {
   const env = { ...process.env, CARGO_NET_OFFLINE: 'true', CARGO_TARGET_DIR: join(cwd, 'target') };
   delete env.GITHUB_OUTPUT;
   writeFileSync(join(cwd, 'Cargo.toml'),
-    '[workspace]\nresolver = "3"\nmembers = ["crates/acl", "examples/host-shell"]\n');
+    '[workspace]\nresolver = "3"\nmembers = ["crates/acl", "examples/host-shell", "examples/flow-web"]\n');
   for (const [dir, name, publish] of [
     ['crates/acl', 'kehto-acl', true],
     ['examples/host-shell', 'kehto-host-shell', false],
+    ['examples/flow-web', 'kehto-flow-web', false],
   ]) {
     mkdirSync(join(cwd, dir, 'src'), { recursive: true });
     writeFileSync(join(cwd, dir, 'Cargo.toml'), `[package]
@@ -178,7 +179,9 @@ test('the coverage gate detects a missing public crate or omitted host', t => {
   }
   assert.match(report(['examples/host-shell']).stderr, /No instrumented Rust lines for kehto-acl/);
   assert.match(report(['crates/acl']).stderr, /No instrumented Rust lines for kehto-host-shell/);
-  const complete = ['crates/acl', 'examples/host-shell'];
+  const partial = ['crates/acl', 'examples/host-shell'];
+  assert.match(report(partial).stderr, /No instrumented Rust lines for kehto-flow-web/);
+  const complete = [...partial, 'examples/flow-web'];
   assert.match(report(complete, { count: 0, covered: 0 }).stderr, /No instrumented Rust functions/);
   const rounded = { count: 46_052, covered: 46_051, percent: 100 };
   assert.match(report(complete, rounded).stderr, /covered 46051\/46052 functions/);

@@ -11,6 +11,11 @@ Kehto Rust follows a pinned set of NAPs. A draft can be part of the implementati
 
 ## Current limits
 
+[Draft FLOW](../how-tos/flow.md) uses the existing bound port with a
+separate payload and transfer proposal. Both its Web prerequisite and
+matching NIP-5D wire wording are pending. It stays opt-in. The [revision
+table](../reference/protocols.md) pins both proposals.
+
 The tracked registry excludes the [LLM proposal](https://github.com/napplet/naps/pull/134) and defers the [CLASS family](https://github.com/napplet/naps/pull/16) and [CONNECT proposal](https://github.com/napplet/naps/pull/19). Their proposed applet APIs are outside this release. The [model provider helpers](../llm.md) belong to the host. A [browser source decision](./SHELL-RESOURCE-POLICY.md) belongs to the host as well.
 
 Kehto Web includes experimental switches on certain realm protections. This projection keeps the nested-context and resource-hint protections enabled. A private host extension must have explicit routes and grants. It cannot change a standard NAP's request direction or stand in for an unavailable required domain.

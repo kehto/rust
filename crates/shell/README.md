@@ -99,6 +99,20 @@ messages use the private port. An applet discovers domains by checking
 `shell.init` with the domain and service snapshot. Other domains work without
 that exchange.
 
+### Local processing with FLOW
+
+Register a `FlowService` and grant `flow` only to an authorized verified
+document. `WEB_FLOW_JS` exports `createFlowService` in the trusted parent.
+Supply `flow.bind(windowId, gate)` to `mountNapplet` under its `flow` option.
+The gate invokes `ShellBridge::flow_command` on the bound frame. The parent
+keeps binary values on that private port. Existing JSON callbacks and
+`frame.send` cannot submit FLOW envelopes.
+
+See the [local Wasm host](https://github.com/kehto/rust/tree/main/examples/flow-web)
+for a working gate and lifecycle. The [draft contract](https://github.com/napplet/naps/pull/170)
+requires [the Web value and transfer proposal](https://github.com/napplet/naps/pull/166).
+The current NIP-5D wire wording still specifies JSON objects.
+
 ### Channels and intents
 
 The applet opens a channel with the runtime-attested endpoint from an INC

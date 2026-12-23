@@ -464,3 +464,17 @@ impl AdmissionRuntime for RuntimeWorker {
             .flatten()
     }
 }
+
+impl crate::FlowRuntime for RuntimeWorker {
+    fn apply_flow(
+        &mut self,
+        token: &SessionToken,
+        id: &str,
+        command: crate::FlowCommand,
+    ) -> crate::FlowDecision {
+        let token = token.clone();
+        let id = id.to_owned();
+        self.request(move |s| s.runtime.flow_command(&token, &id, command))
+            .unwrap_or(crate::FlowDecision::Refused)
+    }
+}

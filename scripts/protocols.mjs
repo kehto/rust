@@ -42,6 +42,8 @@ function page() {
     '- [NIP-5A, draft 2287](https://github.com/hzrd149/nips/blob/' + lock.nip5a + '/5A.md) defines the aggregate used when reading older publications.',
     '- [The web projection](' + naps + '/blob/' + lock.naps + '/projections/web.md) maps a granted domain to a property on `window.napplet`.',
     '',
+    'FLOW also requires [Web payloads and single-recipient transfers](' + naps + '/blob/' + lock.flowWeb.commit + '/' + lock.flowWeb.path + ') from [draft ' + lock.flowWeb.pr + '](' + naps + '/pull/' + lock.flowWeb.pr + ').',
+    '',
     '## Domain contracts',
     '',
     'Each revision links to the contract text. A bundled binding still needs a host grant and a working handler.',
@@ -69,6 +71,7 @@ function compareLive() {
   const napHeads = remote(naps, ['refs/heads/master', 'refs/pull/*/head'])
   const nipHeads = remote('https://github.com/nostr-protocol/nips', ['refs/pull/2303/head', 'refs/pull/2287/head'])
   const checks = [
+    ['FLOW Web projection', lock.flowWeb.commit, napHeads.get('refs/pull/' + lock.flowWeb.pr + '/head')],
     ['napplet/naps master', lock.naps, napHeads.get('refs/heads/master')],
     ['NIP-5D', lock.nip5d, nipHeads.get('refs/pull/2303/head')],
     ['NIP-5A', lock.nip5a, nipHeads.get('refs/pull/2287/head')],

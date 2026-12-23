@@ -3,6 +3,7 @@
 mod admission;
 mod consent;
 mod dispatch;
+mod flow;
 mod hooks;
 mod intent;
 mod launch;
@@ -11,6 +12,7 @@ mod registry;
 
 pub use admission::*;
 pub use dispatch::*;
+pub use flow::*;
 pub use hooks::*;
 pub use launch::*;
 pub use proxy::*;
@@ -178,11 +180,18 @@ impl<R: ShellRuntime> ShellBridge<R> {
             return false;
         }
         let hooks = &self.options.capabilities;
-        if hooks.resolve_environment.is_none()
-            && hooks.is_available.is_none()
-            && environment.services.is_empty()
-        {
-            return true;
+        // A prepared frame has immutable grants. With no dynamic policy
+        // hooks, only the registered providers can change. Avoid rebuilding
+        // all domain names and service descriptors for each interval.
+        if hooks.resolve_environment.is_none() && hooks.is_available.is_none() {
+            if environment.services.is_empty() {
+                return true;
+            }
+            let services = self.runtime.list_services();
+            return environment
+                .services
+                .iter()
+                .all(|service| services.contains(service));
         }
         let available = resolve_shell_environment(
             &self.options.capabilities,

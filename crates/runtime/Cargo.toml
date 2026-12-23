@@ -21,3 +21,7 @@ serde_json.workspace = true
 url.workspace = true
 getrandom = "0.3"
 indexmap = "2"
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+js-sys = "0.3"
+getrandom = { version = "0.3", features = ["wasm_js"] }

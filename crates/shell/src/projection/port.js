@@ -4,7 +4,26 @@
   const channel = new target.MessageChannel();
   const port = channel.port1;
   const postToHost = port.postMessage.bind(port);
+  // A microtask still sees window.event in some engines. A fresh task
+  // lets the original event finish before application code observes data.
+  const schedule = allowed.has("flow") && target.scheduler?.postTask?.bind(target.scheduler);
+  const priority = Object.freeze({ __proto__: null, priority: "user-blocking" });
   const defer = target.setTimeout.bind(target);
+  const deferFlow = schedule ? task => schedule(task, priority) : defer;
+  let flowLost = false;
+  const postFlow = (message, transfer) => flowLost ? false : postToHost(message, transfer);
+  const runFlow = task => deferFlow(() => {
+    if (!flowLost) task();
+  });
+  const flow = allowed.has("flow") ? makeFlow(postFlow, runFlow) : null;
+  const disposeFlow = flow?.dispose;
+  function retireFlow(reason) {
+    if (flowLost || !disposeFlow) return;
+    flowLost = true;
+    deferFlow(() => disposeFlow(reason));
+  }
+  const own = Object.getOwnPropertyDescriptor;
+  const begins = Function.prototype.call.bind(String.prototype.startsWith);
   const readData = Function.prototype.call.bind(
     Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get
   );
@@ -16,6 +35,12 @@
   let delivering;
   port.addEventListener("message", event => {
     const data = readData(event);
+    const kind = flow && data && own(data, "type")?.value;
+    if (typeof kind === "string" && begins(kind, "flow.")) {
+      if (flowLost) return;
+      flow.receive(data);
+      return;
+    }
     defer(() => {
       delivering = new LocalEvent("message", { data });
       try {
@@ -25,6 +50,10 @@
       }
     }, 0);
   });
+  if (disposeFlow) {
+    port.addEventListener("close", () => retireFlow());
+    port.addEventListener("messageerror", () => retireFlow("failed"));
+  }
   port.start();
   target.parent.postMessage({ type: "napplet.hello" }, "*", [channel.port2]);
 

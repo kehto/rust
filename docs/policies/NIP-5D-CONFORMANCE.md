@@ -28,6 +28,14 @@ Close the port, remove the iframe and retire the exact Rust registration for a f
 
 The embedding application must handle native close and reload signals too. A browser cannot report every navigation race. Keep the parent policy, markup checks, in-realm guards and per-message checks together. Verify the behavior in every supported engine.
 
+## Draft binary processing
+
+[FLOW](../how-tos/flow.md) is a local, opt-in draft on the authenticated
+port. Ordinary NIP-5D envelopes remain JSON. Binary FLOW requires
+[draft 166](https://github.com/napplet/naps/pull/166) and a matching
+NIP-5D wire format revision before it can claim conformance. The browser
+tests exercise the proposed behavior independently of the CLI profiles.
+
 ## Regression evidence
 
 | Check | Location |

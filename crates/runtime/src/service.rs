@@ -145,6 +145,12 @@ pub trait ServiceHandler: Send {
     /// Poll host events. Discard pending events when their registration ends.
     fn drain_messages(&mut self, _send: &mut dyn FnMut(&str, Value)) {}
 
+    /// Provide the session-bound FLOW scheduler when registered as `flow`.
+    /// Generic service handlers cannot claim this domain.
+    fn flow_service(&mut self) -> Option<&mut crate::FlowService> {
+        None
+    }
+
     /// Expose this service's paired relay planner and executor, if any.
     /// Return `Some(self)` for a service implementing [`RelayPlanningServiceHandler`].
     /// This lookup must be side-effect free, including for worker proxies.
@@ -286,6 +292,10 @@ impl<T: ServiceHandler + ?Sized> ServiceHandler for Box<T> {
 
     fn drain_messages(&mut self, send: &mut dyn FnMut(&str, Value)) {
         (**self).drain_messages(send);
+    }
+
+    fn flow_service(&mut self) -> Option<&mut crate::FlowService> {
+        (**self).flow_service()
     }
 
     fn relay_planner(&mut self) -> Option<&mut dyn RelayPlanningServiceHandler> {
