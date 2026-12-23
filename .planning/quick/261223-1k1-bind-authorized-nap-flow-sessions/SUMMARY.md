@@ -4,19 +4,23 @@ The [plan](./PLAN.md) is implemented on `feat/nap-flow`. The runtime
 checks the live session, bounds control traffic and outstanding inputs,
 and retires requests before notifying the local consumer. The browser
 projection retains values on the original authenticated port. The guest
-binding and inspector come from [napplet/web at a112d0db](https://github.com/napplet/web/tree/a112d0db9d28f3e999ee0ea6fb38676b8fa67daf).
+binding and inspector come from [napplet/web at a13fa535](https://github.com/napplet/web/tree/a13fa53547e782bab995919bf5b6b8508c148dc9).
 The [integration guide](../../../docs/how-tos/flow.md) explains the
 Wasm example and the limits of the draft.
 
 ## Local verification
+
+The latest guest pin passed 77 focused Rust tests, 13 Node binding cases,
+byte-for-byte regeneration and the browser and release Wasm checks below.
+The other rows record the preceding full run with the same Rust sources.
 
 | Gate | Result |
 | --- | --- |
 | `scripts/ci.sh` | 1,309 workspace tests including doctests, 13 ACL and 34 conformance tests without default features, 31 Node tests. All passed. Rust formatting, Clippy, docs and 11 package dry runs passed. |
 | `scripts/coverage.sh` | 1,087 native tests, 47,894/47,894 instrumented source lines and 6,160/6,160 functions in 11 public crates and both host examples. The FLOW host contributed 111 lines and 16 functions. |
 | `scripts/ci-parity.sh` | 19 Rust cases, 12 Node cases and regeneration from both pinned repositories passed. The generators and comparison helpers reached 100% measured lines, functions and branches. |
-| Browser | Chromium, Firefox and WebKit passed 112/112 cases each, including 15 FLOW cases per engine. Chromium covered 2,758/2,758 measured lines. |
-| Release Wasm | The documented release build passed all 15 FLOW cases in each browser engine. |
+| Browser | Chromium passed 113/113 cases and covered 2,778/2,778 measured lines. |
+| Release Wasm | The documented release build passed all 16 FLOW cases in each browser engine. |
 | Conformance | Both mutation tests passed. The conformance driver and UI covered 455/455 measured lines. Profile details appear below. |
 | Documentation | Source and generated checks verified 60 pages and 11 crates. The documentation harness passed 53 doctests and the manual passed three browser checks. |
 | Quality | AIslop scored 100/100 on all five targets. Wasm Clippy, ShellCheck and actionlint passed. |

@@ -32,6 +32,32 @@ test('the offline Wasm host binds a verified processor and settles work on the o
   expect(await guest.evaluate(() => [received.closed, received.ports.some(Boolean)])).toEqual([['closed'], false]);
 });
 
+test('a transfer list moves both selected stores and snapshots the remaining one', async ({ flow, page }) => {
+  const guest = await flow.mount();
+  expect(await page.evaluate(() => {
+    start();
+    const first = new Uint16Array([257]);
+    const second = new Uint8Array([9]);
+    const retained = new Uint8Array([4]);
+    const id = current.pull(1, 1, { first, second, retained }, { transfer: [second.buffer, first.buffer] });
+    retained[0] = 8;
+    return [id, first.byteLength, second.byteLength, retained[0]];
+  })).toEqual(['1', 0, 0, 8]);
+  await guest.waitForFunction(() => received.pulls.length === 1);
+  expect(await guest.evaluate(() => {
+    const { id, payload } = received.pulls[0];
+    const { first, second, retained } = payload;
+    const sent = handle.reply(id, payload, { transfer: [first.buffer, second.buffer] });
+    retained[0] = 6;
+    return [sent, first.byteLength, second.byteLength, retained[0]];
+  })).toEqual([true, 0, 0, 6]);
+  await page.waitForFunction(() => track.results.length === 1);
+  expect(await page.evaluate(() => {
+    const { first, second, retained } = track.results[0].payload;
+    return [first[0], second[0], retained[0], current.outstanding];
+  })).toEqual([257, 9, 4, 0]);
+});
+
 test('single-recipient moves preserve backing stores and offsets in both directions', async ({ flow, page }) => {
   const guest = await flow.mount();
   expect(await page.evaluate(() => {
