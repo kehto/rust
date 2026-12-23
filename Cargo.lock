@@ -765,6 +765,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "kehto-flow-web"
+version = "0.1.0"
+dependencies = [
+ "kehto-nip",
+ "kehto-shell",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "kehto-host-shell"
 version = "0.1.0"
 dependencies = [

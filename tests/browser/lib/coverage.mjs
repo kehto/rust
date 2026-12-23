@@ -18,8 +18,14 @@ const projection = new URL('../../../crates/shell/src/projection/', import.meta.
 const browser = readFileSync(new URL('browser.js', projection), 'utf8');
 const port = readFileSync(new URL('port.js', projection), 'utf8');
 const template = readFileSync(new URL('vendor/prelude.html', projection), 'utf8');
+const flowGuest = readFileSync(new URL('vendor/flow.js', projection), 'utf8');
+const inspector = readFileSync(new URL('vendor/flow-payload.js', projection), 'utf8');
+const flowAdapter = readFileSync(new URL('flow.js', projection), 'utf8');
+const flowModule = 'const inspectFlowPayload = ' + inspector + ';\n' + flowAdapter;
+const flowExample = readFileSync(new URL('../flow-web/host.js', example), 'utf8');
+const inspectorLines = inspector.split('\n').length;
 const [beforeDomains, afterDomains] = template.slice(template.indexOf('>') + 1, template.lastIndexOf('</script>'))
-  .split('["__KEHTO_DOMAINS__"]');
+  .split('["__KEHTO_DOMAINS__"], /*__KEHTO_FLOW__*/null');
 
 // WEB_APPROVAL_JS joins the two pinned Web modules and the Rust host adapter
 // with a newline between each file. The patch map covers the vendor pair.
@@ -50,6 +56,7 @@ export const changes = {
 
 export function counters() {
   return {
+    'flow.js': {}, 'vendor/flow-payload.js': {}, 'vendor/flow.js': {}, 'examples/flow-web/host.js': {},
     'browser.js': {}, 'port.js': {}, [preludeEdits]: {}, 'vendor/prelude.html': {},
     'approval/vendor/rules.js': {}, 'approval/vendor/browser-approval.js': {},
     [approvalEdits]: {}, 'approval/adapter.js': {},
@@ -112,8 +119,14 @@ function splitPrelude(report, source, coverage) {
   if (start < 0 || start !== source.lastIndexOf(port)) throw new Error('Unrecognized embedded port.js');
   const offset = source.slice(0, start).split('\n').length - 1;
   const end = offset + port.trimEnd().split('\n').length;
-  splitModule(report, coverage, preludeEdits, line =>
-    line > offset && line <= end ? ['port.js', offset] : ['vendor/prelude.html']);
+  const guest = source.indexOf(flowGuest);
+  const position = source.slice(0, guest).split('\n').length - 1;
+  const length = guest < 0 ? 0 : flowGuest.split('\n').length - 1;
+  splitModule(report, coverage, preludeEdits, line => {
+    if (line > offset && line <= end) return ['port.js', offset];
+    if (line > position && line <= position + length) return ['vendor/flow.js', position];
+    return ['vendor/prelude.html', line > position ? length : 0];
+  });
 }
 
 function splitApproval(report, coverage) {
@@ -132,6 +145,17 @@ async function collect(scripts, origin) {
     }
     if (script.source === browser) {
       merge(report['browser.js'], (await coverageFor(script)).getLineCoverage());
+    } else if (script.source === 'export default ' + flowGuest) {
+      merge(report['vendor/flow.js'], (await coverageFor(script)).getLineCoverage());
+    } else if (script.source === flowModule) {
+      const coverage = await coverageFor(script);
+      for (const [line, count] of Object.entries(coverage.getLineCoverage())) {
+        const number = Number(line);
+        if (number <= inspectorLines) add(report['vendor/flow-payload.js'], number, count);
+        else add(report['flow.js'], number - inspectorLines, count);
+      }
+    } else if (script.source === flowExample) {
+      merge(report['examples/flow-web/host.js'], (await coverageFor(script)).getLineCoverage());
     } else if (script.url === origin + '/approval.js') {
       if (script.source !== approvalScript) throw new Error('Loaded approval module differs from WEB_APPROVAL_JS');
       splitApproval(report, await coverageFor(script));

@@ -39,6 +39,7 @@ jobs:
           path: |
             target/aislop.json
             target/aislop-example.json
+            target/aislop-flow.json
             target/aislop-browser.json
             target/aislop-parity.json
             target/parity-report.md
@@ -126,10 +127,18 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: web-reference/package.json
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: napplet/web
+          ref: a112d0db9d28f3e999ee0ea6fb38676b8fa67daf
+          path: flow-reference
+          persist-credentials: false
+      - run: pnpm --dir flow-reference install --frozen-lockfile --filter @napplet/core... --ignore-scripts
+      - run: pnpm --dir flow-reference --filter @napplet/core build
       - run: pnpm --dir web-reference install --frozen-lockfile
       - run: pnpm --dir web-reference build
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-      - run: scripts/ci-parity.sh ../web-reference
+      - run: scripts/ci-parity.sh ../web-reference ../flow-reference
         working-directory: rust
 
   browser:
@@ -154,6 +163,10 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - run: rustup target add wasm32-unknown-unknown --toolchain "$RUSTUP_TOOLCHAIN"
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: wasm-bindgen@0.2.130
       - run: npm ci
       - run: npx playwright install --with-deps "$ENGINE"
       - name: Require 100% line coverage of the browser projection and example

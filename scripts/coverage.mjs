@@ -8,7 +8,8 @@ const { packages } = JSON.parse(execFileSync('cargo', [
 ], { encoding: 'utf8' }));
 const report = JSON.parse(readFileSync('target/coverage.json', 'utf8'));
 const files = report.data.flatMap(section => section.files);
-const expected = packages.filter(pkg => pkg.publish?.length !== 0 || pkg.name === 'kehto-host-shell');
+const examples = new Set(['kehto-host-shell', 'kehto-flow-web']);
+const expected = packages.filter(pkg => pkg.publish?.length !== 0 || examples.has(pkg.name));
 for (const pkg of expected) {
   const src = join(dirname(pkg.manifest_path), 'src') + sep;
   const rows = files.filter(file => resolve(file.filename).startsWith(src));

@@ -82,6 +82,7 @@ impl Host {
         mocks.register(&mut runtime);
         let uploader = create_upload_service(UploadServiceOptions::new(MemoryStore::default()));
         runtime.register_service("upload", uploader);
+        runtime.register_service("flow", kehto_runtime::FlowService::new(|_, _| {}));
         Self {
             bridge: create_shell_bridge(runtime),
             slots: Vec::new(),

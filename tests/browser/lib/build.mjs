@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { buildFlow } from './build-flow.mjs';
 
 // Resolve Cargo's outputs instead of assuming a target directory, profile
 // layout or executable extension. A build failure stops Playwright once.
@@ -20,6 +21,7 @@ export default function build() {
     if (!target) throw new Error('Cargo did not report an executable for ' + name);
     return target.executable;
   }
+  process.env.KEHTO_BROWSER_FLOW = buildFlow();
   process.env.KEHTO_BROWSER_DRIVER = binary('kehto-browser-fixture');
   process.env.KEHTO_BROWSER_EXAMPLE = binary('kehto-host-shell');
 }

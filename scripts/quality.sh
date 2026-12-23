@@ -12,6 +12,7 @@ check_source_tree() {
 }
 check_source_tree . target/aislop.json
 check_source_tree examples/host-shell target/aislop-example.json
+check_source_tree examples/flow-web target/aislop-flow.json
 check_source_tree tests/browser target/aislop-browser.json
 check_source_tree tests/parity target/aislop-parity.json
 node --input-type=module - "${reports[@]}" <<'JS'

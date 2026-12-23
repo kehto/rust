@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cargo-llvm-cov 0.9.4 includes the host binary under examples/ on request.
+# cargo-llvm-cov 0.9.4 includes both host examples on request.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Old instrumented executables can contribute duplicate counts after a change

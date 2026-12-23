@@ -8,7 +8,7 @@ import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { measureAt } from './coverage.mjs';
 
 const parentScript = readFileSync(new URL('parent.js', import.meta.url), 'utf8');
-const hostOrigin = 'https://kehto.test';
+export const hostOrigin = 'https://kehto.test';
 export const probe = readFileSync(new URL('probe.html', import.meta.url), 'utf8');
 const publishers = [generateSecretKey(), generateSecretKey()];
 
