@@ -1,5 +1,6 @@
 //! NIP-5D creation identity and NAP-SHELL readiness across frame lifetimes.
 
+mod flow;
 mod support;
 
 use kehto_runtime::{Runtime, SessionEntry};

@@ -7,6 +7,8 @@ Use these revisions when reproducing a wire difference. A later proposal can cha
 - [NIP-5A, draft 2287](https://github.com/hzrd149/nips/blob/79e6c6c145eb666566160e966e159c902ea1bba1/5A.md) defines the aggregate used when reading older publications.
 - [The web projection](https://github.com/napplet/naps/blob/005a70fd3e3f80f8221219c298c3a74170735b82/projections/web.md) maps a granted domain to a property on `window.napplet`.
 
+FLOW also requires [Web payloads and single-recipient transfers](https://github.com/napplet/naps/blob/e52e4538d4b4f20ab644c51eadb8063fc2ff4adb/projections/web.md) from [draft 166](https://github.com/napplet/naps/pull/166).
+
 ## Domain contracts
 
 Each revision links to the contract text. A bundled binding still needs a host grant and a working handler.
@@ -25,6 +27,7 @@ The registry also includes domains used for mock and conformance work. Their pre
 | `display` | [PR 97](https://github.com/napplet/naps/pull/97) | [2c2e1b5ca](https://github.com/napplet/naps/blob/2c2e1b5ca3849dbab8c3a721704e30646a641079/naps/NAP-DISPLAY.md) | No bundled binding |
 | `dm` | [PR 74](https://github.com/napplet/naps/pull/74) | [2c4e4423f](https://github.com/napplet/naps/blob/2c4e4423f40e72675822225acacea2ee5889ade2/naps/NAP-DM.md) | Available to grant |
 | `email` | [PR 139](https://github.com/napplet/naps/pull/139) | [a63c592c7](https://github.com/napplet/naps/blob/a63c592c78eb74ce59a6c7d315603c748cc1c61a/naps/NAP-EMAIL.md) | No bundled binding |
+| `flow` | [PR 170](https://github.com/napplet/naps/pull/170) | [6a8139cd7](https://github.com/napplet/naps/blob/6a8139cd79629c8c0c44ac62d8e10f3d4ffd9de8/naps/NAP-FLOW.md) | Available to grant |
 | `fs` | [PR 88](https://github.com/napplet/naps/pull/88) | [bd1b9e912](https://github.com/napplet/naps/blob/bd1b9e912f05203bf38f7a1b04f920744fe6d625/naps/NAP-FS.md) | Available to grant |
 | `gamepad` | [PR 130](https://github.com/napplet/naps/pull/130) | [0b28f77e3](https://github.com/napplet/naps/blob/0b28f77e3dfa0f07dd7c0f9d61a7090ee99f3a5e/naps/NAP-GAMEPAD.md) | Available to grant |
 | `git` | [PR 137](https://github.com/napplet/naps/pull/137) | [a73bf8de1](https://github.com/napplet/naps/blob/a73bf8de19db9061a9f40503c3c12c8ff4c261a1/naps/NAP-GIT.md) | No bundled binding |

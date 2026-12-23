@@ -31,6 +31,7 @@ pub use storage::*;
 // Keep the shell's host-facing contracts available at the same entry point
 // as its factories. Their implementations stay in the owning crates.
 pub use kehto_nip::{NostrEvent, VerifiedArtifact};
+pub use kehto_runtime::flow::*;
 pub use kehto_runtime::{
     ALL_CAPABILITIES, AclCheckEvent, AclCheckHook, AclCheckIdentity, AclChecker,
     AclStateContainer as AclStore, DefaultPolicy, EnforceConfig, EnforceResult, Identity,

@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const tools = ["sync-prelude.mjs", "projection-web.mjs", "approval/sync-ui.mjs"];
+const reference = process.env.KEHTO_FLOW_REFERENCE || process.argv[3];
+const flow = reference ? resolve(reference) : "";
+if (flow) tools.push("sync-flow.mjs");
 const here = path => new URL(path, import.meta.url);
 
 function checkCoverage(checkout) {
@@ -18,6 +21,11 @@ function checkCoverage(checkout) {
     mkdirSync(join(directory, "vendor"));
     for (const name of ["sync-prelude.mjs", "port.js"]) {
       copyFileSync(here(name), join(directory, name));
+    }
+    if (flow) {
+      for (const name of ["sync-flow.mjs", "vendor/flow.lock.json"]) {
+        copyFileSync(here(name), join(directory, name));
+      }
     }
     copyFileSync(here("../../tests/projection-web.mjs"), join(directory, "projection-web.mjs"));
     mkdirSync(join(directory, "approval", "vendor"), { recursive: true });
@@ -31,7 +39,7 @@ function checkCoverage(checkout) {
       fileURLToPath(import.meta.url),
     ], {
       cwd: directory,
-      env: { ...process.env, KEHTO_BINDING_REFERENCE: checkout },
+      env: { ...process.env, KEHTO_BINDING_REFERENCE: checkout, KEHTO_FLOW_REFERENCE: flow },
       encoding: "utf8",
     });
     process.stdout.write(report);
@@ -58,10 +66,13 @@ const checkout = process.env.KEHTO_BINDING_REFERENCE;
 if (checkout) {
   test("regenerate the browser projection, approval controls and signed vectors from scratch", () => {
     for (const tool of tools) {
-      execFileSync(process.execPath, [tool, checkout]);
-      execFileSync(process.execPath, [tool, checkout, "--check"]);
+      const source = tool === "sync-flow.mjs" ? flow : checkout;
+      execFileSync(process.execPath, [tool, source]);
+      execFileSync(process.execPath, [tool, source, "--check"]);
     }
-    for (const name of ["vendor/prelude.html", "vendor/patch-lines.json"]) {
+    const assets = ["vendor/prelude.html", "vendor/patch-lines.json"];
+    if (flow) assets.push("vendor/flow.js", "vendor/flow-payload.js", "vendor/LICENSE.napplet");
+    for (const name of assets) {
       assert.deepEqual(readFileSync(name), readFileSync(here(name)));
     }
     for (const name of ["rules.js", "browser-approval.js", "browser-approval.css", "patch-lines.json", "LICENSE"]) {

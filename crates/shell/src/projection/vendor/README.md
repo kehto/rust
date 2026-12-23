@@ -7,6 +7,7 @@ The synchronizer checks the revision and the digest of the original output befor
 - Use the private channel adapter in `../port.js`. It captures the port operations before authored scripts run and dispatches a separate local event after the browser event finishes.
 - Keep each operation's wire type and request ID under the binding's control when projecting user-supplied fields.
 - Validate JSON payloads for INC. Strings and keys must be valid Unicode. Use plain objects, dense arrays and at most 120 nested containers, leaving room for the native IPC envelope. A topic payload may use up to 1 MiB of compact UTF-8 JSON. Invalid and oversized topic payloads throw before sending. Each call to `inc.on` creates an independent registration.
+- Use the independently pinned FLOW expression only for documents granted `flow`. Guest callbacks run in a fresh task so a real message event never exposes its port.
 - Keep the host-only LLM utilities outside the exposed namespace.
 - State the compatibility warning frequency in the legacy intent listener diagnostic.
 
@@ -27,4 +28,25 @@ node --test crates/shell/src/projection/binding.test.mjs
 node crates/shell/src/projection/check-maintainers.mjs /path/to/kehto-web
 ```
 
-The second command requires 100% line, branch and function coverage in the two generators. Each generated event must verify. The comparison allows fresh signing randomness while checking every other field, including event IDs.
+The second command requires 100% line, branch and function coverage in the selected generators. Each generated event must verify. The comparison allows fresh signing randomness while checking every other field, including event IDs.
+
+## FLOW assets
+
+`flow.lock.json` pins [napplet/web](https://github.com/napplet/web/tree/a112d0db9d28f3e999ee0ea6fb38676b8fa67daf)
+and its MIT license. The `@napplet/core` binding and inspector are standalone
+expressions inserted into the existing guest prelude and trusted parent.
+The renderer does not install a second namespace or open another port.
+
+```sh
+sdk="$(mktemp -d)/sdk"
+git clone --filter=blob:none --no-checkout https://github.com/napplet/web.git "$sdk"
+git -C "$sdk" checkout --detach a112d0db9d28f3e999ee0ea6fb38676b8fa67daf
+pnpm --dir "$sdk" install --frozen-lockfile --filter @napplet/core... --ignore-scripts
+pnpm --dir "$sdk" --filter @napplet/core build
+node crates/shell/src/projection/sync-flow.mjs "$sdk" --check
+node crates/shell/src/projection/check-maintainers.mjs /path/to/kehto-web "$sdk"
+```
+
+Omit `--check` to rewrite the two expressions and `LICENSE.napplet`.
+The synchronizer verifies the revision, source and rendered bytes first.
+Review those inputs and the draft protocols before updating a digest.

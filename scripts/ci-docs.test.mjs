@@ -109,7 +109,7 @@ test('protocol checks detect stale tables, untracked bindings, moved and missing
   const nips = 'nostr-protocol/nips.git';
   for (const repo of [naps, nips]) execFileSync('git', ['init', '--quiet', '--bare', repo], options);
   write(naps + '/refs/heads/master', lock.naps + '\n');
-  for (const { commit, pr } of Object.values(lock.domains)) {
+  for (const { commit, pr } of [lock.flowWeb, ...Object.values(lock.domains)]) {
     if (pr) write(naps + '/refs/pull/' + pr + '/head', commit + '\n');
   }
   write(nips + '/refs/pull/2303/head', lock.nip5d + '\n');

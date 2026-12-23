@@ -13,6 +13,8 @@ const timeout = { timeout: 5000 };
 function endpoint(t, domains, options = { intentOverInc: true }) {
   const script = template.slice(template.indexOf(">") + 1, template.lastIndexOf("</script>"))
     .replace('["__KEHTO_DOMAINS__"]', JSON.stringify(domains))
+    .replace("/*__KEHTO_FLOW__*/null", () => domains.includes("flow")
+      ? readFileSync(new URL("./vendor/flow.js", import.meta.url), "utf8") : "null")
     .replace('{"intentOverInc":true}', JSON.stringify(options));
   const warnings = [];
   let port;
@@ -353,5 +355,31 @@ test("media uses object commands and issues one warning per legacy call shape", 
   media.onEnded(sessionId, result => ended.push(result));
   assert.deepEqual(ended, [{ sessionId, reason: "destroyed" }]);
   media.command(sessionId, command);
+  await flush();
+});
+
+test("only granted FLOW listens on the existing port and moves a typed reply", timeout, async t => {
+  assert.equal(endpoint(t, ["theme"]).api.flow, undefined);
+  const { api, read, send, flush } = endpoint(t, ["flow", "theme"]);
+  assert.deepEqual(Object.keys(api.flow), ["onOpened"]);
+  const flowId = "processor";
+  const opening = new Promise(resolve => api.flow.onOpened(resolve));
+  send({ type: "flow.opened", flowId, format: "example.thumbnail", ticksPerSecond: 25, capacity: 1 });
+  const handle = await opening;
+  const work = new Promise(resolve => handle.onPull(resolve));
+  const source = new Uint16Array([0xffff, 0x7ffe, 0x88]);
+  send({ type: "flow.pull", flowId, id: "p", start: 5, length: 1,
+    payload: source.subarray(1, 2) }, [source.buffer]);
+  assert.equal(source.byteLength, 0);
+  const { id, payload } = await work;
+  assert.equal(handle.reply(id, payload, { transfer: [payload.buffer] }), true);
+  assert.equal(payload.byteLength, 0);
+  const result = await read("flow.pull.result");
+  assert.equal(result.flowId, flowId);
+  assert.equal(result.payload.byteOffset, 2);
+  assert.deepEqual([...new Uint16Array(result.payload.buffer)], [0xffff, 0x7ffe, 0x88]);
+  const closed = new Promise(resolve => handle.onClosed(resolve));
+  send({ type: "flow.closed", flowId, reason: "revoked" });
+  assert.equal(await closed, "revoked");
   await flush();
 });

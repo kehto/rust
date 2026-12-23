@@ -31,3 +31,6 @@ tempfile = "3"
 [dev-dependencies]
 kehto-rate-limit.workspace = true
 kehto-services.workspace = true
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+uuid = { version = "1", features = ["js"] }

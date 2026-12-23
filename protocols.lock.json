@@ -3,6 +3,11 @@
   "nip5d": "c56ab13d448b9995db58885813e9901569a96218",
   "nip5a": "79e6c6c145eb666566160e966e159c902ea1bba1",
   "naps": "005a70fd3e3f80f8221219c298c3a74170735b82",
+  "flowWeb": {
+    "path": "projections/web.md",
+    "commit": "e52e4538d4b4f20ab644c51eadb8063fc2ff4adb",
+    "pr": 166
+  },
   "domains": {
     "ble": {
       "path": "naps/NAP-BLE.md",
@@ -58,6 +63,11 @@
       "path": "naps/NAP-EMAIL.md",
       "commit": "a63c592c78eb74ce59a6c7d315603c748cc1c61a",
       "pr": 139
+    },
+    "flow": {
+      "path": "naps/NAP-FLOW.md",
+      "commit": "6a8139cd79629c8c0c44ac62d8e10f3d4ffd9de8",
+      "pr": 170
     },
     "fs": {
       "path": "naps/NAP-FS.md",

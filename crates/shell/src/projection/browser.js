@@ -206,10 +206,12 @@ function createFrame(doc, srcdoc) {
  * onHello binds its Rust FrameId. A false result or rejection retires it.
  * onMessage sees only the bound port's envelopes. onClose retires the
  * Rust session once, including on host-initiated destroy or removal.
+ * flow optionally binds the local FLOW service to this exact registration.
  * onUnroutedMessage optionally observes type, origin and reason for messages
  * outside all active mounts. A shared observer receives each event once.
  */
-export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose, onUnroutedMessage }) {
+export function mountNapplet(container, srcdoc, options) {
+  const { onHello, onMessage, onClose, onUnroutedMessage, flow } = options;
   const doc = container.ownerDocument;
   if (!container.isConnected || doc !== document || typeof srcdoc !== "string"
     || !srcdoc || ![onHello, onMessage, onClose].every(fn => typeof fn === "function")) {
@@ -230,6 +232,7 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose, o
   function retire(reason) {
     if (closed) return;
     closed = true;
+    if (admitted) flow?.disconnect(reason === "host-error" || reason === "port-closed" ? "failed" : "revoked");
     waiting.length = 0;
     unregisterWindow(source, onUnroutedMessage);
     removal.disconnect();
@@ -286,6 +289,7 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose, o
     try {
       if (await onHello() === false) return failed();
       if (!live()) return;
+      flow?.connect(sendFlow);
       admitted = true;
       deliver();
     } catch {
@@ -296,6 +300,10 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose, o
   function receive(event) {
     if (event.ports.length) return closeTransferred(event.ports);
     if (!live() || event.currentTarget !== port || !isEnvelope(event.data)) return;
+    if (event.data.type.startsWith("flow.")) {
+      if (admitted) flow?.receive(event.data);
+      return;
+    }
     if (waiting.length >= maxWaiting) return retire("deferred-overflow");
     waiting.push(event.data);
     deliver();
@@ -319,8 +327,14 @@ export function mountNapplet(container, srcdoc, { onHello, onMessage, onClose, o
     }
   }
 
+  function sendFlow(message, transfer) {
+    if (!admitted || !(closed && message.type === "flow.closed") && !live()) return false;
+    port.postMessage(message, transfer);
+    return true;
+  }
+
   function send(message) {
-    if (!admitted || !live() || !isEnvelope(message)) return false;
+    if (!admitted || !live() || !isEnvelope(message) || message.type.startsWith("flow.")) return false;
     port.postMessage(message);
     return true;
   }
