@@ -11,9 +11,10 @@ function inspect(payload, options) {
   let transfer;
   const list = options?.transfer;
   if (list !== undefined) {
-    if (!Array.isArray(list) || list.length > 65536) throw new TypeError("Invalid buffer transfer list");
+    const length = Array.isArray(list) ? list.length : -1;
+    if (!Number.isSafeInteger(length) || length < 0 || length > 65536) throw new TypeError("Invalid buffer transfer list");
     transfer = [];
-    for (let i = 0, end = list.length; i < end; i++) transfer.push(list[i]);
+    for (let i = 0; i < length; i++) transfer.push(list[i]);
   }
   let bytes;
   const status = inspectFlowPayload(payload, transfer, size => { bytes = size; });

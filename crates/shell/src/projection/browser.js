@@ -298,12 +298,16 @@ export function mountNapplet(container, srcdoc, options) {
   }
 
   function receive(event) {
-    if (event.ports.length) return closeTransferred(event.ports);
+    const attachments = event.ports.length;
+    if (attachments) closeTransferred(event.ports);
     if (!live() || event.currentTarget !== port || !isEnvelope(event.data)) return;
     if (event.data.type.startsWith("flow.")) {
+      // FLOW inspects the actual payload. An embedded port is invalid,
+      // while unused attachments have already been retired above.
       if (admitted) flow?.receive(event.data);
       return;
     }
+    if (attachments) return;
     if (waiting.length >= maxWaiting) return retire("deferred-overflow");
     waiting.push(event.data);
     deliver();

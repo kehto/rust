@@ -173,3 +173,21 @@ test('a failed or duplicate mount releases its own registration only', async ({ 
     return [invalid, ready, document.querySelectorAll('iframe').length, current.signal(null)];
   }, flow.signed)).toEqual([2, false, 1, true]);
 });
+
+test('unclaimed port attachments are closed and embedded ports are invalid values', async ({ flow, page }) => {
+  await flow.mount();
+  expect(await page.evaluate(() => {
+    start();
+    let retired = 0;
+    for (const embedded of [false, true]) {
+      const { port1, port2 } = new MessageChannel();
+      const close = port1.close.bind(port1);
+      port1.close = () => { retired++; close(); };
+      const payload = embedded ? { port: port1 } : 'control';
+      const data = { type: 'flow.signal', flowId: current.flowId, payload };
+      ownedPort.dispatchEvent(new MessageEvent('message', { data, ports: [port1] }));
+      port2.close();
+    }
+    return [retired, track.signals, track.closed];
+  })).toEqual([2, ['control'], ['invalid']]);
+});
