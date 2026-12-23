@@ -116,3 +116,33 @@ test('a bounded task batch overloads affected flows and keeps independent signal
     return { events, count };
   })).toEqual({ events: ['first', 'close-b', 'overloaded', 'close-c', 'last'], count: 1 });
 });
+
+test('deferred terminal records survive failed disposal and retire overflow records', async ({ page }) => {
+  await standaloneBinding(page);
+  expect(await page.evaluate(() => {
+    const tasks = [];
+    const events = [];
+    const sent = [];
+    const binding = createBinding(message => sent.push(message), task => tasks.push(task));
+    let active;
+    binding.api.onOpened(handle => {
+      active = handle;
+      handle.onClosed(reason => events.push(reason));
+    });
+    const offer = { type: 'flow.opened', flowId: 'active', format: 'x', capacity: 1, ticksPerSecond: 1 };
+    binding.receive(offer);
+    tasks.shift()();
+    binding.receive({ type: 'flow.signal', flowId: 'active', payload: 0 });
+    binding.receive({ type: 'flow.closed', flowId: 'active', reason: 'overloaded' });
+    for (let index = 1; index < 1023; index++) binding.receive({ type: 'flow.signal', flowId: 'active', payload: index });
+    binding.receive({ type: 'flow.signal', flowId: 'active', payload: 1023 });
+    binding.receive({ type: 'flow.closed', flowId: 'active', reason: 'failed' });
+    binding.receive({ ...offer, flowId: 'overflow' });
+    binding.receive({ type: 'flow.closed', flowId: 'overflow', reason: 'revoked' });
+    binding.dispose('failed');
+    tasks.shift()();
+    const late = [];
+    active.onClosed(reason => late.push(reason));
+    return { events, late, sent };
+  })).toEqual({ events: ['overloaded'], late: ['overloaded'], sent: [] });
+});
