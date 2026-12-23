@@ -26,6 +26,12 @@ to allow those imports and WebAssembly, set a `no-referrer` policy and
 keep the sandbox's own policy intact. A bundler can also ship the
 `WEB_PROJECTION_JS` and `WEB_FLOW_JS` strings as static modules.
 
+A release can retain local dependency and checkout paths in panic messages.
+For distribution, use Rust's `--remap-path-prefix` for both directories and
+the equivalent Clang `-ffile-prefix-map` for native dependencies. The
+`wasm-bindgen` options `--remove-name-section --remove-producers-section`
+remove optional metadata. Inspect the final bytes before sharing a build.
+
 ## Use it
 
 [Run a local FLOW processor](../../docs/how-tos/flow.md) shows a matching
